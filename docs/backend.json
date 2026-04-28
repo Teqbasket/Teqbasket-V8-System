@@ -27,6 +27,21 @@
         "externalLink": { "type": "string", "description": "Link to live project" }
       },
       "required": ["title", "description", "category"]
+    },
+    "MarketplaceProduct": {
+      "title": "Marketplace Product",
+      "description": "A digital asset available for purchase",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "price": { "type": "string", "description": "Price (e.g., $99)" },
+        "category": { "type": "string", "description": "Asset category" },
+        "description": { "type": "string", "description": "Product description" },
+        "rating": { "type": "number", "description": "Star rating (0-5)" },
+        "sales": { "type": "number", "description": "Number of sales" },
+        "imageUrl": { "type": "string", "description": "Image URL" }
+      },
+      "required": ["name", "price", "category"]
     }
   },
   "auth": {
@@ -40,6 +55,10 @@
     "/projects/{projectId}": {
       "schema": "Project",
       "description": "Portfolio of completed projects"
+    },
+    "/marketplace/{productId}": {
+      "schema": "MarketplaceProduct",
+      "description": "List of digital assets for sale"
     }
   }
 }
