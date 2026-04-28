@@ -28,9 +28,14 @@
         "category": { "type": "string", "description": "Project category (e.g., E-commerce, Fintech)" },
         "tags": { "type": "array", "items": { "type": "string" }, "description": "Technology tags" },
         "imageUrl": { "type": "string", "description": "URL to project image" },
-        "externalLink": { "type": "string", "description": "Link to live project" }
+        "externalLink": { "type": "string", "description": "Link to live project" },
+        "status": { "type": "string", "enum": ["Completed", "Ongoing", "Planned"], "description": "Current project status" },
+        "client": { "type": "string", "description": "Client name or organization" },
+        "completionDate": { "type": "string", "format": "date", "description": "Date of completion" },
+        "isFeatured": { "type": "boolean", "description": "Highlight on homepage" },
+        "priority": { "type": "number", "description": "Sorting priority" }
       },
-      "required": ["title", "description", "category"]
+      "required": ["title", "description", "category", "status"]
     },
     "MarketplaceProduct": {
       "title": "Marketplace Product",
