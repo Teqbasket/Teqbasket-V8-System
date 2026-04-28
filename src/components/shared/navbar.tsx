@@ -5,7 +5,18 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, ShoppingBag, Code, LayoutDashboard, CreditCard } from "lucide-react";
+import { Menu, X, Cpu, ShoppingBag, Code, LayoutDashboard, CreditCard, User, LogOut } from "lucide-react";
+import { useUser, useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navItems = [
   { name: "Services", href: "/services" },
@@ -18,6 +29,8 @@ const navItems = [
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { user, loading } = useUser();
+  const auth = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -26,6 +39,18 @@ export function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const handleLogout = async () => {
+    if (auth) await signOut(auth);
+  };
+
+  const handleSignIn = async () => {
+    if (auth) {
+      const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    }
+  };
 
   return (
     <nav
@@ -56,15 +81,48 @@ export function Navbar() {
             </Link>
           ))}
           <div className="h-6 w-px bg-border mx-2" />
-          <Link href="/admin">
-            <Button variant="ghost" size="sm" className="gap-2">
-              <LayoutDashboard className="w-4 h-4" />
-              Admin
+          
+          {loading ? (
+            <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0">
+                  <Avatar className="h-10 w-10 border border-primary/20">
+                    <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
+                    <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/portal" className="flex items-center gap-2 cursor-pointer">
+                    <LayoutDashboard className="w-4 h-4" /> Client Portal
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin" className="flex items-center gap-2 cursor-pointer">
+                    <ShieldCheck className="w-4 h-4" /> Admin Panel
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
+                  <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button onClick={handleSignIn} variant="default" className="bg-primary hover:bg-primary/90 text-white font-semibold rounded-full px-6">
+              Sign In
             </Button>
-          </Link>
-          <Button variant="default" className="bg-primary hover:bg-primary/90 text-white font-semibold">
-            Contact Us
-          </Button>
+          )}
         </div>
 
         {/* Mobile Toggle */}
@@ -87,15 +145,43 @@ export function Navbar() {
             </Link>
           ))}
           <div className="flex flex-col gap-3 pt-4">
-            <Link href="/admin" onClick={() => setIsOpen(false)}>
-              <Button variant="outline" className="w-full justify-start gap-2">
-                <LayoutDashboard className="w-4 h-4" /> Admin Panel
-              </Button>
-            </Link>
-            <Button className="w-full bg-primary">Start a Project</Button>
+            {user ? (
+              <>
+                <Link href="/portal" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full justify-start gap-2">
+                    <LayoutDashboard className="w-4 h-4" /> Client Portal
+                  </Button>
+                </Link>
+                <Button onClick={handleLogout} variant="destructive" className="w-full justify-start gap-2">
+                  <LogOut className="w-4 h-4" /> Sign Out
+                </Button>
+              </>
+            ) : (
+              <Button onClick={handleSignIn} className="w-full bg-primary">Sign In</Button>
+            )}
           </div>
         </div>
       )}
     </nav>
   );
+}
+
+function ShieldCheck(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  )
 }

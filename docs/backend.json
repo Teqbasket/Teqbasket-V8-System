@@ -20,22 +20,56 @@
     },
     "Project": {
       "title": "Project",
-      "description": "A portfolio project or case study",
+      "description": "A portfolio project or client project",
       "type": "object",
       "properties": {
         "title": { "type": "string", "description": "Project title" },
         "description": { "type": "string", "description": "Project summary" },
-        "category": { "type": "string", "description": "Project category (e.g., E-commerce, Fintech)" },
-        "tags": { "type": "array", "items": { "type": "string" }, "description": "Technology tags" },
-        "imageUrl": { "type": "string", "description": "URL to project image" },
-        "externalLink": { "type": "string", "description": "Link to live project" },
-        "status": { "type": "string", "enum": ["Completed", "Ongoing", "Planned"], "description": "Current project status" },
-        "client": { "type": "string", "description": "Client name or organization" },
-        "completionDate": { "type": "string", "format": "date", "description": "Date of completion" },
-        "isFeatured": { "type": "boolean", "description": "Highlight on homepage" },
-        "priority": { "type": "number", "description": "Sorting priority" }
+        "category": { "type": "string", "description": "Project category" },
+        "status": { "type": "string", "enum": ["Planning", "Development", "Testing", "Completed", "Ongoing", "Planned"] },
+        "progress": { "type": "number", "description": "Percentage completion (0-100)" },
+        "customerId": { "type": "string", "description": "The UID of the client owner" },
+        "clientName": { "type": "string" },
+        "completionDate": { "type": "string", "format": "date" },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "completed": { "type": "boolean" },
+              "date": { "type": "string" }
+            }
+          }
+        }
       },
-      "required": ["title", "description", "category", "status"]
+      "required": ["title", "status", "progress"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Marketplace purchase or subscription order",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "productName": { "type": "string" },
+        "amount": { "type": "string" },
+        "status": { "type": "string", "enum": ["Paid", "Pending", "Failed"] },
+        "date": { "type": "string", "format": "date" },
+        "type": { "type": "string", "enum": ["Marketplace", "Subscription"] }
+      }
+    },
+    "SupportTicket": {
+      "title": "Support Ticket",
+      "description": "Client support request",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Resolved", "Closed"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     },
     "MarketplaceProduct": {
       "title": "Marketplace Product",
@@ -49,86 +83,18 @@
         "rating": { "type": "number", "description": "Star rating (0-5)" },
         "sales": { "type": "number", "description": "Number of sales" },
         "imageUrl": { "type": "string", "description": "Image URL" },
-        "status": { "type": "string", "enum": ["Live", "Draft", "Archived"], "description": "Listing status" },
-        "version": { "type": "string", "description": "Current product version" },
-        "tags": { "type": "array", "items": { "type": "string" }, "description": "Search tags" },
-        "isFeatured": { "type": "boolean", "description": "Promote in highlight sections" },
-        "developer": { "type": "string", "description": "Asset developer or team" }
+        "status": { "type": "string", "enum": ["Live", "Draft", "Archived"], "description": "Listing status" }
       },
       "required": ["name", "price", "category", "status"]
     },
-    "Customer": {
-      "title": "Customer",
-      "description": "A client or lead for Teqbasket",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "description": "Full name" },
-        "email": { "type": "string", "format": "email", "description": "Email address" },
-        "phone": { "type": "string", "description": "Phone number" },
-        "company": { "type": "string", "description": "Company name" },
-        "status": { "type": "string", "enum": ["Active", "Inactive", "Lead"], "description": "Current status" },
-        "priority": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "Lead priority level" },
-        "source": { "type": "string", "description": "Lead source (e.g. Website, Referral, Social)" },
-        "notes": { "type": "string", "description": "Internal CRM notes" }
-      },
-      "required": ["name", "email"]
-    },
-    "PricingPlan": {
-      "title": "Pricing Plan",
-      "description": "Subscription tiers for automated billing",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "monthlyPrice": { "type": "number" },
-        "yearlyPrice": { "type": "number" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "stripeMonthlyPriceId": { "type": "string" },
-        "stripeYearlyPriceId": { "type": "string" },
-        "trialDays": { "type": "number", "description": "Free trial duration in days" },
-        "maxUsers": { "type": "number", "description": "Seat limit" },
-        "supportTier": { "type": "string", "enum": ["Standard", "Priority", "Dedicated 24/7"] },
-        "isPopular": { "type": "boolean" },
-        "status": { "type": "string", "enum": ["Active", "Inactive"] },
-        "priority": { "type": "number" }
-      },
-      "required": ["name", "monthlyPrice", "yearlyPrice", "status"]
-    },
     "SiteSettings": {
       "title": "Site Settings",
-      "description": "Global website configuration and branding",
+      "description": "Global website configuration",
       "type": "object",
       "properties": {
-        "primaryColor": { "type": "string" },
-        "accentColor": { "type": "string" },
-        "borderRadius": { "type": "string" },
-        "headlineFont": { "type": "string" },
-        "bodyFont": { "type": "string" },
-        "stickyHeader": { "type": "boolean" },
-        "glassmorphism": { "type": "boolean" },
-        "navbarStyle": { "type": "string" },
-        "pageTransitions": { "type": "boolean" },
-        "hoverScaling": { "type": "boolean" },
-        "customCursor": { "type": "string" },
         "siteTitle": { "type": "string" },
-        "metaDescription": { "type": "string" },
-        "logoUrl": { "type": "string" },
-        "faviconUrl": { "type": "string" },
-        "analyticsId": { "type": "string" },
-        "robotsPolicy": { "type": "string" },
-        "twitterLink": { "type": "string" },
-        "linkedinLink": { "type": "string" },
-        "githubLink": { "type": "string" },
-        "instagramLink": { "type": "string" },
-        "showSocialFeed": { "type": "boolean" },
-        "maintenanceMode": { "type": "boolean" },
-        "maintenanceMessage": { "type": "string" },
-        "developerOverlay": { "type": "boolean" },
-        "stripePublishableKey": { "type": "string" },
-        "stripeSecretKey": { "type": "string" },
-        "stripeWebhookSecret": { "type": "string" },
-        "stripeCurrency": { "type": "string" },
-        "stripeMode": { "type": "string", "enum": ["Test", "Live"] }
+        "primaryColor": { "type": "string" },
+        "accentColor": { "type": "string" }
       }
     }
   },
@@ -142,19 +108,19 @@
     },
     "/projects/{projectId}": {
       "schema": "Project",
-      "description": "Portfolio of completed projects"
+      "description": "Portfolio and client projects"
     },
     "/marketplace/{productId}": {
       "schema": "MarketplaceProduct",
       "description": "List of digital assets for sale"
     },
-    "/customers/{customerId}": {
-      "schema": "Customer",
-      "description": "Client and lead management"
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Client transaction history"
     },
-    "/pricing-plans/{planId}": {
-      "schema": "PricingPlan",
-      "description": "Subscription tiers and pricing"
+    "/tickets/{ticketId}": {
+      "schema": "SupportTicket",
+      "description": "Client support requests"
     },
     "/settings/{settingId}": {
       "schema": "SiteSettings",
