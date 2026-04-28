@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -14,7 +15,6 @@ import {
   Cpu, 
   Database, 
   ShieldAlert, 
-  Activity, 
   HardDrive, 
   CloudLightning,
   RefreshCw,
@@ -40,8 +40,14 @@ const DEFAULT_SYSTEM_SETTINGS = {
 
 export default function SystemSettings() {
   const db = useFirestore();
-  const settingsDocRef = useMemo(() => db ? doc(db, "settings", "system") : null, [db]);
-  const { data: remoteSettings, loading } = useDoc(settingsDocRef);
+  
+  // Memoize the document reference to avoid unnecessary re-renders in useDoc
+  const settingsDocRef = useMemo(() => {
+    if (!db) return null;
+    return doc(db, "settings", "system");
+  }, [db]);
+
+  const { data: remoteSettings, loading: docLoading } = useDoc(settingsDocRef);
 
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [saving, setSaving] = useState(false);
@@ -49,6 +55,7 @@ export default function SystemSettings() {
   const [purging, setPurging] = useState(false);
   const [indexing, setIndexing] = useState(false);
 
+  // Sync remote settings to local state when loaded
   useEffect(() => {
     if (remoteSettings) {
       setSettings(prev => ({ ...prev, ...remoteSettings }));
@@ -56,9 +63,16 @@ export default function SystemSettings() {
   }, [remoteSettings]);
 
   const handleSave = () => {
-    if (!settingsDocRef) return;
+    if (!settingsDocRef) {
+      toast({
+        title: "Connection Error",
+        description: "Database connection not ready.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setSaving(true);
-    
     const data = {
       ...settings,
       updatedAt: serverTimestamp()
@@ -66,7 +80,10 @@ export default function SystemSettings() {
 
     setDoc(settingsDocRef, data, { merge: true })
       .then(() => {
-        toast({ title: "System Configuration Saved", description: "Security and integration settings updated." });
+        toast({ 
+          title: "System Configuration Saved", 
+          description: "Security and integration settings have been updated successfully." 
+        });
       })
       .catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -93,7 +110,7 @@ export default function SystemSettings() {
     setPurging(true);
     setTimeout(() => {
       setPurging(false);
-      toast({ title: "Cache Purged", description: "Global CDN and local Redis caches invalidated." });
+      toast({ title: "Cache Purged", description: "Global CDN and local caches invalidated." });
     }, 1500);
   };
 
@@ -101,7 +118,7 @@ export default function SystemSettings() {
     setIndexing(true);
     setTimeout(() => {
       setIndexing(false);
-      toast({ title: "Re-indexing Complete", description: "Search engine updated with latest service data." });
+      toast({ title: "Re-indexing Complete", description: "Search engine updated with latest data." });
     }, 2500);
   };
 
@@ -111,20 +128,25 @@ export default function SystemSettings() {
       ...prev,
       [keyType === 'firebase' ? 'firebaseSecret' : 'genkitSecret']: newKey
     }));
-    toast({ title: "Key Rotated", description: "A new temporary key has been generated. Remember to save." });
+    toast({ title: "Key Rotated", description: "New temporary key generated. Save changes to persist." });
   };
 
-  if (loading) {
+  // Only show the global loader if we are explicitly waiting for a document that we know exists or is being fetched
+  // If db is not yet initialized, useDoc handles the loading state gracefully
+  if (docLoading && db) {
     return (
-      <div className="flex h-full items-center justify-center p-20">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex h-[80vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-10 h-10 animate-spin text-primary" />
+          <p className="text-muted-foreground animate-pulse">Synchronizing system config...</p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold">System Configuration</h1>
           <p className="text-muted-foreground">Manage core infrastructure, security protocols, and system health.</p>
@@ -135,11 +157,11 @@ export default function SystemSettings() {
         </Button>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Card className="bg-secondary/10 border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground uppercase">CPU Usage</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">CPU Usage</CardTitle>
               <Cpu className="w-4 h-4 text-primary" />
             </div>
           </CardHeader>
@@ -151,7 +173,7 @@ export default function SystemSettings() {
         <Card className="bg-secondary/10 border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Storage</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Storage</CardTitle>
               <HardDrive className="w-4 h-4 text-accent" />
             </div>
           </CardHeader>
@@ -163,7 +185,7 @@ export default function SystemSettings() {
         <Card className="bg-secondary/10 border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground uppercase">API Latency</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">API Latency</CardTitle>
               <CloudLightning className="w-4 h-4 text-yellow-500" />
             </div>
           </CardHeader>
@@ -177,17 +199,19 @@ export default function SystemSettings() {
       </div>
 
       <Tabs defaultValue="security" className="space-y-6">
-        <TabsList className="bg-secondary/30">
-          <TabsTrigger value="security" className="gap-2">
-            <ShieldAlert className="w-4 h-4" /> Security
-          </TabsTrigger>
-          <TabsTrigger value="backups" className="gap-2">
-            <Database className="w-4 h-4" /> Backups
-          </TabsTrigger>
-          <TabsTrigger value="advanced" className="gap-2">
-            <Terminal className="w-4 h-4" /> Advanced
-          </TabsTrigger>
-        </TabsList>
+        <div className="bg-secondary/30 rounded-lg p-1">
+          <TabsList className="bg-transparent w-full justify-start overflow-x-auto h-auto flex-nowrap">
+            <TabsTrigger value="security" className="gap-2 px-4 py-2 shrink-0">
+              <ShieldAlert className="w-4 h-4" /> Security
+            </TabsTrigger>
+            <TabsTrigger value="backups" className="gap-2 px-4 py-2 shrink-0">
+              <Database className="w-4 h-4" /> Backups
+            </TabsTrigger>
+            <TabsTrigger value="advanced" className="gap-2 px-4 py-2 shrink-0">
+              <Terminal className="w-4 h-4" /> Advanced
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="security">
           <div className="grid md:grid-cols-2 gap-6">
@@ -216,7 +240,7 @@ export default function SystemSettings() {
                     type="number" 
                     value={settings.sessionTimeout} 
                     onChange={(e) => setSettings({...settings, sessionTimeout: e.target.value})}
-                    className="w-20" 
+                    className="w-24 bg-background" 
                   />
                 </div>
                 <div className="space-y-2 pt-4 border-t border-border">
@@ -225,8 +249,9 @@ export default function SystemSettings() {
                     placeholder="e.g., 192.168.1.1, 10.0.0.1" 
                     value={settings.whitelistedIps}
                     onChange={(e) => setSettings({...settings, whitelistedIps: e.target.value})}
+                    className="bg-background"
                   />
-                  <p className="text-[10px] text-muted-foreground">Allow access only from these specific IPs.</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Allow access only from these specific IPs</p>
                 </div>
               </CardContent>
             </Card>
@@ -244,8 +269,9 @@ export default function SystemSettings() {
                       type="password" 
                       value={settings.firebaseSecret} 
                       onChange={(e) => setSettings({...settings, firebaseSecret: e.target.value})}
+                      className="bg-background"
                     />
-                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('firebase')}><RefreshCw className="w-4 h-4" /></Button>
+                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('firebase')} className="shrink-0"><RefreshCw className="w-4 h-4" /></Button>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -255,8 +281,9 @@ export default function SystemSettings() {
                       type="password" 
                       value={settings.genkitSecret} 
                       onChange={(e) => setSettings({...settings, genkitSecret: e.target.value})}
+                      className="bg-background"
                     />
-                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('genkit')}><RefreshCw className="w-4 h-4" /></Button>
+                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('genkit')} className="shrink-0"><RefreshCw className="w-4 h-4" /></Button>
                   </div>
                 </div>
                 <div className="p-4 bg-yellow-500/5 border border-yellow-500/20 rounded-xl mt-4">
@@ -264,7 +291,7 @@ export default function SystemSettings() {
                     <Lock className="w-4 h-4 text-yellow-500" />
                     <span className="text-xs font-bold text-yellow-500">Security Recommendation</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">API keys should be rotated every 90 days. Keep keys secure and never share them.</p>
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">API keys should be rotated every 90 days. Keep keys secure and never share them with unauthorized personnel.</p>
                 </div>
               </CardContent>
             </Card>
@@ -274,19 +301,19 @@ export default function SystemSettings() {
         <TabsContent value="backups">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <CardTitle>Database Snapshots</CardTitle>
                   <CardDescription>Manage automated and manual backups of Firestore data.</CardDescription>
                 </div>
                 <Button onClick={handleBackup} disabled={backingUp} className="gap-2">
                   {backingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                  {backingUp ? "Processing..." : "Create Manual Backup"}
+                  {backingUp ? "Processing Snapshot..." : "Create Manual Backup"}
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {[
                   { id: "1", name: "weekly-full-snap-01", size: "1.2 GB", date: "May 20, 2024", type: "Auto" },
                   { id: "2", name: "manual-pre-update-v2", size: "840 MB", date: "May 18, 2024", type: "Manual" },
@@ -294,15 +321,17 @@ export default function SystemSettings() {
                 ].map((backup) => (
                   <div key={backup.id} className="flex items-center justify-between p-4 bg-background/50 rounded-xl border border-border">
                     <div className="flex items-center gap-4">
-                      <Database className="w-5 h-5 text-muted-foreground" />
+                      <div className="p-2 bg-secondary rounded-lg">
+                        <Database className="w-5 h-5 text-muted-foreground" />
+                      </div>
                       <div>
                         <p className="text-sm font-bold">{backup.name}</p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{backup.date} • {backup.size} • {backup.type}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wider">{backup.date} • {backup.size} • {backup.type}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="ghost" size="sm" className="gap-1"><Download className="w-3 h-3" /> Download</Button>
-                      <Button variant="ghost" size="sm" className="text-destructive gap-1 hover:bg-destructive/10"><Trash2 className="w-3 h-3" /> Delete</Button>
+                      <Button variant="ghost" size="sm" className="gap-2 h-8"><Download className="w-3 h-3" /> Download</Button>
+                      <Button variant="ghost" size="sm" className="text-destructive h-8 gap-2 hover:bg-destructive/10"><Trash2 className="w-3 h-3" /> Delete</Button>
                     </div>
                   </div>
                 ))}
@@ -318,24 +347,24 @@ export default function SystemSettings() {
               <CardDescription>Critical system operations and cache management.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-4 border border-border rounded-xl bg-background/50">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between p-5 border border-border rounded-xl bg-background/50 gap-4">
                 <div className="space-y-1">
                   <h4 className="font-bold">Clear System Cache</h4>
-                  <p className="text-sm text-muted-foreground">Invalidate all Redis and CDN cached resources.</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">Invalidate all Redis and global CDN cached resources for immediate updates.</p>
                 </div>
-                <Button variant="destructive" onClick={handlePurge} disabled={purging} className="min-w-[120px]">
+                <Button variant="destructive" onClick={handlePurge} disabled={purging} className="min-w-[140px]">
                   {purging ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                  {purging ? "Purging..." : "Purge All"}
+                  {purging ? "Purging..." : "Purge All Cache"}
                 </Button>
               </div>
-              <div className="flex items-center justify-between p-4 border border-border rounded-xl bg-background/50">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between p-5 border border-border rounded-xl bg-background/50 gap-4">
                 <div className="space-y-1">
                   <h4 className="font-bold">Re-index Search Engine</h4>
-                  <p className="text-sm text-muted-foreground">Force a full re-index of services and marketplace assets.</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">Force a full re-index of the services catalog and marketplace assets.</p>
                 </div>
-                <Button variant="secondary" onClick={handleReindex} disabled={indexing} className="min-w-[120px]">
+                <Button variant="secondary" onClick={handleReindex} disabled={indexing} className="min-w-[140px]">
                   {indexing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                  {indexing ? "Indexing..." : "Re-index"}
+                  {indexing ? "Indexing..." : "Re-index All"}
                 </Button>
               </div>
             </CardContent>
