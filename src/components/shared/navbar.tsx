@@ -1,12 +1,12 @@
-
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, ShoppingBag, Code, LayoutDashboard, CreditCard, User, LogOut } from "lucide-react";
-import { useUser, useAuth } from "@/firebase";
+import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal } from "lucide-react";
+import { useUser, useAuth, useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import {
   DropdownMenu,
@@ -18,19 +18,32 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const navItems = [
-  { name: "Services", href: "/services" },
-  { name: "Portfolio", href: "/portfolio" },
-  { name: "Pricing", href: "/pricing" },
-  { name: "Marketplace", href: "/marketplace" },
-  { name: "AI Assistant", href: "/ai-assistant" },
-];
+const DEFAULT_HEADER = {
+  logoTitle: "TEQBASKET",
+  logoAccent: "SOLUTIONS",
+  ctaLabel: "Access Terminal",
+  enableCanvas: true,
+  links: [
+    { label: "Services", url: "/services" },
+    { label: "Portfolio", url: "/portfolio" },
+    { label: "Pricing", url: "/pricing" },
+    { label: "Marketplace", url: "/marketplace" },
+    { label: "AI Assistant", url: "/ai-assistant" }
+  ]
+};
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { user, loading } = useUser();
+  const { user, loading: userLoading } = useUser();
   const auth = useAuth();
+  const db = useFirestore();
+
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "header") : null, [db]);
+  const { data: remoteData } = useDoc(settingsRef);
+  const content = remoteData || DEFAULT_HEADER;
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,6 +52,105 @@ export function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Technical Header Canvas Animation: "Neural Propagation"
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !content.enableCanvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let frame = 0;
+    const signals: { x: number; y: number; speed: number; length: number; opacity: number }[] = [];
+    const nodes: { x: number; y: number; pulse: number }[] = [];
+    
+    const init = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      signals.length = 0;
+      nodes.length = 0;
+      
+      // Create high-speed data signals
+      for (let i = 0; i < 20; i++) {
+        signals.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          speed: 2 + Math.random() * 5,
+          length: 20 + Math.random() * 60,
+          opacity: 0.1 + Math.random() * 0.4
+        });
+      }
+
+      // Create fixed neural nodes that pulse
+      for (let i = 0; i < 10; i++) {
+        nodes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          pulse: Math.random() * Math.PI * 2
+        });
+      }
+    };
+
+    const draw = () => {
+      frame++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // 1. Digital Grid Scanline (only when scrolled)
+      if (scrolled) {
+        const scanY = (frame * 1.5) % (canvas.height + 100) - 50;
+        const scanGrad = ctx.createLinearGradient(0, scanY, 0, scanY + 20);
+        scanGrad.addColorStop(0, "transparent");
+        scanGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.08)");
+        scanGrad.addColorStop(1, "transparent");
+        ctx.fillStyle = scanGrad;
+        ctx.fillRect(0, scanY, canvas.width, 20);
+      }
+
+      // 2. High-Speed Data Signals
+      signals.forEach(s => {
+        s.x += s.speed;
+        if (s.x > canvas.width + 100) {
+          s.x = -100;
+          s.y = Math.random() * canvas.height;
+        }
+
+        const grad = ctx.createLinearGradient(s.x, s.y, s.x + s.length, s.y);
+        grad.addColorStop(0, "transparent");
+        grad.addColorStop(1, `rgba(12, 209, 247, ${s.opacity})`);
+        
+        ctx.beginPath();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1;
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x + s.length, s.y);
+        ctx.stroke();
+      });
+
+      // 3. Pulsing Neural Nodes
+      nodes.forEach(n => {
+        n.pulse += 0.02;
+        const opacity = (Math.sin(n.pulse) + 1) / 2 * 0.2;
+        
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(20, 102, 204, ${opacity})`;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#1466CC";
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      requestAnimationFrame(draw);
+    };
+
+    init();
+    const anim = requestAnimationFrame(draw);
+    window.addEventListener('resize', init);
+    return () => {
+      cancelAnimationFrame(anim);
+      window.removeEventListener('resize', init);
+    };
+  }, [content.enableCanvas, scrolled]);
 
   const handleLogout = async () => {
     if (auth) await signOut(auth);
@@ -59,31 +171,35 @@ export function Navbar() {
         scrolled ? "py-4 bg-background/90 backdrop-blur-xl border-b border-white/5 shadow-2xl" : "py-8 bg-transparent"
       )}
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+      {content.enableCanvas && (
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-60" />
+      )}
+      
+      <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="p-2.5 bg-primary rounded-xl group-hover:bg-accent transition-all duration-300 group-hover:scale-110 shadow-lg shadow-primary/20">
             <Cpu className="w-6 h-6 text-white" />
           </div>
           <span className="font-headline font-bold text-2xl tracking-tighter uppercase">
-            TEQBASKET<span className="text-accent">SOLUTIONS</span>
+            {content.logoTitle}<span className="text-accent">{content.logoAccent}</span>
           </span>
         </Link>
 
-        {/* Desktop Nav - Optimized Spacing */}
+        {/* Desktop Nav Matrix */}
         <div className="hidden md:flex items-center gap-10">
-          {navItems.map((item) => (
+          {content.links.map((item: any) => (
             <Link
-              key={item.name}
-              href={item.href}
+              key={item.label}
+              href={item.url}
               className="text-xs lg:text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group"
             >
-              {item.name}
+              {item.label}
               <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
             </Link>
           ))}
           <div className="h-6 w-px bg-white/10 mx-2" />
           
-          {loading ? (
+          {userLoading ? (
             <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
           ) : user ? (
             <DropdownMenu>
@@ -124,28 +240,32 @@ export function Navbar() {
             </DropdownMenu>
           ) : (
             <Button onClick={handleSignIn} variant="default" className="bg-primary hover:bg-accent text-white font-bold rounded-full px-8 h-12 shadow-xl shadow-primary/20 transition-all active:scale-95">
-              Access Terminal
+              {content.ctaLabel}
             </Button>
           )}
         </div>
 
-        {/* Mobile Toggle */}
+        {/* Mobile Terminal Trigger */}
         <button className="md:hidden p-2 text-foreground" onClick={() => setIsOpen(!isOpen)}>
           {isOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
         </button>
       </div>
 
-      {/* Mobile Nav */}
+      {/* Mobile Terminal Overlay */}
       {isOpen && (
         <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-2xl border-b border-white/5 p-8 flex flex-col gap-6 md:hidden animate-in slide-in-from-top-4 duration-300">
-          {navItems.map((item) => (
+          <div className="flex items-center gap-2 text-primary mb-2">
+            <Terminal className="w-4 h-4" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.3em]">System Navigation</span>
+          </div>
+          {content.links.map((item: any) => (
             <Link
-              key={item.name}
-              href={item.href}
-              className="text-xl font-headline font-bold py-3 border-b border-white/5"
+              key={item.label}
+              href={item.url}
+              className="text-xl font-headline font-bold py-3 border-b border-white/5 hover:text-accent transition-colors"
               onClick={() => setIsOpen(false)}
             >
-              {item.name}
+              {item.label}
             </Link>
           ))}
           <div className="flex flex-col gap-4 pt-6">
@@ -161,31 +281,13 @@ export function Navbar() {
                 </Button>
               </>
             ) : (
-              <Button onClick={handleSignIn} className="w-full h-14 bg-primary rounded-xl text-lg font-bold">Sign In</Button>
+              <Button onClick={handleSignIn} className="w-full h-14 bg-primary rounded-xl text-lg font-bold shadow-lg shadow-primary/20">
+                {content.ctaLabel}
+              </Button>
             )}
           </div>
         </div>
       )}
     </nav>
   );
-}
-
-function ShieldCheck(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  )
 }

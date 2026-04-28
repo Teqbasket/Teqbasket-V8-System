@@ -119,6 +119,27 @@
         "marketplaceSubtitle": { "type": "string" }
       }
     },
+    "HeaderContent": {
+      "title": "Header Content",
+      "description": "Configuration for the site navigation header",
+      "type": "object",
+      "properties": {
+        "logoTitle": { "type": "string" },
+        "logoAccent": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "enableCanvas": { "type": "boolean" },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "FooterContent": {
       "title": "Footer Content",
       "description": "Configuration for the website footer",
@@ -177,6 +198,10 @@
     "/settings/homepage": {
       "schema": "HomepageContent",
       "description": "Homepage dynamic content"
+    },
+    "/settings/header": {
+      "schema": "HeaderContent",
+      "description": "Header dynamic content"
     },
     "/settings/footer": {
       "schema": "FooterContent",
