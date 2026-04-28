@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Progress } from "@/components/ui/progress";
-import { Activity, Cpu, Database, Zap } from "lucide-react";
+import { Activity, Cpu, Database, Zap, Layout, Globe, Server } from "lucide-react";
 
 export function LiveMetrics() {
   const [metrics, setMetrics] = useState({
-    cpu: 42,
-    memory: 68,
-    activeAgents: 12
+    construction: 88,
+    optimization: 94,
+    propagation: 100
   });
 
   const [agentLog, setAgentLog] = useState<string[]>([]);
@@ -16,17 +16,27 @@ export function LiveMetrics() {
   useEffect(() => {
     const interval = setInterval(() => {
       setMetrics({
-        cpu: Math.floor(Math.random() * 30) + 10,
-        memory: Math.floor(Math.random() * 20) + 60,
-        activeAgents: Math.floor(Math.random() * 5) + 10
+        construction: Math.floor(Math.random() * 10) + 90,
+        optimization: Math.floor(Math.random() * 15) + 85,
+        propagation: 100
       });
     }, 2000);
 
     const logInterval = setInterval(() => {
-      const actions = ["Inference request", "Shard optimization", "Tokenizing stream", "Buffer cleared", "Sync complete"];
+      const actions = [
+        "Initializing UI kernel",
+        "Generating sitemap",
+        "Optimizing media pipeline",
+        "Injecting CSS variables",
+        "Provisioning Postgres",
+        "Scaling V8 clusters",
+        "Hydrating React tree",
+        "Edge cache warming",
+        "Securing auth headers"
+      ];
       const newLog = actions[Math.floor(Math.random() * actions.length)];
-      setAgentLog(prev => [newLog, ...prev.slice(0, 4)]);
-    }, 3500);
+      setAgentLog(prev => [newLog, ...prev.slice(0, 5)]);
+    }, 3000);
 
     return () => {
       clearInterval(interval);
@@ -39,39 +49,56 @@ export function LiveMetrics() {
       <div className="space-y-4">
         <div className="space-y-1">
           <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            <span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> Core Load</span>
-            <span>{metrics.cpu}%</span>
+            <span className="flex items-center gap-1"><Layout className="w-3 h-3" /> Engine Construction</span>
+            <span>{metrics.construction}%</span>
           </div>
-          <Progress value={metrics.cpu} className="h-1 bg-white/5" />
+          <Progress value={metrics.construction} className="h-1 bg-white/5" />
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            <span className="flex items-center gap-1"><Database className="w-3 h-3" /> Mem Fabric</span>
-            <span>{metrics.memory}%</span>
+            <span className="flex items-center gap-1"><Zap className="w-3 h-3" /> Asset Optimization</span>
+            <span>{metrics.optimization}%</span>
           </div>
-          <Progress value={metrics.memory} className="h-1 bg-white/5" />
+          <Progress value={metrics.optimization} className="h-1 bg-white/5" />
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            <span className="flex items-center gap-1"><Zap className="w-3 h-3" /> Agents Live</span>
-            <span>{metrics.activeAgents}</span>
+            <span className="flex items-center gap-1"><Globe className="w-3 h-3" /> Edge Propagation</span>
+            <span>{metrics.propagation}%</span>
           </div>
-          <Progress value={(metrics.activeAgents / 20) * 100} className="h-1 bg-white/5" />
+          <Progress value={metrics.propagation} className="h-1 bg-white/5" />
         </div>
       </div>
 
       <div className="pt-6 border-t border-white/5">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary mb-4">Process Feed</h4>
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary">Creation Pipeline</h4>
+          <div className="flex items-center gap-1">
+            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+            <span className="text-[8px] font-mono text-green-500 uppercase font-bold">Live Build</span>
+          </div>
+        </div>
         <div className="space-y-2">
           {agentLog.map((log, i) => (
             <div key={i} className="flex items-center gap-2 animate-in slide-in-from-top-1 fade-in">
-              <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-[11px] font-mono text-muted-foreground">
-                <span className="text-accent/60">[{new Date().toLocaleTimeString([], { hour12: false })}]</span> {log}
+              <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-2">
+                <span className="text-accent/60 w-16">[{new Date().toLocaleTimeString([], { hour12: false, second: '2-digit', minute: '2-digit' })}]</span>
+                <span className="text-foreground/80 lowercase italic">{log}...</span>
               </span>
             </div>
           ))}
-          {agentLog.length === 0 && <span className="text-[11px] font-mono text-muted-foreground italic">Initializing agents...</span>}
+          {agentLog.length === 0 && <span className="text-[11px] font-mono text-muted-foreground italic opacity-50">Connecting to build cluster...</span>}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-4">
+        <div className="bg-white/5 rounded-lg p-3 border border-white/5">
+           <p className="text-[8px] uppercase font-bold text-muted-foreground mb-1">Server Status</p>
+           <p className="text-xs font-mono font-bold text-accent">99.9% Uptime</p>
+        </div>
+        <div className="bg-white/5 rounded-lg p-3 border border-white/5">
+           <p className="text-[8px] uppercase font-bold text-muted-foreground mb-1">Build Target</p>
+           <p className="text-xs font-mono font-bold text-primary">Production</p>
         </div>
       </div>
     </div>
