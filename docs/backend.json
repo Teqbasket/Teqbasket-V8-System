@@ -118,6 +118,32 @@
         "marketplaceAccent": { "type": "string" },
         "marketplaceSubtitle": { "type": "string" }
       }
+    },
+    "FooterContent": {
+      "title": "Footer Content",
+      "description": "Configuration for the website footer",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "companyDescription": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "copyright": { "type": "string" },
+        "twitter": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "github": { "type": "string" },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      }
     }
   },
   "auth": {
@@ -151,6 +177,10 @@
     "/settings/homepage": {
       "schema": "HomepageContent",
       "description": "Homepage dynamic content"
+    },
+    "/settings/footer": {
+      "schema": "FooterContent",
+      "description": "Footer dynamic content"
     }
   }
 }
