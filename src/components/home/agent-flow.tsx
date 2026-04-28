@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Cpu } from "lucide-react";
+import { ArrowRight, Cpu, Activity, ShieldCheck, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
@@ -78,7 +78,6 @@ export function AgentFlow() {
       const spacing = canvas.width / (nodeCount + 1);
       const y = canvas.height / 2;
 
-      // Connection Lines
       ctx.beginPath();
       for (let i = 0; i < nodeCount - 1; i++) {
         const x1 = spacing * (i + 1);
@@ -88,7 +87,6 @@ export function AgentFlow() {
       }
       ctx.stroke();
 
-      // Pulse Particles between active and next
       if (frame % 30 === 0) {
         particles.push({
           x: spacing * (activeStep + 1),
@@ -120,7 +118,10 @@ export function AgentFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-24 bg-background border-t border-white/5 relative overflow-hidden">
+    <section className="py-24 bg-background/50 border-t border-white/5 relative overflow-hidden">
+      {/* Floating Animated Orbs */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
+
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="mb-16">
           <div className="flex items-center gap-2 text-primary mb-4">
@@ -175,7 +176,9 @@ export function AgentFlow() {
                  </div>
                  <div className="flex justify-between items-center">
                     <span className="text-xs">Zero-Trust Audit</span>
-                    <span className="text-xs font-mono text-green-500">VERIFIED</span>
+                    <span className="text-xs font-mono text-green-500 flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3" /> VERIFIED
+                    </span>
                  </div>
               </div>
            </div>

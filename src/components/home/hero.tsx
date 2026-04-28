@@ -3,11 +3,15 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Code, Shield, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "next/navigation";
 
 export function Hero() {
   return (
     <section className="relative pt-40 pb-32 overflow-hidden min-h-[95vh] flex items-center">
+      {/* Floating Animated Orbs */}
+      <div className="absolute top-1/4 -left-20 w-[500px] h-[500px] bg-primary/10 blur-[120px] rounded-full animate-pulse pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-20 w-[400px] h-[400px] bg-accent/5 blur-[100px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '8s' }} />
+
       <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-16 items-center relative z-10">
         <div className="flex flex-col items-start gap-8 animate-fade-in-up">
           <Badge variant="outline" className="border-accent/30 text-accent px-5 py-2 rounded-full bg-accent/5 backdrop-blur-sm">
@@ -73,7 +77,6 @@ Mesh.execute('teqbasket');`}
             </div>
           </div>
           
-          {/* Floating UI Card */}
           <div className="absolute -bottom-10 -right-10 glass-morphism p-6 rounded-2xl flex items-center gap-4 shadow-2xl border-accent/20 animate-bounce" style={{ animationDuration: '6s' }}>
             <div className="p-3 bg-accent/20 rounded-xl">
               <Shield className="w-8 h-8 text-accent" />
