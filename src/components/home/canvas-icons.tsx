@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface" | "terminal" | "git" | "compiler" | "ops";
   color?: string;
 }
 
@@ -257,6 +257,70 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.beginPath();
         ctx.arc(center, center, 6, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      if (type === "terminal") {
+        ctx.beginPath();
+        ctx.moveTo(25, 40);
+        ctx.lineTo(45, 60);
+        ctx.lineTo(25, 80);
+        ctx.stroke();
+        const cursorAlpha = Math.floor((time * 2) % 2);
+        if (cursorAlpha === 1) {
+          ctx.beginPath();
+          ctx.moveTo(50, 80);
+          ctx.lineTo(75, 80);
+          ctx.stroke();
+        }
+      }
+
+      if (type === "git") {
+        const d = 25;
+        const pts = [
+          { x: center, y: center - d },
+          { x: center - d, y: center + d },
+          { x: center + d, y: center + d },
+        ];
+        pts.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y + 8);
+        ctx.lineTo(pts[1].x, pts[1].y - 8);
+        ctx.moveTo(pts[0].x, pts[0].y + 8);
+        ctx.lineTo(pts[2].x, pts[2].y - 8);
+        ctx.globalAlpha = 0.5 + Math.sin(time) * 0.3;
+        ctx.stroke();
+      }
+
+      if (type === "compiler") {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + time;
+          const x = center + Math.cos(a) * 35;
+          const y = center + Math.sin(a) * 35;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        const innerScale = 0.5 + Math.sin(time * 2) * 0.2;
+        ctx.beginPath();
+        ctx.arc(center, center, 15 * innerScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (type === "ops") {
+        ctx.beginPath();
+        ctx.moveTo(20, 60);
+        for (let i = 0; i < 80; i++) {
+          const x = 20 + i;
+          const y = 60 + Math.sin(i * 0.2 + time * 2) * 15 * (Math.exp(-Math.pow(i - 40, 2) / 400));
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
       }
 
       requestAnimationFrame(draw);

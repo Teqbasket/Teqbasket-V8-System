@@ -5,6 +5,7 @@ import { TechMarquee } from "@/components/home/tech-marquee";
 import { ServicesOverview } from "@/components/home/services-overview";
 import { SolutionsFlow } from "@/components/home/solutions-flow";
 import { AgentFlow } from "@/components/home/agent-flow";
+import { ToolchainFlow } from "@/components/home/toolchain-flow";
 import { DevelopmentCycle } from "@/components/home/development-cycle";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { Footer } from "@/components/shared/footer";
@@ -30,6 +31,8 @@ export default function Home() {
         <SolutionsFlow />
 
         <DevelopmentCycle />
+        
+        <ToolchainFlow />
         
         <AgentFlow />
         
