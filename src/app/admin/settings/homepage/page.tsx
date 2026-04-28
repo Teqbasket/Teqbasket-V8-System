@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box } from "lucide-react";
+import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -53,7 +53,11 @@ const DEFAULT_HOMEPAGE = {
   
   marketplaceTitle: "Premium",
   marketplaceAccent: "Digital Assets",
-  marketplaceSubtitle: "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment."
+  marketplaceSubtitle: "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment.",
+
+  partnersTitle: "Recognized by",
+  partnersAccent: "the Best",
+  partnersSubtitle: "We are integrated with the world's most powerful technical ecosystems and infrastructure nodes."
 };
 
 export default function HomepageEditor() {
@@ -124,6 +128,7 @@ export default function HomepageEditor() {
         <ScrollArea className="w-full whitespace-nowrap bg-secondary/30 rounded-xl p-1">
           <TabsList className="bg-transparent h-12 inline-flex">
             <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
+            <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
             <TabsTrigger value="bento" className="gap-2 h-full"><Box className="w-4 h-4" /> Bento Mesh</TabsTrigger>
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
             <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
@@ -171,6 +176,32 @@ export default function HomepageEditor() {
                   <Label>Secondary CTA</Label>
                   <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Partners Section */}
+        <TabsContent value="partners" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Global Mesh Partners</CardTitle>
+              <CardDescription>The "Recognized by the Best" marquee headers.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.partnersTitle} onChange={e => setContent({...content, partnersTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.partnersAccent} onChange={e => setContent({...content, partnersAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.partnersSubtitle} onChange={e => setContent({...content, partnersSubtitle: e.target.value})} rows={3} />
               </div>
             </CardContent>
           </Card>
