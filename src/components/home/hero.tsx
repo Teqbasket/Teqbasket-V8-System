@@ -1,30 +1,51 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Code, Shield, Zap } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export function Hero() {
-  const heroImg = PlaceHolderImages.find(img => img.id === "hero-bg");
-
   return (
-    <section className="relative pt-32 pb-20 overflow-hidden hero-gradient">
-      <div className="absolute top-0 right-0 -z-10 w-full h-full opacity-20 pointer-events-none">
-        <Image 
-          src={heroImg?.imageUrl || "https://picsum.photos/seed/teq1/1200/800"} 
-          alt="Hero" 
-          fill 
-          className="object-cover"
-          data-ai-hint="technology future"
+    <section className="relative pt-32 pb-20 overflow-hidden hero-gradient min-h-[90vh] flex items-center">
+      {/* Code-Generated Background - Zero External Images */}
+      <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+        {/* Primary Glow Orbs */}
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/20 blur-[120px] rounded-full animate-pulse" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/20 blur-[120px] rounded-full animate-pulse" style={{ animationDelay: '2s' }} />
+        
+        {/* Tech Grid Pattern */}
+        <div 
+          className="absolute inset-0 opacity-[0.1]" 
+          style={{ 
+            backgroundImage: `radial-gradient(circle at 2px 2px, hsl(var(--primary)) 1px, transparent 0)`,
+            backgroundSize: '48px 48px' 
+          }} 
         />
+
+        {/* Dynamic SVG Geometric Overlay */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.05]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="largeGrid" width="200" height="200" patternUnits="userSpaceOnUse">
+              <path d="M 200 0 L 0 0 0 200" fill="none" stroke="currentColor" strokeWidth="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#largeGrid)" />
+          
+          {/* Decorative Lines */}
+          <line x1="0" y1="20%" x2="100%" y2="25%" stroke="currentColor" strokeWidth="0.5" strokeDasharray="10,10" />
+          <line x1="100%" y1="70%" x2="0" y2="80%" stroke="currentColor" strokeWidth="0.5" strokeDasharray="5,15" />
+        </svg>
+
+        {/* Moving Light Streaks */}
+        <div className="absolute top-1/4 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent -rotate-12 transform translate-y-[-50%] animate-pulse" />
+        <div className="absolute bottom-1/3 left-0 w-full h-px bg-gradient-to-r from-transparent via-accent/30 to-transparent rotate-6 transform translate-y-[50%] animate-pulse" style={{ animationDelay: '1.5s' }} />
       </div>
       
-      <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-12 items-center">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-12 items-center relative z-10">
         <div className="flex flex-col items-start gap-6 animate-fade-in-up">
-          <Badge variant="outline" className="border-accent/30 text-accent px-4 py-1.5 rounded-full bg-accent/5">
+          <Badge variant="outline" className="border-accent/30 text-accent px-4 py-1.5 rounded-full bg-accent/5 backdrop-blur-sm">
             <Zap className="w-3 h-3 mr-2" />
             Next-Generation Software Solutions
           </Badge>
@@ -45,7 +66,7 @@ export function Hero() {
               </Button>
             </Link>
             <Link href="/portfolio">
-              <Button size="lg" variant="outline" className="h-14 px-8 rounded-full border-border hover:bg-white/5">
+              <Button size="lg" variant="outline" className="h-14 px-8 rounded-full border-border hover:bg-white/5 backdrop-blur-sm">
                 View Portfolio
               </Button>
             </Link>
