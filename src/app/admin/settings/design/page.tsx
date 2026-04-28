@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -27,6 +28,32 @@ import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
+const DEFAULT_SETTINGS = {
+  primaryColor: "216 82% 44%",
+  accentColor: "190 90% 50%",
+  borderRadius: "md",
+  headlineFont: "Space Grotesk",
+  bodyFont: "Inter",
+  stickyHeader: true,
+  glassmorphism: true,
+  navbarStyle: "Centered Links",
+  pageTransitions: true,
+  hoverScaling: true,
+  customCursor: "Default System",
+  siteTitle: "Teqbasket Solutions | Innovating Tomorrow",
+  metaDescription: "Custom software development, cloud solutions, and digital product marketplace for the new generation.",
+  analyticsId: "",
+  robotsPolicy: "Index, Follow (Default)",
+  twitterLink: "https://twitter.com/teqbasket",
+  linkedinLink: "https://linkedin.com/company/teqbasket",
+  githubLink: "https://github.com/teqbasket",
+  instagramLink: "",
+  showSocialFeed: false,
+  maintenanceMode: false,
+  developerOverlay: true,
+  maintenanceMessage: ""
+};
+
 export default function DesignSettings() {
   const db = useFirestore();
   
@@ -37,31 +64,7 @@ export default function DesignSettings() {
   const { data: remoteSettings, loading } = useDoc(settingsDocRef);
   const [saving, setSaving] = useState(false);
 
-  const [settings, setSettings] = useState({
-    primaryColor: "216 82% 44%",
-    accentColor: "190 90% 50%",
-    borderRadius: "md",
-    headlineFont: "Space Grotesk",
-    bodyFont: "Inter",
-    stickyHeader: true,
-    glassmorphism: true,
-    navbarStyle: "Centered Links",
-    pageTransitions: true,
-    hoverScaling: true,
-    customCursor: "Default System",
-    siteTitle: "Teqbasket Solutions | Innovating Tomorrow",
-    metaDescription: "Custom software development, cloud solutions, and digital product marketplace for the new generation.",
-    analyticsId: "",
-    robotsPolicy: "Index, Follow (Default)",
-    twitterLink: "https://twitter.com/teqbasket",
-    linkedinLink: "https://linkedin.com/company/teqbasket",
-    githubLink: "https://github.com/teqbasket",
-    instagramLink: "",
-    showSocialFeed: false,
-    maintenanceMode: false,
-    developerOverlay: true,
-    maintenanceMessage: ""
-  });
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   useEffect(() => {
     if (remoteSettings) {
@@ -105,10 +108,16 @@ export default function DesignSettings() {
 
   const handleReset = () => {
     if (remoteSettings) {
-      setSettings((prev) => ({ ...prev, ...remoteSettings }));
+      setSettings({ ...DEFAULT_SETTINGS, ...remoteSettings });
       toast({
         title: "Settings Reset",
         description: "Configuration restored to last saved version.",
+      });
+    } else {
+      setSettings(DEFAULT_SETTINGS);
+      toast({
+        title: "Factory Reset",
+        description: "Configuration restored to system defaults.",
       });
     }
   };
