@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Zap, ShieldCheck, HelpCircle, Loader2, CreditCard, Lock } from "lucide-react";
+import { CheckCircle2, Zap, ShieldCheck, HelpCircle, Loader2, CreditCard, Lock, Clock, Users2, Headphones } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 
@@ -34,14 +34,12 @@ export default function PricingPage() {
 
     setProcessingId(plan.id);
     
-    // Simulate payment gateway redirect process
     setTimeout(() => {
       toast({
         title: "Redirecting to Secure Checkout",
         description: `Connecting to ${isYearly ? 'yearly' : 'monthly'} billing processor for ${plan.name} tier...`,
       });
       
-      // In a real production app, this is where you'd call your Stripe Redirect/Checkout function
       setTimeout(() => {
         setProcessingId(null);
         alert("This is a prototype. In production, you would now be at Stripe's secure checkout page.");
@@ -88,18 +86,30 @@ export default function PricingPage() {
               {[...(plans || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((plan) => (
                 <Card 
                   key={plan.id} 
-                  className={`relative flex flex-col h-full border-border transition-all duration-500 hover:-translate-y-2 ${plan.isPopular ? 'border-primary shadow-2xl shadow-primary/10' : 'bg-secondary/10'}`}
+                  className={`relative flex flex-col h-full border-border transition-all duration-500 hover:-translate-y-2 ${plan.isPopular ? 'border-primary shadow-2xl shadow-primary/10 bg-primary/5' : 'bg-secondary/10'}`}
                 >
                   {plan.isPopular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-primary text-white text-xs font-bold rounded-full z-10">
-                      BEST VALUE & MOST POPULAR
+                      BEST VALUE
                     </div>
                   )}
                   
                   <CardHeader className="text-left pt-10">
                     <CardTitle className="text-2xl font-bold mb-2">{plan.name}</CardTitle>
-                    <p className="text-muted-foreground text-sm line-clamp-2">{plan.description || 'Professional grade infrastructure and support.'}</p>
-                    <div className="mt-6 flex items-baseline gap-1">
+                    <p className="text-muted-foreground text-sm line-clamp-2 mb-4">{plan.description || 'Professional grade infrastructure and support.'}</p>
+                    
+                    <div className="grid grid-cols-2 gap-2 mb-6">
+                      <div className="p-2 bg-background/50 rounded-lg border border-border/50 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-bold"><Clock className="w-3 h-3" /> Trial</div>
+                        <div className="text-xs font-bold">{plan.trialDays || 0} Days Free</div>
+                      </div>
+                      <div className="p-2 bg-background/50 rounded-lg border border-border/50 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-bold"><Users2 className="w-3 h-3" /> Seats</div>
+                        <div className="text-xs font-bold">{plan.maxUsers || 0} Members</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline gap-1">
                       <span className="text-4xl font-bold">${isYearly ? plan.yearlyPrice : plan.monthlyPrice}</span>
                       <span className="text-muted-foreground text-sm">/{isYearly ? 'yr' : 'mo'}</span>
                     </div>
@@ -107,6 +117,9 @@ export default function PricingPage() {
 
                   <CardContent className="flex-1 text-left pt-6">
                     <div className="space-y-4">
+                      <div className="flex items-center gap-3 text-sm font-bold text-accent">
+                         <Headphones className="w-4 h-4" /> {plan.supportTier || 'Standard Support'}
+                      </div>
                       {plan.features?.map((feature: string, i: number) => (
                         <div key={i} className="flex items-start gap-3">
                           <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
@@ -120,7 +133,7 @@ export default function PricingPage() {
                     <Button 
                       disabled={processingId === plan.id}
                       onClick={() => handleSubscribe(plan)}
-                      className={`w-full h-12 text-lg font-bold rounded-full gap-2 transition-all ${plan.isPopular ? 'bg-primary hover:bg-primary/90' : 'bg-secondary hover:bg-secondary/80'}`}
+                      className={`w-full h-12 text-lg font-bold rounded-full gap-2 transition-all ${plan.isPopular ? 'bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20' : 'bg-secondary hover:bg-secondary/80'}`}
                     >
                       {processingId === plan.id ? (
                         <>
@@ -130,7 +143,7 @@ export default function PricingPage() {
                       ) : (
                         <>
                           <CreditCard className="w-5 h-5" />
-                          {plan.stripeMonthlyPriceId ? 'Start Checkout' : 'Inquire Now'}
+                          {plan.stripeMonthlyPriceId ? 'Get Started Now' : 'Contact Sales'}
                         </>
                       )}
                     </Button>
@@ -148,8 +161,8 @@ export default function PricingPage() {
                 <p className="text-sm text-muted-foreground">Yes, all our monthly plans can be cancelled at the end of your billing cycle without penalty.</p>
               </div>
               <div className="space-y-2">
-                <h4 className="font-bold flex items-center gap-2"><HelpCircle className="w-4 h-4 text-primary" /> How does yearly billing work?</h4>
-                <p className="text-sm text-muted-foreground">Yearly billing is paid upfront for 12 months, offering a significant discount over the month-to-month rate.</p>
+                <h4 className="font-bold flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> How does the trial work?</h4>
+                <p className="text-sm text-muted-foreground">You can start your trial without a credit card. At the end of the period, you can choose to upgrade.</p>
               </div>
               <div className="space-y-2">
                 <h4 className="font-bold flex items-center gap-2"><HelpCircle className="w-4 h-4 text-primary" /> Is there a free trial?</h4>

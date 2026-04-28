@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, CreditCard, CheckCircle2, Star, Zap, DollarSign, Settings2, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, Edit2, CreditCard, CheckCircle2, Star, Zap, DollarSign, Settings2, ShieldCheck, Clock, Users2, Headphones } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -33,6 +33,9 @@ export default function AdminPricing() {
     features: '',
     stripeMonthlyPriceId: '',
     stripeYearlyPriceId: '',
+    trialDays: 14,
+    maxUsers: 5,
+    supportTier: 'Standard',
     isPopular: false,
     status: 'Active',
     priority: 0
@@ -49,6 +52,8 @@ export default function AdminPricing() {
       features: featuresArray,
       monthlyPrice: Number(formData.monthlyPrice),
       yearlyPrice: Number(formData.yearlyPrice),
+      trialDays: Number(formData.trialDays),
+      maxUsers: Number(formData.maxUsers),
       priority: Number(formData.priority),
       updatedAt: serverTimestamp() 
     };
@@ -79,6 +84,7 @@ export default function AdminPricing() {
     setFormData({ 
       name: '', description: '', monthlyPrice: 0, yearlyPrice: 0, 
       features: '', stripeMonthlyPriceId: '', stripeYearlyPriceId: '', 
+      trialDays: 14, maxUsers: 5, supportTier: 'Standard',
       isPopular: false, status: 'Active', priority: 0 
     });
   };
@@ -105,6 +111,9 @@ export default function AdminPricing() {
       features: plan.features?.join('\n') || '',
       stripeMonthlyPriceId: plan.stripeMonthlyPriceId || '',
       stripeYearlyPriceId: plan.stripeYearlyPriceId || '',
+      trialDays: plan.trialDays || 0,
+      maxUsers: plan.maxUsers || 0,
+      supportTier: plan.supportTier || 'Standard',
       isPopular: plan.isPopular || false,
       status: plan.status || 'Active',
       priority: plan.priority || 0
@@ -128,7 +137,7 @@ export default function AdminPricing() {
               <Plus className="w-4 h-4" /> Create Pricing Tier
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh]">
+          <DialogContent className="max-w-3xl overflow-y-auto max-h-[90vh]">
             <DialogHeader>
               <DialogTitle>{editingPlan ? 'Edit Pricing Tier' : 'Define New Pricing Tier'}</DialogTitle>
             </DialogHeader>
@@ -155,9 +164,39 @@ export default function AdminPricing() {
                 </div>
               </div>
 
+              <div className="bg-primary/5 p-6 rounded-xl border border-primary/20">
+                <div className="flex items-center gap-2 mb-4 text-primary font-bold">
+                  <Zap className="w-4 h-4" />
+                  <span className="text-sm uppercase tracking-widest">Tech Stack Options</span>
+                </div>
+                <div className="grid md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Clock className="w-3 h-3" /> Free Trial (Days)</Label>
+                    <Input type="number" value={formData.trialDays} onChange={(e) => setFormData({...formData, trialDays: Number(e.target.value)})} className="bg-background" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Users2 className="w-3 h-3" /> User Seats</Label>
+                    <Input type="number" value={formData.maxUsers} onChange={(e) => setFormData({...formData, maxUsers: Number(e.target.value)})} className="bg-background" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Headphones className="w-3 h-3" /> Support Tier</Label>
+                    <Select value={formData.supportTier} onValueChange={(val) => setFormData({...formData, supportTier: val})}>
+                      <SelectTrigger className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Standard">Standard</SelectItem>
+                        <SelectItem value="Priority">Priority Email</SelectItem>
+                        <SelectItem value="Dedicated 24/7">Dedicated 24/7</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Included Features (One per line)</Label>
-                <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} placeholder="Unlimited Users&#10;Cloud Storage&#10;24/7 Support" rows={5} />
+                <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} placeholder="Unlimited Users&#10;Cloud Storage&#10;24/7 Support" rows={4} />
               </div>
 
               <div className="bg-secondary/20 p-6 rounded-xl border border-border space-y-4">
@@ -175,9 +214,6 @@ export default function AdminPricing() {
                     <Input value={formData.stripeYearlyPriceId} onChange={(e) => setFormData({...formData, stripeYearlyPriceId: e.target.value})} placeholder="price_..." className="bg-background font-mono text-xs" />
                   </div>
                 </div>
-                <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> Ensure these IDs match your Stripe Dashboard for automated processing.
-                </p>
               </div>
 
               <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
@@ -204,16 +240,17 @@ export default function AdminPricing() {
             <TableHeader className="bg-secondary/50">
               <TableRow>
                 <TableHead>Tier Profile</TableHead>
-                <TableHead>Rates (Monthly/Yearly)</TableHead>
+                <TableHead>Tech Specs</TableHead>
+                <TableHead>Rates</TableHead>
                 <TableHead>Process Configuration</TableHead>
                 <TableHead className="text-right">Management</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-12">Synchronizing with database...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center py-12">Synchronizing with database...</TableCell></TableRow>
               ) : plans?.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">No pricing tiers established.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground italic">No pricing tiers established.</TableCell></TableRow>
               ) : [...(plans || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((plan) => (
                 <TableRow key={plan.id} className={plan.isPopular ? "bg-accent/5" : ""}>
                   <TableCell>
@@ -222,7 +259,20 @@ export default function AdminPricing() {
                         <span className="font-bold">{plan.name}</span>
                         {plan.isPopular && <Badge className="bg-accent text-accent-foreground text-[8px] h-4">Featured</Badge>}
                       </div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Priority Rank: {plan.priority || 0}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Priority: {plan.priority || 0}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1 text-[10px] font-medium">
+                      <div className="flex items-center gap-1.5 text-blue-400">
+                        <Clock className="w-3 h-3" /> {plan.trialDays || 0} Day Trial
+                      </div>
+                      <div className="flex items-center gap-1.5 text-indigo-400">
+                        <Users2 className="w-3 h-3" /> {plan.maxUsers || 0} Seats
+                      </div>
+                      <div className="flex items-center gap-1.5 text-accent">
+                        <Headphones className="w-3 h-3" /> {plan.supportTier || 'Standard'}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -232,16 +282,14 @@ export default function AdminPricing() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${plan.stripeMonthlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
-                          <span className="text-[10px] uppercase font-medium text-muted-foreground">Monthly Process</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${plan.stripeYearlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
-                          <span className="text-[10px] uppercase font-medium text-muted-foreground">Yearly Process</span>
-                        </div>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${plan.stripeMonthlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
+                        <span className="text-[10px] uppercase font-medium text-muted-foreground">Monthly Proc</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${plan.stripeYearlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
+                        <span className="text-[10px] uppercase font-medium text-muted-foreground">Yearly Proc</span>
                       </div>
                     </div>
                   </TableCell>

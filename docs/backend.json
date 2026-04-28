@@ -85,6 +85,9 @@
         "features": { "type": "array", "items": { "type": "string" } },
         "stripeMonthlyPriceId": { "type": "string" },
         "stripeYearlyPriceId": { "type": "string" },
+        "trialDays": { "type": "number", "description": "Free trial duration in days" },
+        "maxUsers": { "type": "number", "description": "Seat limit" },
+        "supportTier": { "type": "string", "enum": ["Standard", "Priority", "Dedicated 24/7"] },
         "isPopular": { "type": "boolean" },
         "status": { "type": "string", "enum": ["Active", "Inactive"] },
         "priority": { "type": "number" }
