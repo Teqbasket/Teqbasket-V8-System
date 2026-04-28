@@ -134,10 +134,10 @@ export function ToolchainFlow() {
           const endX = spacing * ((p.lane + 1) % nodeCount + 1);
           p.x = startX + (endX - startX) * p.progress;
           
-          // Comet Tail Effect
+          // Comet Tail Effect - Using literal HSL to avoid parse errors
           const gradient = ctx.createLinearGradient(p.x - 40, p.y, p.x, p.y);
           gradient.addColorStop(0, "transparent");
-          gradient.addColorStop(1, "hsl(var(--primary))");
+          gradient.addColorStop(1, "hsl(216, 100%, 50%)");
           
           ctx.beginPath();
           ctx.moveTo(p.x - 40, p.y);
@@ -151,7 +151,7 @@ export function ToolchainFlow() {
           ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
           ctx.fillStyle = "white";
           ctx.shadowBlur = 10;
-          ctx.shadowColor = "hsl(var(--primary))";
+          ctx.shadowColor = "hsl(216, 100%, 50%)";
           ctx.fill();
           ctx.shadowBlur = 0;
 
@@ -213,7 +213,7 @@ export function ToolchainFlow() {
                 <div className="mb-10 transform group-hover:scale-110 transition-transform duration-500">
                    <CanvasServiceIcon 
                     type={step.type} 
-                    color={activeStep === index ? "hsl(var(--primary))" : "rgba(255,255,255,0.2)"} 
+                    color={activeStep === index ? "hsl(216, 100%, 50%)" : "rgba(255,255,255,0.2)"} 
                    />
                 </div>
                 <h3 className="font-headline font-bold text-xl lg:text-2xl mb-4 tracking-tight">{step.label}</h3>

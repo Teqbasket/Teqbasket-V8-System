@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -119,9 +118,9 @@ export function AgentFlow() {
           
           ctx.beginPath();
           ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-          ctx.fillStyle = "hsl(var(--primary))";
+          ctx.fillStyle = "hsl(216, 100%, 50%)"; // Standard HSL string
           ctx.shadowBlur = 10;
-          ctx.shadowColor = "hsl(var(--primary))";
+          ctx.shadowColor = "hsl(216, 100%, 50%)";
           ctx.fill();
           ctx.shadowBlur = 0;
 
@@ -171,7 +170,7 @@ export function AgentFlow() {
                 )}
               >
                 <div className="mb-8 flex justify-center">
-                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(var(--primary))" : "rgba(255,255,255,0.2)"} />
+                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(216, 100%, 50%)" : "rgba(255,255,255,0.2)"} />
                 </div>
                 <h3 className="font-headline font-bold text-lg lg:text-xl mb-3 tracking-tight">{step.label}</h3>
                 <p className="text-[11px] lg:text-xs text-muted-foreground uppercase leading-relaxed tracking-wider font-medium line-clamp-3 px-2">

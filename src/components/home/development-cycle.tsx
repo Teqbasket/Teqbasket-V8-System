@@ -61,9 +61,9 @@ export function DevelopmentCycle() {
 
         ctx.beginPath();
         ctx.arc(px, py, 4, 0, Math.PI * 2);
-        ctx.fillStyle = "hsl(var(--primary))";
+        ctx.fillStyle = "hsl(216, 100%, 50%)"; // Standard HSL string
         ctx.shadowBlur = 15;
-        ctx.shadowColor = "hsl(var(--primary))";
+        ctx.shadowColor = "hsl(216, 100%, 50%)";
         ctx.fill();
         ctx.shadowBlur = 0;
       }
@@ -127,7 +127,7 @@ export function DevelopmentCycle() {
                       "p-6 lg:p-8 bg-secondary/20 backdrop-blur-3xl border rounded-[2rem] shadow-2xl transition-all duration-500",
                       activeStep === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                     )}>
-                      <CanvasServiceIcon type={step.icon} color={activeStep === i ? "hsl(var(--primary))" : "rgba(255,255,255,0.2)"} />
+                      <CanvasServiceIcon type={step.icon} color={activeStep === i ? "hsl(216, 100%, 50%)" : "rgba(255,255,255,0.2)"} />
                     </div>
                     <div className={cn(
                       "mt-6 text-center max-w-[140px] transition-opacity duration-500",
