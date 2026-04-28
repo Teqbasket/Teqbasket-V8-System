@@ -14,6 +14,7 @@ export function NeuralNetwork() {
     let width = 0;
     let height = 0;
     let frame = 0;
+    let animationFrameId: number;
 
     const blocks: {
       x: number;
@@ -35,9 +36,13 @@ export function NeuralNetwork() {
     }[] = [];
 
     const init = () => {
-      width = canvas.width = 400;
-      height = canvas.height = 400;
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      width = canvas.width = rect?.width || 400;
+      height = canvas.height = rect?.height || 400;
       
+      blocks.length = 0;
+      lines.length = 0;
+
       // Initialize blocks (representing UI sections)
       for (let i = 0; i < 8; i++) {
         blocks.push({
@@ -141,14 +146,17 @@ export function NeuralNetwork() {
         ctx.fillText("<v8_mesh />", width - 80, 30);
       }
 
-      requestAnimationFrame(draw);
+      animationFrameId = requestAnimationFrame(draw);
     };
 
     init();
     draw();
 
+    window.addEventListener('resize', init);
+
     return () => {
-      // Cleanup
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', init);
     };
   }, []);
 
