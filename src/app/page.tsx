@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/shared/navbar";
 import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
+import { ModernToolsCycle } from "@/components/home/modern-tools-cycle";
 import { TechMarquee } from "@/components/home/tech-marquee";
 import { ServicesOverview } from "@/components/home/services-overview";
 import { SolutionsFlow } from "@/components/home/solutions-flow";
@@ -25,6 +26,8 @@ export default function Home() {
         <TechMarquee />
         
         <BentoGrid />
+
+        <ModernToolsCycle />
 
         <ServicesOverview />
         

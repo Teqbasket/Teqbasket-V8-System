@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CanvasServiceIcon } from "./canvas-icons";
+import { cn } from "@/lib/utils";
+import { ShieldCheck, Zap, Layers, Cpu, Sparkles } from "lucide-react";
+
+const TOOLS = [
+  { id: "react", label: "React Native", desc: "Adaptive UI kernels & shared state meshes.", icon: "react" as const, color: "#61DAFB" },
+  { id: "nextjs", label: "Next.js V8", desc: "High-velocity edge hydration & SSR logic.", icon: "nextjs" as const, color: "#FFFFFF" },
+  { id: "firebase", label: "Firebase Core", desc: "Distributed persistence & zero-trust auth.", icon: "firebase" as const, color: "#FFCA28" },
+  { id: "gemini", label: "Gemini AI", desc: "Agentic intelligence & LLM integration.", icon: "gemini" as const, color: "#1466CC" },
+];
+
+export function ModernToolsCycle() {
+  const [activeTool, setActiveTool] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveTool((prev) => (prev + 1) % TOOLS.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let frame = 0;
+    const draw = () => {
+      frame++;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = Math.min(cx, cy) * (window.innerWidth < 768 ? 0.6 : 0.7);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Connection Orbital Paths
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 15]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Data Signal Pulse
+      const signalCount = 4;
+      for (let i = 0; i < signalCount; i++) {
+        const offset = (frame * 0.003 + (i / signalCount)) % 1;
+        const angle = offset * Math.PI * 2;
+        const px = cx + Math.cos(angle) * radius;
+        const py = cy + Math.sin(angle) * radius;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "hsla(216, 100%, 50%, 0.6)";
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#1466CC";
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      requestAnimationFrame(draw);
+    };
+
+    const anim = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(anim);
+  }, []);
+
+  return (
+    <section className="py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-accent/5 blur-[120px] rounded-full pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
+        <div className="text-center mb-20 lg:mb-32">
+          <div className="flex items-center justify-center gap-2 text-primary mb-6">
+            <Layers className="w-5 h-5 fill-current" />
+            <span className="font-bold uppercase tracking-[0.4em] text-[10px] md:text-xs">Advanced Stack Architecture</span>
+          </div>
+          <h2 className="text-4xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-none">
+            Powered by <span className="text-primary">Modern Tools</span>
+          </h2>
+          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl mx-auto leading-relaxed font-light">
+            We synchronize elite modern technologies into a high-performance ecosystem, ensuring absolute scalability and intelligence at the planetary edge.
+          </p>
+        </div>
+
+        <div className="relative min-h-[400px] md:min-h-[600px] flex items-center justify-center">
+          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+          
+          {/* Central Synchronizer Core */}
+          <div className="relative z-20 w-32 h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
+             <div className="absolute inset-0 rounded-[2.5rem] border border-primary/10 animate-ping opacity-10" />
+             <div className="p-3 md:p-5 bg-primary/10 rounded-2xl mb-4">
+                <Cpu className="w-8 h-8 md:w-12 md:h-12 text-primary animate-pulse" />
+             </div>
+             <h3 className="font-headline font-bold text-xs md:text-xl uppercase tracking-tighter">TEQ<span className="text-primary">SYNC</span></h3>
+             <div className="mt-2 flex gap-1 items-center">
+                <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-[8px] font-mono font-bold text-green-500/80 uppercase">ACTIVE_LINK</span>
+             </div>
+          </div>
+
+          {/* Orbital Tool Nodes */}
+          {TOOLS.map((tool, i) => {
+            const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
+            const distance = window.innerWidth < 768 ? 40 : 38;
+            return (
+              <div 
+                key={tool.id}
+                className={cn(
+                  "absolute z-30 transition-all duration-1000 flex flex-col items-center",
+                  activeTool === i ? "scale-110" : "opacity-30 grayscale-[0.5]"
+                )}
+                style={{
+                  left: `${50 + Math.cos(angle) * distance}%`,
+                  top: `${50 + Math.sin(angle) * distance}%`,
+                  transform: 'translate(-50%, -50%)'
+                }}
+              >
+                <div className={cn(
+                  "p-5 md:p-10 bg-secondary/30 backdrop-blur-2xl border rounded-[2rem] md:rounded-[3rem] shadow-2xl transition-all duration-700",
+                  activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
+                )}>
+                  <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.2)"} />
+                </div>
+                <div className={cn(
+                  "mt-6 text-center max-w-[120px] md:max-w-[160px] transition-opacity duration-500 hidden md:block",
+                  activeTool === i ? "opacity-100" : "opacity-0"
+                )}>
+                  <h4 className="font-headline font-bold text-base uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
+                  <p className="text-[10px] text-muted-foreground mt-2 font-light leading-relaxed">{tool.desc}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Sync Telemetry Panel */}
+        <div className="mt-20 md:mt-40 grid lg:grid-cols-12 gap-8 items-center bg-secondary/10 border border-white/5 p-8 lg:p-16 rounded-[3rem] relative overflow-hidden group">
+           <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/5 to-transparent" />
+           
+           <div className="lg:col-span-7 relative z-10">
+              <div className="flex items-center gap-2 text-accent mb-6">
+                <ShieldCheck className="w-5 h-5" />
+                <span className="font-bold uppercase tracking-[0.2em] text-[10px]">Secure Propagation</span>
+              </div>
+              <h4 className="text-3xl lg:text-5xl font-headline font-bold mb-6 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
+              <p className="text-sm lg:text-lg text-muted-foreground leading-relaxed font-light mb-10 max-w-2xl">
+                 Our architecture synchronizes high-performance modern tools into a singular high-propagation mesh. We leverage V8 runtimes, zero-trust security kernels, and agentic AI pipelines to ensure your digital ecosystem operates with absolute technical supremacy.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                 <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
+                    <Zap className="w-4 h-4 text-primary" />
+                    <span className="text-xs font-bold uppercase tracking-widest">Low Latency</span>
+                 </div>
+                 <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
+                    <Sparkles className="w-4 h-4 text-accent" />
+                    <span className="text-xs font-bold uppercase tracking-widest">AI Optimized</span>
+                 </div>
+              </div>
+           </div>
+           
+           <div className="lg:col-span-5 relative z-10">
+              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-8 rounded-[2.5rem] shadow-2xl">
+                 <div className="space-y-6">
+                    <div className="flex justify-between items-center pb-4 border-b border-white/5">
+                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Tool Throughput</span>
+                       <span className="font-mono text-primary font-bold text-sm">4.2 GB/s</span>
+                    </div>
+                    <div className="flex justify-between items-center pb-4 border-b border-white/5">
+                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Stack Stability</span>
+                       <span className="font-mono text-accent font-bold text-sm">99.998%</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Propagation Node</span>
+                       <span className="font-mono text-green-500 font-bold tracking-tighter text-sm">GLOBAL_SYNC</span>
+                    </div>
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+    </section>
+  );
+}

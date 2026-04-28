@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface" | "terminal" | "git" | "compiler" | "ops";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface" | "terminal" | "git" | "compiler" | "ops" | "react" | "nextjs" | "firebase" | "gemini";
   color?: string;
 }
 
@@ -321,6 +321,61 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
           ctx.lineTo(x, y);
         }
         ctx.stroke();
+      }
+
+      if (type === "react") {
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          const angle = (i * Math.PI) / 3 + time * 0.5;
+          ctx.ellipse(center, center, 12, 40, angle, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(center, center, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (type === "nextjs") {
+        ctx.beginPath();
+        ctx.arc(center, center, 35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(center - 15, center + 15);
+        ctx.lineTo(center + 15, center - 15);
+        ctx.lineTo(center + 15, center + 15);
+        ctx.globalAlpha = 0.6;
+        ctx.stroke();
+      }
+
+      if (type === "firebase") {
+        ctx.beginPath();
+        ctx.moveTo(center, center - 35);
+        ctx.lineTo(center - 30, center + 10);
+        ctx.lineTo(center, center + 25);
+        ctx.lineTo(center + 30, center + 10);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(center, center - 10);
+        ctx.lineTo(center - 15, center + 20);
+        ctx.lineTo(center + 15, center + 20);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (type === "gemini") {
+        for (let i = 0; i < 3; i++) {
+          const x = center + Math.cos(time + i * 2) * 20;
+          const y = center + Math.sin(time * 0.7 + i * 3) * 20;
+          const size = 10 + Math.sin(time * 2) * 5;
+          ctx.beginPath();
+          for (let j = 0; j < 4; j++) {
+             const angle = (j * Math.PI) / 2;
+             ctx.moveTo(x, y);
+             ctx.lineTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+          }
+          ctx.stroke();
+        }
       }
 
       requestAnimationFrame(draw);
