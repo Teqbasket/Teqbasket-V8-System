@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Code, Cloud, Database, Layout, Shield, Smartphone, ArrowRight } from "lucide-react";
+import { Code, Cloud, Database, Layout, Shield, Smartphone, ArrowRight, Brain } from "lucide-react";
 import Link from "next/link";
 
 const services = [
@@ -18,7 +18,7 @@ const services = [
   {
     title: "AI & Data Science",
     description: "Leverage the power of artificial intelligence to transform your business data into actionable insights.",
-    icon: <Database className="w-8 h-8" />,
+    icon: <Brain className="w-8 h-8 animate-pulse" />,
     color: "text-indigo-500",
   },
   {
