@@ -42,6 +42,19 @@
         "imageUrl": { "type": "string", "description": "Image URL" }
       },
       "required": ["name", "price", "category"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A client or lead for Teqbasket",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "company": { "type": "string", "description": "Company name" },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Lead"], "description": "Current status" }
+      },
+      "required": ["name", "email"]
     }
   },
   "auth": {
@@ -59,6 +72,10 @@
     "/marketplace/{productId}": {
       "schema": "MarketplaceProduct",
       "description": "List of digital assets for sale"
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Client and lead management"
     }
   }
 }
