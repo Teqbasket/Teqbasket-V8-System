@@ -12,6 +12,12 @@ const TOOLS = [
   { id: "nextjs", label: "Next.js V8", desc: "High-velocity edge hydration & SSR logic.", icon: "nextjs" as const, color: "#FFFFFF" },
   { id: "firebase", label: "Firebase Core", desc: "Distributed persistence & zero-trust auth.", icon: "firebase" as const, color: "#FFCA28" },
   { id: "gemini", label: "Gemini AI", desc: "Agentic intelligence & LLM integration.", icon: "gemini" as const, color: "#1466CC" },
+  { id: "github", label: "GitHub Mesh", desc: "Distributed version control & CI/CD tunnels.", icon: "github" as const, color: "#8E44AD" },
+  { id: "cloudflare", label: "Cloudflare", desc: "Global edge acceleration & DNS security.", icon: "cloudflare" as const, color: "#F39C12" },
+  { id: "aws", label: "AWS Cloud", desc: "Planetary-scale infrastructure & S3 clusters.", icon: "aws" as const, color: "#FF9900" },
+  { id: "vscode", label: "VS Code", desc: "High-performance IDE authorship kernels.", icon: "vscode" as const, color: "#007ACC" },
+  { id: "docker", label: "Docker", desc: "Containerized runtime isolates & deployment.", icon: "docker" as const, color: "#2496ED" },
+  { id: "vercel", label: "Vercel", desc: "Atomic deployment pipelines & serverless flow.", icon: "vercel" as const, color: "#666666" },
 ];
 
 export function ModernToolsCycle() {
@@ -29,7 +35,7 @@ export function ModernToolsCycle() {
   useEffect(() => {
     const interval = setInterval(() => {
       setActiveTool((prev) => (prev + 1) % TOOLS.length);
-    }, 4000);
+    }, 3500);
     return () => clearInterval(interval);
   }, []);
 
@@ -47,7 +53,7 @@ export function ModernToolsCycle() {
       canvas.height = rect.height;
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const radius = Math.min(cx, cy) * (window.innerWidth < 768 ? 0.6 : 0.7);
+      const radius = Math.min(cx, cy) * (window.innerWidth < 768 ? 0.65 : 0.7);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -59,7 +65,7 @@ export function ModernToolsCycle() {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const signalCount = 4;
+      const signalCount = 6;
       for (let i = 0; i < signalCount; i++) {
         const offset = (frame * 0.003 + (i / signalCount)) % 1;
         const angle = offset * Math.PI * 2;
@@ -101,7 +107,7 @@ export function ModernToolsCycle() {
           </p>
         </div>
 
-        <div className="relative min-h-[400px] md:min-h-[600px] flex items-center justify-center">
+        <div className="relative min-h-[500px] md:min-h-[700px] flex items-center justify-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
           <div className="relative z-20 w-32 h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
@@ -118,7 +124,7 @@ export function ModernToolsCycle() {
 
           {TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = window.innerWidth < 768 ? 40 : 38;
+            const distance = window.innerWidth < 768 ? 42 : 40;
             return (
               <div 
                 key={tool.id}
@@ -133,17 +139,19 @@ export function ModernToolsCycle() {
                 }}
               >
                 <div className={cn(
-                  "p-5 md:p-10 bg-secondary/30 backdrop-blur-2xl border rounded-[2rem] md:rounded-[3rem] shadow-2xl transition-all duration-700",
+                  "p-3 md:p-8 bg-secondary/30 backdrop-blur-2xl border rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl transition-all duration-700",
                   activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                 )}>
-                  <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.2)"} />
+                  <div className="scale-75 md:scale-90">
+                    <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.2)"} />
+                  </div>
                 </div>
                 <div className={cn(
-                  "mt-6 text-center max-w-[120px] md:max-w-[160px] transition-opacity duration-500 hidden md:block",
+                  "mt-4 text-center max-w-[100px] md:max-w-[140px] transition-opacity duration-500 hidden md:block",
                   activeTool === i ? "opacity-100" : "opacity-0"
                 )}>
-                  <h4 className="font-headline font-bold text-base uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
-                  <p className="text-[10px] text-muted-foreground mt-2 font-light leading-relaxed">{tool.desc}</p>
+                  <h4 className="font-headline font-bold text-sm lg:text-base uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
+                  <p className="text-[9px] text-muted-foreground mt-1 font-light leading-relaxed">{tool.desc}</p>
                 </div>
               </div>
             );
@@ -160,7 +168,7 @@ export function ModernToolsCycle() {
               </div>
               <h4 className="text-3xl lg:text-5xl font-headline font-bold mb-6 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
               <p className="text-sm lg:text-lg text-muted-foreground leading-relaxed font-light mb-10 max-w-2xl">
-                 Our architecture synchronizes high-performance modern tools into a singular high-propagation mesh. We leverage V8 runtimes, zero-trust security kernels, and agentic AI pipelines to ensure your digital ecosystem operates with absolute technical supremacy.
+                 Our architecture synchronizes 10+ high-performance modern tools into a singular high-propagation mesh. We leverage V8 runtimes, zero-trust security kernels, and agentic AI pipelines to ensure your digital ecosystem operates with absolute technical supremacy.
               </p>
               <div className="flex flex-wrap gap-4">
                  <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
@@ -179,15 +187,15 @@ export function ModernToolsCycle() {
                  <div className="space-y-6">
                     <div className="flex justify-between items-center pb-4 border-b border-white/5">
                        <span className="text-muted-foreground text-xs uppercase tracking-widest">Tool Throughput</span>
-                       <span className="font-mono text-primary font-bold text-sm">4.2 GB/s</span>
+                       <span className="font-mono text-primary font-bold text-sm">8.4 GB/s</span>
                     </div>
                     <div className="flex justify-between items-center pb-4 border-b border-white/5">
                        <span className="text-muted-foreground text-xs uppercase tracking-widest">Stack Stability</span>
-                       <span className="font-mono text-accent font-bold text-sm">99.998%</span>
+                       <span className="font-mono text-accent font-bold text-sm">99.999%</span>
                     </div>
                     <div className="flex justify-between items-center">
                        <span className="text-muted-foreground text-xs uppercase tracking-widest">Propagation Node</span>
-                       <span className="font-mono text-green-500 font-bold tracking-tighter text-sm">GLOBAL_SYNC</span>
+                       <span className="font-mono text-green-500 font-bold tracking-tighter text-sm">GLOBAL_MESH_ACTIVE</span>
                     </div>
                  </div>
               </div>

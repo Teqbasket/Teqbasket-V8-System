@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface" | "terminal" | "git" | "compiler" | "ops" | "react" | "nextjs" | "firebase" | "gemini";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface" | "terminal" | "git" | "compiler" | "ops" | "react" | "nextjs" | "firebase" | "gemini" | "github" | "cloudflare" | "aws" | "vscode" | "docker" | "vercel";
   color?: string;
 }
 
@@ -274,7 +274,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         }
       }
 
-      if (type === "git") {
+      if (type === "git" || type === "github") {
         const d = 25;
         const pts = [
           { x: center, y: center - d },
@@ -376,6 +376,70 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
           }
           ctx.stroke();
         }
+      }
+
+      if (type === "cloudflare") {
+        const offset = Math.sin(time) * 5;
+        ctx.beginPath();
+        ctx.moveTo(center - 40, center + 10 + offset);
+        ctx.bezierCurveTo(center - 40, center - 20 + offset, center - 20, center - 30 + offset, center, center - 20 + offset);
+        ctx.bezierCurveTo(center + 20, center - 40 + offset, center + 45, center - 20 + offset, center + 40, center + 10 + offset);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(center - 25, center + 15);
+        ctx.lineTo(center + 25, center + 15);
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+      }
+
+      if (type === "aws") {
+        ctx.beginPath();
+        ctx.moveTo(center - 30, center - 20);
+        ctx.lineTo(center + 30, center - 20);
+        ctx.lineTo(center, center + 20);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(center - 35, center + 25);
+        ctx.quadraticCurveTo(center, center + 40 + Math.sin(time)*5, center + 35, center + 25);
+        ctx.stroke();
+      }
+
+      if (type === "vscode") {
+        const pulse = Math.sin(time) * 3;
+        ctx.beginPath();
+        ctx.moveTo(center - 30, center - 30);
+        ctx.lineTo(center + 30, center);
+        ctx.lineTo(center - 30, center + 30);
+        ctx.lineTo(center - 10, center);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(center + 30, center, 5 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (type === "docker") {
+        const size = 15;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.rect(center - 25 + (i * 20), center - 10 + Math.sin(time + i) * 5, size, size);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(center - 40, center + 25);
+        ctx.quadraticCurveTo(center, center + 35, center + 40, center + 25);
+        ctx.stroke();
+      }
+
+      if (type === "vercel") {
+        const rot = time * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(center + Math.cos(rot) * 35, center + Math.sin(rot) * 35);
+        ctx.lineTo(center + Math.cos(rot + (2 * Math.PI / 3)) * 35, center + Math.sin(rot + (2 * Math.PI / 3)) * 35);
+        ctx.lineTo(center + Math.cos(rot + (4 * Math.PI / 3)) * 35, center + Math.sin(rot + (4 * Math.PI / 3)) * 35);
+        ctx.closePath();
+        ctx.stroke();
       }
 
       requestAnimationFrame(draw);
