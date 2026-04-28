@@ -61,7 +61,7 @@ export function AgentFlow() {
   useEffect(() => {
     const interval = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % FLOW_STEPS.length);
-    }, 3500);
+    }, 4000);
     return () => clearInterval(interval);
   }, []);
 
@@ -81,16 +81,16 @@ export function AgentFlow() {
       canvas.height = rect.height;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setLineDash([5, 5]);
+      ctx.setLineDash([8, 12]);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
 
       const nodeCount = FLOW_STEPS.length;
       const isMobile = window.innerWidth < 768;
       
       if (!isMobile) {
         const spacing = canvas.width / (nodeCount + 1);
-        const y = canvas.height / 2;
+        const y = canvas.height / 2.2;
 
         ctx.beginPath();
         for (let i = 0; i < nodeCount - 1; i++) {
@@ -101,7 +101,8 @@ export function AgentFlow() {
         }
         ctx.stroke();
 
-        if (frame % 30 === 0) {
+        // Data Pulse Animation
+        if (frame % 40 === 0) {
           particles.push({
             x: spacing * (activeStep + 1),
             y: y,
@@ -111,15 +112,18 @@ export function AgentFlow() {
 
         ctx.setLineDash([]);
         particles.forEach((p, idx) => {
-          p.progress += 0.01;
+          p.progress += 0.008;
           const startX = spacing * (activeStep + 1);
           const endX = spacing * ((activeStep + 1) % nodeCount + 1);
           p.x = startX + (endX - startX) * p.progress;
           
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
           ctx.fillStyle = "hsl(var(--primary))";
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "hsl(var(--primary))";
           ctx.fill();
+          ctx.shadowBlur = 0;
 
           if (p.progress >= 1) particles.splice(idx, 1);
         });
@@ -133,42 +137,44 @@ export function AgentFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-20 lg:py-24 bg-background/50 border-t border-white/5 relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] lg:w-[600px] lg:h-[600px] bg-primary/5 blur-[80px] lg:blur-[150px] rounded-full pointer-events-none" />
+    <section className="py-24 lg:py-40 bg-background/50 border-t border-white/5 relative overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] lg:w-[800px] lg:h-[800px] bg-primary/5 blur-[100px] lg:blur-[200px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-12 lg:mb-16">
-          <div className="flex items-center gap-2 text-primary mb-4">
-            <Cpu className="w-5 h-5" />
-            <span className="font-bold uppercase tracking-[0.3em] text-[10px]">Autonomous Reasoning</span>
+        <div className="mb-16 lg:mb-24">
+          <div className="flex items-center gap-3 text-primary mb-6">
+            <div className="p-2 bg-primary/10 rounded-lg border border-primary/20">
+              <Cpu className="w-6 h-6" />
+            </div>
+            <span className="font-bold uppercase tracking-[0.4em] text-xs">Autonomous Protocols</span>
           </div>
-          <h2 className="text-4xl lg:text-7xl font-editorial tracking-tight uppercase mb-6">
+          <h2 className="text-4xl lg:text-8xl font-editorial tracking-tight uppercase mb-8 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-muted-foreground text-base lg:text-lg max-w-xl leading-relaxed">
+          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative mb-12 lg:mb-20 min-h-[300px] flex items-center">
+        <div className="relative mb-20 lg:mb-32 min-h-[350px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 lg:gap-6 relative z-10 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 lg:gap-8 relative z-10 w-full">
             {FLOW_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-6 lg:p-8 rounded-2xl lg:rounded-3xl border transition-all duration-700",
+                  "flex flex-col items-center text-center p-8 lg:p-10 rounded-3xl border transition-all duration-1000",
                   activeStep === index 
-                    ? "bg-primary/10 border-primary shadow-[0_0_30px_rgba(20, 102, 204, 0.2)] scale-[1.02] md:scale-105" 
-                    : "bg-secondary/10 border-white/5 grayscale opacity-40 md:scale-95"
+                    ? "bg-primary/10 border-primary shadow-[0_0_40px_rgba(20, 102, 204, 0.25)] scale-[1.05] md:translate-y-[-10px]" 
+                    : "bg-secondary/10 border-white/5 grayscale opacity-30 md:scale-95"
                 )}
               >
-                <div className="mb-4 lg:mb-6 flex justify-center">
-                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(var(--primary))" : "rgba(255,255,255,0.3)"} />
+                <div className="mb-8 flex justify-center">
+                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(var(--primary))" : "rgba(255,255,255,0.2)"} />
                 </div>
-                <h3 className="font-headline font-bold text-base lg:text-lg mb-2">{step.label}</h3>
-                <p className="text-[10px] text-muted-foreground uppercase leading-relaxed tracking-wider line-clamp-2 px-2">
+                <h3 className="font-headline font-bold text-lg lg:text-xl mb-3 tracking-tight">{step.label}</h3>
+                <p className="text-[11px] lg:text-xs text-muted-foreground uppercase leading-relaxed tracking-wider font-medium line-clamp-3 px-2">
                   {step.desc}
                 </p>
               </div>
@@ -176,35 +182,43 @@ export function AgentFlow() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-           <div className="bg-secondary/20 border border-white/5 p-6 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem]">
-              <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Protocol Status</h4>
-              <div className="space-y-4">
-                 <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                    <span className="text-xs">Current State</span>
-                    <span className="text-xs font-mono text-primary font-bold uppercase">{FLOW_STEPS[activeStep].id}</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+           <div className="lg:col-span-4 bg-secondary/20 border border-white/5 p-8 lg:p-10 rounded-[2.5rem] shadow-2xl backdrop-blur-xl">
+              <div className="flex items-center justify-between mb-8">
+                <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Protocol Status</h4>
+                <div className="flex gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse delay-150" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse delay-300" />
+                </div>
+              </div>
+              <div className="space-y-6">
+                 <div className="flex justify-between items-center border-b border-white/5 pb-4">
+                    <span className="text-sm font-medium text-muted-foreground">Current State</span>
+                    <span className="text-sm font-mono text-primary font-bold uppercase tracking-wider">{FLOW_STEPS[activeStep].id}</span>
                  </div>
-                 <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                    <span className="text-xs">Inference Latency</span>
-                    <span className="text-xs font-mono text-accent">14ms</span>
+                 <div className="flex justify-between items-center border-b border-white/5 pb-4">
+                    <span className="text-sm font-medium text-muted-foreground">Inference Latency</span>
+                    <span className="text-sm font-mono text-accent font-bold">14.2ms</span>
                  </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-xs">Zero-Trust Audit</span>
-                    <span className="text-xs font-mono text-green-500 flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3" /> VERIFIED
+                    <span className="text-sm font-medium text-muted-foreground">Zero-Trust Audit</span>
+                    <span className="text-sm font-mono text-green-500 flex items-center gap-2 font-bold tracking-tighter">
+                      <ShieldCheck className="w-4 h-4" /> VERIFIED_PASSED
                     </span>
                  </div>
               </div>
            </div>
            
-           <div className="lg:col-span-2 bg-secondary/10 border border-white/5 rounded-[1.5rem] lg:rounded-[2rem] p-6 lg:p-8 flex flex-col justify-center relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[60px] rounded-full pointer-events-none" />
-              <h4 className="text-2xl lg:text-3xl font-headline font-bold mb-4 tracking-tight">Need a custom <span className="text-primary">Autonomous Flow?</span></h4>
-              <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8 max-w-lg">
-                We can architect specialized agentic pipelines for ERP integration, automated marketing meshes, or security monitoring kernels.
+           <div className="lg:col-span-8 bg-secondary/10 border border-white/5 rounded-[2.5rem] p-10 lg:p-12 flex flex-col justify-center relative overflow-hidden group hover:border-primary/30 transition-all duration-500">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+              <h4 className="text-3xl lg:text-4xl font-headline font-bold mb-6 tracking-tight">Need a custom <span className="text-primary">Autonomous Flow?</span></h4>
+              <p className="text-base lg:text-lg text-muted-foreground mb-10 max-w-2xl leading-relaxed">
+                We architect specialized agentic pipelines for mission-critical ERP integration, automated marketing meshes, and predictive security monitoring kernels tailored to your specific enterprise constraints.
               </p>
-              <button className="flex items-center gap-3 text-primary font-bold uppercase tracking-widest text-[10px] lg:text-xs hover:gap-4 transition-all">
-                Initialize Protocol Consultation <ArrowRight className="w-4 h-4" />
+              <button className="flex items-center gap-4 text-primary font-bold uppercase tracking-[0.2em] text-xs lg:text-sm hover:gap-6 transition-all group/btn">
+                Initialize Protocol Consultation 
+                <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
               </button>
            </div>
         </div>

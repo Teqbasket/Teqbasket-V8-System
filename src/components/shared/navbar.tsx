@@ -55,109 +55,113 @@ export function Navbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-6 lg:px-12",
-        scrolled ? "py-4 bg-background/80 backdrop-blur-md border-b border-border" : "py-6 bg-transparent"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-6 lg:px-12",
+        scrolled ? "py-4 bg-background/90 backdrop-blur-xl border-b border-white/5 shadow-2xl" : "py-8 bg-transparent"
       )}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="p-2 bg-primary rounded-lg group-hover:bg-accent transition-colors">
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="p-2.5 bg-primary rounded-xl group-hover:bg-accent transition-all duration-300 group-hover:scale-110 shadow-lg shadow-primary/20">
             <Cpu className="w-6 h-6 text-white" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tighter">
+          <span className="font-headline font-bold text-2xl tracking-tighter uppercase">
             TEQBASKET<span className="text-accent">SOLUTIONS</span>
           </span>
         </Link>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
+        {/* Desktop Nav - Optimized Spacing */}
+        <div className="hidden md:flex items-center gap-10">
           {navItems.map((item) => (
             <Link
               key={item.name}
               href={item.href}
-              className="text-sm font-medium text-muted-foreground hover:text-accent transition-colors"
+              className="text-xs lg:text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group"
             >
               {item.name}
+              <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
             </Link>
           ))}
-          <div className="h-6 w-px bg-border mx-2" />
+          <div className="h-6 w-px bg-white/10 mx-2" />
           
           {loading ? (
             <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0">
-                  <Avatar className="h-10 w-10 border border-primary/20">
+                <Button variant="ghost" className="relative h-11 w-11 rounded-full p-0 border border-primary/20 hover:border-primary/50 transition-colors">
+                  <Avatar className="h-10 w-10">
                     <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
                     <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{user.displayName}</p>
-                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+              <DropdownMenuContent className="w-64 mt-2 bg-background/95 backdrop-blur-xl border-white/10" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal p-4">
+                  <div className="flex flex-col space-y-2">
+                    <p className="text-sm font-bold leading-none">{user.displayName}</p>
+                    <p className="text-xs leading-none text-muted-foreground font-mono">{user.email}</p>
                   </div>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/portal" className="flex items-center gap-2 cursor-pointer">
-                    <LayoutDashboard className="w-4 h-4" /> Client Portal
+                <DropdownMenuSeparator className="bg-white/5" />
+                <DropdownMenuItem asChild className="p-3 cursor-pointer focus:bg-primary/10">
+                  <Link href="/portal" className="flex items-center gap-3">
+                    <LayoutDashboard className="w-4 h-4 text-primary" /> 
+                    <span className="font-medium">Client Portal</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/admin" className="flex items-center gap-2 cursor-pointer">
-                    <ShieldCheck className="w-4 h-4" /> Admin Panel
+                <DropdownMenuItem asChild className="p-3 cursor-pointer focus:bg-primary/10">
+                  <Link href="/admin" className="flex items-center gap-3">
+                    <ShieldCheck className="w-4 h-4 text-accent" /> 
+                    <span className="font-medium">Admin Panel</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
-                  <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                <DropdownMenuSeparator className="bg-white/5" />
+                <DropdownMenuItem onClick={handleLogout} className="p-3 text-destructive cursor-pointer focus:bg-destructive/10">
+                  <LogOut className="w-4 h-4 mr-3" /> 
+                  <span className="font-medium">Terminate Session</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button onClick={handleSignIn} variant="default" className="bg-primary hover:bg-primary/90 text-white font-semibold rounded-full px-6">
-              Sign In
+            <Button onClick={handleSignIn} variant="default" className="bg-primary hover:bg-accent text-white font-bold rounded-full px-8 h-12 shadow-xl shadow-primary/20 transition-all active:scale-95">
+              Access Terminal
             </Button>
           )}
         </div>
 
         {/* Mobile Toggle */}
-        <button className="md:hidden text-foreground" onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        <button className="md:hidden p-2 text-foreground" onClick={() => setIsOpen(!isOpen)}>
+          {isOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
         </button>
       </div>
 
       {/* Mobile Nav */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 bg-background border-b border-border p-6 flex flex-col gap-4 md:hidden animate-in slide-in-from-top duration-300">
+        <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-2xl border-b border-white/5 p-8 flex flex-col gap-6 md:hidden animate-in slide-in-from-top-4 duration-300">
           {navItems.map((item) => (
             <Link
               key={item.name}
               href={item.href}
-              className="text-lg font-medium py-2 border-b border-border/50"
+              className="text-xl font-headline font-bold py-3 border-b border-white/5"
               onClick={() => setIsOpen(false)}
             >
               {item.name}
             </Link>
           ))}
-          <div className="flex flex-col gap-3 pt-4">
+          <div className="flex flex-col gap-4 pt-6">
             {user ? (
               <>
                 <Link href="/portal" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full justify-start gap-2">
-                    <LayoutDashboard className="w-4 h-4" /> Client Portal
+                  <Button variant="outline" className="w-full h-14 justify-start gap-3 rounded-xl">
+                    <LayoutDashboard className="w-5 h-5 text-primary" /> Client Portal
                   </Button>
                 </Link>
-                <Button onClick={handleLogout} variant="destructive" className="w-full justify-start gap-2">
-                  <LogOut className="w-4 h-4" /> Sign Out
+                <Button onClick={handleLogout} variant="destructive" className="w-full h-14 justify-start gap-3 rounded-xl">
+                  <LogOut className="w-5 h-5" /> Sign Out
                 </Button>
               </>
             ) : (
-              <Button onClick={handleSignIn} className="w-full bg-primary">Sign In</Button>
+              <Button onClick={handleSignIn} className="w-full h-14 bg-primary rounded-xl text-lg font-bold">Sign In</Button>
             )}
           </div>
         </div>

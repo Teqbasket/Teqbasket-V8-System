@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ArrowRight, Zap, Layout } from "lucide-react";
@@ -7,66 +8,79 @@ import { CanvasServiceIcon } from "./canvas-icons";
 
 export function BentoGrid() {
   return (
-    <section className="py-20 lg:py-24 bg-background">
+    <section className="py-20 lg:py-32 bg-background">
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="mb-12 lg:mb-16">
-          <h2 className="text-4xl lg:text-6xl font-editorial tracking-tight uppercase mb-4">Core <span className="text-primary">Ecosystem</span></h2>
-          <p className="text-muted-foreground text-base lg:text-lg max-w-xl">
-            A modular approach to high-performance technology infrastructure.
+        <div className="mb-16 lg:mb-24">
+          <div className="flex items-center gap-2 text-primary mb-4">
+            <Zap className="w-4 h-4 fill-current" />
+            <span className="font-bold uppercase tracking-[0.3em] text-[10px]">Kernel Mesh</span>
+          </div>
+          <h2 className="text-4xl lg:text-7xl font-editorial tracking-tight uppercase mb-6 leading-none">
+            Core <span className="text-primary">Ecosystem</span>
+          </h2>
+          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed">
+            A modular approach to high-performance technology infrastructure, built on distributed V8 isolates and zero-trust kernels.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:auto-rows-[200px]">
-          {/* Main Architectural Construction Panel */}
-          <div className="md:col-span-8 md:row-span-2 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 lg:p-8 hover:border-accent/30 transition-all min-h-[350px] md:min-h-0">
-            <div className="absolute top-0 right-0 w-full h-full pointer-events-none">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 md:auto-rows-[250px]">
+          {/* Main Architectural Construction Panel - Wide Desktop Scaling */}
+          <div className="md:col-span-8 md:row-span-2 group relative overflow-hidden rounded-[2.5rem] border border-white/5 bg-secondary/10 p-8 lg:p-12 hover:border-accent/40 transition-all duration-500 tech-card-glow min-h-[400px] md:min-h-0">
+            <div className="absolute top-0 right-0 w-full h-full pointer-events-none opacity-80">
               <NeuralNetwork />
             </div>
-            <div className="relative z-10 flex flex-col justify-between h-full max-w-sm">
+            <div className="relative z-10 flex flex-col justify-between h-full max-w-md">
               <div>
-                <Layout className="w-10 h-10 lg:w-12 lg:h-12 text-accent mb-6" />
-                <h3 className="text-2xl lg:text-3xl font-bold mb-4">Neural Architecture</h3>
-                <p className="text-sm lg:text-base text-muted-foreground">Self-assembling UI kernels and adaptive layouts powered by high-concurrency V8 runtimes.</p>
+                <div className="w-14 h-14 bg-background border border-white/5 rounded-2xl flex items-center justify-center mb-8 shadow-xl">
+                  <Layout className="w-8 h-8 text-accent" />
+                </div>
+                <h3 className="text-3xl lg:text-4xl font-headline font-bold mb-6 tracking-tight">Neural Architecture</h3>
+                <p className="text-base lg:text-lg text-muted-foreground leading-relaxed">
+                  Self-assembling UI kernels and adaptive layouts powered by high-concurrency V8 runtimes for instant edge hydration.
+                </p>
               </div>
-              <div className="flex items-center gap-2 text-accent font-bold cursor-pointer group-hover:gap-3 transition-all text-sm lg:text-base mt-8 md:mt-0">
-                Initialize Construction <ArrowRight className="w-4 h-4 lg:w-5 lg:h-5" />
+              <div className="flex items-center gap-3 text-accent font-bold cursor-pointer group-hover:gap-5 transition-all text-sm lg:text-base mt-10 md:mt-0 uppercase tracking-widest">
+                Initialize Construction <ArrowRight className="w-5 h-5" />
               </div>
             </div>
           </div>
 
-          {/* System Metrics */}
-          <div className="md:col-span-4 md:row-span-2 rounded-3xl border border-white/5 bg-primary/5 p-6 lg:p-8 min-h-[350px] md:min-h-0">
-            <h3 className="text-[10px] lg:text-xs font-bold uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
-              <Zap className="w-4 h-4" /> Live Execution
+          {/* System Metrics - Compact Vertical Stack on Desktop */}
+          <div className="md:col-span-4 md:row-span-2 rounded-[2.5rem] border border-white/5 bg-primary/5 p-8 lg:p-10 min-h-[400px] md:min-h-0 relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+            <h3 className="text-[11px] lg:text-xs font-bold uppercase tracking-[0.3em] text-primary mb-8 flex items-center gap-3 relative z-10">
+              <Zap className="w-4 h-4 fill-current" /> Live Execution
             </h3>
-            <LiveMetrics />
+            <div className="relative z-10">
+              <LiveMetrics />
+            </div>
           </div>
 
-          {/* Web Dev */}
-          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
-            <div className="flex items-center gap-4 mb-3">
+          {/* Web Dev - Row 3 */}
+          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-primary/30">
+            <div className="flex items-center gap-6 mb-4">
               <CanvasServiceIcon type="web" color="hsl(var(--primary))" />
-              <h4 className="text-lg lg:text-xl font-bold">V8 Engines</h4>
+              <h4 className="text-xl lg:text-2xl font-headline font-bold">V8 Engines</h4>
             </div>
-            <p className="text-xs lg:text-sm text-muted-foreground">High-performance React/Next.js runtimes.</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">High-performance Next.js runtimes with zero-latency edge deployment.</p>
           </div>
 
-          {/* Cloud */}
-          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
-            <div className="flex items-center gap-4 mb-3">
+          {/* Cloud - Row 3 */}
+          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-accent/30">
+            <div className="flex items-center gap-6 mb-4">
               <CanvasServiceIcon type="cloud" color="hsl(var(--accent))" />
-              <h4 className="text-lg lg:text-xl font-bold">Cloud Mesh</h4>
+              <h4 className="text-xl lg:text-2xl font-headline font-bold">Cloud Mesh</h4>
             </div>
-            <p className="text-xs lg:text-sm text-muted-foreground">Scalable serverless infrastructure.</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">Scalable serverless infrastructure distributed across 15+ global regions.</p>
           </div>
 
-          {/* Database */}
-          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
-            <div className="flex items-center gap-4 mb-3">
+          {/* Database - Row 3 */}
+          <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-primary/30">
+            <div className="flex items-center gap-6 mb-4">
               <CanvasServiceIcon type="database" color="hsl(var(--primary))" />
-              <h4 className="text-lg lg:text-xl font-bold">Data Fabric</h4>
+              <h4 className="text-xl lg:text-2xl font-headline font-bold">Data Fabric</h4>
             </div>
-            <p className="text-xs lg:text-sm text-muted-foreground">Distributed low-latency persistence.</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">Distributed low-latency persistence layer with ACID compliance at the edge.</p>
           </div>
         </div>
       </div>
