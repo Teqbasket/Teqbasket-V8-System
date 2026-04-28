@@ -1,14 +1,16 @@
+
 "use client";
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, ShoppingBag, Code, LayoutDashboard } from "lucide-react";
+import { Menu, X, Cpu, ShoppingBag, Code, LayoutDashboard, CreditCard } from "lucide-react";
 
 const navItems = [
   { name: "Services", href: "/services" },
   { name: "Portfolio", href: "/portfolio" },
+  { name: "Pricing", href: "/pricing" },
   { name: "Marketplace", href: "/marketplace" },
   { name: "AI Assistant", href: "/ai-assistant" },
 ];
