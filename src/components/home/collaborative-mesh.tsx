@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
+import { Users, Zap } from "lucide-react";
 
 export function CollaborativeMesh() {
   const db = useFirestore();
@@ -10,6 +12,10 @@ export function CollaborativeMesh() {
   const { data: settings } = useDoc(settingsRef);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const displayTitle = settings?.strategyTitle || "Strategic";
+  const displayAccent = settings?.strategyAccent || "Synergy";
+  const displaySubtitle = settings?.strategySubtitle || "Our elite engineering clusters synchronize human strategy with automated ERP construction at the planetary edge.";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -162,11 +168,24 @@ export function CollaborativeMesh() {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.02] blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
+        <div className="mb-16 lg:mb-24">
+          <div className="flex items-center gap-3 text-primary mb-6">
+            <div className="p-2 bg-primary/10 rounded-lg border border-primary/20">
+              <Users className="w-6 h-6" />
+            </div>
+            <span className="font-bold uppercase tracking-[0.4em] text-xs">Collaborative Engineering</span>
+          </div>
+          <h2 className="text-4xl lg:text-8xl font-editorial tracking-tight uppercase mb-8 leading-none">
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
+          </h2>
+          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed">
+            {displaySubtitle}
+          </p>
+        </div>
+
         <div className="w-full relative h-[450px] md:h-[600px] lg:h-[700px] rounded-[3rem] border border-white/5 bg-secondary/10 overflow-hidden shadow-2xl group transition-all duration-700 hover:bg-secondary/15">
            <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
            <canvas ref={canvasRef} className="w-full h-full opacity-80" />
-           
-           {/* Visual Pulse Decor */}
            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-primary/10 rounded-full animate-ping opacity-20 pointer-events-none" />
         </div>
       </div>

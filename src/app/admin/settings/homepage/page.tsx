@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -42,6 +43,10 @@ const DEFAULT_HOMEPAGE = {
   strategyTitle: "Strategic",
   strategyAccent: "Synergy",
   strategySubtitle: "Our elite engineering clusters synchronize human strategy with automated ERP construction at the planetary edge.",
+
+  infraTitle: "Neural",
+  infraAccent: "Infrastructure",
+  infraSubtitle: "A high-performance mesh of self-assembling UI kernels and adaptive layouts, built on high-concurrency V8 runtimes.",
 
   devCycleTitle: "Development",
   devCycleAccent: "Continuum",
@@ -137,6 +142,7 @@ export default function HomepageEditor() {
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
             <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
             <TabsTrigger value="solutions" className="gap-2 h-full"><Zap className="w-4 h-4" /> Solutions Flow</TabsTrigger>
+            <TabsTrigger value="infra" className="gap-2 h-full"><Layers className="w-4 h-4" /> Neural Infrastructure</TabsTrigger>
             <TabsTrigger value="strategy" className="gap-2 h-full"><Users className="w-4 h-4" /> Strategy Mesh</TabsTrigger>
             <TabsTrigger value="devcycle" className="gap-2 h-full"><RefreshCw className="w-4 h-4" /> Dev Continuum</TabsTrigger>
             <TabsTrigger value="toolchain" className="gap-2 h-full"><Terminal className="w-4 h-4" /> Toolchain Flow</TabsTrigger>
@@ -186,6 +192,31 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
+        {/* Neural Infrastructure */}
+        <TabsContent value="infra" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Neural Infrastructure Messaging</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.infraTitle} onChange={e => setContent({...content, infraTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.infraAccent} onChange={e => setContent({...content, infraAccent: e.target.value})} className="text-accent" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.infraSubtitle} onChange={e => setContent({...content, infraSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Strategy Mesh Section */}
         <TabsContent value="strategy" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
@@ -212,7 +243,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Other Tabs remain the same... */}
         <TabsContent value="partners" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
