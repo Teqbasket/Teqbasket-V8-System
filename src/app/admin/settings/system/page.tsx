@@ -42,7 +42,7 @@ const DEFAULT_SYSTEM_SETTINGS = {
   stripePublishableKey: "",
   stripeSecretKey: "",
   stripeWebhookSecret: "",
-  stripeCurrency: "USD",
+  stripeCurrency: "CAD",
   stripeMode: "Test"
 };
 
@@ -336,6 +336,7 @@ export default function SystemSettings() {
                     onChange={(e) => setSettings({...settings, stripeCurrency: e.target.value})}
                     className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
                   >
+                    <option value="CAD">CAD - Canadian Dollar</option>
                     <option value="USD">USD - US Dollar</option>
                     <option value="EUR">EUR - Euro</option>
                     <option value="GBP">GBP - British Pound</option>
