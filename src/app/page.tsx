@@ -3,6 +3,7 @@ import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
 import { TechMarquee } from "@/components/home/tech-marquee";
 import { ServicesOverview } from "@/components/home/services-overview";
+import { SolutionsFlow } from "@/components/home/solutions-flow";
 import { AgentFlow } from "@/components/home/agent-flow";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { Footer } from "@/components/shared/footer";
@@ -24,6 +25,8 @@ export default function Home() {
         <BentoGrid />
 
         <ServicesOverview />
+        
+        <SolutionsFlow />
         
         <AgentFlow />
         

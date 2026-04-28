@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap" | "crm" | "api" | "interface";
   color?: string;
 }
 
@@ -31,7 +31,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       const center = 50;
       const time = frame * 0.05;
 
-      if (type === "web") {
+      if (type === "web" || type === "interface") {
         const pulse = Math.sin(time) * 5;
         ctx.beginPath();
         ctx.moveTo(35 - pulse, 30);
@@ -153,7 +153,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.stroke();
       }
 
-      if (type === "erp" || type === "strategy") {
+      if (type === "erp" || type === "strategy" || type === "crm") {
         ctx.beginPath();
         ctx.arc(center, center, 15, 0, Math.PI * 2);
         ctx.stroke();
@@ -205,6 +205,25 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
              ctx.stroke();
           }
         }
+      }
+
+      if (type === "api") {
+        ctx.beginPath();
+        ctx.arc(center, center, 20, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 2; i++) {
+          const sign = i === 0 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(center + (sign * 30), center - 10);
+          ctx.lineTo(center + (sign * 40), center);
+          ctx.lineTo(center + (sign * 30), center + 10);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(center - 15, center);
+        ctx.lineTo(center + 15, center);
+        ctx.globalAlpha = 0.5 + Math.sin(time * 3) * 0.5;
+        ctx.stroke();
       }
 
       if (type === "execution" || type === "zap") {
