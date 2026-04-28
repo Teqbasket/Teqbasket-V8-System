@@ -53,7 +53,11 @@ export function ModernToolsCycle() {
       canvas.height = rect.height;
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const radius = Math.min(cx, cy) * (window.innerWidth < 768 ? 0.65 : 0.7);
+      
+      // Responsive Radius
+      const isMobile = window.innerWidth < 768;
+      const isLarge = window.innerWidth > 1440;
+      const radius = Math.min(cx, cy) * (isMobile ? 0.65 : isLarge ? 0.75 : 0.7);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -89,48 +93,48 @@ export function ModernToolsCycle() {
   }, []);
 
   return (
-    <section className="py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-accent/5 blur-[120px] rounded-full pointer-events-none" />
+    <section className="py-16 md:py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
+      <div className="absolute top-0 right-0 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-primary/5 blur-[80px] md:blur-[150px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[200px] h-[200px] md:w-[400px] md:h-[400px] bg-accent/5 blur-[60px] md:blur-[120px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="text-center mb-20 lg:mb-32">
+        <div className="text-center mb-16 md:mb-20 lg:mb-32">
           <div className="flex items-center justify-center gap-2 text-primary mb-6">
             <Layers className="w-5 h-5 fill-current" />
             <span className="font-bold uppercase tracking-[0.4em] text-[10px] md:text-xs">Advanced Stack Architecture</span>
           </div>
-          <h2 className="text-4xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-none">
+          <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-muted-foreground text-sm md:text-base lg:text-xl max-w-2xl mx-auto leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative min-h-[500px] md:min-h-[700px] flex items-center justify-center">
+        <div className="relative min-h-[400px] sm:min-h-[500px] md:min-h-[700px] flex items-center justify-center overflow-visible">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
-          <div className="relative z-20 w-32 h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
-             <div className="absolute inset-0 rounded-[2.5rem] border border-primary/10 animate-ping opacity-10" />
-             <div className="p-3 md:p-5 bg-primary/10 rounded-2xl mb-4">
-                <Cpu className="w-8 h-8 md:w-12 md:h-12 text-primary animate-pulse" />
+          <div className="relative z-20 w-24 h-24 sm:w-32 sm:h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[1.5rem] sm:rounded-[2.5rem] flex flex-col items-center justify-center text-center p-4 sm:p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
+             <div className="absolute inset-0 rounded-[1.5rem] sm:rounded-[2.5rem] border border-primary/10 animate-ping opacity-10" />
+             <div className="p-2 sm:p-3 md:p-5 bg-primary/10 rounded-xl mb-2 sm:mb-4">
+                <Cpu className="w-6 h-6 md:w-12 md:h-12 text-primary animate-pulse" />
              </div>
-             <h3 className="font-headline font-bold text-xs md:text-xl uppercase tracking-tighter">TEQ<span className="text-primary">SYNC</span></h3>
-             <div className="mt-2 flex gap-1 items-center">
+             <h3 className="font-headline font-bold text-[10px] sm:text-xs md:text-xl uppercase tracking-tighter">TEQ<span className="text-primary">SYNC</span></h3>
+             <div className="mt-1 sm:mt-2 flex gap-1 items-center">
                 <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[8px] font-mono font-bold text-green-500/80 uppercase">ACTIVE_LINK</span>
+                <span className="text-[6px] sm:text-[8px] font-mono font-bold text-green-500/80 uppercase">ACTIVE_LINK</span>
              </div>
           </div>
 
           {TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = window.innerWidth < 768 ? 42 : 40;
+            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 42 : 40;
             return (
               <div 
                 key={tool.id}
                 className={cn(
                   "absolute z-30 transition-all duration-1000 flex flex-col items-center",
-                  activeTool === i ? "scale-110" : "opacity-30 grayscale-[0.5]"
+                  activeTool === i ? "scale-105 sm:scale-110" : "opacity-30 grayscale-[0.5]"
                 )}
                 style={{
                   left: `${50 + Math.cos(angle) * distance}%`,
@@ -139,63 +143,63 @@ export function ModernToolsCycle() {
                 }}
               >
                 <div className={cn(
-                  "p-3 md:p-8 bg-secondary/30 backdrop-blur-2xl border rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl transition-all duration-700",
+                  "p-2 sm:p-4 md:p-8 bg-secondary/30 backdrop-blur-2xl border rounded-[1rem] sm:rounded-[2.5rem] shadow-2xl transition-all duration-700",
                   activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                 )}>
-                  <div className="scale-75 md:scale-90">
+                  <div className="scale-[0.5] sm:scale-[0.7] md:scale-90 origin-center">
                     <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.2)"} />
                   </div>
                 </div>
                 <div className={cn(
-                  "mt-4 text-center max-w-[100px] md:max-w-[140px] transition-opacity duration-500 hidden md:block",
+                  "mt-2 sm:mt-4 text-center max-w-[80px] sm:max-w-[140px] transition-opacity duration-500 hidden sm:block",
                   activeTool === i ? "opacity-100" : "opacity-0"
                 )}>
-                  <h4 className="font-headline font-bold text-sm lg:text-base uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
-                  <p className="text-[9px] text-muted-foreground mt-1 font-light leading-relaxed">{tool.desc}</p>
+                  <h4 className="font-headline font-bold text-[10px] md:text-base uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
+                  <p className="text-[7px] md:text-[9px] text-muted-foreground mt-0.5 md:mt-1 font-light leading-relaxed line-clamp-2">{tool.desc}</p>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-20 md:mt-40 grid lg:grid-cols-12 gap-8 items-center bg-secondary/10 border border-white/5 p-8 lg:p-16 rounded-[3rem] relative overflow-hidden group">
+        <div className="mt-16 md:mt-32 lg:mt-40 grid lg:grid-cols-12 gap-8 items-center bg-secondary/10 border border-white/5 p-6 sm:p-8 lg:p-16 rounded-[2rem] sm:rounded-[3rem] relative overflow-hidden group">
            <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/5 to-transparent" />
            
            <div className="lg:col-span-7 relative z-10">
-              <div className="flex items-center gap-2 text-accent mb-6">
-                <ShieldCheck className="w-5 h-5" />
-                <span className="font-bold uppercase tracking-[0.2em] text-[10px]">Secure Propagation</span>
+              <div className="flex items-center gap-2 text-accent mb-4 sm:mb-6">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="font-bold uppercase tracking-[0.2em] text-[8px] sm:text-[10px]">Secure Propagation</span>
               </div>
-              <h4 className="text-3xl lg:text-5xl font-headline font-bold mb-6 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
-              <p className="text-sm lg:text-lg text-muted-foreground leading-relaxed font-light mb-10 max-w-2xl">
-                 Our architecture synchronizes 10+ high-performance modern tools into a singular high-propagation mesh. We leverage V8 runtimes, zero-trust security kernels, and agentic AI pipelines to ensure your digital ecosystem operates with absolute technical supremacy.
+              <h4 className="text-2xl sm:text-3xl lg:text-5xl font-headline font-bold mb-4 sm:mb-6 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
+              <p className="text-xs sm:text-sm lg:text-lg text-muted-foreground leading-relaxed font-light mb-6 sm:mb-10 max-w-2xl">
+                 Our architecture synchronizes elite technical kernels into a singular high-propagation mesh. We leverage V8 runtimes, zero-trust security kernels, and agentic AI pipelines for absolute technical supremacy.
               </p>
-              <div className="flex flex-wrap gap-4">
-                 <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
-                    <Zap className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Low Latency</span>
+              <div className="flex flex-wrap gap-3 sm:gap-4">
+                 <div className="px-4 sm:px-6 py-2 sm:py-3 bg-white/5 border border-white/10 rounded-xl flex items-center gap-2 sm:gap-3">
+                    <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                    <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest">Low Latency</span>
                  </div>
-                 <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
-                    <Sparkles className="w-4 h-4 text-accent" />
-                    <span className="text-xs font-bold uppercase tracking-widest">AI Optimized</span>
+                 <div className="px-4 sm:px-6 py-2 sm:py-3 bg-white/5 border border-white/10 rounded-xl flex items-center gap-2 sm:gap-3">
+                    <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-accent" />
+                    <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest">AI Optimized</span>
                  </div>
               </div>
            </div>
            
            <div className="lg:col-span-5 relative z-10">
-              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-8 rounded-[2.5rem] shadow-2xl">
-                 <div className="space-y-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Tool Throughput</span>
-                       <span className="font-mono text-primary font-bold text-sm">8.4 GB/s</span>
+              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-2xl">
+                 <div className="space-y-4 sm:space-y-6">
+                    <div className="flex justify-between items-center pb-3 sm:pb-4 border-b border-white/5">
+                       <span className="text-muted-foreground text-[8px] sm:text-xs uppercase tracking-widest">Tool Throughput</span>
+                       <span className="font-mono text-primary font-bold text-xs sm:text-sm">8.4 GB/s</span>
                     </div>
-                    <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Stack Stability</span>
-                       <span className="font-mono text-accent font-bold text-sm">99.999%</span>
+                    <div className="flex justify-between items-center pb-3 sm:pb-4 border-b border-white/5">
+                       <span className="text-muted-foreground text-[8px] sm:text-xs uppercase tracking-widest">Stack Stability</span>
+                       <span className="font-mono text-accent font-bold text-xs sm:text-sm">99.999%</span>
                     </div>
                     <div className="flex justify-between items-center">
-                       <span className="text-muted-foreground text-xs uppercase tracking-widest">Propagation Node</span>
-                       <span className="font-mono text-green-500 font-bold tracking-tighter text-sm">GLOBAL_MESH_ACTIVE</span>
+                       <span className="text-muted-foreground text-[8px] sm:text-xs uppercase tracking-widest">Propagation Node</span>
+                       <span className="font-mono text-green-500 font-bold tracking-tighter text-xs sm:text-sm">GLOBAL_MESH_ACTIVE</span>
                     </div>
                  </div>
               </div>

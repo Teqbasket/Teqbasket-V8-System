@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
 const SOLUTION_STEPS = [
-  { id: "interface", label: "UI Architecture", desc: "Crafting high-fidelity website interfaces with modular kernel components.", type: "interface" as const },
-  { id: "cms", label: "CMS Engine", desc: "Injecting content management layers for dynamic asset propagation.", type: "cms" as const },
-  { id: "crm", label: "CRM Matrix", desc: "Synchronizing relationship datasets with automated customer kernels.", type: "crm" as const },
-  { id: "api", label: "API Bridge", desc: "Establishing secure cross-service tunnels for real-time data flow.", type: "api" as const },
-  { id: "launch", label: "Global Mesh", desc: "Propagating the integrated ecosystem to the planetary edge.", type: "deployment" as const },
+  { id: "interface", label: "UI Architecture", desc: "Crafting interfaces with modular kernel components.", type: "interface" as const },
+  { id: "cms", label: "CMS Engine", desc: "Injecting content layers for dynamic asset propagation.", type: "cms" as const },
+  { id: "crm", label: "CRM Matrix", desc: "Synchronizing datasets with automated customer kernels.", type: "crm" as const },
+  { id: "api", label: "API Bridge", desc: "Establishing secure tunnels for real-time data flow.", type: "api" as const },
+  { id: "launch", label: "Global Mesh", desc: "Propagating the integrated ecosystem to the edge.", type: "deployment" as const },
 ];
 
 export function SolutionsFlow() {
@@ -108,47 +108,47 @@ export function SolutionsFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-24 lg:py-40 bg-background relative overflow-hidden border-y border-white/5">
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-accent/5 blur-[180px] rounded-full pointer-events-none" />
+    <section className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-y border-white/5">
+      <div className="absolute top-0 right-0 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-accent/5 blur-[120px] md:blur-[180px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-20 lg:mb-32">
-          <div className="flex items-center gap-3 text-accent mb-6">
-            <div className="p-2.5 bg-accent/10 rounded-xl border border-accent/20">
-              <Database className="w-6 h-6" />
+        <div className="mb-12 md:mb-20 lg:mb-32">
+          <div className="flex items-center gap-3 text-accent mb-4 sm:mb-6">
+            <div className="p-2 bg-accent/10 rounded-xl border border-accent/20">
+              <Database className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <span className="font-bold uppercase tracking-[0.4em] text-xs">Ecosystem Synergy</span>
+            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Ecosystem Synergy</span>
           </div>
-          <h2 className="text-4xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-8 leading-[0.85]">
+          <h2 className="text-3xl sm:text-5xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-[0.85]">
             {displayTitle} <span className="text-accent">{displayAccent}</span>
           </h2>
-          <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed font-light">
+          <p className="text-xs sm:text-sm lg:text-xl text-muted-foreground max-w-2xl leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative mb-24 min-h-[450px] flex items-center">
+        <div className="relative mb-12 md:mb-24 min-h-[400px] md:min-h-[450px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 lg:gap-8 relative z-10 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 sm:gap-6 lg:gap-8 relative z-10 w-full">
             {SOLUTION_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-8 lg:p-12 rounded-[2.5rem] border transition-all duration-1000 tech-card-glow",
+                  "flex flex-col items-center text-center p-6 sm:p-8 lg:p-12 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow",
                   activeStep === index 
-                    ? "bg-accent/10 border-accent shadow-[0_0_80px_rgba(12, 209, 247, 0.15)] scale-110 -translate-y-6" 
+                    ? "bg-accent/10 border-accent shadow-[0_0_80px_rgba(12, 209, 247, 0.15)] scale-[1.02] md:scale-110 md:-translate-y-6" 
                     : "bg-secondary/10 border-white/5 opacity-40 grayscale-[0.8]"
                 )}
               >
-                <div className="mb-10 flex justify-center">
+                <div className="mb-6 sm:mb-10 flex justify-center scale-75 sm:scale-100 origin-center">
                    <CanvasServiceIcon 
                     type={step.type} 
                     color={activeStep === index ? "#0CD1F7" : "rgba(255,255,255,0.1)"} 
                    />
                 </div>
-                <h3 className="font-headline font-bold text-xl lg:text-2xl mb-4 tracking-tight">{step.label}</h3>
-                <p className="text-[10px] text-muted-foreground uppercase leading-relaxed tracking-[0.15em] font-bold px-2">
+                <h3 className="font-headline font-bold text-lg lg:text-2xl mb-2 sm:mb-4 tracking-tight">{step.label}</h3>
+                <p className="text-[8px] sm:text-[10px] text-muted-foreground uppercase leading-relaxed tracking-[0.1em] sm:tracking-[0.15em] font-bold px-2 line-clamp-3">
                   {step.desc}
                 </p>
               </div>

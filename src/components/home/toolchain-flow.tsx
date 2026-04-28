@@ -11,7 +11,7 @@ const TOOL_STEPS = [
   { id: "authorship", label: "V8 Authorship", desc: "Low-latency isolate composition.", type: "terminal" as const },
   { id: "versioning", label: "Logic Sync", desc: "Distributed state synchronization.", type: "git" as const },
   { id: "compilation", label: "Kernel Build", desc: "JIT-optimized tree-shaking.", type: "compiler" as const },
-  { id: "telemetry", label: "Mesh Ops", desc: "Planetary monitoring & edge recovery.", type: "ops" as const },
+  { id: "telemetry", label: "Mesh Ops", desc: "Planetary monitoring & recovery.", type: "ops" as const },
 ];
 
 export function ToolchainFlow() {
@@ -59,7 +59,8 @@ export function ToolchainFlow() {
       canvas.height = rect.height;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      const spacing = canvas.width / (TOOL_STEPS.length + 1);
+      const isMobile = window.innerWidth < 768;
+      const spacing = canvas.width / (TOOL_STEPS.length + (isMobile ? 0 : 1));
       const centerY = canvas.height / 2.2;
 
       if (frame % 15 === 0) {
@@ -73,14 +74,14 @@ export function ToolchainFlow() {
         p.x = startX + (endX - startX) * p.progress;
         
         ctx.beginPath();
-        ctx.moveTo(p.x - 40, p.y);
+        ctx.moveTo(p.x - (isMobile ? 20 : 40), p.y);
         ctx.lineTo(p.x, p.y);
         ctx.strokeStyle = "#1466CC";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = isMobile ? 1 : 2;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
         ctx.fillStyle = "white";
         ctx.fill();
 
@@ -93,29 +94,33 @@ export function ToolchainFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-20 md:py-32 lg:py-40 bg-background border-t border-white/5 relative">
+    <section className="py-16 md:py-24 lg:py-40 bg-background border-t border-white/5 relative">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between mb-16 gap-8">
-          <div className="max-w-2xl">
-            <h2 className="text-4xl md:text-6xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-8 leading-[0.85]">
-              {displayTitle} <span className="text-primary">{displayAccent}</span>
-            </h2>
-            <p className="text-muted-foreground text-base lg:text-xl">
-              {displaySubtitle}
-            </p>
+        <div className="mb-12 md:mb-20 lg:mb-32">
+          <div className="flex items-center gap-3 text-primary mb-4 sm:mb-6">
+            <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
+              <Terminal className="w-5 h-5 sm:w-6 sm:h-6" />
+            </div>
+            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Developer Core</span>
           </div>
+          <h2 className="text-3xl sm:text-5xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-[0.85]">
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
+          </h2>
+          <p className="text-xs sm:text-sm lg:text-xl text-muted-foreground max-w-2xl leading-relaxed font-light">
+            {displaySubtitle}
+          </p>
         </div>
 
-        <div className="relative mb-24 min-h-[450px] flex items-center">
+        <div className="relative mb-12 md:mb-24 min-h-[400px] md:min-h-[450px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative z-10 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-6 relative z-10 w-full">
             {TOOL_STEPS.map((step, index) => (
-              <div key={step.id} className={cn("p-8 rounded-[2.5rem] border transition-all duration-1000 tech-card-glow text-center", activeStep === index ? "bg-primary/10 border-primary scale-105" : "bg-secondary/10 border-white/5 opacity-40")}>
-                <div className="mb-8 flex justify-center">
+              <div key={step.id} className={cn("p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow text-center", activeStep === index ? "bg-primary/10 border-primary scale-[1.02] md:scale-105" : "bg-secondary/10 border-white/5 opacity-40")}>
+                <div className="mb-6 sm:mb-8 flex justify-center scale-75 sm:scale-100 origin-center">
                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "#1466CC" : "rgba(255,255,255,0.1)"} />
                 </div>
-                <h3 className="font-headline font-bold text-xl mb-4">{step.label}</h3>
-                <p className="text-[10px] uppercase font-bold text-muted-foreground">{step.desc}</p>
+                <h3 className="font-headline font-bold text-lg sm:text-xl mb-2 sm:mb-4">{step.label}</h3>
+                <p className="text-[7px] sm:text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{step.desc}</p>
               </div>
             ))}
           </div>
