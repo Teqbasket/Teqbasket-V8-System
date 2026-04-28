@@ -28,7 +28,6 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import Image from "next/image";
 
 const DEFAULT_SETTINGS = {
   primaryColor: "216 82% 44%",
@@ -127,8 +126,11 @@ export default function DesignSettings() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center p-20">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex h-[80vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-10 h-10 animate-spin text-primary" />
+          <p className="text-muted-foreground animate-pulse">Syncing design configuration...</p>
+        </div>
       </div>
     );
   }
@@ -152,26 +154,28 @@ export default function DesignSettings() {
       </div>
 
       <Tabs defaultValue="appearance" className="space-y-6">
-        <TabsList className="bg-secondary/30 w-full justify-start overflow-x-auto h-auto p-1 flex-nowrap">
-          <TabsTrigger value="appearance" className="gap-2 px-4 py-2 shrink-0">
-            <Palette className="w-4 h-4" /> Appearance
-          </TabsTrigger>
-          <TabsTrigger value="layout" className="gap-2 px-4 py-2 shrink-0">
-            <LayoutIcon className="w-4 h-4" /> Layout
-          </TabsTrigger>
-          <TabsTrigger value="branding" className="gap-2 px-4 py-2 shrink-0">
-            <Globe className="w-4 h-4" /> Branding
-          </TabsTrigger>
-          <TabsTrigger value="seo" className="gap-2 px-4 py-2 shrink-0">
-            <Search className="w-4 h-4" /> SEO
-          </TabsTrigger>
-          <TabsTrigger value="social" className="gap-2 px-4 py-2 shrink-0">
-            <Share2 className="w-4 h-4" /> Social
-          </TabsTrigger>
-          <TabsTrigger value="maintenance" className="gap-2 px-4 py-2 shrink-0">
-            <ShieldCheck className="w-4 h-4" /> System
-          </TabsTrigger>
-        </TabsList>
+        <div className="bg-secondary/30 rounded-lg p-1">
+          <TabsList className="bg-transparent w-full justify-start overflow-x-auto h-auto flex-nowrap">
+            <TabsTrigger value="appearance" className="gap-2 px-4 py-2 shrink-0">
+              <Palette className="w-4 h-4" /> Appearance
+            </TabsTrigger>
+            <TabsTrigger value="layout" className="gap-2 px-4 py-2 shrink-0">
+              <LayoutIcon className="w-4 h-4" /> Layout
+            </TabsTrigger>
+            <TabsTrigger value="branding" className="gap-2 px-4 py-2 shrink-0">
+              <ImageIcon className="w-4 h-4" /> Branding
+            </TabsTrigger>
+            <TabsTrigger value="seo" className="gap-2 px-4 py-2 shrink-0">
+              <Search className="w-4 h-4" /> SEO
+            </TabsTrigger>
+            <TabsTrigger value="social" className="gap-2 px-4 py-2 shrink-0">
+              <Share2 className="w-4 h-4" /> Social
+            </TabsTrigger>
+            <TabsTrigger value="maintenance" className="gap-2 px-4 py-2 shrink-0">
+              <ShieldCheck className="w-4 h-4" /> System
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="appearance">
           <div className="grid md:grid-cols-2 gap-6">
@@ -187,7 +191,7 @@ export default function DesignSettings() {
                     <Input 
                       value={settings.primaryColor} 
                       onChange={(e) => setSettings({...settings, primaryColor: e.target.value})}
-                      className="font-code" 
+                      className="font-mono text-xs" 
                     />
                     <div className="w-10 h-10 rounded-lg border border-border shrink-0" style={{ backgroundColor: `hsl(${settings.primaryColor})` }} />
                   </div>
@@ -198,7 +202,7 @@ export default function DesignSettings() {
                     <Input 
                       value={settings.accentColor} 
                       onChange={(e) => setSettings({...settings, accentColor: e.target.value})}
-                      className="font-code" 
+                      className="font-mono text-xs" 
                     />
                     <div className="w-10 h-10 rounded-lg border border-border shrink-0" style={{ backgroundColor: `hsl(${settings.accentColor})` }} />
                   </div>
