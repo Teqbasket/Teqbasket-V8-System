@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -21,11 +22,13 @@ import {
   Share2, 
   Layout as LayoutIcon,
   MousePointer2,
-  Loader2
+  Loader2,
+  Image as ImageIcon
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Image from "next/image";
 
 const DEFAULT_SETTINGS = {
   primaryColor: "216 82% 44%",
@@ -41,6 +44,8 @@ const DEFAULT_SETTINGS = {
   customCursor: "Default System",
   siteTitle: "Teqbasket Solutions | Innovating Tomorrow",
   metaDescription: "Custom software development, cloud solutions, and digital product marketplace for the new generation.",
+  logoUrl: "",
+  faviconUrl: "",
   analyticsId: "",
   robotsPolicy: "Index, Follow (Default)",
   twitterLink: "https://twitter.com/teqbasket",
@@ -330,23 +335,58 @@ export default function DesignSettings() {
         <TabsContent value="branding">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
-              <CardTitle>Logo & Assets</CardTitle>
-              <CardDescription>Upload your brand identifiers.</CardDescription>
+              <CardTitle>Logo & Brand Assets</CardTitle>
+              <CardDescription>Manage your visual brand identifiers using image URLs.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-8">
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <Label>Main Logo</Label>
-                  <div className="h-40 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center bg-background/50 hover:bg-background transition-colors cursor-pointer">
-                    <Globe className="w-8 h-8 text-muted-foreground mb-2" />
-                    <span className="text-xs text-muted-foreground text-center px-4">Click to upload SVG or PNG<br/>Recommended 200x50px</span>
+                  <Label>Main Logo URL</Label>
+                  <Input 
+                    value={settings.logoUrl} 
+                    onChange={(e) => setSettings({...settings, logoUrl: e.target.value})}
+                    placeholder="https://example.com/logo.png"
+                  />
+                  <div className="h-32 border border-dashed border-border rounded-xl flex items-center justify-center bg-background/50 overflow-hidden">
+                    {settings.logoUrl ? (
+                      <div className="relative w-full h-full p-4">
+                        <img 
+                          src={settings.logoUrl} 
+                          alt="Logo Preview" 
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <ImageIcon className="w-6 h-6" />
+                        <span className="text-[10px] uppercase tracking-wider">Logo Preview</span>
+                      </div>
+                    )}
                   </div>
                 </div>
+
                 <div className="space-y-4">
-                  <Label>Favicon</Label>
-                  <div className="h-40 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center bg-background/50 hover:bg-background transition-colors cursor-pointer">
-                    <Smartphone className="w-8 h-8 text-muted-foreground mb-2" />
-                    <span className="text-xs text-muted-foreground text-center px-4">Click to upload ICO or PNG<br/>Recommended 32x32px</span>
+                  <Label>Favicon URL</Label>
+                  <Input 
+                    value={settings.faviconUrl} 
+                    onChange={(e) => setSettings({...settings, faviconUrl: e.target.value})}
+                    placeholder="https://example.com/favicon.ico"
+                  />
+                  <div className="h-32 border border-dashed border-border rounded-xl flex items-center justify-center bg-background/50">
+                    {settings.faviconUrl ? (
+                      <div className="p-4 bg-white rounded-lg">
+                        <img 
+                          src={settings.faviconUrl} 
+                          alt="Favicon Preview" 
+                          className="w-8 h-8 object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <Smartphone className="w-6 h-6" />
+                        <span className="text-[10px] uppercase tracking-wider">Favicon Preview</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

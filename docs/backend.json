@@ -91,10 +91,18 @@
         "customCursor": { "type": "string" },
         "siteTitle": { "type": "string" },
         "metaDescription": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "faviconUrl": { "type": "string" },
         "analyticsId": { "type": "string" },
-        "socialLinks": { "type": "object" },
+        "robotsPolicy": { "type": "string" },
+        "twitterLink": { "type": "string" },
+        "linkedinLink": { "type": "string" },
+        "githubLink": { "type": "string" },
+        "instagramLink": { "type": "string" },
+        "showSocialFeed": { "type": "boolean" },
         "maintenanceMode": { "type": "boolean" },
-        "maintenanceMessage": { "type": "string" }
+        "maintenanceMessage": { "type": "string" },
+        "developerOverlay": { "type": "boolean" }
       }
     }
   },
