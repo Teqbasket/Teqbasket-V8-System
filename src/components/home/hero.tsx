@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useFirestore, useDoc } from "@/firebase";
@@ -14,7 +13,6 @@ export function Hero() {
   const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: content } = useDoc(settingsRef);
 
-  // Fallback defaults if no data in Firestore yet
   const displayContent = {
     badge: content?.heroBadge || "V8 Runtimes for Enterprise",
     title: content?.heroTitle || "Architect",
@@ -25,43 +23,43 @@ export function Hero() {
   };
 
   return (
-    <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-40 overflow-hidden min-h-[95vh] flex items-center">
-      {/* Floating Animated Orbs - Desktop Optimized */}
-      <div className="absolute top-1/4 -left-20 w-[300px] h-[300px] lg:w-[600px] lg:h-[600px] bg-primary/10 blur-[100px] lg:blur-[180px] rounded-full animate-pulse pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-[250px] h-[250px] lg:w-[500px] lg:h-[500px] bg-accent/5 blur-[80px] lg:blur-[140px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '10s' }} />
+    <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-48 lg:pb-40 overflow-hidden min-h-[85vh] md:min-h-[95vh] flex items-center">
+      {/* Floating Animated Orbs */}
+      <div className="absolute top-1/4 -left-20 w-[200px] h-[200px] md:w-[400px] md:h-[400px] lg:w-[600px] lg:h-[600px] bg-primary/10 blur-[80px] md:blur-[120px] lg:blur-[180px] rounded-full animate-pulse pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-20 w-[180px] h-[180px] md:w-[350px] md:h-[350px] lg:w-[500px] lg:h-[500px] bg-accent/5 blur-[60px] md:blur-[100px] lg:blur-[140px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '10s' }} />
 
-      <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-16 lg:gap-24 items-center relative z-10">
-        <div className="flex flex-col items-start gap-8 lg:gap-10 animate-fade-in-up">
-          <Badge variant="outline" className="border-accent/30 text-accent px-5 py-2 rounded-full bg-accent/5 backdrop-blur-sm text-xs tracking-widest font-bold">
-            <Zap className="w-3.5 h-3.5 mr-2 fill-current" />
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-12 md:gap-16 lg:gap-24 items-center relative z-10">
+        <div className="flex flex-col items-start gap-6 md:gap-8 lg:gap-10 animate-fade-in-up">
+          <Badge variant="outline" className="border-accent/30 text-accent px-4 md:px-5 py-1.5 md:py-2 rounded-full bg-accent/5 backdrop-blur-sm text-[9px] md:text-xs tracking-widest font-bold">
+            <Zap className="w-3 h-3 md:w-3.5 md:h-3.5 mr-2 fill-current" />
             {displayContent.badge}
           </Badge>
           
-          <h1 className="text-5xl md:text-7xl lg:text-8xl xl:text-[9.5rem] font-editorial leading-[0.9] lg:leading-[0.8] tracking-tighter uppercase">
+          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-[9.5rem] font-editorial leading-[0.95] md:leading-[0.9] lg:leading-[0.8] tracking-tighter uppercase">
             {displayContent.title} <br />
             <span className="gradient-text">{displayContent.accent}</span>
           </h1>
           
-          <p className="text-base lg:text-xl text-muted-foreground max-w-xl leading-relaxed font-light lg:pr-12">
+          <p className="text-sm md:text-lg lg:text-xl text-muted-foreground max-w-xl leading-relaxed font-light lg:pr-12">
             {displayContent.subtitle}
           </p>
           
-          <div className="flex flex-col sm:flex-row gap-4 lg:gap-6 mt-6 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-4 lg:gap-6 mt-4 md:mt-6 w-full sm:w-auto">
             <Link href="/services" className="w-full sm:w-auto">
-              <Button size="lg" className="w-full bg-primary text-white h-14 lg:h-16 px-10 lg:px-12 rounded-full shadow-2xl shadow-primary/30 hover:scale-105 transition-all text-base lg:text-lg font-bold group">
+              <Button size="lg" className="w-full bg-primary text-white h-14 md:h-16 px-8 md:px-12 rounded-full shadow-2xl shadow-primary/30 hover:scale-105 transition-all text-sm md:text-lg font-bold group">
                 {displayContent.primaryBtn}
-                <ArrowRight className="ml-2 w-5 h-5 lg:w-6 lg:h-6 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
             <Link href="/portfolio" className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="w-full h-14 lg:h-16 px-10 lg:px-12 rounded-full border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-sm text-base lg:text-lg font-medium">
+              <Button size="lg" variant="outline" className="w-full h-14 md:h-16 px-8 md:px-12 rounded-full border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-sm text-sm md:text-lg font-medium">
                 {displayContent.secondaryBtn}
               </Button>
             </Link>
           </div>
         </div>
         
-        {/* Visual Terminal - Desktop Scale Optimization */}
+        {/* Visual Terminal - Responsive Visibility */}
         <div className="relative lg:block hidden animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
           <div className="absolute inset-0 bg-primary/20 blur-[150px] rounded-full" />
           
@@ -97,7 +95,6 @@ Mesh.execute('teqbasket');`}
             </div>
           </div>
           
-          {/* Status HUD - Repositioned for wide screens */}
           <div className="absolute -bottom-10 -right-10 xl:-right-16 glass-morphism p-8 xl:p-10 rounded-3xl flex items-center gap-6 shadow-2xl border-accent/20 animate-bounce" style={{ animationDuration: '8s' }}>
             <div className="p-4 bg-accent/20 rounded-2xl">
               <Shield className="w-10 h-10 text-accent" />
