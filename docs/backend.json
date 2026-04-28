@@ -66,7 +66,10 @@
         "email": { "type": "string", "format": "email", "description": "Email address" },
         "phone": { "type": "string", "description": "Phone number" },
         "company": { "type": "string", "description": "Company name" },
-        "status": { "type": "string", "enum": ["Active", "Inactive", "Lead"], "description": "Current status" }
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Lead"], "description": "Current status" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "Lead priority level" },
+        "source": { "type": "string", "description": "Lead source (e.g. Website, Referral, Social)" },
+        "notes": { "type": "string", "description": "Internal CRM notes" }
       },
       "required": ["name", "email"]
     }
