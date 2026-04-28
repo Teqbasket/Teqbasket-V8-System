@@ -48,9 +48,14 @@
         "description": { "type": "string", "description": "Product description" },
         "rating": { "type": "number", "description": "Star rating (0-5)" },
         "sales": { "type": "number", "description": "Number of sales" },
-        "imageUrl": { "type": "string", "description": "Image URL" }
+        "imageUrl": { "type": "string", "description": "Image URL" },
+        "status": { "type": "string", "enum": ["Live", "Draft", "Archived"], "description": "Listing status" },
+        "version": { "type": "string", "description": "Current product version" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Search tags" },
+        "isFeatured": { "type": "boolean", "description": "Promote in highlight sections" },
+        "developer": { "type": "string", "description": "Asset developer or team" }
       },
-      "required": ["name", "price", "category"]
+      "required": ["name", "price", "category", "status"]
     },
     "Customer": {
       "title": "Customer",

@@ -2,20 +2,28 @@
 'use client';
 
 import { useFirestore, useCollection } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { ShoppingBag, Search, Filter, Download, Star, Code, Cpu, Loader2 } from "lucide-react";
+import { ShoppingBag, Search, Filter, Download, Star, Code, Cpu, Loader2, Box, User } from "lucide-react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useMemo } from 'react';
 
 export default function MarketplacePage() {
   const db = useFirestore();
-  const { data: products, loading } = useCollection(db ? collection(db, 'marketplace') : null);
+  
+  // Only show "Live" products on the public page
+  const marketplaceQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'marketplace'), where('status', '==', 'Live'));
+  }, [db]);
+
+  const { data: products, loading } = useCollection(marketplaceQuery);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
   return (
@@ -61,7 +69,7 @@ export default function MarketplacePage() {
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               {products.map((product) => (
-                <Card key={product.id} className="group glass-morphism border-border hover:border-primary/50 transition-all">
+                <Card key={product.id} className="group glass-morphism border-border hover:border-primary/50 transition-all flex flex-col h-full">
                   <div className="aspect-video relative overflow-hidden bg-background">
                     <Image 
                       src={product.imageUrl || marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/400/300"} 
@@ -74,6 +82,9 @@ export default function MarketplacePage() {
                         <Code className="w-8 h-8 text-primary" />
                       </div>
                     </div>
+                    {product.isFeatured && (
+                       <Badge className="absolute top-4 right-4 bg-accent text-accent-foreground">Featured</Badge>
+                    )}
                     <Badge className="absolute top-4 left-4 bg-background/80 backdrop-blur-md text-foreground">{product.category}</Badge>
                   </div>
                   
@@ -82,15 +93,24 @@ export default function MarketplacePage() {
                       <CardTitle className="text-xl">{product.name}</CardTitle>
                       <div className="flex items-center text-yellow-500 text-xs font-bold">
                         <Star className="w-3 h-3 fill-current mr-1" />
-                        {product.rating}
+                        {product.rating || "5.0"}
                       </div>
+                    </div>
+                    <div className="flex items-center gap-4 text-[10px] text-muted-foreground uppercase tracking-widest mb-4">
+                      <span className="flex items-center gap-1"><Box className="w-3 h-3" /> v{product.version || "1.0.0"}</span>
+                      <span className="flex items-center gap-1"><User className="w-3 h-3" /> {product.developer || "Teqbasket"}</span>
                     </div>
                     <p className="text-muted-foreground text-sm line-clamp-2 leading-relaxed">
                       {product.description || `A professional ${product.category} solution designed with modern architecture and seamless integration capabilities.`}
                     </p>
+                    <div className="flex flex-wrap gap-1 mt-4">
+                      {product.tags?.map((tag: string, i: number) => (
+                        <span key={i} className="text-[9px] bg-secondary px-2 py-0.5 rounded border border-border">#{tag}</span>
+                      ))}
+                    </div>
                   </CardHeader>
                   
-                  <CardFooter className="flex flex-col gap-4 border-t border-border mt-2 pt-6">
+                  <CardFooter className="flex flex-col gap-4 border-t border-border mt-auto pt-6">
                     <div className="flex items-center justify-between w-full">
                       <div className="flex flex-col">
                         <span className="text-2xl font-bold text-accent">{product.price}</span>

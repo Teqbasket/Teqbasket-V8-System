@@ -11,10 +11,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2, Edit2, ShoppingBag, Star } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Trash2, Edit2, ShoppingBag, Star, Tag, Box, User, Globe } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from "@/components/ui/badge";
 
 export default function AdminMarketplace() {
   const db = useFirestore();
@@ -29,7 +32,12 @@ export default function AdminMarketplace() {
     description: '',
     rating: 5.0,
     sales: 0,
-    imageUrl: ''
+    imageUrl: '',
+    status: 'Live',
+    version: '1.0.0',
+    tags: '',
+    isFeatured: false,
+    developer: 'Teqbasket Core'
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -37,8 +45,10 @@ export default function AdminMarketplace() {
     if (!db) return;
 
     const marketplaceRef = collection(db, 'marketplace');
+    const tagsArray = formData.tags.split(',').map(t => t.trim()).filter(t => t !== '');
     const data = { 
       ...formData, 
+      tags: tagsArray,
       rating: Number(formData.rating),
       sales: Number(formData.sales),
       updatedAt: serverTimestamp() 
@@ -53,7 +63,7 @@ export default function AdminMarketplace() {
           requestResourceData: data
         }));
       });
-      toast({ title: "Product Updated" });
+      toast({ title: "Asset Updated" });
     } else {
       addDoc(marketplaceRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -62,12 +72,15 @@ export default function AdminMarketplace() {
           requestResourceData: data
         }));
       });
-      toast({ title: "Product Added" });
+      toast({ title: "Asset Published" });
     }
 
     setIsAddOpen(false);
     setEditingProduct(null);
-    setFormData({ name: '', price: '', category: '', description: '', rating: 5.0, sales: 0, imageUrl: '' });
+    setFormData({ 
+      name: '', price: '', category: '', description: '', rating: 5.0, sales: 0, 
+      imageUrl: '', status: 'Live', version: '1.0.0', tags: '', isFeatured: false, developer: 'Teqbasket Core' 
+    });
   };
 
   const handleDelete = (id: string) => {
@@ -79,7 +92,7 @@ export default function AdminMarketplace() {
         operation: 'delete'
       }));
     });
-    toast({ title: "Product Deleted", variant: "destructive" });
+    toast({ title: "Asset Removed", variant: "destructive" });
   };
 
   const openEdit = (product: any) => {
@@ -91,9 +104,23 @@ export default function AdminMarketplace() {
       description: product.description || '',
       rating: product.rating || 5.0,
       sales: product.sales || 0,
-      imageUrl: product.imageUrl || ''
+      imageUrl: product.imageUrl || '',
+      status: product.status || 'Live',
+      version: product.version || '1.0.0',
+      tags: product.tags?.join(', ') || '',
+      isFeatured: product.isFeatured || false,
+      developer: product.developer || 'Teqbasket Core'
     });
     setIsAddOpen(true);
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'Live': return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Live</Badge>;
+      case 'Draft': return <Badge variant="outline">Draft</Badge>;
+      case 'Archived': return <Badge variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20">Archived</Badge>;
+      default: return <Badge variant="outline">{status}</Badge>;
+    }
   };
 
   return (
@@ -101,7 +128,7 @@ export default function AdminMarketplace() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold">Marketplace Inventory</h1>
-          <p className="text-muted-foreground">Manage your digital products and assets.</p>
+          <p className="text-muted-foreground">Manage your production-ready code assets and digital products.</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={(open) => {
           setIsAddOpen(open);
@@ -112,54 +139,98 @@ export default function AdminMarketplace() {
               <Plus className="w-4 h-4" /> Add Asset
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh]">
             <DialogHeader>
-              <DialogTitle>{editingProduct ? 'Edit Asset' : 'Add New Asset'}</DialogTitle>
+              <DialogTitle>{editingProduct ? 'Edit Digital Asset' : 'Register New Digital Asset'}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label>Asset Name</Label>
-                <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required />
+            <form onSubmit={handleSubmit} className="space-y-6 pt-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Asset Name</Label>
+                  <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Input value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} required placeholder="e.g. NextJS Template" />
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>Listing Status</Label>
+                  <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Live">Live</SelectItem>
+                      <SelectItem value="Draft">Draft</SelectItem>
+                      <SelectItem value="Archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-2">
                   <Label>Price (e.g., $99)</Label>
                   <Input value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Category</Label>
-                  <Input value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} required />
+                  <Label>Version</Label>
+                  <Input value={formData.version} onChange={(e) => setFormData({...formData, version: e.target.value})} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="space-y-2">
+                <Label>Developer / Team</Label>
+                <Input value={formData.developer} onChange={(e) => setFormData({...formData, developer: e.target.value})} />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} rows={3} />
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Rating</Label>
-                  <Input type="number" step="0.1" value={formData.rating} onChange={(e) => setFormData({...formData, rating: Number(e.target.value)})} />
+                  <Label>Tags (comma separated)</Label>
+                  <Input value={formData.tags} onChange={(e) => setFormData({...formData, tags: e.target.value})} placeholder="React, UI, Backend" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Initial Sales</Label>
+                  <Label>Initial Sales Count</Label>
                   <Input type="number" value={formData.sales} onChange={(e) => setFormData({...formData, sales: Number(e.target.value)})} />
                 </div>
               </div>
+
               <div className="space-y-2">
-                <Label>Description</Label>
-                <Textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} />
+                <Label>Preview Image URL</Label>
+                <Input value={formData.imageUrl} onChange={(e) => setFormData({...formData, imageUrl: e.target.value})} />
               </div>
-              <DialogFooter>
-                <Button type="submit" className="w-full">{editingProduct ? 'Save Changes' : 'Publish Asset'}</Button>
+
+              <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
+                <div className="space-y-1">
+                  <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Asset</Label>
+                  <p className="text-[10px] text-muted-foreground uppercase">Highlight in marketplace showcase</p>
+                </div>
+                <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
+              </div>
+
+              <DialogFooter className="pt-4 border-t">
+                <Button type="submit" className="w-full h-12 text-lg font-bold">
+                  {editingProduct ? 'Update Asset Details' : 'Publish to Marketplace'}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
       </div>
 
-      <Card className="bg-secondary/10 border-border">
+      <Card className="bg-secondary/10 border-border overflow-hidden">
         <CardContent className="p-0">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-secondary/50">
               <TableRow>
                 <TableHead>Asset Name</TableHead>
                 <TableHead>Category</TableHead>
+                <TableHead>Status / Version</TableHead>
                 <TableHead>Price</TableHead>
                 <TableHead>Stats</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -167,18 +238,43 @@ export default function AdminMarketplace() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8">Loading inventory...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-12">Loading inventory...</TableCell></TableRow>
               ) : products?.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8">No assets in marketplace.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-12 text-muted-foreground">No assets in marketplace.</TableCell></TableRow>
               ) : products?.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell className="font-bold">{product.name}</TableCell>
-                  <TableCell>{product.category}</TableCell>
+                <TableRow key={product.id} className={product.isFeatured ? "bg-accent/5" : ""}>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold">{product.name}</span>
+                        {product.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
+                      </div>
+                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground uppercase tracking-widest">
+                        <User className="w-2 h-2" /> {product.developer || "Core Team"}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs">{product.category}</span>
+                      <div className="flex flex-wrap gap-1">
+                        {product.tags?.slice(0, 2).map((tag: string, i: number) => (
+                          <span key={i} className="text-[9px] bg-primary/10 text-primary px-1.5 rounded-sm border border-primary/20">{tag}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      {getStatusBadge(product.status)}
+                      <span className="text-[10px] text-muted-foreground font-mono">v{product.version || "1.0.0"}</span>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-accent font-bold">{product.price}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><Star className="w-3 h-3 text-yellow-500 fill-current" /> {product.rating}</span>
-                      <span>{product.sales} sales</span>
+                    <div className="flex flex-col text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1"><Star className="w-3 h-3 text-yellow-500 fill-current" /> {product.rating || "5.0"}</span>
+                      <span>{product.sales || 0} sales</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
