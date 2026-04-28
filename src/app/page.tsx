@@ -8,6 +8,7 @@ import { SolutionsFlow } from "@/components/home/solutions-flow";
 import { AgentFlow } from "@/components/home/agent-flow";
 import { ToolchainFlow } from "@/components/home/toolchain-flow";
 import { DevelopmentCycle } from "@/components/home/development-cycle";
+import { CollaborativeMesh } from "@/components/home/collaborative-mesh";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
@@ -32,6 +33,8 @@ export default function Home() {
         <ServicesOverview />
         
         <SolutionsFlow />
+
+        <CollaborativeMesh />
 
         <DevelopmentCycle />
         

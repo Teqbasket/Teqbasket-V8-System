@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe } from "lucide-react";
+import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -39,6 +39,10 @@ const DEFAULT_HOMEPAGE = {
   solutionsAccent: "Ecosystem",
   solutionsSubtitle: "We fuse website interfaces, high-propagation content engines, and secure relationship kernels into a singular runtime mesh.",
   
+  strategyTitle: "Strategic",
+  strategyAccent: "Synergy",
+  strategySubtitle: "Our elite engineering clusters synchronize human strategy with automated ERP construction at the planetary edge.",
+
   devCycleTitle: "Development",
   devCycleAccent: "Continuum",
   devCycleSubtitle: "Our circular methodology fuses UI/UX strategy with elite web and mobile engineering, ensuring a seamless data flow across the entire digital lifecycle.",
@@ -133,6 +137,7 @@ export default function HomepageEditor() {
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
             <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
             <TabsTrigger value="solutions" className="gap-2 h-full"><Zap className="w-4 h-4" /> Solutions Flow</TabsTrigger>
+            <TabsTrigger value="strategy" className="gap-2 h-full"><Users className="w-4 h-4" /> Strategy Mesh</TabsTrigger>
             <TabsTrigger value="devcycle" className="gap-2 h-full"><RefreshCw className="w-4 h-4" /> Dev Continuum</TabsTrigger>
             <TabsTrigger value="toolchain" className="gap-2 h-full"><Terminal className="w-4 h-4" /> Toolchain Flow</TabsTrigger>
             <TabsTrigger value="agent" className="gap-2 h-full"><Cpu className="w-4 h-4" /> Agent Flow</TabsTrigger>
@@ -181,7 +186,33 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Partners Section */}
+        {/* Strategy Mesh Section */}
+        <TabsContent value="strategy" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Strategic Synergy Mesh</CardTitle>
+              <CardDescription>Customizable headers for the collaborative engineering visual.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.strategyTitle} onChange={e => setContent({...content, strategyTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.strategyAccent} onChange={e => setContent({...content, strategyAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.strategySubtitle} onChange={e => setContent({...content, strategySubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Other Tabs remain the same... */}
         <TabsContent value="partners" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -207,7 +238,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Bento Grid */}
         <TabsContent value="bento" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -232,7 +262,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Modern Tools */}
         <TabsContent value="tools" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -257,7 +286,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Services */}
         <TabsContent value="services" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -282,7 +310,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Solutions Flow */}
         <TabsContent value="solutions" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -307,7 +334,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Dev Continuum */}
         <TabsContent value="devcycle" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -332,7 +358,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Toolchain Flow */}
         <TabsContent value="toolchain" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -357,7 +382,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Agent Flow */}
         <TabsContent value="agent" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -382,7 +406,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Marketplace */}
         <TabsContent value="marketplace" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
