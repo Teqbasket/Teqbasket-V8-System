@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useFirestore, useDoc } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Palette, 
@@ -30,8 +30,13 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function DesignSettings() {
   const db = useFirestore();
-  const settingsDocRef = db ? doc(db, "settings", "design") : null;
+  
+  const settingsDocRef = useMemo(() => {
+    return db ? doc(db, "settings", "design") : null;
+  }, [db]);
+
   const { data: remoteSettings, loading } = useDoc(settingsDocRef);
+  const [saving, setSaving] = useState(false);
 
   const [settings, setSettings] = useState({
     primaryColor: "216 82% 44%",
@@ -66,8 +71,16 @@ export default function DesignSettings() {
   }, [remoteSettings]);
 
   const handleSave = () => {
-    if (!settingsDocRef) return;
+    if (!settingsDocRef) {
+      toast({
+        title: "Connection Error",
+        description: "Database connection not established. Please refresh.",
+        variant: "destructive"
+      });
+      return;
+    }
 
+    setSaving(true);
     const data = {
       ...settings,
       updatedAt: serverTimestamp()
@@ -75,15 +88,17 @@ export default function DesignSettings() {
 
     setDoc(settingsDocRef, data, { merge: true })
       .then(() => {
+        setSaving(false);
         toast({
           title: "Settings Saved",
           description: "Website configuration has been updated successfully.",
         });
       })
       .catch(async (e) => {
+        setSaving(false);
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: settingsDocRef.path,
-          operation: 'write',
+          operation: 'update',
           requestResourceData: data
         }));
       });
@@ -101,7 +116,7 @@ export default function DesignSettings() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="flex h-full items-center justify-center p-20">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -109,39 +124,40 @@ export default function DesignSettings() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold">Site Customization</h1>
           <p className="text-muted-foreground">Manage your website brand, layout, and global configurations.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={handleReset} className="gap-2">
+          <Button variant="outline" onClick={handleReset} disabled={saving} className="gap-2">
             <RefreshCcw className="w-4 h-4" /> Reset
           </Button>
-          <Button onClick={handleSave} className="bg-primary gap-2">
-            <Save className="w-4 h-4" /> Save Changes
+          <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[140px]">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="appearance" className="space-y-6">
-        <TabsList className="bg-secondary/30 w-full justify-start overflow-x-auto h-auto p-1">
-          <TabsTrigger value="appearance" className="gap-2 px-4 py-2">
+        <TabsList className="bg-secondary/30 w-full justify-start overflow-x-auto h-auto p-1 flex-nowrap">
+          <TabsTrigger value="appearance" className="gap-2 px-4 py-2 shrink-0">
             <Palette className="w-4 h-4" /> Appearance
           </TabsTrigger>
-          <TabsTrigger value="layout" className="gap-2 px-4 py-2">
+          <TabsTrigger value="layout" className="gap-2 px-4 py-2 shrink-0">
             <LayoutIcon className="w-4 h-4" /> Layout
           </TabsTrigger>
-          <TabsTrigger value="branding" className="gap-2 px-4 py-2">
+          <TabsTrigger value="branding" className="gap-2 px-4 py-2 shrink-0">
             <Globe className="w-4 h-4" /> Branding
           </TabsTrigger>
-          <TabsTrigger value="seo" className="gap-2 px-4 py-2">
+          <TabsTrigger value="seo" className="gap-2 px-4 py-2 shrink-0">
             <Search className="w-4 h-4" /> SEO
           </TabsTrigger>
-          <TabsTrigger value="social" className="gap-2 px-4 py-2">
+          <TabsTrigger value="social" className="gap-2 px-4 py-2 shrink-0">
             <Share2 className="w-4 h-4" /> Social
           </TabsTrigger>
-          <TabsTrigger value="maintenance" className="gap-2 px-4 py-2">
+          <TabsTrigger value="maintenance" className="gap-2 px-4 py-2 shrink-0">
             <ShieldCheck className="w-4 h-4" /> System
           </TabsTrigger>
         </TabsList>
@@ -162,7 +178,7 @@ export default function DesignSettings() {
                       onChange={(e) => setSettings({...settings, primaryColor: e.target.value})}
                       className="font-code" 
                     />
-                    <div className="w-10 h-10 rounded-lg bg-primary border border-border shrink-0" />
+                    <div className="w-10 h-10 rounded-lg border border-border shrink-0" style={{ backgroundColor: `hsl(${settings.primaryColor})` }} />
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -173,7 +189,7 @@ export default function DesignSettings() {
                       onChange={(e) => setSettings({...settings, accentColor: e.target.value})}
                       className="font-code" 
                     />
-                    <div className="w-10 h-10 rounded-lg bg-accent border border-border shrink-0" />
+                    <div className="w-10 h-10 rounded-lg border border-border shrink-0" style={{ backgroundColor: `hsl(${settings.accentColor})` }} />
                   </div>
                 </div>
                 <div className="space-y-2">
