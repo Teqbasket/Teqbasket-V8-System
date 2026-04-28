@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
@@ -41,63 +40,103 @@ export function Footer() {
     if (!ctx) return;
 
     let frame = 0;
-    const particles: { x: number; y: number; s: number; o: number }[] = [];
+    const particles: { x: number; y: number; vx: number; vy: number; radius: number }[] = [];
+    const particleCount = 40;
     
-    for(let i = 0; i < 40; i++) {
-      particles.push({
-        x: Math.random() * 2000,
-        y: Math.random() * 400,
-        s: Math.random() * 0.5 + 0.2,
-        o: Math.random() * 0.5
-      });
-    }
+    const initParticles = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      particles.length = 0;
+      for (let i = 0; i < particleCount; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: (Math.random() - 0.5) * 0.5,
+          radius: Math.random() * 1.5 + 0.5
+        });
+      }
+    };
 
     const draw = () => {
       frame++;
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Background Grid
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
+      // 1. Digital Grid Scanning
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.03)";
       ctx.lineWidth = 1;
-      const gridSize = 40;
-      for (let x = 0; x < canvas.width; x += gridSize) {
+      const gridSize = 50;
+      const offset = (frame * 0.2) % gridSize;
+
+      for (let x = offset; x < canvas.width; x += gridSize) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, canvas.height);
         ctx.stroke();
       }
-      for (let y = 0; y < canvas.height; y += gridSize) {
+      for (let y = offset; y < canvas.height; y += gridSize) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(canvas.width, y);
         ctx.stroke();
       }
 
-      // Moving Particles
-      particles.forEach(p => {
-        p.x -= p.s;
-        if (p.x < -10) p.x = canvas.width + 10;
-        
+      // 2. Technical Nodes & Connections
+      particles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(20, 102, 204, ${p.o})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "hsl(216, 100%, 50%)";
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(12, 209, 247, 0.3)";
         ctx.fill();
+
+        // Connect nearby nodes
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(20, 102, 204, ${0.1 * (1 - dist / 150)})`;
+            ctx.stroke();
+          }
+        }
       });
+
+      // 3. High-Velocity Signal Scan Line
+      const scanY = (frame * 1.5) % (canvas.height + 200) - 100;
+      const gradient = ctx.createLinearGradient(0, scanY - 50, 0, scanY + 50);
+      gradient.addColorStop(0, "transparent");
+      gradient.addColorStop(0.5, "rgba(20, 102, 204, 0.05)");
+      gradient.addColorStop(1, "transparent");
+      
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, scanY - 50, canvas.width, 100);
 
       requestAnimationFrame(draw);
     };
 
+    initParticles();
     const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    window.addEventListener('resize', initParticles);
+
+    return () => {
+      cancelAnimationFrame(anim);
+      window.removeEventListener('resize', initParticles);
+    };
   }, []);
 
   return (
     <footer className="relative bg-[#050608] border-t border-white/5 pt-24 pb-12 overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
+      <canvas 
+        ref={canvasRef} 
+        className="absolute inset-0 w-full h-full pointer-events-none opacity-60" 
+      />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-16 mb-24">
