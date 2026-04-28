@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Code, Shield, Zap } from "lucide-react";
-import Link from "next/navigation";
+import Link from "next/link";
 
 export function Hero() {
   return (
