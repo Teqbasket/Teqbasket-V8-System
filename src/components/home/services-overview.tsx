@@ -6,7 +6,7 @@ const services = [
   {
     title: "Web Development",
     description: "High-performance, scalable web applications built with modern frameworks like Next.js and React.",
-    icon: <Code className="w-8 h-8" />,
+    icon: <Code className="w-8 h-8 animate-pulse" />,
     color: "text-blue-500",
   },
   {
