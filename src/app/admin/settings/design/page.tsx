@@ -1,5 +1,9 @@
+
 "use client";
 
+import { useState, useEffect } from "react";
+import { useFirestore, useDoc } from "@/firebase";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,17 +21,91 @@ import {
   Search, 
   Share2, 
   Layout as LayoutIcon,
-  MousePointer2
+  MousePointer2,
+  Loader2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function DesignSettings() {
+  const db = useFirestore();
+  const settingsDocRef = db ? doc(db, "settings", "design") : null;
+  const { data: remoteSettings, loading } = useDoc(settingsDocRef);
+
+  const [settings, setSettings] = useState({
+    primaryColor: "216 82% 44%",
+    accentColor: "190 90% 50%",
+    borderRadius: "md",
+    headlineFont: "Space Grotesk",
+    bodyFont: "Inter",
+    stickyHeader: true,
+    glassmorphism: true,
+    navbarStyle: "Centered Links",
+    pageTransitions: true,
+    hoverScaling: true,
+    customCursor: "Default System",
+    siteTitle: "Teqbasket Solutions | Innovating Tomorrow",
+    metaDescription: "Custom software development, cloud solutions, and digital product marketplace for the new generation.",
+    analyticsId: "",
+    robotsPolicy: "Index, Follow (Default)",
+    twitterLink: "https://twitter.com/teqbasket",
+    linkedinLink: "https://linkedin.com/company/teqbasket",
+    githubLink: "https://github.com/teqbasket",
+    instagramLink: "",
+    showSocialFeed: false,
+    maintenanceMode: false,
+    developerOverlay: true,
+    maintenanceMessage: ""
+  });
+
+  useEffect(() => {
+    if (remoteSettings) {
+      setSettings((prev) => ({ ...prev, ...remoteSettings }));
+    }
+  }, [remoteSettings]);
+
   const handleSave = () => {
-    toast({
-      title: "Settings Saved",
-      description: "Website configuration has been updated successfully.",
-    });
+    if (!settingsDocRef) return;
+
+    const data = {
+      ...settings,
+      updatedAt: serverTimestamp()
+    };
+
+    setDoc(settingsDocRef, data, { merge: true })
+      .then(() => {
+        toast({
+          title: "Settings Saved",
+          description: "Website configuration has been updated successfully.",
+        });
+      })
+      .catch(async (e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: settingsDocRef.path,
+          operation: 'write',
+          requestResourceData: data
+        }));
+      });
   };
+
+  const handleReset = () => {
+    if (remoteSettings) {
+      setSettings((prev) => ({ ...prev, ...remoteSettings }));
+      toast({
+        title: "Settings Reset",
+        description: "Configuration restored to last saved version.",
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
@@ -37,7 +115,7 @@ export default function DesignSettings() {
           <p className="text-muted-foreground">Manage your website brand, layout, and global configurations.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" onClick={handleReset} className="gap-2">
             <RefreshCcw className="w-4 h-4" /> Reset
           </Button>
           <Button onClick={handleSave} className="bg-primary gap-2">
@@ -79,20 +157,32 @@ export default function DesignSettings() {
                 <div className="space-y-2">
                   <Label>Primary Color (HSL)</Label>
                   <div className="flex gap-3">
-                    <Input defaultValue="216 82% 44%" className="font-code" />
+                    <Input 
+                      value={settings.primaryColor} 
+                      onChange={(e) => setSettings({...settings, primaryColor: e.target.value})}
+                      className="font-code" 
+                    />
                     <div className="w-10 h-10 rounded-lg bg-primary border border-border shrink-0" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label>Accent Color (HSL)</Label>
                   <div className="flex gap-3">
-                    <Input defaultValue="190 90% 50%" className="font-code" />
+                    <Input 
+                      value={settings.accentColor} 
+                      onChange={(e) => setSettings({...settings, accentColor: e.target.value})}
+                      className="font-code" 
+                    />
                     <div className="w-10 h-10 rounded-lg bg-accent border border-border shrink-0" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label>UI Border Radius</Label>
-                  <select defaultValue="md" className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
+                  <select 
+                    value={settings.borderRadius} 
+                    onChange={(e) => setSettings({...settings, borderRadius: e.target.value})}
+                    className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
+                  >
                     <option value="none">Sharp (0px)</option>
                     <option value="sm">Small (4px)</option>
                     <option value="md">Medium (12px)</option>
@@ -110,18 +200,17 @@ export default function DesignSettings() {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label>Headline Font</Label>
-                  <Input defaultValue="Space Grotesk" />
+                  <Input 
+                    value={settings.headlineFont} 
+                    onChange={(e) => setSettings({...settings, headlineFont: e.target.value})}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Body Font</Label>
-                  <Input defaultValue="Inter" />
-                </div>
-                <div className="flex items-center justify-between p-3 bg-background/50 rounded-lg border border-border mt-4">
-                  <div className="space-y-0.5">
-                    <Label>Subpixel Antialiasing</Label>
-                    <p className="text-[10px] text-muted-foreground uppercase">Improved font rendering</p>
-                  </div>
-                  <Switch defaultChecked />
+                  <Input 
+                    value={settings.bodyFont} 
+                    onChange={(e) => setSettings({...settings, bodyFont: e.target.value})}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -141,18 +230,28 @@ export default function DesignSettings() {
                     <Label>Sticky Header</Label>
                     <p className="text-xs text-muted-foreground">Header follows scroll position</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Switch 
+                    checked={settings.stickyHeader} 
+                    onCheckedChange={(val) => setSettings({...settings, stickyHeader: val})} 
+                  />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <Label>Glassmorphism Effect</Label>
                     <p className="text-xs text-muted-foreground">Blurred background on navbar</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Switch 
+                    checked={settings.glassmorphism} 
+                    onCheckedChange={(val) => setSettings({...settings, glassmorphism: val})} 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Navbar Style</Label>
-                  <select className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
+                  <select 
+                    value={settings.navbarStyle} 
+                    onChange={(e) => setSettings({...settings, navbarStyle: e.target.value})}
+                    className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
+                  >
                     <option>Centered Links</option>
                     <option>Right Aligned</option>
                     <option>Minimalist (Icon Only)</option>
@@ -172,20 +271,30 @@ export default function DesignSettings() {
                     <Label>Page Transitions</Label>
                     <p className="text-xs text-muted-foreground">Smooth fade animations between routes</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Switch 
+                    checked={settings.pageTransitions} 
+                    onCheckedChange={(val) => setSettings({...settings, pageTransitions: val})} 
+                  />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <Label>Hover Scaling</Label>
                     <p className="text-xs text-muted-foreground">Interactive scale effect on cards</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Switch 
+                    checked={settings.hoverScaling} 
+                    onCheckedChange={(val) => setSettings({...settings, hoverScaling: val})} 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
                     <MousePointer2 className="w-3 h-3" /> Custom Cursor
                   </Label>
-                  <select className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
+                  <select 
+                    value={settings.customCursor} 
+                    onChange={(e) => setSettings({...settings, customCursor: e.target.value})}
+                    className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
+                  >
                     <option>Default System</option>
                     <option>Inverted Dot</option>
                     <option>Brand Glow</option>
@@ -232,23 +341,35 @@ export default function DesignSettings() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label>Default Site Title</Label>
-                <Input defaultValue="Teqbasket Solutions | Innovating Tomorrow" />
+                <Input 
+                  value={settings.siteTitle} 
+                  onChange={(e) => setSettings({...settings, siteTitle: e.target.value})} 
+                />
               </div>
               <div className="space-y-2">
                 <Label>Default Meta Description</Label>
                 <Textarea 
-                  defaultValue="Custom software development, cloud solutions, and digital product marketplace for the new generation." 
+                  value={settings.metaDescription} 
+                  onChange={(e) => setSettings({...settings, metaDescription: e.target.value})}
                   className="min-h-[100px]"
                 />
               </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Google Analytics ID</Label>
-                  <Input placeholder="G-XXXXXXXXXX" />
+                  <Input 
+                    value={settings.analyticsId} 
+                    onChange={(e) => setSettings({...settings, analyticsId: e.target.value})}
+                    placeholder="G-XXXXXXXXXX" 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Robots Policy</Label>
-                  <select className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
+                  <select 
+                    value={settings.robotsPolicy} 
+                    onChange={(e) => setSettings({...settings, robotsPolicy: e.target.value})}
+                    className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
+                  >
                     <option>Index, Follow (Default)</option>
                     <option>No-Index, No-Follow</option>
                   </select>
@@ -268,19 +389,31 @@ export default function DesignSettings() {
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Twitter / X Profile</Label>
-                  <Input defaultValue="https://twitter.com/teqbasket" />
+                  <Input 
+                    value={settings.twitterLink} 
+                    onChange={(e) => setSettings({...settings, twitterLink: e.target.value})} 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>LinkedIn Company Page</Label>
-                  <Input defaultValue="https://linkedin.com/company/teqbasket" />
+                  <Input 
+                    value={settings.linkedinLink} 
+                    onChange={(e) => setSettings({...settings, linkedinLink: e.target.value})} 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>GitHub Organization</Label>
-                  <Input defaultValue="https://github.com/teqbasket" />
+                  <Input 
+                    value={settings.githubLink} 
+                    onChange={(e) => setSettings({...settings, githubLink: e.target.value})} 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Instagram Profile</Label>
-                  <Input placeholder="https://instagram.com/..." />
+                  <Input 
+                    value={settings.instagramLink} 
+                    onChange={(e) => setSettings({...settings, instagramLink: e.target.value})} 
+                  />
                 </div>
               </div>
               <div className="pt-4 border-t border-border mt-4">
@@ -289,7 +422,10 @@ export default function DesignSettings() {
                     <Label>Show Social Feed</Label>
                     <p className="text-xs text-muted-foreground">Display latest updates in the home page footer</p>
                   </div>
-                  <Switch />
+                  <Switch 
+                    checked={settings.showSocialFeed} 
+                    onCheckedChange={(val) => setSettings({...settings, showSocialFeed: val})} 
+                  />
                 </div>
               </div>
             </CardContent>
@@ -308,7 +444,10 @@ export default function DesignSettings() {
                   <h4 className="font-bold">Maintenance Mode</h4>
                   <p className="text-sm text-muted-foreground">Show a static "Under Construction" page to visitors.</p>
                 </div>
-                <Switch />
+                <Switch 
+                  checked={settings.maintenanceMode} 
+                  onCheckedChange={(val) => setSettings({...settings, maintenanceMode: val})} 
+                />
               </div>
 
               <div className="flex items-center justify-between p-4 bg-background/50 rounded-xl border border-border">
@@ -316,12 +455,17 @@ export default function DesignSettings() {
                   <h4 className="font-bold">Developer Overlay</h4>
                   <p className="text-sm text-muted-foreground">Show tech stack info and debug console.</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch 
+                  checked={settings.developerOverlay} 
+                  onCheckedChange={(val) => setSettings({...settings, developerOverlay: val})} 
+                />
               </div>
 
               <div className="space-y-2">
                 <Label>Custom Maintenance Message</Label>
                 <Textarea 
+                  value={settings.maintenanceMessage} 
+                  onChange={(e) => setSettings({...settings, maintenanceMessage: e.target.value})}
                   className="min-h-[100px]"
                   placeholder="We are currently upgrading our systems. Please check back in a few hours."
                 />

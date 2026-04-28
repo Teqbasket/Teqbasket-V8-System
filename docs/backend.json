@@ -72,6 +72,30 @@
         "notes": { "type": "string", "description": "Internal CRM notes" }
       },
       "required": ["name", "email"]
+    },
+    "SiteSettings": {
+      "title": "Site Settings",
+      "description": "Global website configuration and branding",
+      "type": "object",
+      "properties": {
+        "primaryColor": { "type": "string" },
+        "accentColor": { "type": "string" },
+        "borderRadius": { "type": "string" },
+        "headlineFont": { "type": "string" },
+        "bodyFont": { "type": "string" },
+        "stickyHeader": { "type": "boolean" },
+        "glassmorphism": { "type": "boolean" },
+        "navbarStyle": { "type": "string" },
+        "pageTransitions": { "type": "boolean" },
+        "hoverScaling": { "type": "boolean" },
+        "customCursor": { "type": "string" },
+        "siteTitle": { "type": "string" },
+        "metaDescription": { "type": "string" },
+        "analyticsId": { "type": "string" },
+        "socialLinks": { "type": "object" },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -93,6 +117,10 @@
     "/customers/{customerId}": {
       "schema": "Customer",
       "description": "Client and lead management"
+    },
+    "/settings/{settingId}": {
+      "schema": "SiteSettings",
+      "description": "Global application configuration"
     }
   }
 }
