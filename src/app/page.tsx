@@ -2,6 +2,7 @@ import { Navbar } from "@/components/shared/navbar";
 import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
 import { TechMarquee } from "@/components/home/tech-marquee";
+import { ServicesOverview } from "@/components/home/services-overview";
 import { PortfolioTeaser } from "@/components/home/portfolio-teaser";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { Footer } from "@/components/shared/footer";
@@ -24,8 +25,10 @@ export default function Home() {
         <TechMarquee />
         
         <BentoGrid />
+
+        <ServicesOverview />
         
-        {/* Refined "Not sure where to start?" section - Removed 3D tilt, made more compact */}
+        {/* Not sure where to start? Section */}
         <section className="py-24 relative overflow-hidden">
           <div className="max-w-5xl mx-auto px-6 lg:px-12">
             <div className="relative overflow-hidden rounded-[3rem] border border-white/10 bg-secondary/20 p-8 lg:p-16 flex flex-col lg:flex-row items-center justify-between gap-12 group transition-all duration-500">
