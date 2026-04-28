@@ -16,82 +16,86 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    canvas.width = 100;
-    canvas.height = 100;
+    canvas.width = 120;
+    canvas.height = 120;
     let frame = 0;
 
     const draw = () => {
       frame++;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.lineWidth = 2.5;
+      
+      // Setup Neon Glow
+      ctx.lineWidth = 3.5;
       ctx.strokeStyle = color;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = color;
 
-      const center = 50;
+      const center = 60;
       const time = frame * 0.05;
 
       if (type === "web" || type === "interface") {
         const pulse = Math.sin(time) * 5;
         ctx.beginPath();
-        ctx.moveTo(35 - pulse, 30);
-        ctx.lineTo(25 - pulse, 30);
-        ctx.lineTo(25 - pulse, 45);
-        ctx.lineTo(20 - pulse, 50);
-        ctx.lineTo(25 - pulse, 55);
-        ctx.lineTo(25 - pulse, 70);
-        ctx.lineTo(35 - pulse, 70);
-        ctx.moveTo(65 + pulse, 30);
-        ctx.lineTo(75 + pulse, 30);
-        ctx.lineTo(75 + pulse, 45);
-        ctx.lineTo(80 + pulse, 50);
-        ctx.lineTo(75 + pulse, 55);
-        ctx.lineTo(75 + pulse, 70);
-        ctx.lineTo(65 + pulse, 70);
+        ctx.moveTo(40 - pulse, 35);
+        ctx.lineTo(30 - pulse, 35);
+        ctx.lineTo(30 - pulse, 55);
+        ctx.lineTo(25 - pulse, 60);
+        ctx.lineTo(30 - pulse, 65);
+        ctx.lineTo(30 - pulse, 85);
+        ctx.lineTo(40 - pulse, 85);
+        ctx.moveTo(80 + pulse, 35);
+        ctx.lineTo(90 + pulse, 35);
+        ctx.lineTo(90 + pulse, 55);
+        ctx.lineTo(95 + pulse, 60);
+        ctx.lineTo(90 + pulse, 65);
+        ctx.lineTo(90 + pulse, 85);
+        ctx.lineTo(80 + pulse, 85);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(40, 75);
-        ctx.lineTo(60, 25);
-        ctx.globalAlpha = 0.5 + Math.sin(time * 2) * 0.5;
+        ctx.moveTo(50, 90);
+        ctx.lineTo(70, 30);
+        ctx.globalAlpha = 0.6 + Math.sin(time * 2) * 0.4;
         ctx.stroke();
       }
 
       if (type === "cloud") {
         for (let i = 0; i < 5; i++) {
-          const x = center + Math.cos(time + i) * 20;
-          const y = center + Math.sin(time * 0.8 + i * 2) * 15;
+          const x = center + Math.cos(time + i) * 25;
+          const y = center + Math.sin(time * 0.8 + i * 2) * 20;
           ctx.beginPath();
-          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
           ctx.fillStyle = color;
           ctx.fill();
           ctx.beginPath();
           ctx.moveTo(center, center);
           ctx.lineTo(x, y);
-          ctx.globalAlpha = 0.2;
+          ctx.globalAlpha = 0.3;
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
         ctx.beginPath();
-        ctx.arc(center, center, 8, 0, Math.PI * 2);
+        ctx.arc(center, center, 10, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       if (type === "ai" || type === "analysis") {
-        const radius = 10 + Math.sin(time * 2) * 4;
+        const radius = 12 + Math.sin(time * 2) * 5;
         ctx.beginPath();
         ctx.arc(center, center, radius, 0, Math.PI * 2);
         ctx.stroke();
         for (let i = 0; i < 8; i++) {
           const angle = (i / 8) * Math.PI * 2 + time * 0.5;
-          const x = center + Math.cos(angle) * 30;
-          const y = center + Math.sin(angle) * 30;
+          const x = center + Math.cos(angle) * 35;
+          const y = center + Math.sin(angle) * 35;
           ctx.beginPath();
           ctx.moveTo(center + Math.cos(angle) * radius, center + Math.sin(angle) * radius);
           ctx.lineTo(x, y);
-          ctx.globalAlpha = 0.4;
+          ctx.globalAlpha = 0.5;
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
           ctx.fillStyle = color;
           ctx.fill();
         }
@@ -99,109 +103,109 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
 
       if (type === "design" || type === "layout") {
         ctx.beginPath();
-        for (let i = 0; i < 60; i++) {
-          const r = i * 0.6;
+        for (let i = 0; i < 70; i++) {
+          const r = i * 0.7;
           const a = i * 0.3 + time;
           const x = center + Math.cos(a) * r;
           const y = center + Math.sin(a) * r;
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.8;
         ctx.stroke();
       }
 
       if (type === "security") {
         ctx.beginPath();
-        ctx.arc(center, center, 35, 0, Math.PI * 2);
-        ctx.globalAlpha = 0.2;
+        ctx.arc(center, center, 40, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.3;
         ctx.stroke();
         ctx.beginPath();
         const angle = time;
         ctx.moveTo(center, center);
-        ctx.lineTo(center + Math.cos(angle) * 35, center + Math.sin(angle) * 35);
+        ctx.lineTo(center + Math.cos(angle) * 40, center + Math.sin(angle) * 40);
         ctx.globalAlpha = 1;
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(center, center, 5, 0, Math.PI * 2);
+        ctx.arc(center, center, 7, 0, Math.PI * 2);
         ctx.fill();
       }
 
       if (type === "mobile") {
-        const w = 30 + Math.sin(time) * 2;
-        const h = 50 + Math.sin(time) * 2;
+        const w = 35 + Math.sin(time) * 3;
+        const h = 60 + Math.sin(time) * 3;
         ctx.beginPath();
-        ctx.roundRect(center - w / 2, center - h / 2, w, h, 5);
+        ctx.roundRect(center - w / 2, center - h / 2, w, h, 6);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(center, center + h / 2 - 8, 3, 0, Math.PI * 2);
+        ctx.arc(center, center + h / 2 - 10, 4, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       if (type === "cms") {
-        const offset = Math.sin(time) * 10;
-        ctx.globalAlpha = 0.6;
+        const offset = Math.sin(time) * 12;
+        ctx.globalAlpha = 0.7;
         for (let i = 0; i < 3; i++) {
           ctx.beginPath();
-          ctx.roundRect(center - 25, center - 25 + (i * 15) - offset/2, 50, 10, 2);
+          ctx.roundRect(center - 30, center - 30 + (i * 20) - offset/2, 60, 12, 3);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
         ctx.beginPath();
-        ctx.moveTo(center - 30, center - 35);
-        ctx.lineTo(center + 30, center - 35);
+        ctx.moveTo(center - 35, center - 40);
+        ctx.lineTo(center + 35, center - 40);
         ctx.stroke();
       }
 
       if (type === "erp" || type === "strategy" || type === "crm") {
         ctx.beginPath();
-        ctx.arc(center, center, 15, 0, Math.PI * 2);
+        ctx.arc(center, center, 18, 0, Math.PI * 2);
         ctx.stroke();
         for (let i = 0; i < 6; i++) {
           const angle = (i / 6) * Math.PI * 2 + time * 0.3;
-          const x = center + Math.cos(angle) * 35;
-          const y = center + Math.sin(angle) * 35;
+          const x = center + Math.cos(angle) * 40;
+          const y = center + Math.sin(angle) * 40;
           ctx.beginPath();
-          ctx.moveTo(center + Math.cos(angle) * 15, center + Math.sin(angle) * 15);
+          ctx.moveTo(center + Math.cos(angle) * 18, center + Math.sin(angle) * 18);
           ctx.lineTo(x, y);
-          ctx.globalAlpha = 0.3;
+          ctx.globalAlpha = 0.4;
           ctx.stroke();
           ctx.beginPath();
-          ctx.rect(x - 5, y - 5, 10, 10);
-          ctx.globalAlpha = 0.8;
+          ctx.rect(x - 6, y - 6, 12, 12);
+          ctx.globalAlpha = 0.9;
           ctx.stroke();
         }
       }
 
       if (type === "seo" || type === "inquiry") {
         ctx.beginPath();
-        ctx.moveTo(25, 75);
+        ctx.moveTo(30, 85);
         for (let i = 0; i < 5; i++) {
-          const x = 25 + i * 12.5;
-          const y = 75 - (i * 10) - (Math.sin(time + i) * 5);
+          const x = 30 + i * 15;
+          const y = 85 - (i * 12) - (Math.sin(time + i) * 6);
           ctx.lineTo(x, y);
         }
         ctx.stroke();
-        const scale = 1 + Math.sin(time) * 0.1;
+        const scale = 1 + Math.sin(time) * 0.15;
         ctx.beginPath();
-        ctx.arc(center + 10, center - 10, 12 * scale, 0, Math.PI * 2);
+        ctx.arc(center + 15, center - 15, 15 * scale, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.moveTo(center + 20, center);
-        ctx.lineTo(center + 30, center + 10);
+        ctx.moveTo(center + 25, center);
+        ctx.lineTo(center + 40, center + 15);
         ctx.stroke();
       }
 
       if (type === "database") {
         for (let i = 0; i < 3; i++) {
           ctx.beginPath();
-          const y = center - 20 + (i * 20);
-          ctx.ellipse(center, y, 30, 10, 0, 0, Math.PI * 2);
+          const y = center - 25 + (i * 25);
+          ctx.ellipse(center, y, 35, 12, 0, 0, Math.PI * 2);
           ctx.stroke();
           if (i < 2) {
-             ctx.moveTo(center - 30, y);
-             ctx.lineTo(center - 30, y + 20);
-             ctx.moveTo(center + 30, y);
-             ctx.lineTo(center + 30, y + 20);
+             ctx.moveTo(center - 35, y);
+             ctx.lineTo(center - 35, y + 25);
+             ctx.moveTo(center + 35, y);
+             ctx.lineTo(center + 35, y + 25);
              ctx.stroke();
           }
         }
@@ -209,49 +213,49 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
 
       if (type === "api") {
         ctx.beginPath();
-        ctx.arc(center, center, 20, 0, Math.PI * 2);
+        ctx.arc(center, center, 25, 0, Math.PI * 2);
         ctx.stroke();
         for (let i = 0; i < 2; i++) {
           const sign = i === 0 ? -1 : 1;
           ctx.beginPath();
-          ctx.moveTo(center + (sign * 30), center - 10);
-          ctx.lineTo(center + (sign * 40), center);
-          ctx.lineTo(center + (sign * 30), center + 10);
+          ctx.moveTo(center + (sign * 35), center - 15);
+          ctx.lineTo(center + (sign * 45), center);
+          ctx.lineTo(center + (sign * 35), center + 15);
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.moveTo(center - 15, center);
-        ctx.lineTo(center + 15, center);
-        ctx.globalAlpha = 0.5 + Math.sin(time * 3) * 0.5;
+        ctx.moveTo(center - 20, center);
+        ctx.lineTo(center + 20, center);
+        ctx.globalAlpha = 0.6 + Math.sin(time * 3) * 0.4;
         ctx.stroke();
       }
 
       if (type === "execution" || type === "zap") {
-        const pulse = Math.sin(time * 2) * 5;
+        const pulse = Math.sin(time * 2) * 6;
         ctx.beginPath();
-        ctx.moveTo(50 + pulse, 15);
-        ctx.lineTo(35 + pulse, 50);
-        ctx.lineTo(55 + pulse, 50);
-        ctx.lineTo(50 + pulse, 85);
-        ctx.lineTo(65 + pulse, 50);
-        ctx.lineTo(45 + pulse, 50);
+        ctx.moveTo(60 + pulse, 20);
+        ctx.lineTo(45 + pulse, 60);
+        ctx.lineTo(65 + pulse, 60);
+        ctx.lineTo(60 + pulse, 100);
+        ctx.lineTo(75 + pulse, 60);
+        ctx.lineTo(55 + pulse, 60);
         ctx.closePath();
         ctx.stroke();
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = 0.4;
         ctx.fill();
       }
 
       if (type === "deployment") {
         for (let i = 0; i < 3; i++) {
-          const r = ((time * 15 + i * 20) % 60);
+          const r = ((time * 18 + i * 25) % 70);
           ctx.beginPath();
           ctx.arc(center, center, r, 0, Math.PI * 2);
-          ctx.globalAlpha = 1 - (r / 60);
+          ctx.globalAlpha = 1 - (r / 70);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
         ctx.beginPath();
-        ctx.arc(center, center, 5, 0, Math.PI * 2);
+        ctx.arc(center, center, 6, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -265,8 +269,10 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
   return (
     <canvas 
       ref={canvasRef} 
-      className="w-16 h-16 md:w-20 md:h-20" 
-      style={{ filter: 'drop-shadow(0 0 10px rgba(20, 102, 204, 0.2))' }}
+      className="w-20 h-20 md:w-24 md:h-24 transition-transform duration-500 hover:scale-110" 
+      style={{ 
+        filter: `drop-shadow(0 0 15px ${color.replace('hsl', 'hsla').replace(')', ', 0.4)')})` 
+      }}
     />
   );
 }

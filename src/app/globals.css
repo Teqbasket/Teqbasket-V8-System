@@ -10,19 +10,19 @@
     --card-foreground: 210 20% 98%;
     --popover: 220 15% 5%;
     --popover-foreground: 210 20% 98%;
-    --primary: 216 82% 44%;
+    --primary: 216 100% 50%;
     --primary-foreground: 210 20% 98%;
     --secondary: 220 15% 10%;
     --secondary-foreground: 210 20% 98%;
     --muted: 220 15% 15%;
     --muted-foreground: 215 20% 65%;
-    --accent: 190 90% 50%;
+    --accent: 190 100% 50%;
     --accent-foreground: 220 15% 10%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 20% 98%;
     --border: 220 15% 15%;
     --input: 220 15% 15%;
-    --ring: 216 82% 44%;
+    --ring: 216 100% 50%;
     --radius: 1rem;
   }
 }
@@ -75,7 +75,7 @@
   content: "";
   position: absolute;
   inset: -1px;
-  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(20, 102, 204, 0.4), transparent 40%);
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(20, 102, 204, 0.6), transparent 40%);
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: -1;
