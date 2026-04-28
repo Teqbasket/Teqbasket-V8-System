@@ -10,9 +10,13 @@
         "description": { "type": "string", "description": "Detailed description" },
         "icon": { "type": "string", "description": "Lucide icon name" },
         "color": { "type": "string", "description": "Tailwind color class for the icon" },
-        "category": { "type": "string", "description": "Service category (e.g., Development, Cloud)" }
+        "category": { "type": "string", "description": "Service category (e.g., Development, Cloud)" },
+        "status": { "type": "string", "enum": ["Active", "Draft", "Archived"], "description": "Publication status" },
+        "pricing": { "type": "string", "description": "Pricing preview (e.g., Starting at $999)" },
+        "priority": { "type": "number", "description": "Display order priority" },
+        "isFeatured": { "type": "boolean", "description": "Whether to highlight this service" }
       },
-      "required": ["title", "description"]
+      "required": ["title", "description", "status"]
     },
     "Project": {
       "title": "Project",
