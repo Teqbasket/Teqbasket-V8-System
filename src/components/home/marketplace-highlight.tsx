@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingBag, Star, Download, Code } from "lucide-react";
+import { ShoppingBag, Star, Download, Code, Cpu, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -12,6 +12,7 @@ const products = [
     category: "Full Stack",
     rating: 4.9,
     image: "marketplace-code",
+    tech: ["Node.js", "Redis"]
   },
   {
     name: "SaaS Starter Kit",
@@ -19,6 +20,7 @@ const products = [
     category: "React/Node",
     rating: 4.8,
     image: "marketplace-code",
+    tech: ["Next.js", "Zod"]
   },
   {
     name: "AI Chat Interface",
@@ -26,6 +28,7 @@ const products = [
     category: "UI Components",
     rating: 5.0,
     image: "marketplace-code",
+    tech: ["Genkit", "Tailwind"]
   },
 ];
 
@@ -33,59 +36,96 @@ export function MarketplaceHighlight() {
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
   return (
-    <section className="py-24 bg-secondary/10 border-t border-border">
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex flex-col lg:flex-row items-center justify-between mb-16 gap-8">
-          <div>
-            <div className="flex items-center gap-2 text-primary mb-2">
+    <section className="py-32 bg-background relative overflow-hidden border-t border-white/5">
+      {/* Background Decor */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 blur-[150px] rounded-full pointer-events-none" />
+      
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
+        <div className="flex flex-col lg:flex-row items-end justify-between mb-20 gap-8">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-accent mb-4">
               <ShoppingBag className="w-5 h-5" />
-              <span className="font-semibold uppercase tracking-widest text-sm">Marketplace</span>
+              <span className="font-bold uppercase tracking-[0.2em] text-xs">V8 Asset Store</span>
             </div>
-            <h2 className="text-4xl font-bold">Premium Digital Assets</h2>
+            <h2 className="text-6xl font-editorial tracking-tight uppercase leading-none">
+              Premium <span className="text-primary">Digital Assets</span>
+            </h2>
+            <p className="text-muted-foreground text-lg mt-6 leading-relaxed">
+              Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment.
+            </p>
           </div>
           <Link href="/marketplace">
-            <Button className="bg-primary text-white hover:bg-primary/90 rounded-full px-8">
-              Browse All Assets
+            <Button variant="outline" className="h-14 px-8 rounded-full border-white/10 bg-white/5 hover:bg-primary hover:text-white transition-all group">
+              Explore Full Catalog
+              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Button>
           </Link>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
           {products.map((product, index) => (
-            <div key={index} className="group glass-morphism rounded-2xl overflow-hidden border-border hover:border-accent/50 transition-all">
-              <div className="aspect-video relative overflow-hidden bg-background p-4">
+            <div 
+              key={index} 
+              className="group relative flex flex-col rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/50 transition-all duration-500 tech-card-glow"
+            >
+              {/* Image / Preview Area */}
+              <div className="aspect-[16/10] relative overflow-hidden bg-background">
                 <Image 
                   src={marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/400/300"} 
                   alt={product.name}
                   fill
-                  className="object-cover opacity-60 group-hover:scale-110 transition-transform duration-700"
-                  data-ai-hint="code programming"
+                  className="object-cover opacity-40 group-hover:scale-110 transition-transform duration-700"
+                  data-ai-hint="code programming technology"
                 />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Code className="w-12 h-12 text-primary opacity-50" />
-                </div>
-                <Badge className="absolute top-4 left-4 bg-background/80 backdrop-blur-md text-foreground">{product.category}</Badge>
-              </div>
-              
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-headline font-bold text-xl">{product.name}</h3>
-                  <div className="flex items-center text-yellow-500 text-xs">
-                    <Star className="w-3 h-3 fill-current mr-1" />
-                    {product.rating}
+                <div className="absolute inset-0 bg-gradient-to-t from-secondary/80 via-transparent to-transparent" />
+                
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="p-5 bg-background/50 backdrop-blur-md rounded-full border border-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 scale-75 group-hover:scale-100">
+                    <Code className="w-10 h-10 text-primary" />
                   </div>
                 </div>
-                <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-                  Production-ready codebase with comprehensive documentation and modular architecture.
+
+                <div className="absolute top-4 left-4 flex gap-2">
+                  <Badge className="bg-background/80 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider border-white/5">
+                    {product.category}
+                  </Badge>
+                </div>
+              </div>
+              
+              <div className="p-8 flex-1 flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-headline font-bold text-2xl tracking-tight">{product.name}</h3>
+                  <div className="flex items-center gap-1.5 px-2 py-1 bg-yellow-500/10 rounded-md">
+                    <Star className="w-3.5 h-3.5 text-yellow-500 fill-current" />
+                    <span className="text-xs font-bold text-yellow-500">{product.rating}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 mb-6">
+                  {product.tech.map(t => (
+                    <span key={t} className="text-[10px] font-mono text-muted-foreground bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-muted-foreground text-sm mb-8 leading-relaxed line-clamp-2">
+                  Atomic component architecture with zero-dependency logic and comprehensive TypeScript definitions.
                 </p>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-accent">{product.price}</span>
-                  <Button size="sm" variant="secondary" className="gap-2 group-hover:bg-primary group-hover:text-white transition-colors">
-                    <Download className="w-4 h-4" />
-                    Buy Now
+
+                <div className="mt-auto flex items-center justify-between pt-6 border-t border-white/5">
+                  <div className="flex flex-col">
+                    <span className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Price</span>
+                    <span className="text-3xl font-editorial text-accent">{product.price}</span>
+                  </div>
+                  <Button size="icon" className="w-14 h-14 rounded-2xl bg-primary hover:bg-accent transition-colors shadow-lg shadow-primary/20">
+                    <Download className="w-6 h-6" />
                   </Button>
                 </div>
               </div>
+
+              {/* Holographic Shimmer Overlay */}
+              <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity" />
             </div>
           ))}
         </div>
