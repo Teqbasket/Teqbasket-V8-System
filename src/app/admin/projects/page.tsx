@@ -19,6 +19,19 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from "@/components/ui/badge";
 
+const PROJECT_CATEGORIES = [
+  "E-commerce",
+  "Fintech",
+  "Healthtech",
+  "Edtech",
+  "SaaS",
+  "Enterprise Solutions",
+  "Artificial Intelligence",
+  "Blockchain",
+  "Social Networking",
+  "Logistics"
+];
+
 export default function AdminProjects() {
   const db = useFirestore();
   const { data: projects, loading } = useCollection(db ? collection(db, 'projects') : null);
@@ -28,7 +41,7 @@ export default function AdminProjects() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: '',
+    category: 'E-commerce',
     tags: '',
     imageUrl: '',
     externalLink: '',
@@ -78,7 +91,7 @@ export default function AdminProjects() {
     setFormData({ 
       title: '', 
       description: '', 
-      category: '', 
+      category: 'E-commerce', 
       tags: '', 
       imageUrl: '', 
       externalLink: '', 
@@ -107,7 +120,7 @@ export default function AdminProjects() {
     setFormData({
       title: project.title,
       description: project.description,
-      category: project.category,
+      category: project.category || 'E-commerce',
       tags: project.tags?.join(', ') || '',
       imageUrl: project.imageUrl || '',
       externalLink: project.externalLink || '',
@@ -156,8 +169,17 @@ export default function AdminProjects() {
                   <Input value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} required placeholder="e.g., Global E-commerce Hub" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Category</Label>
-                  <Input value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} required placeholder="e.g., Fintech, Web App" />
+                  <Label>Project Category</Label>
+                  <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROJECT_CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -263,7 +285,9 @@ export default function AdminProjects() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      <span className="text-xs">{project.category}</span>
+                      <Badge variant="outline" className="w-fit text-[9px] uppercase font-bold px-2 py-0 border-primary/30 text-primary">
+                        {project.category || 'Standard'}
+                      </Badge>
                       <div className="flex flex-wrap gap-1">
                         {project.tags?.slice(0, 2).map((tag: string, i: number) => (
                           <span key={i} className="text-[9px] bg-primary/10 text-primary px-1.5 rounded-sm border border-primary/20">{tag}</span>

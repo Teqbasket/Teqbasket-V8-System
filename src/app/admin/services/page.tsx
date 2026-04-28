@@ -28,6 +28,17 @@ const ICON_OPTIONS = [
   { value: 'Layout', icon: Layout },
 ];
 
+const SERVICE_CATEGORIES = [
+  "Web Development",
+  "Mobile Development",
+  "Cloud Solutions",
+  "AI & Data Science",
+  "Cybersecurity",
+  "UI/UX Design",
+  "IT Consulting",
+  "DevOps"
+];
+
 export default function AdminServices() {
   const db = useFirestore();
   const { data: services, loading } = useCollection(db ? collection(db, 'services') : null);
@@ -37,7 +48,7 @@ export default function AdminServices() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: '',
+    category: 'Web Development',
     icon: 'Code',
     color: 'text-blue-500',
     status: 'Active',
@@ -83,7 +94,7 @@ export default function AdminServices() {
     setFormData({ 
       title: '', 
       description: '', 
-      category: '', 
+      category: 'Web Development', 
       icon: 'Code', 
       color: 'text-blue-500', 
       status: 'Active', 
@@ -110,7 +121,7 @@ export default function AdminServices() {
     setFormData({
       title: service.title,
       description: service.description,
-      category: service.category || '',
+      category: service.category || 'Web Development',
       icon: service.icon || 'Code',
       color: service.color || 'text-blue-500',
       status: service.status || 'Active',
@@ -157,8 +168,17 @@ export default function AdminServices() {
                   <Input value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} required placeholder="e.g. Cloud Migration" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Category</Label>
-                  <Input value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} placeholder="e.g. Infrastructure" />
+                  <Label>Service Category</Label>
+                  <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SERVICE_CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -222,12 +242,6 @@ export default function AdminServices() {
                     </div>
                     <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
                   </div>
-                  
-                  <div className="p-4 bg-background border border-dashed border-border rounded-xl flex items-center justify-center text-center">
-                    <p className="text-[10px] text-muted-foreground leading-tight italic">
-                      Featured services appear in the priority slider and marketing sections of the public website.
-                    </p>
-                  </div>
                 </div>
               </div>
 
@@ -272,12 +286,14 @@ export default function AdminServices() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold">{service.title}</span>
                         {service.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
                       </div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">{service.category || 'Uncategorized'}</span>
+                      <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-wider px-2 py-0">
+                        {service.category || 'Uncategorized'}
+                      </Badge>
                     </div>
                   </TableCell>
                   <TableCell>{getStatusBadge(service.status)}</TableCell>

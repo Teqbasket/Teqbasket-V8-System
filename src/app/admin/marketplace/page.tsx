@@ -19,6 +19,17 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from "@/components/ui/badge";
 
+const MARKETPLACE_CATEGORIES = [
+  "Web Templates",
+  "UI Kits",
+  "Backend Engines",
+  "Mobile Starters",
+  "AI Models",
+  "Plugins & Addons",
+  "Data Visualization",
+  "Full Stack Apps"
+];
+
 export default function AdminMarketplace() {
   const db = useFirestore();
   const { data: products, loading } = useCollection(db ? collection(db, 'marketplace') : null);
@@ -28,7 +39,7 @@ export default function AdminMarketplace() {
   const [formData, setFormData] = useState({
     name: '',
     price: '',
-    category: '',
+    category: 'Web Templates',
     description: '',
     rating: 5.0,
     sales: 0,
@@ -78,7 +89,7 @@ export default function AdminMarketplace() {
     setIsAddOpen(false);
     setEditingProduct(null);
     setFormData({ 
-      name: '', price: '', category: '', description: '', rating: 5.0, sales: 0, 
+      name: '', price: '', category: 'Web Templates', description: '', rating: 5.0, sales: 0, 
       imageUrl: '', status: 'Live', version: '1.0.0', tags: '', isFeatured: false, developer: 'Teqbasket Core' 
     });
   };
@@ -100,7 +111,7 @@ export default function AdminMarketplace() {
     setFormData({
       name: product.name,
       price: product.price,
-      category: product.category,
+      category: product.category || 'Web Templates',
       description: product.description || '',
       rating: product.rating || 5.0,
       sales: product.sales || 0,
@@ -150,8 +161,17 @@ export default function AdminMarketplace() {
                   <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Category</Label>
-                  <Input value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} required placeholder="e.g. NextJS Template" />
+                  <Label>Asset Category</Label>
+                  <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MARKETPLACE_CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -256,7 +276,9 @@ export default function AdminMarketplace() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      <span className="text-xs">{product.category}</span>
+                      <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-tight bg-accent/10 text-accent border-accent/20">
+                        {product.category || 'Standard'}
+                      </Badge>
                       <div className="flex flex-wrap gap-1">
                         {product.tags?.slice(0, 2).map((tag: string, i: number) => (
                           <span key={i} className="text-[9px] bg-primary/10 text-primary px-1.5 rounded-sm border border-primary/20">{tag}</span>
