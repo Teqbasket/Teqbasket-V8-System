@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { CanvasServiceIcon } from "./canvas-icons";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, Zap, Layers, Cpu, Sparkles } from "lucide-react";
@@ -13,8 +15,16 @@ const TOOLS = [
 ];
 
 export function ModernToolsCycle() {
+  const db = useFirestore();
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
   const [activeTool, setActiveTool] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const displayTitle = settings?.toolsTitle || "Powered by";
+  const displayAccent = settings?.toolsAccent || "Modern Tools";
+  const displaySubtitle = settings?.toolsSubtitle || "We synchronize elite modern technologies into a high-performance ecosystem, ensuring absolute scalability and intelligence at the planetary edge.";
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -41,7 +51,6 @@ export function ModernToolsCycle() {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw Connection Orbital Paths
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
@@ -50,7 +59,6 @@ export function ModernToolsCycle() {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Data Signal Pulse
       const signalCount = 4;
       for (let i = 0; i < signalCount; i++) {
         const offset = (frame * 0.003 + (i / signalCount)) % 1;
@@ -86,17 +94,16 @@ export function ModernToolsCycle() {
             <span className="font-bold uppercase tracking-[0.4em] text-[10px] md:text-xs">Advanced Stack Architecture</span>
           </div>
           <h2 className="text-4xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-none">
-            Powered by <span className="text-primary">Modern Tools</span>
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
           <p className="text-muted-foreground text-base lg:text-xl max-w-2xl mx-auto leading-relaxed font-light">
-            We synchronize elite modern technologies into a high-performance ecosystem, ensuring absolute scalability and intelligence at the planetary edge.
+            {displaySubtitle}
           </p>
         </div>
 
         <div className="relative min-h-[400px] md:min-h-[600px] flex items-center justify-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
-          {/* Central Synchronizer Core */}
           <div className="relative z-20 w-32 h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
              <div className="absolute inset-0 rounded-[2.5rem] border border-primary/10 animate-ping opacity-10" />
              <div className="p-3 md:p-5 bg-primary/10 rounded-2xl mb-4">
@@ -109,7 +116,6 @@ export function ModernToolsCycle() {
              </div>
           </div>
 
-          {/* Orbital Tool Nodes */}
           {TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
             const distance = window.innerWidth < 768 ? 40 : 38;
@@ -144,7 +150,6 @@ export function ModernToolsCycle() {
           })}
         </div>
 
-        {/* Sync Telemetry Panel */}
         <div className="mt-20 md:mt-40 grid lg:grid-cols-12 gap-8 items-center bg-secondary/10 border border-white/5 p-8 lg:p-16 rounded-[3rem] relative overflow-hidden group">
            <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/5 to-transparent" />
            

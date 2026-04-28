@@ -1,47 +1,31 @@
-
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { ArrowRight, Globe, Database, Settings, ShieldCheck, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
 const SOLUTION_STEPS = [
-  {
-    id: "interface",
-    label: "UI Architecture",
-    desc: "Crafting high-fidelity website interfaces with modular kernel components.",
-    type: "interface" as const,
-  },
-  {
-    id: "cms",
-    label: "CMS Engine",
-    desc: "Injecting content management layers for dynamic asset propagation.",
-    type: "cms" as const,
-  },
-  {
-    id: "crm",
-    label: "CRM Matrix",
-    desc: "Synchronizing relationship datasets with automated customer kernels.",
-    type: "crm" as const,
-  },
-  {
-    id: "api",
-    label: "API Bridge",
-    desc: "Establishing secure cross-service tunnels for real-time data flow.",
-    type: "api" as const,
-  },
-  {
-    id: "launch",
-    label: "Global Mesh",
-    desc: "Propagating the integrated ecosystem to the planetary edge.",
-    type: "deployment" as const,
-  },
+  { id: "interface", label: "UI Architecture", desc: "Crafting high-fidelity website interfaces with modular kernel components.", type: "interface" as const },
+  { id: "cms", label: "CMS Engine", desc: "Injecting content management layers for dynamic asset propagation.", type: "cms" as const },
+  { id: "crm", label: "CRM Matrix", desc: "Synchronizing relationship datasets with automated customer kernels.", type: "crm" as const },
+  { id: "api", label: "API Bridge", desc: "Establishing secure cross-service tunnels for real-time data flow.", type: "api" as const },
+  { id: "launch", label: "Global Mesh", desc: "Propagating the integrated ecosystem to the planetary edge.", type: "deployment" as const },
 ];
 
 export function SolutionsFlow() {
+  const db = useFirestore();
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const displayTitle = settings?.solutionsTitle || "Unified";
+  const displayAccent = settings?.solutionsAccent || "Ecosystem";
+  const displaySubtitle = settings?.solutionsSubtitle || "We fuse website interfaces, high-propagation content engines, and secure relationship kernels into a singular runtime mesh.";
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -106,7 +90,7 @@ export function SolutionsFlow() {
 
           ctx.beginPath();
           ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#0CD1F7"; // Hardcoded HSL/Hex for Canvas safety
+          ctx.fillStyle = "#0CD1F7";
           ctx.shadowBlur = 20;
           ctx.shadowColor = "#0CD1F7";
           ctx.fill();
@@ -136,10 +120,10 @@ export function SolutionsFlow() {
             <span className="font-bold uppercase tracking-[0.4em] text-xs">Ecosystem Synergy</span>
           </div>
           <h2 className="text-4xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-8 leading-[0.85]">
-            Unified <span className="text-accent">Ecosystem</span>
+            {displayTitle} <span className="text-accent">{displayAccent}</span>
           </h2>
           <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed font-light">
-            We fuse website interfaces, high-propagation content engines, and secure relationship kernels into a singular runtime mesh.
+            {displaySubtitle}
           </p>
         </div>
 

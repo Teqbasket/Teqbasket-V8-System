@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -10,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw } from "lucide-react";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -22,12 +22,35 @@ const DEFAULT_HOMEPAGE = {
   heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
   heroPrimaryBtn: "Deploy Services",
   heroSecondaryBtn: "View Mesh",
+  
+  bentoTitle: "Core",
+  bentoAccent: "Ecosystem",
+  bentoSubtitle: "A modular approach to high-performance technology infrastructure, built on distributed V8 isolates and zero-trust kernels.",
+  
+  toolsTitle: "Powered by",
+  toolsAccent: "Modern Tools",
+  toolsSubtitle: "We synchronize elite modern technologies into a high-performance ecosystem, ensuring absolute scalability and intelligence at the planetary edge.",
+  
   servicesTitle: "Expert",
   servicesAccent: "Ecosystems",
   servicesSubtitle: "We provide a full spectrum of IT services tailored to modern enterprises, powered by our custom high-performance V8 runtime architecture.",
+  
+  solutionsTitle: "Unified",
+  solutionsAccent: "Ecosystem",
+  solutionsSubtitle: "We fuse website interfaces, high-propagation content engines, and secure relationship kernels into a singular runtime mesh.",
+  
+  devCycleTitle: "Development",
+  devCycleAccent: "Continuum",
+  devCycleSubtitle: "Our circular methodology fuses UI/UX strategy with elite web and mobile engineering, ensuring a seamless data flow across the entire digital lifecycle.",
+  
+  toolchainTitle: "Toolchain",
+  toolchainAccent: "Continuum",
+  toolchainSubtitle: "High-performance localized authorship environments synchronized with global V8 clusters.",
+  
   agentTitle: "Agentic",
   agentAccent: "Lifecycle",
   agentSubtitle: "Our AI agents orchestrate the entire development mesh, from initial inquiry to global propagation.",
+  
   marketplaceTitle: "Premium",
   marketplaceAccent: "Digital Assets",
   marketplaceSubtitle: "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment."
@@ -98,13 +121,22 @@ export default function HomepageEditor() {
       </div>
 
       <Tabs defaultValue="hero" className="space-y-6">
-        <TabsList className="bg-secondary/30 h-12 p-1">
-          <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
-          <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
-          <TabsTrigger value="agent" className="gap-2 h-full"><Cpu className="w-4 h-4" /> Agent Flow</TabsTrigger>
-          <TabsTrigger value="marketplace" className="gap-2 h-full"><ShoppingBag className="w-4 h-4" /> Marketplace</TabsTrigger>
-        </TabsList>
+        <ScrollArea className="w-full whitespace-nowrap bg-secondary/30 rounded-xl p-1">
+          <TabsList className="bg-transparent h-12 inline-flex">
+            <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
+            <TabsTrigger value="bento" className="gap-2 h-full"><Box className="w-4 h-4" /> Bento Mesh</TabsTrigger>
+            <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
+            <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
+            <TabsTrigger value="solutions" className="gap-2 h-full"><Zap className="w-4 h-4" /> Solutions Flow</TabsTrigger>
+            <TabsTrigger value="devcycle" className="gap-2 h-full"><RefreshCw className="w-4 h-4" /> Dev Continuum</TabsTrigger>
+            <TabsTrigger value="toolchain" className="gap-2 h-full"><Terminal className="w-4 h-4" /> Toolchain Flow</TabsTrigger>
+            <TabsTrigger value="agent" className="gap-2 h-full"><Cpu className="w-4 h-4" /> Agent Flow</TabsTrigger>
+            <TabsTrigger value="marketplace" className="gap-2 h-full"><ShoppingBag className="w-4 h-4" /> Marketplace</TabsTrigger>
+          </TabsList>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
 
+        {/* Hero Section */}
         <TabsContent value="hero" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -114,16 +146,16 @@ export default function HomepageEditor() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Dynamic Badge</Label>
-                <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} placeholder="e.g. V8 Runtimes for Enterprise" />
+                <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} />
               </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Primary Title</Label>
-                  <Input value={content.heroTitle} onChange={e => setContent({...content, heroTitle: e.target.value})} placeholder="Architect" />
+                  <Input value={content.heroTitle} onChange={e => setContent({...content, heroTitle: e.target.value})} />
                 </div>
                 <div className="space-y-2">
                   <Label>Accent Title</Label>
-                  <Input value={content.heroTitleAccent} onChange={e => setContent({...content, heroTitleAccent: e.target.value})} className="text-accent" placeholder="Digital Flow" />
+                  <Input value={content.heroTitleAccent} onChange={e => setContent({...content, heroTitleAccent: e.target.value})} className="text-accent" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -144,6 +176,57 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
+        {/* Bento Grid */}
+        <TabsContent value="bento" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Bento Grid Messaging</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.bentoTitle} onChange={e => setContent({...content, bentoTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.bentoAccent} onChange={e => setContent({...content, bentoAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.bentoSubtitle} onChange={e => setContent({...content, bentoSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Modern Tools */}
+        <TabsContent value="tools" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Modern Tools Header</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.toolsTitle} onChange={e => setContent({...content, toolsTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.toolsAccent} onChange={e => setContent({...content, toolsAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.toolsSubtitle} onChange={e => setContent({...content, toolsSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Services */}
         <TabsContent value="services" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -168,6 +251,82 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
+        {/* Solutions Flow */}
+        <TabsContent value="solutions" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Solutions Flow Header</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.solutionsTitle} onChange={e => setContent({...content, solutionsTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.solutionsAccent} onChange={e => setContent({...content, solutionsAccent: e.target.value})} className="text-accent" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.solutionsSubtitle} onChange={e => setContent({...content, solutionsSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Dev Continuum */}
+        <TabsContent value="devcycle" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Development Continuum Header</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.devCycleTitle} onChange={e => setContent({...content, devCycleTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.devCycleAccent} onChange={e => setContent({...content, devCycleAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.devCycleSubtitle} onChange={e => setContent({...content, devCycleSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Toolchain Flow */}
+        <TabsContent value="toolchain" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Toolchain Flow Header</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.toolchainTitle} onChange={e => setContent({...content, toolchainTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.toolchainAccent} onChange={e => setContent({...content, toolchainAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.toolchainSubtitle} onChange={e => setContent({...content, toolchainSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Agent Flow */}
         <TabsContent value="agent" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -192,6 +351,7 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
+        {/* Marketplace */}
         <TabsContent value="marketplace" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>

@@ -1,12 +1,22 @@
-
 "use client";
 
+import { useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { useMemo } from "react";
 import { ArrowRight, Zap, Layout } from "lucide-react";
 import { NeuralNetwork } from "./neural-network";
 import { LiveMetrics } from "./live-metrics";
 import { CanvasServiceIcon } from "./canvas-icons";
 
 export function BentoGrid() {
+  const db = useFirestore();
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
+  const displayTitle = settings?.bentoTitle || "Core";
+  const displayAccent = settings?.bentoAccent || "Ecosystem";
+  const displaySubtitle = settings?.bentoSubtitle || "A modular approach to high-performance technology infrastructure, built on distributed V8 isolates and zero-trust kernels.";
+
   return (
     <section className="py-20 lg:py-32 bg-background">
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
@@ -16,15 +26,15 @@ export function BentoGrid() {
             <span className="font-bold uppercase tracking-[0.3em] text-[10px]">Kernel Mesh</span>
           </div>
           <h2 className="text-4xl lg:text-7xl font-editorial tracking-tight uppercase mb-6 leading-none">
-            Core <span className="text-primary">Ecosystem</span>
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
           <p className="text-muted-foreground text-base lg:text-xl max-w-2xl leading-relaxed">
-            A modular approach to high-performance technology infrastructure, built on distributed V8 isolates and zero-trust kernels.
+            {displaySubtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 md:auto-rows-[250px]">
-          {/* Main Architectural Construction Panel - Wide Desktop Scaling */}
+          {/* Main Architectural Construction Panel */}
           <div className="md:col-span-8 md:row-span-2 group relative overflow-hidden rounded-[2.5rem] border border-white/5 bg-secondary/10 p-8 lg:p-12 hover:border-accent/40 transition-all duration-500 tech-card-glow min-h-[400px] md:min-h-0">
             <div className="absolute top-0 right-0 w-full h-full pointer-events-none opacity-80">
               <NeuralNetwork />
@@ -45,7 +55,7 @@ export function BentoGrid() {
             </div>
           </div>
 
-          {/* System Metrics - Compact Vertical Stack on Desktop */}
+          {/* System Metrics */}
           <div className="md:col-span-4 md:row-span-2 rounded-[2.5rem] border border-white/5 bg-primary/5 p-8 lg:p-10 min-h-[400px] md:min-h-0 relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
             <h3 className="text-[11px] lg:text-xs font-bold uppercase tracking-[0.3em] text-primary mb-8 flex items-center gap-3 relative z-10">
@@ -56,28 +66,28 @@ export function BentoGrid() {
             </div>
           </div>
 
-          {/* Web Dev - Row 3 */}
+          {/* Web Dev */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-primary/30">
             <div className="flex items-center gap-6 mb-4">
-              <CanvasServiceIcon type="web" color="hsl(var(--primary))" />
+              <CanvasServiceIcon type="web" color="hsl(216, 100%, 50%)" />
               <h4 className="text-xl lg:text-2xl font-headline font-bold">V8 Engines</h4>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">High-performance Next.js runtimes with zero-latency edge deployment.</p>
           </div>
 
-          {/* Cloud - Row 3 */}
+          {/* Cloud */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-accent/30">
             <div className="flex items-center gap-6 mb-4">
-              <CanvasServiceIcon type="cloud" color="hsl(var(--accent))" />
+              <CanvasServiceIcon type="cloud" color="#0CD1F7" />
               <h4 className="text-xl lg:text-2xl font-headline font-bold">Cloud Mesh</h4>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">Scalable serverless infrastructure distributed across 15+ global regions.</p>
           </div>
 
-          {/* Database - Row 3 */}
+          {/* Database */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 lg:p-10 hover:bg-secondary/20 transition-all duration-500 hover:border-primary/30">
             <div className="flex items-center gap-6 mb-4">
-              <CanvasServiceIcon type="database" color="hsl(var(--primary))" />
+              <CanvasServiceIcon type="database" color="hsl(216, 100%, 50%)" />
               <h4 className="text-xl lg:text-2xl font-headline font-bold">Data Fabric</h4>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">Distributed low-latency persistence layer with ACID compliance at the edge.</p>

@@ -1,7 +1,8 @@
-
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { Terminal, Code, Cpu, Activity, Share2, ArrowRight, Layers, Database, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
@@ -14,9 +15,17 @@ const TOOL_STEPS = [
 ];
 
 export function ToolchainFlow() {
+  const db = useFirestore();
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
   const [activeStep, setActiveStep] = useState(0);
   const [terminalLogs, setTerminalLogs] = useState<string[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const displayTitle = settings?.toolchainTitle || "Toolchain";
+  const displayAccent = settings?.toolchainAccent || "Continuum";
+  const displaySubtitle = settings?.toolchainSubtitle || "High-performance localized authorship environments synchronized with global V8 clusters.";
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -66,7 +75,7 @@ export function ToolchainFlow() {
         ctx.beginPath();
         ctx.moveTo(p.x - 40, p.y);
         ctx.lineTo(p.x, p.y);
-        ctx.strokeStyle = "#1466CC"; // Hardcoded for Canvas safety
+        ctx.strokeStyle = "#1466CC";
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -89,10 +98,10 @@ export function ToolchainFlow() {
         <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between mb-16 gap-8">
           <div className="max-w-2xl">
             <h2 className="text-4xl md:text-6xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-8 leading-[0.85]">
-              Toolchain <span className="text-primary">Continuum</span>
+              {displayTitle} <span className="text-primary">{displayAccent}</span>
             </h2>
             <p className="text-muted-foreground text-base lg:text-xl">
-              High-performance localized authorship environments synchronized with global V8 clusters.
+              {displaySubtitle}
             </p>
           </div>
         </div>
