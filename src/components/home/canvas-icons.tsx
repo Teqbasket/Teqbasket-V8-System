@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo";
   color?: string;
 }
 
@@ -32,10 +32,8 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       const time = frame * 0.05;
 
       if (type === "web") {
-        // Animated Braces { }
         const pulse = Math.sin(time) * 5;
         ctx.beginPath();
-        // Left brace
         ctx.moveTo(35 - pulse, 30);
         ctx.lineTo(25 - pulse, 30);
         ctx.lineTo(25 - pulse, 45);
@@ -43,7 +41,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.lineTo(25 - pulse, 55);
         ctx.lineTo(25 - pulse, 70);
         ctx.lineTo(35 - pulse, 70);
-        // Right brace
         ctx.moveTo(65 + pulse, 30);
         ctx.lineTo(75 + pulse, 30);
         ctx.lineTo(75 + pulse, 45);
@@ -52,8 +49,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.lineTo(75 + pulse, 70);
         ctx.lineTo(65 + pulse, 70);
         ctx.stroke();
-        
-        // Slash
         ctx.beginPath();
         ctx.moveTo(40, 75);
         ctx.lineTo(60, 25);
@@ -62,7 +57,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       }
 
       if (type === "cloud") {
-        // Floating nodes
         for (let i = 0; i < 5; i++) {
           const x = center + Math.cos(time + i) * 20;
           const y = center + Math.sin(time * 0.8 + i * 2) * 15;
@@ -70,7 +64,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
           ctx.arc(x, y, 4, 0, Math.PI * 2);
           ctx.fillStyle = color;
           ctx.fill();
-          
           ctx.beginPath();
           ctx.moveTo(center, center);
           ctx.lineTo(x, y);
@@ -84,12 +77,10 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       }
 
       if (type === "ai") {
-        // Pulsing neural node
         const radius = 10 + Math.sin(time * 2) * 4;
         ctx.beginPath();
         ctx.arc(center, center, radius, 0, Math.PI * 2);
         ctx.stroke();
-        
         for (let i = 0; i < 8; i++) {
           const angle = (i / 8) * Math.PI * 2 + time * 0.5;
           const x = center + Math.cos(angle) * 30;
@@ -107,7 +98,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       }
 
       if (type === "design") {
-        // Rotating golden ratio spiral-ish
         ctx.beginPath();
         for (let i = 0; i < 100; i++) {
           const r = i * 0.4;
@@ -122,43 +112,91 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
       }
 
       if (type === "security") {
-        // Radar scan
         ctx.beginPath();
         ctx.arc(center, center, 35, 0, Math.PI * 2);
         ctx.globalAlpha = 0.2;
         ctx.stroke();
-        
         ctx.beginPath();
         const angle = time;
         ctx.moveTo(center, center);
         ctx.lineTo(center + Math.cos(angle) * 35, center + Math.sin(angle) * 35);
         ctx.globalAlpha = 1;
         ctx.stroke();
-        
         ctx.beginPath();
         ctx.arc(center, center, 5, 0, Math.PI * 2);
         ctx.fill();
       }
 
       if (type === "mobile") {
-        // Pulsing device frame
         const w = 30 + Math.sin(time) * 2;
         const h = 50 + Math.sin(time) * 2;
         ctx.beginPath();
         ctx.roundRect(center - w / 2, center - h / 2, w, h, 5);
         ctx.stroke();
-        
         ctx.beginPath();
         ctx.arc(center, center + h / 2 - 8, 3, 0, Math.PI * 2);
         ctx.stroke();
-        
-        // Animated screen lines
         ctx.globalAlpha = 0.4;
         ctx.beginPath();
         ctx.moveTo(center - w / 2 + 5, center - h / 2 + 10);
         ctx.lineTo(center + w / 2 - 5, center - h / 2 + 10);
-        ctx.moveTo(center - w / 2 + 5, center - h / 2 + 20);
-        ctx.lineTo(center + w / 2 - 15, center - h / 2 + 20);
+        ctx.stroke();
+      }
+
+      if (type === "cms") {
+        // Organising layers animation
+        const offset = Math.sin(time) * 10;
+        ctx.globalAlpha = 0.6;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.roundRect(center - 25, center - 25 + (i * 15) - offset/2, 50, 10, 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(center - 30, center - 35);
+        ctx.lineTo(center + 30, center - 35);
+        ctx.stroke();
+      }
+
+      if (type === "erp") {
+        // Integrated modules animation
+        ctx.beginPath();
+        ctx.arc(center, center, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const angle = (i / 6) * Math.PI * 2 + time * 0.3;
+          const x = center + Math.cos(angle) * 35;
+          const y = center + Math.sin(angle) * 35;
+          ctx.beginPath();
+          ctx.moveTo(center + Math.cos(angle) * 15, center + Math.sin(angle) * 15);
+          ctx.lineTo(x, y);
+          ctx.globalAlpha = 0.3;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.rect(x - 5, y - 5, 10, 10);
+          ctx.globalAlpha = 0.8;
+          ctx.stroke();
+        }
+      }
+
+      if (type === "seo") {
+        // Optimization graph
+        ctx.beginPath();
+        ctx.moveTo(25, 75);
+        for (let i = 0; i < 5; i++) {
+          const x = 25 + i * 12.5;
+          const y = 75 - (i * 10) - (Math.sin(time + i) * 5);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        // Pulsing magnifying glass
+        const scale = 1 + Math.sin(time) * 0.1;
+        ctx.beginPath();
+        ctx.arc(center + 10, center - 10, 12 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.moveTo(center + 20, center);
+        ctx.lineTo(center + 30, center + 10);
         ctx.stroke();
       }
 

@@ -25,9 +25,21 @@ const services = [
     color: "hsl(216, 82%, 44%)",
   },
   {
-    title: "UI/UX Design",
-    description: "User-centric design systems that bridge the gap between aesthetics and functionality.",
-    type: "design" as const,
+    title: "CMS & CRM Solutions",
+    description: "Custom management systems designed to streamline workflows and enhance customer relationship management.",
+    type: "cms" as const,
+    color: "hsl(190, 90%, 50%)",
+  },
+  {
+    title: "ERP Solutions",
+    description: "Comprehensive enterprise resource planning software to integrate core business processes in real-time.",
+    type: "erp" as const,
+    color: "hsl(216, 82%, 44%)",
+  },
+  {
+    title: "SEO Optimization",
+    description: "Advanced data-driven SEO strategies to boost search visibility and drive organic growth.",
+    type: "seo" as const,
     color: "hsl(190, 90%, 50%)",
   },
   {
@@ -35,6 +47,12 @@ const services = [
     description: "Comprehensive security audits and implementation to protect your digital assets and user data.",
     type: "security" as const,
     color: "hsl(0, 84%, 60%)", // destructive/red
+  },
+  {
+    title: "UI/UX Design",
+    description: "User-centric design systems that bridge the gap between aesthetics and functionality.",
+    type: "design" as const,
+    color: "hsl(216, 82%, 44%)",
   },
   {
     title: "Mobile Apps",
