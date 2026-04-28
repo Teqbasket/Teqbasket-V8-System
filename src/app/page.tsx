@@ -3,7 +3,6 @@ import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
 import { TechMarquee } from "@/components/home/tech-marquee";
 import { ServicesOverview } from "@/components/home/services-overview";
-import { PortfolioTeaser } from "@/components/home/portfolio-teaser";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -73,7 +72,6 @@ export default function Home() {
           </div>
         </section>
 
-        <PortfolioTeaser />
         <MarketplaceHighlight />
       </main>
 
