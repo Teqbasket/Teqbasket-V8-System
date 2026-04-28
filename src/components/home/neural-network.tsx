@@ -11,72 +11,145 @@ export function NeuralNetwork() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const layers = [4, 6, 6, 4];
-    const nodes: { x: number; y: number; layer: number; pulse: number }[] = [];
-    const connections: { from: number; to: number; weight: number }[] = [];
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+
+    const blocks: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      opacity: number;
+      speed: number;
+      delay: number;
+    }[] = [];
+
+    const lines: {
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      progress: number;
+      speed: number;
+    }[] = [];
 
     const init = () => {
-      canvas.width = 400;
-      canvas.height = 300;
-      nodes.length = 0;
-      connections.length = 0;
-
-      const layerSpacing = canvas.width / (layers.length + 1);
+      width = canvas.width = 400;
+      height = canvas.height = 400;
       
-      layers.forEach((count, i) => {
-        const x = layerSpacing * (i + 1);
-        const nodeSpacing = canvas.height / (count + 1);
-        for (let j = 0; j < count; j++) {
-          nodes.push({ x, y: nodeSpacing * (j + 1), layer: i, pulse: 0 });
-        }
-      });
-
-      nodes.forEach((node, i) => {
-        nodes.forEach((other, j) => {
-          if (other.layer === node.layer + 1) {
-            connections.push({ from: i, to: j, weight: Math.random() });
-          }
+      // Initialize blocks (representing UI sections)
+      for (let i = 0; i < 8; i++) {
+        blocks.push({
+          x: Math.random() * (width - 100) + 50,
+          y: Math.random() * (height - 100) + 50,
+          w: Math.random() * 80 + 40,
+          h: Math.random() * 40 + 20,
+          opacity: 0,
+          speed: Math.random() * 0.02 + 0.01,
+          delay: Math.random() * 100,
         });
-      });
+      }
+
+      // Initialize lines (representing structure/layout flow)
+      for (let i = 0; i < 12; i++) {
+        lines.push({
+          x1: Math.random() * width,
+          y1: Math.random() * height,
+          x2: Math.random() * width,
+          y2: Math.random() * height,
+          progress: 0,
+          speed: Math.random() * 0.01 + 0.005,
+        });
+      }
     };
 
-    let frame = 0;
-    const animate = () => {
+    const draw = () => {
       frame++;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = 1;
 
-      connections.forEach(conn => {
-        const from = nodes[conn.from];
-        const to = nodes[conn.to];
-        const active = (frame + conn.from * 10) % 100 < 20;
-        
+      // Draw Grid Background
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+      for (let i = 0; i < width; i += 20) {
         ctx.beginPath();
-        ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
-        ctx.strokeStyle = active ? `rgba(190, 90, 50, ${conn.weight})` : `rgba(255, 255, 255, 0.05)`;
-        ctx.lineWidth = active ? 2 : 1;
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, height);
+        ctx.stroke();
+      }
+      for (let i = 0; i < height; i += 20) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(width, i);
+        ctx.stroke();
+      }
+
+      // Draw Structural Lines
+      lines.forEach((line) => {
+        line.progress += line.speed;
+        if (line.progress > 1) {
+          line.progress = 0;
+          line.x1 = Math.random() * width;
+          line.y1 = Math.random() * height;
+          line.x2 = Math.random() * width;
+          line.y2 = Math.random() * height;
+        }
+
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(20, 102, 204, ${0.1 * (1 - line.progress)})`;
+        ctx.moveTo(line.x1, line.y1);
+        ctx.lineTo(
+          line.x1 + (line.x2 - line.x1) * line.progress,
+          line.y1 + (line.y2 - line.y1) * line.progress
+        );
         ctx.stroke();
       });
 
-      nodes.forEach((node, i) => {
-        const active = (frame + i * 10) % 100 < 20;
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = active ? "hsl(190, 90%, 50%)" : "rgba(255, 255, 255, 0.2)";
-        ctx.fill();
-        if (active) {
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, 8, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(190, 90, 50, 0.3)";
-          ctx.stroke();
+      // Draw UI Blocks
+      blocks.forEach((block) => {
+        if (frame > block.delay) {
+          block.opacity += block.speed;
+          if (block.opacity > 1) block.opacity = 0;
         }
+
+        ctx.strokeStyle = `rgba(190, 90, 50, ${block.opacity * 0.3})`;
+        ctx.fillStyle = `rgba(190, 90, 50, ${block.opacity * 0.05})`;
+        
+        // Draw main block
+        ctx.beginPath();
+        ctx.roundRect(block.x, block.y, block.w, block.h, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw "code" lines inside blocks
+        const lineCount = 3;
+        const lineGap = block.h / (lineCount + 1);
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(190, 90, 50, ${block.opacity * 0.15})`;
+        for (let i = 1; i <= lineCount; i++) {
+          ctx.moveTo(block.x + 10, block.y + i * lineGap);
+          ctx.lineTo(block.x + block.w - 10, block.y + i * lineGap);
+        }
+        ctx.stroke();
       });
 
-      requestAnimationFrame(animate);
+      // Draw dynamic "loading" tags
+      ctx.font = "10px monospace";
+      ctx.fillStyle = "rgba(190, 90, 50, 0.4)";
+      if (frame % 60 < 30) {
+        ctx.fillText("<section />", 20, height - 20);
+        ctx.fillText("<v8_mesh />", width - 80, 30);
+      }
+
+      requestAnimationFrame(draw);
     };
 
     init();
-    animate();
+    draw();
+
+    return () => {
+      // Cleanup
+    };
   }, []);
 
   return <canvas ref={canvasRef} className="w-full h-full opacity-60" />;

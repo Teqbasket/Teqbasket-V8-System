@@ -2,7 +2,7 @@
 
 import { useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Code, Cloud, Brain, Shield, Smartphone, ArrowRight, Zap, Database } from "lucide-react";
+import { Code, Cloud, Brain, Shield, Smartphone, ArrowRight, Zap, Database, Layout } from "lucide-react";
 import { NeuralNetwork } from "./neural-network";
 import { LiveMetrics } from "./live-metrics";
 
@@ -18,19 +18,19 @@ export function BentoGrid() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 auto-rows-[200px]">
-          {/* Main AI Panel */}
+          {/* Main Architectural Construction Panel */}
           <div className="md:col-span-8 md:row-span-2 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-8 hover:border-accent/30 transition-all">
-            <div className="absolute top-0 right-0 w-1/2 h-full pointer-events-none">
+            <div className="absolute top-0 right-0 w-full h-full pointer-events-none">
               <NeuralNetwork />
             </div>
             <div className="relative z-10 flex flex-col justify-between h-full max-w-sm">
               <div>
-                <Brain className="w-12 h-12 text-accent mb-6" />
+                <Layout className="w-12 h-12 text-accent mb-6" />
                 <h3 className="text-3xl font-bold mb-4">Neural Architecture</h3>
-                <p className="text-muted-foreground">Custom AI models trained on your domain-specific data for predictive intelligence and automation.</p>
+                <p className="text-muted-foreground">Self-assembling UI kernels and adaptive layouts powered by high-concurrency V8 runtimes.</p>
               </div>
               <div className="flex items-center gap-2 text-accent font-bold cursor-pointer group-hover:gap-3 transition-all">
-                Explore Engine <ArrowRight className="w-5 h-5" />
+                Initialize Construction <ArrowRight className="w-5 h-5" />
               </div>
             </div>
           </div>
