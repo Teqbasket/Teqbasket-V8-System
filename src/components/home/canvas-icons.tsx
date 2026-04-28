@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface CanvasIconProps {
-  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo";
+  type: "web" | "cloud" | "ai" | "design" | "security" | "mobile" | "cms" | "erp" | "seo" | "database" | "layout" | "inquiry" | "analysis" | "strategy" | "execution" | "deployment" | "zap";
   color?: string;
 }
 
@@ -23,7 +23,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
     const draw = () => {
       frame++;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = color;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -76,7 +76,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.stroke();
       }
 
-      if (type === "ai") {
+      if (type === "ai" || type === "analysis") {
         const radius = 10 + Math.sin(time * 2) * 4;
         ctx.beginPath();
         ctx.arc(center, center, radius, 0, Math.PI * 2);
@@ -97,10 +97,10 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         }
       }
 
-      if (type === "design") {
+      if (type === "design" || type === "layout") {
         ctx.beginPath();
-        for (let i = 0; i < 100; i++) {
-          const r = i * 0.4;
+        for (let i = 0; i < 60; i++) {
+          const r = i * 0.6;
           const a = i * 0.3 + time;
           const x = center + Math.cos(a) * r;
           const y = center + Math.sin(a) * r;
@@ -136,15 +136,9 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.beginPath();
         ctx.arc(center, center + h / 2 - 8, 3, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.globalAlpha = 0.4;
-        ctx.beginPath();
-        ctx.moveTo(center - w / 2 + 5, center - h / 2 + 10);
-        ctx.lineTo(center + w / 2 - 5, center - h / 2 + 10);
-        ctx.stroke();
       }
 
       if (type === "cms") {
-        // Organising layers animation
         const offset = Math.sin(time) * 10;
         ctx.globalAlpha = 0.6;
         for (let i = 0; i < 3; i++) {
@@ -159,8 +153,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.stroke();
       }
 
-      if (type === "erp") {
-        // Integrated modules animation
+      if (type === "erp" || type === "strategy") {
         ctx.beginPath();
         ctx.arc(center, center, 15, 0, Math.PI * 2);
         ctx.stroke();
@@ -180,8 +173,7 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         }
       }
 
-      if (type === "seo") {
-        // Optimization graph
+      if (type === "seo" || type === "inquiry") {
         ctx.beginPath();
         ctx.moveTo(25, 75);
         for (let i = 0; i < 5; i++) {
@@ -190,7 +182,6 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
           ctx.lineTo(x, y);
         }
         ctx.stroke();
-        // Pulsing magnifying glass
         const scale = 1 + Math.sin(time) * 0.1;
         ctx.beginPath();
         ctx.arc(center + 10, center - 10, 12 * scale, 0, Math.PI * 2);
@@ -198,6 +189,51 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
         ctx.moveTo(center + 20, center);
         ctx.lineTo(center + 30, center + 10);
         ctx.stroke();
+      }
+
+      if (type === "database") {
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          const y = center - 20 + (i * 20);
+          ctx.ellipse(center, y, 30, 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (i < 2) {
+             ctx.moveTo(center - 30, y);
+             ctx.lineTo(center - 30, y + 20);
+             ctx.moveTo(center + 30, y);
+             ctx.lineTo(center + 30, y + 20);
+             ctx.stroke();
+          }
+        }
+      }
+
+      if (type === "execution" || type === "zap") {
+        const pulse = Math.sin(time * 2) * 5;
+        ctx.beginPath();
+        ctx.moveTo(50 + pulse, 15);
+        ctx.lineTo(35 + pulse, 50);
+        ctx.lineTo(55 + pulse, 50);
+        ctx.lineTo(50 + pulse, 85);
+        ctx.lineTo(65 + pulse, 50);
+        ctx.lineTo(45 + pulse, 50);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.globalAlpha = 0.3;
+        ctx.fill();
+      }
+
+      if (type === "deployment") {
+        for (let i = 0; i < 3; i++) {
+          const r = ((time * 15 + i * 20) % 60);
+          ctx.beginPath();
+          ctx.arc(center, center, r, 0, Math.PI * 2);
+          ctx.globalAlpha = 1 - (r / 60);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(center, center, 5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       requestAnimationFrame(draw);
@@ -210,8 +246,8 @@ export function CanvasServiceIcon({ type, color = "hsl(var(--primary))" }: Canva
   return (
     <canvas 
       ref={canvasRef} 
-      className="w-20 h-20" 
-      style={{ filter: 'drop-shadow(0 0 10px rgba(20, 102, 204, 0.3))' }}
+      className="w-16 h-16 md:w-20 md:h-20" 
+      style={{ filter: 'drop-shadow(0 0 10px rgba(20, 102, 204, 0.2))' }}
     />
   );
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import { Code, Cloud, Brain, Shield, Smartphone, ArrowRight, Zap, Database, Layout } from "lucide-react";
+import { ArrowRight, Zap, Layout } from "lucide-react";
 import { NeuralNetwork } from "./neural-network";
 import { LiveMetrics } from "./live-metrics";
+import { CanvasServiceIcon } from "./canvas-icons";
 
 export function BentoGrid() {
   return (
@@ -46,7 +45,7 @@ export function BentoGrid() {
           {/* Web Dev */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
             <div className="flex items-center gap-4 mb-4">
-              <Code className="w-8 h-8 text-blue-500" />
+              <CanvasServiceIcon type="web" color="hsl(var(--primary))" />
               <h4 className="text-xl font-bold">V8 Engines</h4>
             </div>
             <p className="text-sm text-muted-foreground">High-performance React/Next.js runtimes.</p>
@@ -55,7 +54,7 @@ export function BentoGrid() {
           {/* Cloud */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
             <div className="flex items-center gap-4 mb-4">
-              <Cloud className="w-8 h-8 text-cyan-400" />
+              <CanvasServiceIcon type="cloud" color="hsl(var(--accent))" />
               <h4 className="text-xl font-bold">Cloud Mesh</h4>
             </div>
             <p className="text-sm text-muted-foreground">Scalable serverless infrastructure.</p>
@@ -64,7 +63,7 @@ export function BentoGrid() {
           {/* Database */}
           <div className="md:col-span-4 md:row-span-1 group relative overflow-hidden rounded-3xl border border-white/5 bg-secondary/10 p-6 hover:bg-secondary/20 transition-all">
             <div className="flex items-center gap-4 mb-4">
-              <Database className="w-8 h-8 text-indigo-400" />
+              <CanvasServiceIcon type="database" color="hsl(var(--primary))" />
               <h4 className="text-xl font-bold">Data Fabric</h4>
             </div>
             <p className="text-sm text-muted-foreground">Distributed low-latency persistence.</p>

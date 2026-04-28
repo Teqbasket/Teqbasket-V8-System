@@ -1,43 +1,44 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Brain, Search, Cpu, Zap, Globe, ArrowRight } from "lucide-react";
+import { ArrowRight, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CanvasServiceIcon } from "./canvas-icons";
 
 const FLOW_STEPS = [
   {
     id: "inquiry",
     label: "Neural Inquiry",
     desc: "Ingesting business requirements via natural language processing kernels.",
-    icon: Search,
+    type: "inquiry" as const,
     color: "text-blue-500",
   },
   {
     id: "analysis",
     label: "Deep Analysis",
     desc: "Cross-referencing global infrastructure meshes and technical constraints.",
-    icon: Brain,
+    type: "analysis" as const,
     color: "text-accent",
   },
   {
     id: "strategy",
     label: "Strategic Synthesis",
     desc: "Generating optimal architectural blueprints and resource allocation maps.",
-    icon: Cpu,
+    type: "strategy" as const,
     color: "text-indigo-400",
   },
   {
     id: "execution",
     label: "Automated Build",
     desc: "Executing V8-accelerated CI/CD pipelines with zero-trust validation.",
-    icon: Zap,
+    type: "execution" as const,
     color: "text-primary",
   },
   {
     id: "deployment",
     label: "Global Deployment",
     desc: "Propagating production-ready assets to edge nodes worldwide.",
-    icon: Globe,
+    type: "deployment" as const,
     color: "text-green-500",
   },
 ];
@@ -60,7 +61,7 @@ export function AgentFlow() {
     if (!ctx) return;
 
     let frame = 0;
-    const particles: { x: number; y: number; targetIdx: number; progress: number }[] = [];
+    const particles: { x: number; y: number; progress: number }[] = [];
 
     const draw = () => {
       frame++;
@@ -77,7 +78,7 @@ export function AgentFlow() {
       const spacing = canvas.width / (nodeCount + 1);
       const y = canvas.height / 2;
 
-      // Draw Connection Lines
+      // Connection Lines
       ctx.beginPath();
       for (let i = 0; i < nodeCount - 1; i++) {
         const x1 = spacing * (i + 1);
@@ -87,24 +88,20 @@ export function AgentFlow() {
       }
       ctx.stroke();
 
-      // Spawn Particles between active and next node
+      // Pulse Particles between active and next
       if (frame % 30 === 0) {
         particles.push({
           x: spacing * (activeStep + 1),
           y: y,
-          targetIdx: (activeStep + 1) % nodeCount,
           progress: 0,
         });
       }
 
-      // Draw Animated Particles
       ctx.setLineDash([]);
       particles.forEach((p, idx) => {
         p.progress += 0.01;
         const startX = spacing * (activeStep + 1);
         const endX = spacing * ((activeStep + 1) % nodeCount + 1);
-        
-        // Horizontal flow
         p.x = startX + (endX - startX) * p.progress;
         
         ctx.beginPath();
@@ -138,41 +135,34 @@ export function AgentFlow() {
           </p>
         </div>
 
-        <div className="relative mb-20">
+        <div className="relative mb-20 min-h-[300px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 relative z-10 w-full">
             {FLOW_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-6 rounded-3xl border transition-all duration-700",
+                  "flex flex-col items-center text-center p-8 rounded-3xl border transition-all duration-700",
                   activeStep === index 
-                    ? "bg-primary/10 border-primary shadow-[0_0_30px_rgba(20,102,204,0.15)] scale-105" 
+                    ? "bg-primary/10 border-primary shadow-[0_0_30px_rgba(20, 102, 204, 0.2)] scale-105" 
                     : "bg-secondary/10 border-white/5 grayscale opacity-40 scale-95"
                 )}
               >
-                <div className={cn("p-4 rounded-2xl bg-background border border-white/5 mb-6", step.color)}>
-                  <step.icon className="w-8 h-8" />
+                <div className="mb-6 flex justify-center">
+                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(var(--primary))" : "rgba(255,255,255,0.3)"} />
                 </div>
                 <h3 className="font-headline font-bold text-lg mb-2">{step.label}</h3>
-                <p className="text-[10px] text-muted-foreground uppercase leading-relaxed tracking-wider">
+                <p className="text-[10px] text-muted-foreground uppercase leading-relaxed tracking-wider line-clamp-2">
                   {step.desc}
                 </p>
-                
-                {activeStep === index && (
-                  <div className="mt-4 flex items-center gap-1">
-                    <div className="w-1 h-1 rounded-full bg-primary animate-ping" />
-                    <span className="text-[8px] font-mono text-primary font-bold uppercase tracking-widest">Active</span>
-                  </div>
-                )}
               </div>
             ))}
           </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
-           <Card className="bg-secondary/20 border-white/5 p-8 rounded-[2rem]">
+           <div className="bg-secondary/20 border border-white/5 p-8 rounded-[2rem]">
               <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Protocol Status</h4>
               <div className="space-y-4">
                  <div className="flex justify-between items-center border-b border-white/5 pb-2">
@@ -188,7 +178,7 @@ export function AgentFlow() {
                     <span className="text-xs font-mono text-green-500">VERIFIED</span>
                  </div>
               </div>
-           </Card>
+           </div>
            
            <div className="md:col-span-2 bg-secondary/10 border border-white/5 rounded-[2rem] p-8 flex flex-col justify-center relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[60px] rounded-full pointer-events-none" />
@@ -204,8 +194,4 @@ export function AgentFlow() {
       </div>
     </section>
   );
-}
-
-function Card({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <div className={className}>{children}</div>;
 }
