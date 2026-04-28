@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -63,7 +62,6 @@ export default function DesignSettings() {
 
   const { data: remoteSettings, loading } = useDoc(settingsDocRef);
   const [saving, setSaving] = useState(false);
-
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   useEffect(() => {
