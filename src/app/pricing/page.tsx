@@ -10,22 +10,43 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Zap, ShieldCheck, HelpCircle, Loader2, ArrowRight, CreditCard } from "lucide-react";
+import { CheckCircle2, Zap, ShieldCheck, HelpCircle, Loader2, CreditCard, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { toast } from "@/hooks/use-toast";
 
 export default function PricingPage() {
   const db = useFirestore();
   const { data: plans, loading } = useCollection(db ? collection(db, 'pricing-plans') : null);
   const [isYearly, setIsYearly] = useState(false);
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const handleSubscribe = (plan: any) => {
     const priceId = isYearly ? plan.stripeYearlyPriceId : plan.stripeMonthlyPriceId;
+    
     if (!priceId) {
-      alert("This plan is not currently linked to a payment gateway. Please contact support.");
+      toast({
+        title: "Integration Required",
+        description: "This pricing tier is currently for inquiry only. Please contact sales.",
+        variant: "destructive"
+      });
       return;
     }
-    // Prototype: In a real app, this would call a Stripe Checkout Server Action
-    alert(`Initiating automated ${isYearly ? 'yearly' : 'monthly'} checkout for ${plan.name} tier...`);
+
+    setProcessingId(plan.id);
+    
+    // Simulate payment gateway redirect process
+    setTimeout(() => {
+      toast({
+        title: "Redirecting to Secure Checkout",
+        description: `Connecting to ${isYearly ? 'yearly' : 'monthly'} billing processor for ${plan.name} tier...`,
+      });
+      
+      // In a real production app, this is where you'd call your Stripe Redirect/Checkout function
+      setTimeout(() => {
+        setProcessingId(null);
+        alert("This is a prototype. In production, you would now be at Stripe's secure checkout page.");
+      }, 2000);
+    }, 1000);
   };
 
   return (
@@ -97,10 +118,21 @@ export default function PricingPage() {
 
                   <CardFooter className="pt-8 pb-10">
                     <Button 
+                      disabled={processingId === plan.id}
                       onClick={() => handleSubscribe(plan)}
                       className={`w-full h-12 text-lg font-bold rounded-full gap-2 transition-all ${plan.isPopular ? 'bg-primary hover:bg-primary/90' : 'bg-secondary hover:bg-secondary/80'}`}
                     >
-                      <CreditCard className="w-5 h-5" /> Get Started
+                      {processingId === plan.id ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-5 h-5" />
+                          {plan.stripeMonthlyPriceId ? 'Start Checkout' : 'Inquire Now'}
+                        </>
+                      )}
                     </Button>
                   </CardFooter>
                 </Card>
@@ -124,7 +156,7 @@ export default function PricingPage() {
                 <p className="text-sm text-muted-foreground">We offer a 14-day full feature trial on our Professional plan for new business accounts.</p>
               </div>
               <div className="space-y-2">
-                <h4 className="font-bold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-green-500" /> Secure Payments</h4>
+                <h4 className="font-bold flex items-center gap-2"><Lock className="w-4 h-4 text-green-500" /> Secure Payments</h4>
                 <p className="text-sm text-muted-foreground">All transactions are processed through Stripe with 256-bit encryption. We never store your card details.</p>
               </div>
             </div>

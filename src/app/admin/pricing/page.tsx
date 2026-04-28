@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, CreditCard, CheckCircle2, Star, Zap, DollarSign } from "lucide-react";
+import { Plus, Trash2, Edit2, CreditCard, CheckCircle2, Star, Zap, DollarSign, Settings2, ShieldCheck } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -117,15 +117,15 @@ export default function AdminPricing() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold">Subscription Management</h1>
-          <p className="text-muted-foreground">Manage your monthly and yearly pricing tiers for customers.</p>
+          <p className="text-muted-foreground">Define tiers and configure automated payment processes.</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={(open) => {
           setIsAddOpen(open);
           if (!open) setEditingPlan(null);
         }}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
-              <Plus className="w-4 h-4" /> Create Plan
+            <Button className="gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> Create Pricing Tier
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh]">
@@ -135,53 +135,62 @@ export default function AdminPricing() {
             <form onSubmit={handleSubmit} className="space-y-6 pt-4">
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Plan Name</Label>
-                  <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. Professional" />
+                  <Label>Tier Name</Label>
+                  <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. Enterprise" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Display Priority</Label>
+                  <Label>Display Priority (Lower first)</Label>
                   <Input type="number" value={formData.priority} onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})} />
                 </div>
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Monthly Price ($)</Label>
+                  <Label>Monthly Rate ($)</Label>
                   <Input type="number" value={formData.monthlyPrice} onChange={(e) => setFormData({...formData, monthlyPrice: Number(e.target.value)})} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Yearly Price ($)</Label>
+                  <Label>Yearly Rate ($)</Label>
                   <Input type="number" value={formData.yearlyPrice} onChange={(e) => setFormData({...formData, yearlyPrice: Number(e.target.value)})} required />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Features (one per line)</Label>
-                <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} placeholder="Feature 1&#10;Feature 2&#10;Feature 3" rows={5} />
+                <Label>Included Features (One per line)</Label>
+                <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} placeholder="Unlimited Users&#10;Cloud Storage&#10;24/7 Support" rows={5} />
               </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Stripe Monthly Price ID</Label>
-                  <Input value={formData.stripeMonthlyPriceId} onChange={(e) => setFormData({...formData, stripeMonthlyPriceId: e.target.value})} placeholder="price_..." />
+              <div className="bg-secondary/20 p-6 rounded-xl border border-border space-y-4">
+                <div className="flex items-center gap-2 mb-2 text-primary font-bold">
+                  <Settings2 className="w-4 h-4" />
+                  <span className="text-sm uppercase tracking-widest">Checkout Setup</span>
                 </div>
-                <div className="space-y-2">
-                  <Label>Stripe Yearly Price ID</Label>
-                  <Input value={formData.stripeYearlyPriceId} onChange={(e) => setFormData({...formData, stripeYearlyPriceId: e.target.value})} placeholder="price_..." />
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs">Stripe Monthly Price ID</Label>
+                    <Input value={formData.stripeMonthlyPriceId} onChange={(e) => setFormData({...formData, stripeMonthlyPriceId: e.target.value})} placeholder="price_..." className="bg-background font-mono text-xs" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs">Stripe Yearly Price ID</Label>
+                    <Input value={formData.stripeYearlyPriceId} onChange={(e) => setFormData({...formData, stripeYearlyPriceId: e.target.value})} placeholder="price_..." className="bg-background font-mono text-xs" />
+                  </div>
                 </div>
+                <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" /> Ensure these IDs match your Stripe Dashboard for automated processing.
+                </p>
               </div>
 
               <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Highlight as Popular</Label>
-                  <p className="text-[10px] text-muted-foreground uppercase">Adds 'Best Value' badge to public view</p>
+                  <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Tier</Label>
+                  <p className="text-[10px] text-muted-foreground uppercase">Highlight as 'Best Value' on the site</p>
                 </div>
                 <Switch checked={formData.isPopular} onCheckedChange={(val) => setFormData({...formData, isPopular: val})} />
               </div>
 
               <DialogFooter className="pt-4 border-t">
                 <Button type="submit" className="w-full h-12 text-lg font-bold">
-                  {editingPlan ? 'Update Plan' : 'Publish Plan'}
+                  {editingPlan ? 'Update Configuration' : 'Publish Tier'}
                 </Button>
               </DialogFooter>
             </form>
@@ -194,61 +203,54 @@ export default function AdminPricing() {
           <Table>
             <TableHeader className="bg-secondary/50">
               <TableRow>
-                <TableHead>Tier Name</TableHead>
-                <TableHead>Pricing (M/Y)</TableHead>
-                <TableHead>Features</TableHead>
-                <TableHead>Stripe Integration</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>Tier Profile</TableHead>
+                <TableHead>Rates (Monthly/Yearly)</TableHead>
+                <TableHead>Process Configuration</TableHead>
+                <TableHead className="text-right">Management</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-12">Fetching subscription tiers...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-12">Synchronizing with database...</TableCell></TableRow>
               ) : plans?.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground italic">No pricing plans defined yet.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">No pricing tiers established.</TableCell></TableRow>
               ) : [...(plans || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((plan) => (
                 <TableRow key={plan.id} className={plan.isPopular ? "bg-accent/5" : ""}>
                   <TableCell>
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
                         <span className="font-bold">{plan.name}</span>
-                        {plan.isPopular && <Badge className="bg-accent text-accent-foreground text-[8px] h-4">Best Value</Badge>}
+                        {plan.isPopular && <Badge className="bg-accent text-accent-foreground text-[8px] h-4">Featured</Badge>}
                       </div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Priority: {plan.priority || 0}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Priority Rank: {plan.priority || 0}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      <span className="font-mono text-xs font-bold">${plan.monthlyPrice}/mo</span>
+                      <span className="font-mono text-sm font-bold text-foreground">${plan.monthlyPrice}/mo</span>
                       <span className="font-mono text-[10px] text-muted-foreground">${plan.yearlyPrice}/yr</span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1 max-w-[200px]">
-                      {plan.features?.slice(0, 3).map((f: string, i: number) => (
-                        <Badge key={i} variant="outline" className="text-[8px] px-1 h-4">{f}</Badge>
-                      ))}
-                      {plan.features?.length > 3 && <span className="text-[8px] text-muted-foreground">+{plan.features.length - 3} more</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1 text-[10px]">
-                      <div className="flex items-center gap-1">
-                        <div className={`w-1.5 h-1.5 rounded-full ${plan.stripeMonthlyPriceId ? 'bg-green-500' : 'bg-red-500'}`} />
-                        <span className="text-muted-foreground">Monthly ID</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <div className={`w-1.5 h-1.5 rounded-full ${plan.stripeYearlyPriceId ? 'bg-green-500' : 'bg-red-500'}`} />
-                        <span className="text-muted-foreground">Yearly ID</span>
+                    <div className="flex items-center gap-3">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${plan.stripeMonthlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
+                          <span className="text-[10px] uppercase font-medium text-muted-foreground">Monthly Process</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${plan.stripeYearlyPriceId ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 opacity-50'}`} />
+                          <span className="text-[10px] uppercase font-medium text-muted-foreground">Yearly Process</span>
+                        </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(plan)}>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(plan)} className="hover:bg-primary/10">
                         <Edit2 className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(plan.id)} className="text-destructive">
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(plan.id)} className="text-destructive hover:bg-destructive/10">
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
