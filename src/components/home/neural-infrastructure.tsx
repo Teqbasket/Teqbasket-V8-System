@@ -220,7 +220,7 @@ export function NeuralInfrastructure() {
                 <div className="w-2 h-2 rounded-full bg-yellow-500/50" />
                 <div className="w-2 h-2 rounded-full bg-green-500/50" />
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">v8_canvas_v4.app</span>
+              <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">v8_teqbasket_v4.app</span>
            </div>
 
            <div className="absolute bottom-6 right-6 sm:bottom-12 sm:right-12 p-4 sm:p-8 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl shadow-2xl animate-in slide-in-from-right-4">
