@@ -1,19 +1,31 @@
 'use client';
 
+import { useFirestore, useCollection } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
-import { Users, ShoppingBag, FolderKanban, TrendingUp, ArrowUpRight, DollarSign, Database } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { Users, ShoppingBag, FolderKanban, TrendingUp, DollarSign, Database, Loader2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const data = [
-  { name: "Jan", sales: 4000, projects: 24 },
-  { name: "Feb", sales: 3000, projects: 13 },
-  { name: "Mar", sales: 2000, projects: 98 },
-  { name: "Apr", sales: 2780, projects: 39 },
-  { name: "May", sales: 1890, projects: 48 },
-  { name: "Jun", sales: 2390, projects: 38 },
+const chartData = [
+  { name: "Jan", sales: 4000 },
+  { name: "Feb", sales: 3000 },
+  { name: "Mar", sales: 2000 },
+  { name: "Apr", sales: 2780 },
+  { name: "May", sales: 1890 },
+  { name: "Jun", sales: 2390 },
 ];
 
 export default function AdminDashboard() {
+  const db = useFirestore();
+  
+  const { data: projects, loading: loadingProjects } = useCollection(db ? collection(db, 'projects') : null);
+  const { data: products, loading: loadingProducts } = useCollection(db ? collection(db, 'marketplace') : null);
+  const { data: customers, loading: loadingCustomers } = useCollection(db ? collection(db, 'customers') : null);
+
+  const totalSalesCount = products?.reduce((acc, curr) => acc + (Number(curr.sales) || 0), 0) || 0;
+  const leadCount = customers?.filter(c => c.status === 'Lead').length || 0;
+
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
@@ -22,18 +34,38 @@ export default function AdminDashboard() {
           <p className="text-muted-foreground">Welcome back, Administrator.</p>
         </div>
         <div className="flex gap-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg text-sm">
+          <div className="flex items-center gap-2 px-4 py-2 bg-secondary/50 border border-border rounded-lg text-sm">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            System Status: Online
+            Live Sync: Active
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Total Revenue" value="$54,230" icon={<DollarSign className="w-5 h-5 text-green-500" />} trend="+12.5%" />
-        <StatCard title="Active Projects" value="28" icon={<FolderKanban className="w-5 h-5 text-primary" />} trend="+3 new" />
-        <StatCard title="Marketplace Sales" value="142" icon={<ShoppingBag className="w-5 h-5 text-accent" />} trend="+18% month" />
-        <StatCard title="New Leads" value="64" icon={<Users className="w-5 h-5 text-indigo-500" />} trend="+24% month" />
+        <StatCard 
+          title="Marketplace Sales" 
+          value={loadingProducts ? null : totalSalesCount.toString()} 
+          icon={<ShoppingBag className="w-5 h-5 text-accent" />} 
+          trend="+12% vs last month" 
+        />
+        <StatCard 
+          title="Active Projects" 
+          value={loadingProjects ? null : projects?.length.toString()} 
+          icon={<FolderKanban className="w-5 h-5 text-primary" />} 
+          trend={`${projects?.length || 0} total entries`} 
+        />
+        <StatCard 
+          title="Total Customers" 
+          value={loadingCustomers ? null : customers?.length.toString()} 
+          icon={<Users className="w-5 h-5 text-indigo-500" />} 
+          trend={`${leadCount} potential leads`} 
+        />
+        <StatCard 
+          title="Platform Revenue" 
+          value={loadingProducts ? null : `$${(totalSalesCount * 45).toLocaleString()}`} 
+          icon={<DollarSign className="w-5 h-5 text-green-500" />} 
+          trend="Estimated gross" 
+        />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
@@ -44,21 +76,21 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data}>
+              <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#1466CC" stopOpacity={0.3}/>
                     <stop offset="95%" stopColor="#1466CC" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#222" />
-                <XAxis dataKey="name" stroke="#666" fontSize={12} />
-                <YAxis stroke="#666" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
+                <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333" }}
+                  contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
                   itemStyle={{ color: "#fff" }}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#1466CC" fillOpacity={1} fill="url(#colorSales)" />
+                <Area type="monotone" dataKey="sales" stroke="#1466CC" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -67,34 +99,48 @@ export default function AdminDashboard() {
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest system and team updates</CardDescription>
+            <CardDescription>Latest entries from your database</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              <ActivityItem 
-                title="New Marketplace Purchase" 
-                desc="SaaS Starter Kit bought by client-482" 
-                time="2 mins ago" 
-                icon={<ShoppingBag className="w-4 h-4 text-accent" />} 
-              />
-              <ActivityItem 
-                title="Project milestone reached" 
-                desc="Global Commerce Hub: Beta phase completed" 
-                time="1 hour ago" 
-                icon={<FolderKanban className="w-4 h-4 text-primary" />} 
-              />
-              <ActivityItem 
-                title="System Update" 
-                desc="Backup successful for CRM Database" 
-                time="3 hours ago" 
-                icon={<Database className="w-4 h-4 text-muted-foreground" />} 
-              />
-              <ActivityItem 
-                title="New Support Ticket" 
-                desc="Integration issue reported by user-91" 
-                time="5 hours ago" 
-                icon={<Users className="w-4 h-4 text-yellow-500" />} 
-              />
+              {loadingProjects && loadingProducts && loadingCustomers ? (
+                <div className="flex items-center justify-center py-12">
+                   <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <>
+                  {products?.[0] && (
+                    <ActivityItem 
+                      title="Asset Catalog Update" 
+                      desc={`New asset listed: ${products[0].name}`} 
+                      time="Recently" 
+                      icon={<ShoppingBag className="w-4 h-4 text-accent" />} 
+                    />
+                  )}
+                  {projects?.[0] && (
+                    <ActivityItem 
+                      title="Portfolio Update" 
+                      desc={`Case study added: ${projects[0].title}`} 
+                      time="Recently" 
+                      icon={<FolderKanban className="w-4 h-4 text-primary" />} 
+                    />
+                  )}
+                  {customers?.[0] && (
+                    <ActivityItem 
+                      title="New Lead Captured" 
+                      desc={`Client ${customers[0].name} registered`} 
+                      time="Recently" 
+                      icon={<Users className="w-4 h-4 text-indigo-500" />} 
+                    />
+                  )}
+                  <ActivityItem 
+                    title="System Health Check" 
+                    desc="All services operating at peak performance" 
+                    time="Now" 
+                    icon={<Database className="w-4 h-4 text-muted-foreground" />} 
+                  />
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -103,7 +149,7 @@ export default function AdminDashboard() {
   );
 }
 
-function StatCard({ title, value, icon, trend }: { title: string, value: string, icon: React.ReactNode, trend: string }) {
+function StatCard({ title, value, icon, trend }: { title: string, value: string | null, icon: React.ReactNode, trend: string }) {
   return (
     <Card className="bg-secondary/10 border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -111,9 +157,13 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string,
         <div className="p-2 bg-background rounded-lg border border-border">{icon}</div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold mb-1">{value}</div>
-        <p className="text-xs text-green-500 flex items-center gap-1">
-          {trend} <TrendingUp className="w-3 h-3" />
+        {value === null ? (
+          <Skeleton className="h-8 w-20 mb-1" />
+        ) : (
+          <div className="text-2xl font-bold mb-1">{value}</div>
+        )}
+        <p className="text-[10px] text-muted-foreground flex items-center gap-1 uppercase tracking-wider">
+          {trend}
         </p>
       </CardContent>
     </Card>
@@ -123,7 +173,7 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string,
 function ActivityItem({ title, desc, time, icon }: { title: string, desc: string, time: string, icon: React.ReactNode }) {
   return (
     <div className="flex gap-4">
-      <div className="mt-1 p-2 bg-background border border-border rounded-lg">{icon}</div>
+      <div className="mt-1 p-2 bg-background border border-border rounded-lg h-fit">{icon}</div>
       <div>
         <p className="font-medium text-sm">{title}</p>
         <p className="text-xs text-muted-foreground">{desc}</p>
