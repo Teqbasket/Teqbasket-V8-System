@@ -24,7 +24,10 @@ import {
   Save,
   Loader2,
   Download,
-  Trash2
+  Trash2,
+  CreditCard,
+  DollarSign,
+  Webhook
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -36,12 +39,16 @@ const DEFAULT_SYSTEM_SETTINGS = {
   whitelistedIps: "",
   firebaseSecret: "••••••••••••••••••••••••",
   genkitSecret: "••••••••••••••••••••••••",
+  stripePublishableKey: "",
+  stripeSecretKey: "",
+  stripeWebhookSecret: "",
+  stripeCurrency: "USD",
+  stripeMode: "Test"
 };
 
 export default function SystemSettings() {
   const db = useFirestore();
   
-  // Memoize the document reference to avoid unnecessary re-renders in useDoc
   const settingsDocRef = useMemo(() => {
     if (!db) return null;
     return doc(db, "settings", "system");
@@ -55,7 +62,6 @@ export default function SystemSettings() {
   const [purging, setPurging] = useState(false);
   const [indexing, setIndexing] = useState(false);
 
-  // Sync remote settings to local state when loaded
   useEffect(() => {
     if (remoteSettings) {
       setSettings(prev => ({ ...prev, ...remoteSettings }));
@@ -122,17 +128,6 @@ export default function SystemSettings() {
     }, 2500);
   };
 
-  const handleRotateKey = (keyType: 'firebase' | 'genkit') => {
-    const newKey = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    setSettings(prev => ({
-      ...prev,
-      [keyType === 'firebase' ? 'firebaseSecret' : 'genkitSecret']: newKey
-    }));
-    toast({ title: "Key Rotated", description: "New temporary key generated. Save changes to persist." });
-  };
-
-  // Only show the global loader if we are explicitly waiting for a document that we know exists or is being fetched
-  // If db is not yet initialized, useDoc handles the loading state gracefully
   if (docLoading && db) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
@@ -204,6 +199,9 @@ export default function SystemSettings() {
             <TabsTrigger value="security" className="gap-2 px-4 py-2 shrink-0">
               <ShieldAlert className="w-4 h-4" /> Security
             </TabsTrigger>
+            <TabsTrigger value="payments" className="gap-2 px-4 py-2 shrink-0">
+              <CreditCard className="w-4 h-4" /> Payments
+            </TabsTrigger>
             <TabsTrigger value="backups" className="gap-2 px-4 py-2 shrink-0">
               <Database className="w-4 h-4" /> Backups
             </TabsTrigger>
@@ -258,40 +256,118 @@ export default function SystemSettings() {
 
             <Card className="bg-secondary/10 border-border">
               <CardHeader>
-                <CardTitle>API Keys</CardTitle>
-                <CardDescription>Manage third-party service integration keys.</CardDescription>
+                <CardTitle>System API Keys</CardTitle>
+                <CardDescription>Manage internal service integration keys.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label>Firebase Project Secret</Label>
-                  <div className="flex gap-2">
-                    <Input 
-                      type="password" 
-                      value={settings.firebaseSecret} 
-                      onChange={(e) => setSettings({...settings, firebaseSecret: e.target.value})}
-                      className="bg-background"
-                    />
-                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('firebase')} className="shrink-0"><RefreshCw className="w-4 h-4" /></Button>
-                  </div>
+                  <Input 
+                    type="password" 
+                    value={settings.firebaseSecret} 
+                    onChange={(e) => setSettings({...settings, firebaseSecret: e.target.value})}
+                    className="bg-background"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Genkit Provider API</Label>
-                  <div className="flex gap-2">
-                    <Input 
-                      type="password" 
-                      value={settings.genkitSecret} 
-                      onChange={(e) => setSettings({...settings, genkitSecret: e.target.value})}
-                      className="bg-background"
-                    />
-                    <Button variant="outline" size="icon" onClick={() => handleRotateKey('genkit')} className="shrink-0"><RefreshCw className="w-4 h-4" /></Button>
-                  </div>
+                  <Input 
+                    type="password" 
+                    value={settings.genkitSecret} 
+                    onChange={(e) => setSettings({...settings, genkitSecret: e.target.value})}
+                    className="bg-background"
+                  />
                 </div>
-                <div className="p-4 bg-yellow-500/5 border border-yellow-500/20 rounded-xl mt-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Lock className="w-4 h-4 text-yellow-500" />
-                    <span className="text-xs font-bold text-yellow-500">Security Recommendation</span>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="payments">
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="bg-secondary/10 border-border">
+              <CardHeader>
+                <CardTitle>Stripe API Credentials</CardTitle>
+                <CardDescription>Configure your Stripe gateway keys.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Publishable Key</Label>
+                  <Input 
+                    placeholder="pk_test_..." 
+                    value={settings.stripePublishableKey}
+                    onChange={(e) => setSettings({...settings, stripePublishableKey: e.target.value})}
+                    className="bg-background font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Secret Key</Label>
+                  <Input 
+                    type="password"
+                    placeholder="sk_test_..." 
+                    value={settings.stripeSecretKey}
+                    onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})}
+                    className="bg-background font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2"><Webhook className="w-3 h-3" /> Webhook Secret</Label>
+                  <Input 
+                    type="password"
+                    placeholder="whsec_..." 
+                    value={settings.stripeWebhookSecret}
+                    onChange={(e) => setSettings({...settings, stripeWebhookSecret: e.target.value})}
+                    className="bg-background font-mono text-xs"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-secondary/10 border-border">
+              <CardHeader>
+                <CardTitle>Transaction Settings</CardTitle>
+                <CardDescription>Global payment behavior and environment.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2"><DollarSign className="w-3 h-3" /> Default Currency</Label>
+                  <select 
+                    value={settings.stripeCurrency}
+                    onChange={(e) => setSettings({...settings, stripeCurrency: e.target.value})}
+                    className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm"
+                  >
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="INR">INR - Indian Rupee</option>
+                  </select>
+                </div>
+                
+                <div className="space-y-2 pt-4 border-t border-border">
+                  <Label>Environment Mode</Label>
+                  <div className="flex gap-2">
+                    <Button 
+                      type="button"
+                      variant={settings.stripeMode === 'Test' ? 'default' : 'outline'}
+                      className="flex-1"
+                      onClick={() => setSettings({...settings, stripeMode: 'Test'})}
+                    >
+                      Test Mode
+                    </Button>
+                    <Button 
+                      type="button"
+                      variant={settings.stripeMode === 'Live' ? 'destructive' : 'outline'}
+                      className="flex-1"
+                      onClick={() => setSettings({...settings, stripeMode: 'Live'})}
+                    >
+                      Live Mode
+                    </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">API keys should be rotated every 90 days. Keep keys secure and never share them with unauthorized personnel.</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-2">
+                    {settings.stripeMode === 'Live' 
+                      ? "⚠️ Warning: Live mode uses real transactions." 
+                      : "Using Stripe Sandbox for development."}
+                  </p>
                 </div>
               </CardContent>
             </Card>

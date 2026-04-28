@@ -102,7 +102,12 @@
         "showSocialFeed": { "type": "boolean" },
         "maintenanceMode": { "type": "boolean" },
         "maintenanceMessage": { "type": "string" },
-        "developerOverlay": { "type": "boolean" }
+        "developerOverlay": { "type": "boolean" },
+        "stripePublishableKey": { "type": "string" },
+        "stripeSecretKey": { "type": "string" },
+        "stripeWebhookSecret": { "type": "string" },
+        "stripeCurrency": { "type": "string" },
+        "stripeMode": { "type": "string", "enum": ["Test", "Live"] }
       }
     }
   },
