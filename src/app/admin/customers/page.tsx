@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,17 +11,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Edit2, User, Mail, Building, Phone, Info, Star } from "lucide-react";
+import { Plus, Trash2, Edit2, User, Mail, Building, Phone, Info, Star, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from "@/components/ui/badge";
+import { sendWelcomeEmail } from '@/ai/flows/send-welcome-email-flow';
 
 export default function AdminCustomers() {
   const db = useFirestore();
   const { data: customers, loading } = useCollection(db ? collection(db, 'customers') : null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -35,13 +36,15 @@ export default function AdminCustomers() {
     notes: ''
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
     const customersRef = collection(db, 'customers');
+    const passcode = Math.random().toString(36).slice(-8).toUpperCase();
     const data = { 
       ...formData, 
+      passcode,
       updatedAt: serverTimestamp() 
     };
 
@@ -56,14 +59,30 @@ export default function AdminCustomers() {
       });
       toast({ title: "Customer Record Updated" });
     } else {
-      addDoc(customersRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
+      setSendingEmail(true);
+      try {
+        await addDoc(customersRef, { ...data, createdAt: serverTimestamp() });
+        
+        // Trigger Welcome Email Flow
+        const emailResult = await sendWelcomeEmail({
+          customerName: formData.name,
+          customerEmail: formData.email,
+          passcode: passcode
+        });
+
+        toast({ 
+          title: "New Customer Registered", 
+          description: `Welcome email ${emailResult.status.toLowerCase()} with passcode: ${passcode}` 
+        });
+      } catch (e: any) {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: customersRef.path,
           operation: 'create',
           requestResourceData: data
         }));
-      });
-      toast({ title: "New Customer Registered" });
+      } finally {
+        setSendingEmail(false);
+      }
     }
 
     setIsAddOpen(false);
@@ -198,8 +217,9 @@ export default function AdminCustomers() {
               </div>
 
               <DialogFooter className="pt-4 border-t">
-                <Button type="submit" className="w-full h-12 text-lg font-bold shadow-primary/20 shadow-md">
-                  {editingCustomer ? 'Update CRM Entry' : 'Create CRM Entry'}
+                <Button type="submit" disabled={sendingEmail} className="w-full h-12 text-lg font-bold shadow-primary/20 shadow-md">
+                  {sendingEmail ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
+                  {editingCustomer ? 'Update CRM Entry' : 'Create & Send Welcome Email'}
                 </Button>
               </DialogFooter>
             </form>
