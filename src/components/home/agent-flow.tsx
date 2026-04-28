@@ -1,7 +1,10 @@
+
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Cpu, Activity, ShieldCheck, Zap } from "lucide-react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { ArrowRight, Cpu, Activity, ShieldCheck, Zap, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
@@ -44,8 +47,16 @@ const FLOW_STEPS = [
 ];
 
 export function AgentFlow() {
+  const db = useFirestore();
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const displayTitle = settings?.agentTitle || "Agentic";
+  const displayAccent = settings?.agentAccent || "Lifecycle";
+  const displaySubtitle = settings?.agentSubtitle || "Our AI agents orchestrate the entire development mesh, from initial inquiry to global propagation.";
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -119,7 +130,6 @@ export function AgentFlow() {
 
   return (
     <section className="py-24 bg-background/50 border-t border-white/5 relative overflow-hidden">
-      {/* Floating Animated Orbs */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
@@ -129,10 +139,10 @@ export function AgentFlow() {
             <span className="font-bold uppercase tracking-[0.3em] text-[10px]">Autonomous Reasoning</span>
           </div>
           <h2 className="text-5xl lg:text-7xl font-editorial tracking-tight uppercase mb-6">
-            Agentic <span className="text-primary">Lifecycle</span>
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl">
-            Our AI agents orchestrate the entire development mesh, from initial inquiry to global propagation.
+            {displaySubtitle}
           </p>
         </div>
 

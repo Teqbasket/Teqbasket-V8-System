@@ -1,77 +1,47 @@
+
 "use client";
 
+import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { collection, query, where, orderBy, limit, doc } from 'firebase/firestore';
+import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { CanvasServiceIcon } from "./canvas-icons";
 
-const services = [
-  {
-    title: "Web Development",
-    description: "High-performance, scalable web applications built with modern frameworks like Next.js and React.",
-    type: "web" as const,
-    color: "hsl(216, 82%, 44%)", // primary
-  },
-  {
-    title: "Cloud Solutions",
-    description: "Expert cloud migration, management, and architecture optimization for AWS, Azure, and Google Cloud.",
-    type: "cloud" as const,
-    color: "hsl(190, 90%, 50%)", // accent
-  },
-  {
-    title: "AI & Data Science",
-    description: "Leverage the power of artificial intelligence to transform your business data into actionable insights.",
-    type: "ai" as const,
-    color: "hsl(216, 82%, 44%)",
-  },
-  {
-    title: "CMS & CRM Solutions",
-    description: "Custom management systems designed to streamline workflows and enhance customer relationship management.",
-    type: "cms" as const,
-    color: "hsl(190, 90%, 50%)",
-  },
-  {
-    title: "ERP Solutions",
-    description: "Comprehensive enterprise resource planning software to integrate core business processes in real-time.",
-    type: "erp" as const,
-    color: "hsl(216, 82%, 44%)",
-  },
-  {
-    title: "SEO Optimization",
-    description: "Advanced data-driven SEO strategies to boost search visibility and drive organic growth.",
-    type: "seo" as const,
-    color: "hsl(190, 90%, 50%)",
-  },
-  {
-    title: "Cybersecurity",
-    description: "Comprehensive security audits and implementation to protect your digital assets and user data.",
-    type: "security" as const,
-    color: "hsl(0, 84%, 60%)", // destructive/red
-  },
-  {
-    title: "UI/UX Design",
-    description: "User-centric design systems that bridge the gap between aesthetics and functionality.",
-    type: "design" as const,
-    color: "hsl(216, 82%, 44%)",
-  },
-  {
-    title: "Mobile Apps",
-    description: "Native and cross-platform mobile solutions designed for maximum engagement and performance.",
-    type: "mobile" as const,
-    color: "hsl(142, 71%, 45%)", // green
-  },
-];
-
 export function ServicesOverview() {
+  const db = useFirestore();
+  
+  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
+
+  const servicesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'services'), 
+      where('status', '==', 'Active'),
+      orderBy('priority', 'asc'),
+      limit(9)
+    );
+  }, [db]);
+
+  const { data: services, loading } = useCollection(servicesQuery);
+
+  const displayTitle = settings?.servicesTitle || "Expert";
+  const displayAccent = settings?.servicesAccent || "Ecosystems";
+  const displaySubtitle = settings?.servicesSubtitle || "We provide a full spectrum of IT services tailored to modern enterprises, powered by our custom high-performance V8 runtime architecture.";
+
   return (
     <section className="py-24 bg-background border-t border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
           <div className="max-w-2xl">
             <p className="text-accent font-semibold uppercase tracking-widest text-sm mb-4">Capabilities</p>
-            <h2 className="text-5xl lg:text-7xl font-editorial tracking-tight uppercase mb-6">Expert <span className="text-primary">Ecosystems</span></h2>
+            <h2 className="text-5xl lg:text-7xl font-editorial tracking-tight uppercase mb-6">
+              {displayTitle} <span className="text-primary">{displayAccent}</span>
+            </h2>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              We provide a full spectrum of IT services tailored to modern enterprises, powered by our custom high-performance V8 runtime architecture.
+              {displaySubtitle}
             </p>
           </div>
           <Link href="/services" className="group flex items-center gap-2 text-primary font-bold hover:text-accent transition-colors">
@@ -80,28 +50,42 @@ export function ServicesOverview() {
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {services.map((service, index) => (
-            <Card key={index} className="bg-secondary/10 border-white/5 hover:border-primary/50 transition-all duration-500 group tech-card-glow rounded-[2rem] overflow-hidden">
-              <CardHeader className="p-8">
-                <div className="mb-6 flex justify-center lg:justify-start">
-                  <CanvasServiceIcon type={service.type} color={service.color} />
-                </div>
-                <CardTitle className="text-2xl font-headline font-bold mb-3">{service.title}</CardTitle>
-                <CardDescription className="text-muted-foreground leading-relaxed pt-2 text-sm">
-                  {service.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="px-8 pb-8">
-                <Link href={`/services/${service.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                  <button className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
-                    Initialize Protocol <ArrowRight className="w-4 h-4" />
-                  </button>
-                </Link>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+          </div>
+        ) : !services || services.length === 0 ? (
+          <div className="text-center py-20 border border-dashed border-white/10 rounded-[2rem]">
+            <p className="text-muted-foreground italic">No active services defined in the catalog.</p>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {services.map((service: any, index) => (
+              <Card key={index} className="bg-secondary/10 border-white/5 hover:border-primary/50 transition-all duration-500 group tech-card-glow rounded-[2rem] overflow-hidden">
+                <CardHeader className="p-8">
+                  <div className="mb-6 flex justify-center lg:justify-start">
+                    {/* Map stored icon strings to CanvasIcon types */}
+                    <CanvasServiceIcon 
+                      type={(service.icon?.toLowerCase() as any) || "web"} 
+                      color={service.color || "hsl(var(--primary))"} 
+                    />
+                  </div>
+                  <CardTitle className="text-2xl font-headline font-bold mb-3">{service.title}</CardTitle>
+                  <CardDescription className="text-muted-foreground leading-relaxed pt-2 text-sm">
+                    {service.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="px-8 pb-8">
+                  <Link href={`/services/${service.id}`}>
+                    <button className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
+                      Initialize Protocol <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

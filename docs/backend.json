@@ -96,6 +96,28 @@
         "primaryColor": { "type": "string" },
         "accentColor": { "type": "string" }
       }
+    },
+    "HomepageContent": {
+      "title": "Homepage Content",
+      "description": "Customizable text and content for the landing page",
+      "type": "object",
+      "properties": {
+        "heroBadge": { "type": "string" },
+        "heroTitle": { "type": "string" },
+        "heroTitleAccent": { "type": "string" },
+        "heroSubtitle": { "type": "string" },
+        "heroPrimaryBtn": { "type": "string" },
+        "heroSecondaryBtn": { "type": "string" },
+        "servicesTitle": { "type": "string" },
+        "servicesAccent": { "type": "string" },
+        "servicesSubtitle": { "type": "string" },
+        "agentTitle": { "type": "string" },
+        "agentAccent": { "type": "string" },
+        "agentSubtitle": { "type": "string" },
+        "marketplaceTitle": { "type": "string" },
+        "marketplaceAccent": { "type": "string" },
+        "marketplaceSubtitle": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -125,6 +147,10 @@
     "/settings/{settingId}": {
       "schema": "SiteSettings",
       "description": "Global application configuration"
+    },
+    "/settings/homepage": {
+      "schema": "HomepageContent",
+      "description": "Homepage dynamic content"
     }
   }
 }
