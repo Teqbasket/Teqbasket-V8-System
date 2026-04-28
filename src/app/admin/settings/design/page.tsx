@@ -92,10 +92,10 @@ export default function DesignSettings() {
                 </div>
                 <div className="space-y-2">
                   <Label>UI Border Radius</Label>
-                  <select className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
+                  <select defaultValue="md" className="w-full h-10 px-3 bg-background border border-border rounded-md text-sm">
                     <option value="none">Sharp (0px)</option>
                     <option value="sm">Small (4px)</option>
-                    <option value="md" selected>Medium (12px)</option>
+                    <option value="md">Medium (12px)</option>
                     <option value="lg">Large (24px)</option>
                   </select>
                 </div>
