@@ -27,21 +27,19 @@ export default function AdminDashboard() {
   const leadCount = customers?.filter(c => c.status === 'Lead').length || 0;
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Dashboard Overview</h1>
-          <p className="text-muted-foreground">Welcome back, Administrator.</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Dashboard Overview</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Welcome back, Administrator.</p>
         </div>
-        <div className="flex gap-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-secondary/50 border border-border rounded-lg text-sm">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            Live Sync: Active
-          </div>
+        <div className="flex items-center gap-2 px-4 py-2 bg-secondary/50 border border-border rounded-lg text-xs md:text-sm w-fit">
+          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          Live Sync: Active
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         <StatCard 
           title="Marketplace Sales" 
           value={loadingProducts ? null : totalSalesCount.toString()} 
@@ -68,13 +66,13 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <CardTitle>Revenue Analytics</CardTitle>
-            <CardDescription>Monthly growth performance overview</CardDescription>
+            <CardTitle className="text-lg md:text-xl">Revenue Analytics</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Monthly growth performance overview</CardDescription>
           </CardHeader>
-          <CardContent className="h-[300px]">
+          <CardContent className="h-[250px] md:h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
@@ -84,8 +82,8 @@ export default function AdminDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="name" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
                   itemStyle={{ color: "#fff" }}
@@ -98,11 +96,11 @@ export default function AdminDashboard() {
 
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest entries from your database</CardDescription>
+            <CardTitle className="text-lg md:text-xl">Recent Activity</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Latest entries from your database</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
+            <div className="space-y-5 md:space-y-6">
               {loadingProjects && loadingProducts && loadingCustomers ? (
                 <div className="flex items-center justify-center py-12">
                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
@@ -135,7 +133,7 @@ export default function AdminDashboard() {
                   )}
                   <ActivityItem 
                     title="System Health Check" 
-                    desc="All services operating at peak performance" 
+                    desc="All systems nominal" 
                     time="Now" 
                     icon={<Database className="w-4 h-4 text-muted-foreground" />} 
                   />
@@ -153,16 +151,16 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string 
   return (
     <Card className="bg-secondary/10 border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <CardTitle className="text-xs md:text-sm font-medium text-muted-foreground">{title}</CardTitle>
         <div className="p-2 bg-background rounded-lg border border-border">{icon}</div>
       </CardHeader>
       <CardContent>
         {value === null ? (
           <Skeleton className="h-8 w-20 mb-1" />
         ) : (
-          <div className="text-2xl font-bold mb-1">{value}</div>
+          <div className="text-xl md:text-2xl font-bold mb-1">{value}</div>
         )}
-        <p className="text-[10px] text-muted-foreground flex items-center gap-1 uppercase tracking-wider">
+        <p className="text-[9px] md:text-[10px] text-muted-foreground flex items-center gap-1 uppercase tracking-wider">
           {trend}
         </p>
       </CardContent>
@@ -172,12 +170,12 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string 
 
 function ActivityItem({ title, desc, time, icon }: { title: string, desc: string, time: string, icon: React.ReactNode }) {
   return (
-    <div className="flex gap-4">
-      <div className="mt-1 p-2 bg-background border border-border rounded-lg h-fit">{icon}</div>
-      <div>
-        <p className="font-medium text-sm">{title}</p>
-        <p className="text-xs text-muted-foreground">{desc}</p>
-        <p className="text-[10px] text-muted-foreground/60 mt-1 uppercase tracking-wider">{time}</p>
+    <div className="flex gap-3 md:gap-4">
+      <div className="mt-1 p-2 bg-background border border-border rounded-lg h-fit shrink-0">{icon}</div>
+      <div className="min-w-0">
+        <p className="font-medium text-sm truncate">{title}</p>
+        <p className="text-xs text-muted-foreground truncate">{desc}</p>
+        <p className="text-[9px] md:text-[10px] text-muted-foreground/60 mt-1 uppercase tracking-wider">{time}</p>
       </div>
     </div>
   );

@@ -5,11 +5,11 @@ import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  LineChart, Line, AreaChart, Area, PieChart, Pie, Cell 
+  AreaChart, Area, PieChart, Pie, Cell 
 } from "recharts";
 import { 
   Users, ShoppingBag, FolderKanban, Database, 
-  TrendingUp, Activity, BarChart3, PieChart as PieChartIcon 
+  Activity, BarChart3, PieChart as PieChartIcon 
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -52,66 +52,66 @@ export default function AdminAnalytics() {
       value: projects?.length || 0, 
       loading: loadingProjects, 
       icon: <FolderKanban className="w-5 h-5 text-primary" />,
-      desc: "Completed case studies"
+      desc: "Case studies"
     },
     { 
       label: "Marketplace Assets", 
       value: products?.length || 0, 
       loading: loadingProducts, 
       icon: <ShoppingBag className="w-5 h-5 text-accent" />,
-      desc: "Digital products"
+      desc: "Digital assets"
     },
     { 
       label: "Total Customers", 
       value: customers?.length || 0, 
       loading: loadingCustomers, 
       icon: <Users className="w-5 h-5 text-indigo-500" />,
-      desc: "CRM database"
+      desc: "CRM entries"
     },
   ];
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Analytics & Reports</h1>
-          <p className="text-muted-foreground">Detailed insights into your business performance and data growth.</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Analytics & Reports</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Detailed insights into your business performance.</p>
         </div>
-        <div className="p-2 bg-secondary/50 border border-border rounded-lg flex items-center gap-2 text-xs font-medium">
+        <div className="p-2 bg-secondary/50 border border-border rounded-lg flex items-center gap-2 text-[10px] md:text-xs font-medium w-fit">
           <Activity className="w-4 h-4 text-green-500 animate-pulse" />
           Live Data Stream Active
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat, i) => (
           <Card key={i} className="bg-secondary/10 border-border">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
-              <div className="p-2 bg-background rounded-lg border border-border">{stat.icon}</div>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 p-4 md:p-6">
+              <CardTitle className="text-[10px] md:text-sm font-medium text-muted-foreground truncate mr-2">{stat.label}</CardTitle>
+              <div className="p-1.5 md:p-2 bg-background rounded-lg border border-border shrink-0">{stat.icon}</div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
               {stat.loading ? (
-                <Skeleton className="h-8 w-16" />
+                <Skeleton className="h-6 md:h-8 w-12 md:w-16" />
               ) : (
-                <div className="text-2xl font-bold mb-1">{stat.value}</div>
+                <div className="text-lg md:text-2xl font-bold mb-1">{stat.value}</div>
               )}
-              <p className="text-xs text-muted-foreground">{stat.desc}</p>
+              <p className="text-[9px] md:text-xs text-muted-foreground truncate">{stat.desc}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8 mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
             <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-primary" />
-              <CardTitle>Growth Performance</CardTitle>
+              <CardTitle className="text-lg">Growth Performance</CardTitle>
             </div>
-            <CardDescription>Monthly revenue and user acquisition trends</CardDescription>
+            <CardDescription className="text-xs">Monthly revenue and user trends</CardDescription>
           </CardHeader>
-          <CardContent className="h-[350px]">
+          <CardContent className="h-[250px] md:h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyGrowth}>
                 <defs>
@@ -121,8 +121,8 @@ export default function AdminAnalytics() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                <XAxis dataKey="month" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="month" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
                   itemStyle={{ color: "#fff" }}
@@ -137,19 +137,19 @@ export default function AdminAnalytics() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <PieChartIcon className="w-5 h-5 text-accent" />
-              <CardTitle>Service Distribution</CardTitle>
+              <CardTitle className="text-lg">Service Distribution</CardTitle>
             </div>
-            <CardDescription>Breakdown of inquiries by technology category</CardDescription>
+            <CardDescription className="text-xs">Breakdown of inquiries by category</CardDescription>
           </CardHeader>
-          <CardContent className="h-[350px] flex items-center justify-center">
+          <CardContent className="h-[250px] md:h-[350px] flex flex-col md:flex-row items-center justify-center gap-4">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={pieData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
+                  innerRadius={50}
+                  outerRadius={80}
                   paddingAngle={5}
                   dataKey="value"
                 >
@@ -162,11 +162,11 @@ export default function AdminAnalytics() {
                 />
               </PieChart>
             </ResponsiveContainer>
-            <div className="space-y-2 shrink-0 pr-8">
+            <div className="flex md:flex-col flex-wrap justify-center gap-3 shrink-0 md:pr-8">
               {pieData.map((entry, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                  <span className="text-xs text-muted-foreground">{entry.name}</span>
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                  <span className="text-[10px] md:text-xs text-muted-foreground whitespace-nowrap">{entry.name}</span>
                 </div>
               ))}
             </div>
@@ -174,25 +174,26 @@ export default function AdminAnalytics() {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <CardTitle className="text-lg">Recent Marketplace Velocity</CardTitle>
+            <CardTitle className="text-lg">Marketplace Velocity</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {products?.slice(0, 3).map((product, i) => (
                 <div key={i} className="flex items-center justify-between p-3 bg-background/50 rounded-lg border border-border">
-                  <div>
-                    <p className="text-sm font-bold">{product.name}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase">{product.category}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold truncate">{product.name}</p>
+                    <p className="text-[9px] text-muted-foreground uppercase">{product.category}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-accent font-bold">{product.price}</p>
-                    <p className="text-[10px] text-green-500">+{Math.floor(Math.random() * 5)} sales</p>
+                  <div className="text-right shrink-0">
+                    <p className="text-accent font-bold text-sm">{product.price}</p>
+                    <p className="text-[9px] text-green-500">+{Math.floor(Math.random() * 5)} sales</p>
                   </div>
                 </div>
               ))}
+              {(!products || products.length === 0) && <p className="text-xs text-muted-foreground italic py-4">No recent marketplace data.</p>}
             </div>
           </CardContent>
         </Card>
@@ -201,12 +202,12 @@ export default function AdminAnalytics() {
           <CardHeader>
             <CardTitle className="text-lg">Client Acquisition Map</CardTitle>
           </CardHeader>
-          <CardContent className="h-[200px]">
+          <CardContent className="h-[200px] md:h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyGrowth}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                <XAxis dataKey="month" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="month" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip 
                    contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
                 />

@@ -1,7 +1,6 @@
+"use client";
 
-'use client';
-
-import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent } from "@/components/ui/sidebar";
+import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
 import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, LifeBuoy, FileText } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -37,7 +36,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   if (loading) return null;
   if (!user) {
-    // In a real app, redirect to login
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-4">
         <h1 className="text-xl font-bold">Please sign in to access the portal</h1>
@@ -50,7 +48,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="flex min-h-screen w-full bg-background overflow-hidden">
         <Sidebar className="border-r border-border">
           <SidebarHeader className="p-4">
             <Link href="/" className="flex items-center gap-2 px-2">
@@ -121,9 +119,26 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </SidebarFooter>
         </Sidebar>
         
-        <main className="flex-1 overflow-y-auto">
-          {children}
-        </main>
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Mobile Header */}
+          <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-30">
+            <div className="flex items-center gap-2">
+              <SidebarTrigger className="p-2 -ml-2" />
+              <div className="p-1 bg-primary rounded-md">
+                <Cpu className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-headline font-bold text-sm tracking-tight">Client<span className="text-accent">Portal</span></span>
+            </div>
+            <Avatar className="h-8 w-8 border border-border">
+              <AvatarImage src={user.photoURL || ''} />
+              <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
+            </Avatar>
+          </header>
+
+          <main className="flex-1 overflow-y-auto px-4 py-6 md:p-8">
+            {children}
+          </main>
+        </div>
       </div>
     </SidebarProvider>
   );
