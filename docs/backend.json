@@ -1,0 +1,45 @@
+
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "An IT service offered by Teqbasket",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Name of the service" },
+        "description": { "type": "string", "description": "Detailed description" },
+        "icon": { "type": "string", "description": "Lucide icon name" },
+        "color": { "type": "string", "description": "Tailwind color class for the icon" },
+        "category": { "type": "string", "description": "Service category (e.g., Development, Cloud)" }
+      },
+      "required": ["title", "description"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A portfolio project or case study",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Project title" },
+        "description": { "type": "string", "description": "Project summary" },
+        "category": { "type": "string", "description": "Project category (e.g., E-commerce, Fintech)" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Technology tags" },
+        "imageUrl": { "type": "string", "description": "URL to project image" },
+        "externalLink": { "type": "string", "description": "Link to live project" }
+      },
+      "required": ["title", "description", "category"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Collection of available IT services"
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Portfolio of completed projects"
+    }
+  }
+}
