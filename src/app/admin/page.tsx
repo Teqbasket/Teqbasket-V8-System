@@ -1,6 +1,8 @@
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
-import { Users, ShoppingBag, FolderKanban, TrendingUp, ArrowUpRight, DollarSign } from "lucide-react";
+import { Users, ShoppingBag, FolderKanban, TrendingUp, ArrowUpRight, DollarSign, Database } from "lucide-react";
 
 const data = [
   { name: "Jan", sales: 4000, projects: 24 },
@@ -111,7 +113,7 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string,
       <CardContent>
         <div className="text-2xl font-bold mb-1">{value}</div>
         <p className="text-xs text-green-500 flex items-center gap-1">
-          {trend} <ArrowUpRight className="w-3 h-3" />
+          {trend} <TrendingUp className="w-3 h-3" />
         </p>
       </CardContent>
     </Card>
