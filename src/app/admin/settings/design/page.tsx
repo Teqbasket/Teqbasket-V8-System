@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -9,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Palette, 
@@ -474,7 +473,7 @@ export default function DesignSettings() {
                 <Switch 
                   checked={settings.developerOverlay} 
                   onCheckedChange={(val) => setSettings({...settings, developerOverlay: val})} 
-                />
+                  />
               </div>
 
               <div className="space-y-2">
