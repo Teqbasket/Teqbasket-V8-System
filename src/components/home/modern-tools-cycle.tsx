@@ -181,7 +181,7 @@ export function ModernToolsCycle() {
                  </div>
                  <div className="px-4 sm:px-6 py-2 sm:py-3 bg-white/5 border border-white/10 rounded-xl flex items-center gap-2 sm:gap-3">
                     <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-accent" />
-                    <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest">AI Optimized</span>
+                    <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest">TEQ Optimized</span>
                  </div>
               </div>
            </div>
