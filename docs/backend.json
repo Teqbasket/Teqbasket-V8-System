@@ -71,6 +71,31 @@
         "type": { "type": "string", "enum": ["Marketplace", "Subscription"] }
       }
     },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Financial billing record for clients",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "amount": { "type": "string" },
+        "status": { "type": "string", "enum": ["Paid", "Pending", "Overdue", "Cancelled"] },
+        "issuedDate": { "type": "string", "format": "date" },
+        "dueDate": { "type": "string", "format": "date" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "description": { "type": "string" },
+              "amount": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "SupportTicket": {
       "title": "Support Ticket",
       "description": "Client support request",
@@ -250,6 +275,10 @@
     "/orders/{orderId}": {
       "schema": "Order",
       "description": "Client transaction history"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Client billing and financial records"
     },
     "/tickets/{ticketId}": {
       "schema": "SupportTicket",

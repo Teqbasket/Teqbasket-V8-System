@@ -145,11 +145,22 @@ export default function SystemSettings() {
         { name: "Alex Quantum", email: "alex@v8isolates.tech", company: "Quantum Logic", status: "Active", priority: "High", source: "Direct Registry", notes: "Enterprise user interested in V8 mesh scaling.", createdAt: serverTimestamp() },
         { name: "Jordan Byte", email: "jordan@dataflow.io", company: "Byte Continuum", status: "Lead", priority: "Medium", source: "Website Inquiry", notes: "Inquired about AI neural kernels for edge.", createdAt: serverTimestamp() }
       ];
+      const customerIds: string[] = [];
       for (const c of sampleCustomers) {
-        await addDoc(collection(db, 'customers'), { ...c, createdAt: serverTimestamp() });
+        const docRef = await addDoc(collection(db, 'customers'), { ...c, createdAt: serverTimestamp() });
+        customerIds.push(docRef.id);
       }
 
-      toast({ title: "Database Seeded Successfully", description: "Core services, assets, industry mesh, and CRM leads have been initialized." });
+      // Seed Invoices
+      const sampleInvoices = [
+        { invoiceNumber: "INV-1021", customerId: customerIds[0] || '1', customerName: "Alex Quantum", amount: "$1,250.00", status: "Paid", issuedDate: "2024-01-15", dueDate: "2024-01-29" },
+        { invoiceNumber: "INV-1022", customerId: customerIds[0] || '1', customerName: "Alex Quantum", amount: "$850.00", status: "Overdue", issuedDate: "2024-02-01", dueDate: "2024-02-15" }
+      ];
+      for (const inv of sampleInvoices) {
+        await addDoc(collection(db, 'invoices'), { ...inv, createdAt: serverTimestamp() });
+      }
+
+      toast({ title: "Financial Mesh Seeded", description: "Invoices, CRM nodes, and industry kernels have been successfully initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {
