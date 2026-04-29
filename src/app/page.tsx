@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
 import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastructure";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
+import { ErpCycle } from "@/components/home/erp-cycle";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
 import { Loader2 } from "lucide-react";
@@ -79,6 +81,8 @@ export default function Home() {
         <PlanetaryInfrastructure />
 
         <NeuralInfrastructure />
+
+        <ErpCycle />
 
         <CollaborativeMesh />
 

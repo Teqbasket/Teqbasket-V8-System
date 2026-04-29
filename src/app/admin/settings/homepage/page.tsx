@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -69,7 +70,11 @@ const DEFAULT_HOMEPAGE = {
 
   industryTitle: "Solving IT Challenges",
   industryAccent: "Every Industry",
-  industrySubtitle: "We engineer specialized technical kernels for mission-critical operations across 20 global industry verticals, every single day."
+  industrySubtitle: "We engineer specialized technical kernels for mission-critical operations across 20 global industry verticals, every single day.",
+
+  erpTitle: "Enterprise",
+  erpAccent: "Mesh",
+  erpSubtitle: "Our high-performance ERP kernels synchronize mission-critical business logic across your entire enterprise infrastructure."
 };
 
 export default function HomepageEditor() {
@@ -129,7 +134,7 @@ export default function HomepageEditor() {
           <Button variant="outline" onClick={() => setContent(DEFAULT_HOMEPAGE)} disabled={saving}>
             <RefreshCcw className="w-4 h-4 mr-2" /> Reset Defaults
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-primary min-w-[160px]">
+          <Button onClick={handleSave} disabled={saving} className="bg-primary min-w-[140px]">
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             {saving ? "Propagating..." : "Save Changes"}
           </Button>
@@ -142,6 +147,7 @@ export default function HomepageEditor() {
             <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
             <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
             <TabsTrigger value="industry" className="gap-2 h-full"><Briefcase className="w-4 h-4" /> Industry Mesh</TabsTrigger>
+            <TabsTrigger value="erp" className="gap-2 h-full"><Layers className="w-4 h-4" /> ERP Mesh</TabsTrigger>
             <TabsTrigger value="bento" className="gap-2 h-full"><Box className="w-4 h-4" /> Bento Mesh</TabsTrigger>
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
             <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
@@ -181,6 +187,32 @@ export default function HomepageEditor() {
               <div className="space-y-2">
                 <Label>Hero Mission Statement</Label>
                 <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ERP Section */}
+        <TabsContent value="erp" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>ERP Infrastructure Mesh</CardTitle>
+              <CardDescription>Customize the circular ERP orchestration headers.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={content.erpTitle} onChange={e => setContent({...content, erpTitle: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Accent Word</Label>
+                  <Input value={content.erpAccent} onChange={e => setContent({...content, erpAccent: e.target.value})} className="text-primary" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.erpSubtitle} onChange={e => setContent({...content, erpSubtitle: e.target.value})} rows={3} />
               </div>
             </CardContent>
           </Card>
