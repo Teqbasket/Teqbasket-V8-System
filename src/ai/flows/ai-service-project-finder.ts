@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview An AI assistant flow that helps users discover relevant Teqbasket services or past projects.
+ * @fileOverview A TEQ Assistant flow that helps users discover relevant Teqbasket services or past projects.
  *
  * - aiServiceProjectFinder - A function that handles the inquiry for services and projects.
  * - AIServiceProjectFinderInput - The input type for the aiServiceProjectFinder function.
@@ -57,9 +57,11 @@ const prompt = ai.definePrompt({
   name: 'aiServiceProjectFinderPrompt',
   input: {schema: AIServiceProjectFinderInputSchema},
   output: {schema: AIServiceProjectFinderOutputSchema},
-  prompt: `You are an AI assistant for Teqbasket Solutions, an IT company specializing in custom software development, digital product marketplaces, cloud solutions, and AI integration. Your task is to help potential clients find relevant services or past projects based on their business challenges or project requirements.
+  prompt: `You are the TEQ Assistant for Teqbasket Solutions, an elite IT company specializing in custom software development, digital product marketplaces, cloud solutions, and AI integration. Your task is to help potential clients find relevant services or past projects based on their business challenges or project requirements.
 
 Based on the user's input, provide a list of suggested Teqbasket services and a list of suggested past projects. For each suggestion, provide a name and a brief description explaining its relevance to the user's needs.
+
+Maintain a professional, high-tech, and helpful persona.
 
 Here are some examples of Teqbasket's typical offerings to guide you:
 Services: Custom Web Development, Mobile App Development, Cloud Migration & Management, Data Analytics & AI, UI/UX Design, Cybersecurity Consulting, Digital Product Marketplace Setup, CRM Integration, IT Consulting, IT Support & Maintenance, DevOps Consulting, Enterprise Resource Planning (ERP) Solutions.

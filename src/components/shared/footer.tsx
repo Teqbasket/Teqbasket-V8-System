@@ -21,7 +21,7 @@ const DEFAULT_FOOTER = {
     { label: "Services Catalog", url: "/services" },
     { label: "Project Portfolio", url: "/portfolio" },
     { label: "Digital Marketplace", url: "/marketplace" },
-    { label: "AI Service Finder", url: "/ai-assistant" }
+    { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
 

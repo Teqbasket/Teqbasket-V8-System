@@ -23,7 +23,7 @@ export default function AIAssistantPage() {
       const output = await aiServiceProjectFinder({ inquiry });
       setResults(output);
     } catch (error) {
-      console.error("AI Error:", error);
+      console.error("Assistant Error:", error);
     } finally {
       setLoading(false);
     }
@@ -38,11 +38,11 @@ export default function AIAssistantPage() {
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-2 text-accent mb-4">
               <Sparkles className="w-6 h-6" />
-              <span className="font-semibold uppercase tracking-widest">Powered by TeqAI</span>
+              <span className="font-semibold uppercase tracking-widest">Powered by TEQ AI</span>
             </div>
-            <h1 className="text-4xl lg:text-5xl font-bold mb-4">How can we help your <span className="text-primary">business</span> today?</h1>
+            <h1 className="text-4xl lg:text-5xl font-bold mb-4">How can the <span className="text-primary">TEQ Assistant</span> help your business?</h1>
             <p className="text-muted-foreground text-lg">
-              Describe your business challenges or project requirements, and our AI will suggest the most relevant services and past projects from our portfolio.
+              Describe your business challenges or project requirements, and our intelligent assistant will suggest the most relevant services and past projects from our portfolio.
             </p>
           </div>
 

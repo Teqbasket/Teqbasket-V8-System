@@ -23,7 +23,7 @@ const DEFAULT_HEADER = {
     { label: "Portfolio", url: "/portfolio" },
     { label: "Pricing", url: "/pricing" },
     { label: "Marketplace", url: "/marketplace" },
-    { label: "AI Assistant", url: "/ai-assistant" }
+    { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
 
