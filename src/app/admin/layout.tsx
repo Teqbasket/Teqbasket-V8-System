@@ -12,7 +12,7 @@ const adminNav = [
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
   { name: "Pricing Plans", href: "/admin/pricing", icon: CreditCard },
-  { name: "CRM & Leads", href: "/admin/customers", icon: Users },
+  { name: "CRM Intelligence", href: "/admin/customers", icon: Users },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 
