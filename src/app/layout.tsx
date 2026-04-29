@@ -6,6 +6,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { CustomCursor } from "@/components/shared/custom-cursor";
 import { ThemeLoader } from "@/components/shared/theme-loader";
 import { MaintenanceGuard } from "@/components/shared/maintenance-guard";
+import { SecurityMesh } from "@/components/shared/security-mesh";
 
 export const metadata: Metadata = {
   title: 'Teqbasket Solutions | Digital Excellence',
@@ -27,6 +28,7 @@ export default function RootLayout({
       <body className="font-body antialiased selection:bg-primary selection:text-white overflow-x-hidden">
         <FirebaseClientProvider>
           <ThemeLoader />
+          <SecurityMesh />
           <CustomCursor />
           <MaintenanceGuard>
             {children}

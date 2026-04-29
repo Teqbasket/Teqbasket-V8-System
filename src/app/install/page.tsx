@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, useAuth } from '@/firebase';
 import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ const SAMPLE_INDUSTRIES = [
 
 export default function InstallPage() {
   const db = useFirestore();
+  const auth = useAuth();
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
   
@@ -58,13 +59,25 @@ export default function InstallPage() {
     }
   }, [user]);
 
+  const handleSignIn = async () => {
+    if (!auth) return;
+    try {
+      const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      toast({ title: "Neural Handshake Successful", description: "Identity verified. Ready for initialization." });
+    } catch (error: any) {
+      toast({ title: "Handshake Failed", description: error.message, variant: "destructive" });
+    }
+  };
+
   const runDatabaseSync = async () => {
     if (!db) {
-      toast({ title: "Infrastructure Link Offline", description: "Firestore instance not available. Check environment variables.", variant: "destructive" });
+      toast({ title: "Infrastructure Link Offline", description: "Firestore instance not available.", variant: "destructive" });
       return;
     }
     if (!user) {
-      toast({ title: "Authentication Required", description: "You must sign in via the Access Terminal (Navbar) before initialization.", variant: "destructive" });
+      toast({ title: "Authentication Required", description: "Sign in required to initialize mesh.", variant: "destructive" });
       return;
     }
     
@@ -73,7 +86,6 @@ export default function InstallPage() {
 
     try {
       // 1. Seed Core Services
-      console.log("Seeding Services...");
       const services = [
         { title: "V8 Cloud Mesh", description: "High-performance serverless architecture.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
         { title: "AI Neural Kernels", description: "Integrated LLM logic for edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
@@ -86,7 +98,6 @@ export default function InstallPage() {
       setProgress(40);
 
       // 2. Seed Industry Kernels
-      console.log("Seeding Industries...");
       const industriesRef = collection(db, 'industries');
       for (const ind of SAMPLE_INDUSTRIES) {
         await addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() });
@@ -94,7 +105,6 @@ export default function InstallPage() {
       setProgress(70);
 
       // 3. Seed Initial Marketplace Asset
-      console.log("Seeding Marketplace...");
       const marketplaceRef = collection(db, 'marketplace');
       const marketplaceData = {
         name: "V8 Interface Kernel",
@@ -122,17 +132,9 @@ export default function InstallPage() {
       console.error("Infrastructure Sync Failed:", e);
       toast({ 
         title: "Propagation Failed", 
-        description: e.message || "Permission denied. Ensure you are signed in and have configured Zero-Trust rules.", 
+        description: e.message || "Permission denied.", 
         variant: "destructive" 
       });
-      
-      // Emit specific permission error for debugging
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: "registry_root",
-        operation: 'create',
-        requestResourceData: "seeding_batch"
-      }));
-      
       setLoading(false);
     }
   };
@@ -167,7 +169,6 @@ export default function InstallPage() {
       toast({ title: "Deployment Finalized", description: "Global propagation complete. Redirecting to Terminal..." });
       router.push('/admin');
     } catch (e: any) {
-      console.error("Finalization error:", e);
       toast({ title: "Launch Failure", description: e.message, variant: "destructive" });
     } finally {
       setLoading(false);
@@ -199,12 +200,12 @@ export default function InstallPage() {
           <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
             <CardHeader className="text-center pt-10 px-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-               <CardTitle className="text-2xl">Handshake Required</CardTitle>
-               <CardDescription className="text-sm">You must establish a secure session via the <strong>Access Terminal</strong> button in the top navigation bar before initializing the cloud mesh.</CardDescription>
+               <CardTitle className="text-2xl">Identity Handshake Required</CardTitle>
+               <CardDescription className="text-sm">You must authenticate via Google to register as the Founding Admin of this cloud mesh.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
-               <Button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="w-full h-14 bg-primary font-bold rounded-xl gap-2">
-                 <Terminal className="w-5 h-5" /> Access Terminal Above
+               <Button onClick={handleSignIn} className="w-full h-16 bg-primary font-bold rounded-xl gap-3 text-lg shadow-xl shadow-primary/20">
+                 <Terminal className="w-6 h-6" /> Initialize Handshake
                </Button>
             </CardContent>
           </Card>
