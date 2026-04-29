@@ -140,7 +140,7 @@ export function CollaborativeMesh() {
           } else {
             // Strategic path logic
             const approachSpeed = p.speed * (dist / 100);
-            p.x += (dx / dist) * Math.max( yaklaşmaSpeed, 1.2 );
+            p.x += (dx / dist) * Math.max( approachSpeed, 1.2 );
             p.y += (dy / dist) * Math.max( approachSpeed, 0.8 ) + Math.sin(p.phase) * 0.4;
           }
         } else {
