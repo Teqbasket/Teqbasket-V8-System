@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
@@ -79,7 +80,7 @@ export function CollaborativeMesh() {
 
       ctx.clearRect(0, 0, w, h);
 
-      // Grid
+      // Strategic Grid
       ctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
       ctx.lineWidth = 0.5;
       const step = 60;
@@ -103,6 +104,7 @@ export function CollaborativeMesh() {
             p.color = "hsl(216, 100%, 50%)";
             p.speed *= 3;
           } else {
+            // Strategic path logic
             const approachSpeed = p.speed * (dist / 100);
             p.x += (dx / dist) * Math.max(approachSpeed, 1.2);
             p.y += (dy / dist) * Math.max(approachSpeed, 0.8) + Math.sin(p.phase) * 0.4;
@@ -119,7 +121,10 @@ export function CollaborativeMesh() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.transformed ? p.size * 1.5 : p.size, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
+        ctx.shadowBlur = p.transformed ? 10 : 0;
+        ctx.shadowColor = p.color;
         ctx.fill();
+        ctx.shadowBlur = 0;
       });
 
       animId = requestAnimationFrame(draw);
