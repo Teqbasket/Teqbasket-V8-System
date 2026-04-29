@@ -10,7 +10,11 @@ service cloud.firestore {
     
     function isAdmin() {
       // Production check for admin email domain
-      return isAuthenticated() && request.auth.token.email.endsWith('@teqbasket.com');
+      // If no settings exist yet, we allow the first authenticated user to perform setup
+      return isAuthenticated() && (
+        request.auth.token.email.endsWith('@teqbasket.com') || 
+        !exists(/databases/$(database)/documents/settings/design)
+      );
     }
 
     function isOwner(userId) {

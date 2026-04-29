@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -20,9 +21,12 @@ import {
   ArrowRight,
   Globe,
   Terminal,
-  Layers
+  Layers,
+  AlertCircle
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const SAMPLE_INDUSTRIES = [
   { name: "Healthcare", challenge: "Biometric Data Privacy Kernels", icon: "Activity", priority: 1, status: "Active" },
@@ -34,7 +38,7 @@ const SAMPLE_INDUSTRIES = [
 
 export default function InstallPage() {
   const db = useFirestore();
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const router = useRouter();
   
   const [step, setStep] = useState(1);
@@ -56,6 +60,11 @@ export default function InstallPage() {
 
   const runDatabaseSync = async () => {
     if (!db) return;
+    if (!user) {
+      toast({ title: "Authentication Required", description: "Please sign in to initialize the mesh.", variant: "destructive" });
+      return;
+    }
+    
     setLoading(true);
     setProgress(10);
 
@@ -65,19 +74,35 @@ export default function InstallPage() {
         { title: "V8 Cloud Mesh", description: "High-performance serverless architecture.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
         { title: "AI Neural Kernels", description: "Integrated LLM logic for edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
       ];
+      
+      const servicesRef = collection(db, 'services');
       for (const s of services) {
-        await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
+        addDoc(servicesRef, { ...s, createdAt: serverTimestamp() }).catch(async (e) => {
+           errorEmitter.emit('permission-error', new FirestorePermissionError({
+             path: servicesRef.path,
+             operation: 'create',
+             requestResourceData: s
+           }));
+        });
       }
       setProgress(40);
 
       // 2. Seed Industry Kernels
+      const industriesRef = collection(db, 'industries');
       for (const ind of SAMPLE_INDUSTRIES) {
-        await addDoc(collection(db, 'industries'), { ...ind, createdAt: serverTimestamp() });
+        addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() }).catch(async (e) => {
+           errorEmitter.emit('permission-error', new FirestorePermissionError({
+             path: industriesRef.path,
+             operation: 'create',
+             requestResourceData: ind
+           }));
+        });
       }
       setProgress(70);
 
       // 3. Seed Initial Marketplace Asset
-      await addDoc(collection(db, 'marketplace'), {
+      const marketplaceRef = collection(db, 'marketplace');
+      const marketplaceData = {
         name: "V8 Interface Kernel",
         price: "$149",
         category: "UI Kits",
@@ -87,6 +112,14 @@ export default function InstallPage() {
         isFeatured: true,
         developer: "Teqbasket Core",
         createdAt: serverTimestamp()
+      };
+      
+      addDoc(marketplaceRef, marketplaceData).catch(async (e) => {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({
+           path: marketplaceRef.path,
+           operation: 'create',
+           requestResourceData: marketplaceData
+         }));
       });
       
       setProgress(100);
@@ -95,8 +128,8 @@ export default function InstallPage() {
         setLoading(false);
       }, 800);
       
-    } catch (e) {
-      toast({ title: "Infrastructure Sync Failed", variant: "destructive" });
+    } catch (e: any) {
+      toast({ title: "Infrastructure Sync Failed", description: e.message, variant: "destructive" });
       setLoading(false);
     }
   };
@@ -105,31 +138,56 @@ export default function InstallPage() {
     if (!db) return;
     setLoading(true);
 
+    const designData = {
+      siteTitle: config.siteTitle,
+      primaryColor: config.primaryColor,
+      accentColor: config.accentColor,
+      borderRadius: "md",
+      updatedAt: serverTimestamp(),
+      installed: true
+    };
+
+    const homepageData = {
+      heroTitle: "Architect",
+      heroTitleAccent: "Digital Flow",
+      heroSubtitle: "Welcome to your newly deployed V8 ecosystem.",
+      updatedAt: serverTimestamp()
+    };
+
     try {
-      await setDoc(doc(db, "settings", "design"), {
-        siteTitle: config.siteTitle,
-        primaryColor: config.primaryColor,
-        accentColor: config.accentColor,
-        borderRadius: "md",
-        updatedAt: serverTimestamp(),
-        installed: true
+      const designRef = doc(db, "settings", "design");
+      const homepageRef = doc(db, "settings", "homepage");
+
+      await setDoc(designRef, designData, { merge: true }).catch(async (e) => {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({
+           path: designRef.path,
+           operation: 'write',
+           requestResourceData: designData
+         }));
       });
 
-      await setDoc(doc(db, "settings", "homepage"), {
-        heroTitle: "Architect",
-        heroTitleAccent: "Digital Flow",
-        heroSubtitle: "Welcome to your newly deployed V8 ecosystem.",
-        updatedAt: serverTimestamp()
+      await setDoc(homepageRef, homepageData, { merge: true }).catch(async (e) => {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({
+           path: homepageRef.path,
+           operation: 'write',
+           requestResourceData: homepageData
+         }));
       });
 
       toast({ title: "Installation Complete", description: "Global propagation successful." });
       router.push('/admin');
-    } catch (e) {
-      toast({ title: "Finalization Failed", variant: "destructive" });
+    } catch (e: any) {
+      toast({ title: "Finalization Failed", description: e.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
+
+  if (userLoading) return (
+    <div className="min-h-screen bg-[#050608] flex items-center justify-center">
+      <Loader2 className="w-10 h-10 animate-spin text-primary" />
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden">
@@ -146,123 +204,140 @@ export default function InstallPage() {
           <p className="text-muted-foreground text-xs font-mono uppercase tracking-[0.3em] mt-2">Version 1.0.0 Stable_Build</p>
         </div>
 
-        {step === 1 && (
+        {!user ? (
           <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
             <CardHeader className="text-center pt-10">
-              <div className="mx-auto w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
-                <Database className="w-6 h-6 text-primary" />
-              </div>
-              <CardTitle className="text-2xl">Phase 1: Infrastructure Sync</CardTitle>
-              <CardDescription>Establishing connection to the global mesh and seeding initial industry kernels.</CardDescription>
+               <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+               <CardTitle>Authentication Required</CardTitle>
+               <CardDescription>You must be signed in to initialize the database mesh.</CardDescription>
             </CardHeader>
-            <CardContent className="p-10 space-y-8">
-              <div className="space-y-3">
-                <div className="flex justify-between text-[10px] font-mono font-bold uppercase text-muted-foreground">
-                  <span>Synchronizing Node Layers...</span>
-                  <span>{progress}%</span>
-                </div>
-                <Progress value={progress} className="h-1.5 bg-white/5" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Layers className="w-3 h-3 text-accent" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Mesh Count</span>
-                  </div>
-                  <p className="text-xl font-headline font-bold">24 Nodes</p>
-                </div>
-                <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Zap className="w-3 h-3 text-primary" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Throughput</span>
-                  </div>
-                  <p className="text-xl font-headline font-bold">Optimal</p>
-                </div>
-              </div>
-
-              <Button 
-                onClick={runDatabaseSync} 
-                disabled={loading}
-                className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 transition-all shadow-xl shadow-primary/20"
-              >
-                {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6" />}
-                {loading ? "Establishing Mesh..." : "Initialize Database Mesh"}
-              </Button>
+            <CardContent className="p-10">
+               <Button onClick={() => window.location.href = '/'} className="w-full h-14 bg-primary font-bold rounded-xl">
+                 Return Home to Sign In
+               </Button>
             </CardContent>
           </Card>
-        )}
-
-        {step === 2 && (
-          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-            <CardHeader className="text-center pt-10">
-              <div className="mx-auto w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center mb-4">
-                <Palette className="w-6 h-6 text-accent" />
-              </div>
-              <CardTitle className="text-2xl">Phase 2: Visual DNA</CardTitle>
-              <CardDescription>Customize your platform's signature technical appearance.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-10 space-y-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Platform Identity</Label>
-                  <Input 
-                    value={config.siteTitle} 
-                    onChange={e => setFormData({...config, siteTitle: e.target.value})}
-                    placeholder="e.g. Teqbasket Solutions"
-                    className="h-12 bg-background/50 border-white/5"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary (HSL)</Label>
-                    <Input 
-                      value={config.primaryColor} 
-                      onChange={e => setFormData({...config, primaryColor: e.target.value})}
-                      className="h-12 bg-background/50 border-white/5 font-mono text-xs"
-                    />
+        ) : (
+          <>
+            {step === 1 && (
+              <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+                <CardHeader className="text-center pt-10">
+                  <div className="mx-auto w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+                    <Database className="w-6 h-6 text-primary" />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Accent (HSL)</Label>
-                    <Input 
-                      value={config.accentColor} 
-                      onChange={e => setFormData({...config, accentColor: e.target.value})}
-                      className="h-12 bg-background/50 border-white/5 font-mono text-xs"
-                    />
+                  <CardTitle className="text-2xl">Phase 1: Infrastructure Sync</CardTitle>
+                  <CardDescription>Establishing connection to the global mesh and seeding initial industry kernels.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-10 space-y-8">
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-[10px] font-mono font-bold uppercase text-muted-foreground">
+                      <span>Synchronizing Node Layers...</span>
+                      <span>{progress}%</span>
+                    </div>
+                    <Progress value={progress} className="h-1.5 bg-white/5" />
                   </div>
-                </div>
-              </div>
 
-              <Button 
-                onClick={() => setStep(3)} 
-                className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 transition-all"
-              >
-                Continue to Finalization <ArrowRight className="w-6 h-6" />
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Layers className="w-3 h-3 text-accent" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Mesh Count</span>
+                      </div>
+                      <p className="text-xl font-headline font-bold">24 Nodes</p>
+                    </div>
+                    <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Zap className="w-3 h-3 text-primary" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Throughput</span>
+                      </div>
+                      <p className="text-xl font-headline font-bold">Optimal</p>
+                    </div>
+                  </div>
 
-        {step === 3 && (
-          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-            <CardHeader className="text-center pt-10">
-              <div className="mx-auto w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle2 className="w-10 h-10 text-green-500" />
-              </div>
-              <CardTitle className="text-2xl">Final Handshake</CardTitle>
-              <CardDescription>Ready to launch the planetary edge nodes.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-10 space-y-8">
-              <Button 
-                onClick={finalizeInstallation} 
-                disabled={loading}
-                className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 shadow-2xl shadow-primary/30"
-              >
-                {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ShieldCheck className="w-6 h-6" />}
-                {loading ? "Propagating Changes..." : "Launch Platform v1.0"}
-              </Button>
-            </CardContent>
-          </Card>
+                  <Button 
+                    onClick={runDatabaseSync} 
+                    disabled={loading}
+                    className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 transition-all shadow-xl shadow-primary/20"
+                  >
+                    {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6" />}
+                    {loading ? "Establishing Mesh..." : "Initialize Database Mesh"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {step === 2 && (
+              <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+                <CardHeader className="text-center pt-10">
+                  <div className="mx-auto w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center mb-4">
+                    <Palette className="w-6 h-6 text-accent" />
+                  </div>
+                  <CardTitle className="text-2xl">Phase 2: Visual DNA</CardTitle>
+                  <CardDescription>Customize your platform's signature technical appearance.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-10 space-y-6">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Platform Identity</Label>
+                      <Input 
+                        value={config.siteTitle} 
+                        onChange={e => setFormData({...config, siteTitle: e.target.value})}
+                        placeholder="e.g. Teqbasket Solutions"
+                        className="h-12 bg-background/50 border-white/5"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary (HSL)</Label>
+                        <Input 
+                          value={config.primaryColor} 
+                          onChange={e => setFormData({...config, primaryColor: e.target.value})}
+                          className="h-12 bg-background/50 border-white/5 font-mono text-xs"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Accent (HSL)</Label>
+                        <Input 
+                          value={config.accentColor} 
+                          onChange={e => setFormData({...config, accentColor: e.target.value})}
+                          className="h-12 bg-background/50 border-white/5 font-mono text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button 
+                    onClick={() => setStep(3)} 
+                    className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 transition-all"
+                  >
+                    Continue to Finalization <ArrowRight className="w-6 h-6" />
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {step === 3 && (
+              <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+                <CardHeader className="text-center pt-10">
+                  <div className="mx-auto w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
+                    <CheckCircle2 className="w-10 h-10 text-green-500" />
+                  </div>
+                  <CardTitle className="text-2xl">Final Handshake</CardTitle>
+                  <CardDescription>Ready to launch the planetary edge nodes.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-10 space-y-8">
+                  <Button 
+                    onClick={finalizeInstallation} 
+                    disabled={loading}
+                    className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 shadow-2xl shadow-primary/30"
+                  >
+                    {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ShieldCheck className="w-6 h-6" />}
+                    {loading ? "Propagating Changes..." : "Launch Platform v1.0"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
       </div>
     </div>
