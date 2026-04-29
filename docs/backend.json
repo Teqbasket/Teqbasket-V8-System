@@ -96,6 +96,21 @@
         }
       }
     },
+    "Estimate": {
+      "title": "Project Estimate",
+      "description": "A technical cost estimation for a custom project",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "category": { "type": "string" },
+        "complexity": { "type": "string" },
+        "timeline": { "type": "string" },
+        "estimatedCost": { "type": "string" },
+        "status": { "type": "string", "enum": ["Inquiry", "Proposed", "Accepted", "Converted"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "SupportTicket": {
       "title": "Support Ticket",
       "description": "Client support request",
@@ -279,6 +294,10 @@
     "/invoices/{invoiceId}": {
       "schema": "Invoice",
       "description": "Client billing and financial records"
+    },
+    "/estimates/{estimateId}": {
+      "schema": "Estimate",
+      "description": "Custom project cost inquiries"
     },
     "/tickets/{ticketId}": {
       "schema": "SupportTicket",

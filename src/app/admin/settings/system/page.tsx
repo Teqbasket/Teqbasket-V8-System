@@ -160,7 +160,15 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'invoices'), { ...inv, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Financial Mesh Seeded", description: "Invoices, CRM nodes, and industry kernels have been successfully initialized." });
+      // Seed Estimates
+      const sampleEstimates = [
+        { customerId: customerIds[0] || '1', customerName: "Alex Quantum", category: "Neural AI", complexity: "Enterprise Cluster", timeline: "Instant Edge Delivery", estimatedCost: "$18,500 - $25,000", status: "Inquiry", createdAt: serverTimestamp() }
+      ];
+      for (const est of sampleEstimates) {
+        await addDoc(collection(db, 'estimates'), { ...est, createdAt: serverTimestamp() });
+      }
+
+      toast({ title: "Infrastructure Mesh Seeded", description: "Estimates, Invoices, CRM nodes, and industry kernels have been successfully initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {

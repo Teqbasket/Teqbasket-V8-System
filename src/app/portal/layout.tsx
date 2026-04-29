@@ -1,7 +1,8 @@
+
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, LifeBuoy, FileText } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, LifeBuoy, FileText, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@/firebase";
@@ -12,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 const portalNav = [
   { name: "Dashboard", href: "/portal", icon: LayoutDashboard },
   { name: "My Projects", href: "/portal/projects", icon: FolderKanban },
+  { name: "Proposals & Estimates", href: "/portal/estimates", icon: Zap },
   { name: "Marketplace Orders", href: "/portal/orders", icon: ShoppingBag },
   { name: "Support Tickets", href: "/portal/support", icon: LifeBuoy },
 ];
