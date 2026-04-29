@@ -2,8 +2,8 @@
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useFirestore, useDoc, useCollection } from "@/firebase";
+import { doc, collection, query, where, orderBy } from "firebase/firestore";
 import { 
   Globe, 
   Zap, 
@@ -25,46 +25,35 @@ import {
   Umbrella,
   Gamepad2,
   Users,
-  Landmark
+  Landmark,
+  Loader2
 } from "lucide-react";
 
-const INDUSTRIES = [
-  { id: "health", name: "Healthcare", challenge: "Biometric Data Privacy Kernels", icon: Activity },
-  { id: "fintech", name: "Fintech", challenge: "High-Frequency Transaction Nodes", icon: DollarSign },
-  { id: "logistics", name: "Logistics", challenge: "Autonomous Route Propagation", icon: Truck },
-  { id: "retail", name: "E-commerce", challenge: "Dynamic Inventory Synapse", icon: ShoppingBag },
-  { id: "edtech", name: "Education", challenge: "Adaptive Learning Neural Nodes", icon: GraduationCap },
-  { id: "energy", name: "Energy", challenge: "Smart Grid Telemetry Mesh", icon: Zap },
-  { id: "manu", name: "Manufacturing", challenge: "Predictive Maintenance Kernels", icon: Factory },
-  { id: "prop", name: "Real Estate", challenge: "Automated Valuation Engines", icon: Building },
-  { id: "hosp", name: "Hospitality", challenge: "Guest Experience Orchestration", icon: Bed },
-  { id: "media", name: "Media", challenge: "High-Bandwidth Propagation", icon: Play },
-  { id: "legal", name: "Legal", challenge: "Automated Discovery Kernels", icon: Scale },
-  { id: "auto", name: "Automotive", challenge: "V2X Protocol Synchronization", icon: Car },
-  { id: "agri", name: "Agriculture", challenge: "Precision Sensor Mesh", icon: Sprout },
-  { id: "sec", name: "Security", challenge: "Zero-Trust Surveillance Nodes", icon: Shield },
-  { id: "telco", name: "Telecom", challenge: "5G Signal Propagation Logic", icon: Radio },
-  { id: "aero", name: "Aerospace", challenge: "High-Fidelity Avionics Telemetry", icon: Plane },
-  { id: "insure", name: "Insurance", challenge: "Dynamic Risk Assessment Kernels", icon: Umbrella },
-  { id: "game", name: "Gaming", challenge: "Low-Latency State Synchronization", icon: Gamepad2 },
-  { id: "hr", name: "HR Tech", challenge: "Neural Talent Matching Mesh", icon: Users },
-  { id: "gov", name: "Government", challenge: "Public Sector Ledger Nodes", icon: Landmark },
-];
+const ICON_MAP: Record<string, any> = {
+  Activity, DollarSign, Truck, ShoppingBag, GraduationCap, Zap, Factory, Building, Bed, Play, Scale, Car, Sprout, Shield, Radio, Plane, Umbrella, Gamepad2, Users, Landmark, Globe
+};
 
 export function IndustrySolutions() {
   const db = useFirestore();
   const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
+  const industriesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'industries'), where('status', '==', 'Active'), orderBy('priority', 'asc'));
+  }, [db]);
+
+  const { data: industries, loading } = useCollection(industriesQuery);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const displayTitle = settings?.industryTitle || "Solving IT Challenges";
   const displayAccent = settings?.industryAccent || "Every Industry";
-  const displaySubtitle = settings?.industrySubtitle || "We engineer specialized technical kernels for mission-critical operations across 20 global industry verticals, every single day.";
+  const displaySubtitle = settings?.industrySubtitle || "We engineer specialized technical kernels for mission-critical operations across global industry verticals, every single day.";
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !industries) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -124,9 +113,9 @@ export function IndustrySolutions() {
       ctx.setLineDash([]);
 
       // --- 3. Neural Connection & Packets ---
-      INDUSTRIES.forEach((ind, i) => {
-        const orbitRadius = 140 + (i % 3) * 25; // Adjusted for laptop visibility
-        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.0015;
+      industries.forEach((ind, i) => {
+        const orbitRadius = 140 + (i % 3) * 25;
+        const angle = (i / industries.length) * Math.PI * 2 + frame * 0.0015;
         const px = cx + Math.cos(angle) * orbitRadius;
         const py = cy + Math.sin(angle) * orbitRadius;
 
@@ -206,7 +195,7 @@ export function IndustrySolutions() {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', init);
     };
-  }, []);
+  }, [industries]);
 
   return (
     <section className="py-12 md:py-20 lg:py-32 bg-background relative overflow-hidden border-t border-white/5">
@@ -230,7 +219,13 @@ export function IndustrySolutions() {
           {/* Visual Mesh */}
           <div className="lg:col-span-7 relative h-[350px] sm:h-[450px] md:h-[550px] lg:h-auto min-h-[400px] rounded-[1.5rem] sm:rounded-[2.5rem] border border-white/5 bg-[#050608] overflow-hidden shadow-2xl group transition-all duration-700">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
-             <canvas ref={canvasRef} className="w-full h-full opacity-90" />
+             {loading ? (
+                <div className="w-full h-full flex items-center justify-center">
+                   <Loader2 className="w-10 h-10 animate-spin text-primary/20" />
+                </div>
+             ) : (
+                <canvas ref={canvasRef} className="w-full h-full opacity-90" />
+             )}
              
              <div className="absolute top-4 left-4 p-2 bg-background/60 backdrop-blur-md border border-white/10 rounded-lg flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
@@ -244,23 +239,34 @@ export function IndustrySolutions() {
 
           {/* Industry Cards List */}
           <div className="lg:col-span-5 space-y-3 max-h-[500px] lg:max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
-            {INDUSTRIES.map((ind) => (
-              <div key={ind.id} className="group p-4 sm:p-5 bg-secondary/5 border border-white/5 rounded-xl hover:border-primary/30 hover:bg-secondary/15 transition-all duration-300 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-10 transition-opacity">
-                  <ind.icon className="w-10 h-10 text-primary" />
+            {loading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-24 bg-secondary/5 border border-white/5 rounded-xl animate-pulse" />
+              ))
+            ) : !industries || industries.length === 0 ? (
+               <div className="py-20 text-center text-muted-foreground italic border border-dashed border-white/10 rounded-3xl">
+                  Registry initialized. Add industries in Admin Panel.
+               </div>
+            ) : industries.map((ind: any) => {
+              const Icon = ICON_MAP[ind.icon] || Globe;
+              return (
+                <div key={ind.id} className="group p-4 sm:p-5 bg-secondary/5 border border-white/5 rounded-xl hover:border-primary/30 hover:bg-secondary/15 transition-all duration-300 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-10 transition-opacity">
+                    <Icon className="w-10 h-10 text-primary" />
+                  </div>
+                  <div className="flex items-center gap-3 mb-2">
+                     <div className="p-1.5 bg-background border border-white/10 rounded-lg group-hover:border-primary/40 transition-colors shrink-0">
+                       <Icon className="w-4 h-4 text-primary" />
+                     </div>
+                     <h4 className="text-base sm:text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
+                  </div>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
+                    <span className="text-accent font-bold mr-1.5">Kernel Logic:</span>
+                    {ind.challenge}
+                  </p>
                 </div>
-                <div className="flex items-center gap-3 mb-2">
-                   <div className="p-1.5 bg-background border border-white/10 rounded-lg group-hover:border-primary/40 transition-colors shrink-0">
-                     <ind.icon className="w-4 h-4 text-primary" />
-                   </div>
-                   <h4 className="text-base sm:text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
-                </div>
-                <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
-                  <span className="text-accent font-bold mr-1.5">Kernel Logic:</span>
-                  {ind.challenge}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

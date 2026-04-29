@@ -2,7 +2,7 @@
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, Home, PanelsTopLeft, Layout, Menu } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, Home, PanelsTopLeft, Layout, Menu, Network } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,6 +11,7 @@ const adminNav = [
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
+  { name: "Industry Mesh", href: "/admin/industries", icon: Network },
   { name: "Pricing Plans", href: "/admin/pricing", icon: CreditCard },
   { name: "CRM Intelligence", href: "/admin/customers", icon: Users },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },

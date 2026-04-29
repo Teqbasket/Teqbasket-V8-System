@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -29,7 +30,8 @@ import {
   Webhook,
   Play,
   Users,
-  Activity
+  Activity,
+  Network
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -47,6 +49,29 @@ const DEFAULT_SYSTEM_SETTINGS = {
   stripeCurrency: "CAD",
   stripeMode: "Test"
 };
+
+const SAMPLE_INDUSTRIES = [
+  { name: "Healthcare", challenge: "Biometric Data Privacy Kernels", icon: "Activity", priority: 1, status: "Active" },
+  { name: "Fintech", challenge: "High-Frequency Transaction Nodes", icon: "DollarSign", priority: 2, status: "Active" },
+  { name: "Logistics", challenge: "Autonomous Route Propagation", icon: "Truck", priority: 3, status: "Active" },
+  { name: "E-commerce", challenge: "Dynamic Inventory Synapse", icon: "ShoppingBag", priority: 4, status: "Active" },
+  { name: "Education", challenge: "Adaptive Learning Neural Nodes", icon: "GraduationCap", priority: 5, status: "Active" },
+  { name: "Energy", challenge: "Smart Grid Telemetry Mesh", icon: "Zap", priority: 6, status: "Active" },
+  { name: "Manufacturing", challenge: "Predictive Maintenance Kernels", icon: "Factory", priority: 7, status: "Active" },
+  { name: "Real Estate", challenge: "Automated Valuation Engines", icon: "Building", priority: 8, status: "Active" },
+  { name: "Hospitality", challenge: "Guest Experience Orchestration", icon: "Bed", priority: 9, status: "Active" },
+  { name: "Media", challenge: "High-Bandwidth Propagation", icon: "Play", priority: 10, status: "Active" },
+  { name: "Legal", challenge: "Automated Discovery Kernels", icon: "Scale", priority: 11, status: "Active" },
+  { name: "Automotive", challenge: "V2X Protocol Synchronization", icon: "Car", priority: 12, status: "Active" },
+  { name: "Agriculture", challenge: "Precision Sensor Mesh", icon: "Sprout", priority: 13, status: "Active" },
+  { name: "Security", challenge: "Zero-Trust Surveillance Nodes", icon: "Shield", priority: 14, status: "Active" },
+  { name: "Telecom", challenge: "5G Signal Propagation Logic", icon: "Radio", priority: 15, status: "Active" },
+  { name: "Aerospace", challenge: "High-Fidelity Avionics Telemetry", icon: "Plane", priority: 16, status: "Active" },
+  { name: "Insurance", challenge: "Dynamic Risk Assessment Kernels", icon: "Umbrella", priority: 17, status: "Active" },
+  { name: "Gaming", challenge: "Low-Latency State Synchronization", icon: "Gamepad2", priority: 18, status: "Active" },
+  { name: "HR Tech", challenge: "Neural Talent Matching Mesh", icon: "Users", priority: 19, status: "Active" },
+  { name: "Government", challenge: "Public Sector Ledger Nodes", icon: "Landmark", priority: 20, status: "Active" },
+];
 
 export default function SystemSettings() {
   const db = useFirestore();
@@ -102,6 +127,11 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
       }
 
+      // Seed Industries
+      for (const ind of SAMPLE_INDUSTRIES) {
+        await addDoc(collection(db, 'industries'), { ...ind, createdAt: serverTimestamp() });
+      }
+
       // Seed Marketplace
       const products = [
         { name: "V8 Interface Kernel", price: "$149", category: "UI Kits", status: "Live", rating: 5, sales: 120, isFeatured: true, developer: "Teqbasket Core" }
@@ -119,7 +149,7 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'customers'), { ...c, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Database Seeded Successfully", description: "Core services, assets, and CRM leads have been initialized." });
+      toast({ title: "Database Seeded Successfully", description: "Core services, assets, industry mesh, and CRM leads have been initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {

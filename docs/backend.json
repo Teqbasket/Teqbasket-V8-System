@@ -18,6 +18,19 @@
       },
       "required": ["title", "description", "status"]
     },
+    "IndustrySolution": {
+      "title": "Industry Solution",
+      "description": "A specialized technical kernel for a specific industry vertical",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Industry name (e.g., Fintech)" },
+        "challenge": { "type": "string", "description": "Specific technical challenge solved (e.g., High-frequency transaction nodes)" },
+        "icon": { "type": "string", "description": "Lucide icon name" },
+        "priority": { "type": "number", "description": "Display order" },
+        "status": { "type": "string", "enum": ["Active", "Draft"] }
+      },
+      "required": ["name", "challenge", "status"]
+    },
     "Project": {
       "title": "Project",
       "description": "A portfolio project or client project",
@@ -221,6 +234,10 @@
     "/services/{serviceId}": {
       "schema": "Service",
       "description": "Collection of available IT services"
+    },
+    "/industries/{industryId}": {
+      "schema": "IndustrySolution",
+      "description": "Specialized kernels for industry verticals"
     },
     "/projects/{projectId}": {
       "schema": "Project",
