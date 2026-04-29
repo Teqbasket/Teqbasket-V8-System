@@ -113,7 +113,6 @@ export function IndustrySolutions() {
         ctx.lineWidth = 1.5;
         ctx.stroke();
         
-        // Orbital Nodes (Small glowing bits on the rings)
         const dotAngle = (frame * 0.02 + i) % (Math.PI * 2);
         ctx.beginPath();
         ctx.arc(Math.cos(dotAngle) * (70 * i), Math.sin(dotAngle) * (70 * i), 1.5, 0, Math.PI * 2);
@@ -126,100 +125,75 @@ export function IndustrySolutions() {
 
       // --- 3. Neural Connection & Packets ---
       INDUSTRIES.forEach((ind, i) => {
-        const orbitRadius = 160 + (i % 3) * 30;
-        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.002;
+        const orbitRadius = 140 + (i % 3) * 25; // Adjusted for laptop visibility
+        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.0015;
         const px = cx + Math.cos(angle) * orbitRadius;
         const py = cy + Math.sin(angle) * orbitRadius;
 
-        // Draw Neural Link
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(px, py);
         const linkGrad = ctx.createLinearGradient(cx, cy, px, py);
-        linkGrad.addColorStop(0, "rgba(20, 102, 204, 0.15)");
+        linkGrad.addColorStop(0, "rgba(20, 102, 204, 0.12)");
         linkGrad.addColorStop(1, "transparent");
         ctx.strokeStyle = linkGrad;
-        ctx.lineWidth = 0.8;
+        ctx.lineWidth = 0.6;
         ctx.stroke();
 
-        // High-Speed Data Packet Propagation
         const packetCount = 2;
         for (let j = 0; j < packetCount; j++) {
-          const packetProg = (frame * 0.012 + (i * 0.1) + (j * 0.5)) % 1;
+          const packetProg = (frame * 0.01 + (i * 0.1) + (j * 0.5)) % 1;
           const ppx = cx + (px - cx) * packetProg;
           const ppy = cy + (py - cy) * packetProg;
           
           ctx.beginPath();
-          ctx.arc(ppx, ppy, 1.2, 0, Math.PI * 2);
+          ctx.arc(ppx, ppy, 1, 0, Math.PI * 2);
           ctx.fillStyle = "#fff";
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 6;
           ctx.shadowColor = "rgba(12, 209, 247, 1)";
           ctx.fill();
           ctx.shadowBlur = 0;
-          
-          // Packet Tail
-          ctx.beginPath();
-          ctx.moveTo(ppx, ppy);
-          ctx.lineTo(ppx - (px - cx) * 0.05, ppy - (py - cy) * 0.05);
-          ctx.strokeStyle = "rgba(12, 209, 247, 0.4)";
-          ctx.stroke();
         }
 
-        // --- 4. Industry Node Styling ---
-        // Node Halo Glow
-        const nodeGlow = ctx.createRadialGradient(px, py, 0, px, py, 35);
-        nodeGlow.addColorStop(0, i % 2 === 0 ? "rgba(20, 102, 204, 0.2)" : "rgba(12, 209, 247, 0.15)");
+        const nodeGlow = ctx.createRadialGradient(px, py, 0, px, py, 30);
+        nodeGlow.addColorStop(0, i % 2 === 0 ? "rgba(20, 102, 204, 0.15)" : "rgba(12, 209, 247, 0.1)");
         nodeGlow.addColorStop(1, "transparent");
         ctx.fillStyle = nodeGlow;
-        ctx.beginPath(); ctx.arc(px, py, 35, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, 30, 0, Math.PI * 2); ctx.fill();
 
-        // Node Geometry (Diamond)
         ctx.save();
         ctx.translate(px, py);
-        ctx.rotate(frame * 0.02);
+        ctx.rotate(frame * 0.015);
         ctx.beginPath();
-        ctx.moveTo(0, -5);
-        ctx.lineTo(5, 0);
-        ctx.lineTo(0, 5);
-        ctx.lineTo(-5, 0);
+        ctx.moveTo(0, -4);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(-4, 0);
         ctx.closePath();
         ctx.fillStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 10;
         ctx.shadowColor = ctx.fillStyle as string;
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.restore();
       });
 
-      // --- 5. Central Core Hub ---
-      const coreSize = 65 + Math.sin(frame * 0.04) * 8;
-      
-      // Core Aura
-      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize * 1.8);
-      coreGrad.addColorStop(0, "rgba(20, 102, 204, 0.3)");
+      // --- 4. Central Core Hub ---
+      const coreSize = 55 + Math.sin(frame * 0.03) * 6;
+      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize * 1.5);
+      coreGrad.addColorStop(0, "rgba(20, 102, 204, 0.25)");
       coreGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.05)");
       coreGrad.addColorStop(1, "transparent");
       ctx.fillStyle = coreGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, coreSize * 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, coreSize * 1.5, 0, Math.PI * 2); ctx.fill();
 
-      // Main Core Body
       ctx.beginPath();
-      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
       ctx.fillStyle = "#fff";
-      ctx.shadowBlur = 20;
+      ctx.shadowBlur = 15;
       ctx.shadowColor = "hsl(216, 100%, 50%)";
       ctx.fill();
       ctx.shadowBlur = 0;
-
-      // Pulsing Rings
-      for (let i = 0; i < 2; i++) {
-        const r = (frame * 0.8 + i * 30) % 60;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(12, 209, 247, ${1 - r/60})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
 
       animId = requestAnimationFrame(draw);
     };
@@ -235,16 +209,16 @@ export function IndustrySolutions() {
   }, []);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-t border-white/5">
+    <section className="py-12 md:py-20 lg:py-32 bg-background relative overflow-hidden border-t border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-12 md:mb-20 lg:mb-24">
-          <div className="flex items-center gap-3 text-primary mb-4 sm:mb-6">
-            <div className="p-2 bg-primary/10 rounded-lg border border-primary/20">
-              <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
+        <div className="mb-10 md:mb-16 lg:mb-20">
+          <div className="flex items-center gap-3 text-primary mb-4">
+            <div className="p-1.5 bg-primary/10 rounded-lg border border-primary/20">
+              <Globe className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Planetary Solutions Mesh</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-none">
+          <h2 className="text-3xl sm:text-5xl lg:text-7xl xl:text-8xl font-editorial tracking-tighter uppercase mb-4 sm:mb-6 leading-[0.9] lg:leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
           <p className="text-xs sm:text-sm lg:text-xl text-muted-foreground max-w-2xl leading-relaxed font-light">
@@ -252,43 +226,39 @@ export function IndustrySolutions() {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-center">
+        <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 items-stretch">
           {/* Visual Mesh */}
-          <div className="lg:col-span-7 relative h-[400px] sm:h-[500px] md:h-[600px] rounded-[1.5rem] sm:rounded-[3rem] border border-white/5 bg-[#050608] overflow-hidden shadow-2xl group transition-all duration-700">
+          <div className="lg:col-span-7 relative h-[350px] sm:h-[450px] md:h-[550px] lg:h-auto min-h-[400px] rounded-[1.5rem] sm:rounded-[2.5rem] border border-white/5 bg-[#050608] overflow-hidden shadow-2xl group transition-all duration-700">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
              <canvas ref={canvasRef} className="w-full h-full opacity-90" />
              
-             <div className="absolute top-6 left-6 p-3 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Global_Mesh_Active</span>
+             <div className="absolute top-4 left-4 p-2 bg-background/60 backdrop-blur-md border border-white/10 rounded-lg flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">Global_Mesh_Active</span>
              </div>
 
-             <div className="absolute bottom-6 left-6 p-3 bg-primary/5 backdrop-blur-md border border-primary/10 rounded-lg">
-                <p className="text-[8px] font-mono text-primary uppercase tracking-widest">Latency: 0.04ms</p>
+             <div className="absolute bottom-4 left-4 p-2 bg-primary/5 backdrop-blur-md border border-primary/10 rounded-lg">
+                <p className="text-[7px] font-mono text-primary uppercase tracking-widest">Latency: 0.04ms</p>
              </div>
           </div>
 
           {/* Industry Cards List */}
-          <div className="lg:col-span-5 space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
-            {INDUSTRIES.map((ind, idx) => (
-              <div key={ind.id} className="group p-6 bg-secondary/10 border border-white/5 rounded-2xl hover:border-primary/30 hover:bg-secondary/20 transition-all duration-300 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-20 transition-opacity">
-                  <ind.icon className="w-12 h-12 text-primary" />
+          <div className="lg:col-span-5 space-y-3 max-h-[500px] lg:max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+            {INDUSTRIES.map((ind) => (
+              <div key={ind.id} className="group p-4 sm:p-5 bg-secondary/5 border border-white/5 rounded-xl hover:border-primary/30 hover:bg-secondary/15 transition-all duration-300 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-10 transition-opacity">
+                  <ind.icon className="w-10 h-10 text-primary" />
                 </div>
-                <div className="flex items-center gap-4 mb-3">
-                   <div className="p-2 bg-background border border-white/10 rounded-lg group-hover:border-primary/50 transition-colors">
-                     <ind.icon className="w-5 h-5 text-primary" />
+                <div className="flex items-center gap-3 mb-2">
+                   <div className="p-1.5 bg-background border border-white/10 rounded-lg group-hover:border-primary/40 transition-colors shrink-0">
+                     <ind.icon className="w-4 h-4 text-primary" />
                    </div>
-                   <h4 className="text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
+                   <h4 className="text-base sm:text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  <span className="text-accent font-bold mr-2">Kernel Logic:</span>
+                <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
+                  <span className="text-accent font-bold mr-1.5">Kernel Logic:</span>
                   {ind.challenge}
                 </p>
-                <div className="mt-3 flex items-center gap-2">
-                   <div className="w-1 h-1 rounded-full bg-green-500" />
-                   <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-widest">Node_Sync: Verified</span>
-                </div>
               </div>
             ))}
           </div>
@@ -297,17 +267,17 @@ export function IndustrySolutions() {
 
       <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
+          width: 3px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: rgba(255, 255, 255, 0.02);
+          background: rgba(255, 255, 255, 0.01);
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(20, 102, 204, 0.2);
+          background: rgba(20, 102, 204, 0.15);
           border-radius: 10px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(20, 102, 204, 0.4);
+          background: rgba(20, 102, 204, 0.3);
         }
       `}</style>
     </section>
