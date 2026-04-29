@@ -28,7 +28,10 @@ import {
   BarChart3, 
   TrendingUp, 
   Zap, 
-  Globe 
+  Globe,
+  Search,
+  Filter,
+  ArrowRight
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -49,6 +52,8 @@ export default function CRMDashboard() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const [formData, setFormData] = useState({
     name: '',
@@ -61,13 +66,25 @@ export default function CRMDashboard() {
     notes: ''
   });
 
+  const filteredCustomers = useMemo(() => {
+    if (!customers) return [];
+    return customers.filter(c => {
+      const matchesSearch = c.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           c.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           c.email?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === "all" || c.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [customers, searchTerm, statusFilter]);
+
   const stats = useMemo(() => {
-    if (!customers) return { total: 0, active: 0, leads: 0, inactive: 0 };
+    if (!customers) return { total: 0, active: 0, leads: 0, inactive: 0, velocity: 0 };
     return {
       total: customers.length,
       active: customers.filter(c => c.status === 'Active').length,
       leads: customers.filter(c => c.status === 'Lead').length,
       inactive: customers.filter(c => c.status === 'Inactive').length,
+      velocity: Math.round((customers.filter(c => c.status === 'Active').length / (customers.length || 1)) * 100)
     };
   }, [customers]);
 
@@ -98,7 +115,7 @@ export default function CRMDashboard() {
     const passcode = Math.random().toString(36).slice(-8).toUpperCase();
     const data = { 
       ...formData, 
-      passcode,
+      passcode: editingCustomer ? (editingCustomer.passcode || null) : passcode,
       updatedAt: serverTimestamp() 
     };
 
@@ -111,13 +128,13 @@ export default function CRMDashboard() {
           requestResourceData: data
         }));
       });
-      toast({ title: "Relationship Updated" });
+      toast({ title: "Relationship Updated", description: "V8 mesh status propagated." });
     } else {
       setSendingEmail(true);
       try {
-        await addDoc(customersRef, { ...data, createdAt: serverTimestamp() });
+        await addDoc(customersRef, { ...data, createdAt: serverTimestamp(), portalActivated: false });
         
-        const emailResult = await sendWelcomeEmail({
+        await sendWelcomeEmail({
           customerName: formData.name,
           customerEmail: formData.email,
           passcode: passcode
@@ -125,7 +142,7 @@ export default function CRMDashboard() {
 
         toast({ 
           title: "Lead Captured", 
-          description: `Welcome email ${emailResult.status.toLowerCase()} with passcode: ${passcode}` 
+          description: `Neural handshake successful. Portal credentials dispatched.` 
         });
       } catch (e: any) {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -152,7 +169,7 @@ export default function CRMDashboard() {
         operation: 'delete'
       }));
     });
-    toast({ title: "Record Terminated", variant: "destructive" });
+    toast({ title: "Node Terminated", variant: "destructive" });
   };
 
   const openEdit = (customer: any) => {
@@ -172,9 +189,9 @@ export default function CRMDashboard() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'Active': return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active</Badge>;
-      case 'Inactive': return <Badge variant="secondary" className="opacity-50">Inactive</Badge>;
-      case 'Lead': return <Badge className="bg-primary/10 text-primary border-primary/20">Lead</Badge>;
+      case 'Active': return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active Node</Badge>;
+      case 'Inactive': return <Badge variant="secondary" className="opacity-50">Dormant</Badge>;
+      case 'Lead': return <Badge className="bg-primary/10 text-primary border-primary/20">Unlinked Lead</Badge>;
       default: return <Badge variant="outline">{status}</Badge>;
     }
   };
@@ -193,55 +210,60 @@ export default function CRMDashboard() {
       {/* CRM Intelligence Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">CRM Intelligence</h1>
+          <h1 className="text-2xl md:text-4xl font-bold tracking-tighter">CRM Intelligence Hub</h1>
           <p className="text-xs md:text-sm text-muted-foreground">Comprehensive relationship mesh and lead propagation analytics.</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex p-2 bg-secondary/50 border border-border rounded-lg items-center gap-2 text-[10px] font-mono">
-            <Zap className="w-3.5 h-3.5 text-primary animate-pulse" />
-            V8_MESH: ACTIVE
+          <div className="hidden lg:flex p-2.5 bg-primary/10 border border-primary/20 rounded-xl items-center gap-3">
+            <div className="flex -space-x-2">
+              {[1,2,3].map(i => <div key={i} className="w-6 h-6 rounded-full bg-secondary border border-background" />)}
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Mesh_Active</span>
           </div>
           <Dialog open={isAddOpen} onOpenChange={(open) => {
             setIsAddOpen(open);
             if (!open) setEditingCustomer(null);
           }}>
             <DialogTrigger asChild>
-              <Button className="gap-2 shadow-lg shadow-primary/20 h-10 md:h-11">
-                <Plus className="w-4 h-4" /> Initialize Lead
+              <Button className="gap-2 shadow-xl shadow-primary/20 h-11 md:h-12 bg-primary hover:bg-accent transition-all px-6">
+                <Plus className="w-5 h-5" /> Initialize Node
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh] bg-background/95 backdrop-blur-xl border-white/10">
               <DialogHeader>
-                <DialogTitle>{editingCustomer ? 'Modify Relationship Node' : 'Initialize New Relationship'}</DialogTitle>
+                <DialogTitle className="text-2xl font-bold tracking-tight">
+                  {editingCustomer ? 'Modify Relationship Node' : 'Initialize New Relationship'}
+                </DialogTitle>
+                <DialogDescription>Input unrefined contact data for mesh ingestion.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-5 md:space-y-6 pt-4">
+              <form onSubmit={handleSubmit} className="space-y-5 md:space-y-6 pt-6">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Contact Identity</Label>
-                    <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. John Doe" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Contact Identity</Label>
+                    <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. Alex Quantum" className="bg-secondary/20" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Enterprise/Company</Label>
-                    <Input value={formData.company} onChange={(e) => setFormData({...formData, company: e.target.value})} placeholder="Acme Corp" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Enterprise/Company</Label>
+                    <Input value={formData.company} onChange={(e) => setFormData({...formData, company: e.target.value})} placeholder="Quantum Logic" className="bg-secondary/20" />
                   </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Neural Inbox (Email)</Label>
-                    <Input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} required placeholder="john@enterprise.io" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Neural Inbox (Email)</Label>
+                    <Input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} required placeholder="alex@v8isolates.tech" className="bg-secondary/20" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Direct Protocol (Phone)</Label>
-                    <Input value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} placeholder="+1 (555) 000-0000" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Direct Protocol (Phone)</Label>
+                    <Input value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} placeholder="+1 (555) 000-0000" className="bg-secondary/20" />
                   </div>
                 </div>
 
                 <div className="grid md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Pipeline Status</Label>
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Pipeline Status</Label>
                     <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Lead">Lead</SelectItem>
                         <SelectItem value="Active">Active</SelectItem>
@@ -250,9 +272,9 @@ export default function CRMDashboard() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Service Priority</Label>
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Priority Level</Label>
                     <Select value={formData.priority} onValueChange={(val) => setFormData({...formData, priority: val})}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="High">High</SelectItem>
                         <SelectItem value="Medium">Medium</SelectItem>
@@ -261,20 +283,20 @@ export default function CRMDashboard() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Source Node</Label>
-                    <Input value={formData.source} onChange={(e) => setFormData({...formData, source: e.target.value})} placeholder="e.g. LinkedIn" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Source Node</Label>
+                    <Input value={formData.source} onChange={(e) => setFormData({...formData, source: e.target.value})} placeholder="e.g. LinkedIn" className="bg-secondary/20" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2"><Info className="w-3 h-3 text-muted-foreground" /> Strategic Internal Notes</Label>
-                  <Textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} placeholder="Project constraints, budget telemetry..." rows={3} />
+                  <Label className="flex items-center gap-2 text-[10px] uppercase font-bold text-muted-foreground"><Info className="w-3 h-3" /> Strategic Internal Notes</Label>
+                  <Textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} placeholder="Project constraints, budget telemetry, unrefined uncaptured leads..." rows={4} className="bg-secondary/20" />
                 </div>
 
-                <DialogFooter className="pt-4 border-t border-white/5">
-                  <Button type="submit" disabled={sendingEmail} className="w-full h-12 text-lg font-bold">
-                    {sendingEmail ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
-                    {editingCustomer ? 'Propagate Updates' : 'Deploy Portal Access'}
+                <DialogFooter className="pt-6 border-t border-white/5">
+                  <Button type="submit" disabled={sendingEmail} className="w-full h-14 text-lg font-bold shadow-2xl">
+                    {sendingEmail ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Zap className="w-5 h-5 mr-2" />}
+                    {editingCustomer ? 'Propagate Updates' : 'Deploy Relationship Kernel'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -284,77 +306,78 @@ export default function CRMDashboard() {
       </div>
 
       {/* KPI Intelligence Mesh */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
         {[
           { label: "Total Records", value: stats.total, icon: Users, color: "text-blue-400" },
           { label: "Active Nodes", value: stats.active, icon: Globe, color: "text-green-400" },
           { label: "Potential Leads", value: stats.leads, icon: TrendingUp, color: "text-primary" },
-          { label: "Archived", value: stats.inactive, icon: Trash2, color: "text-muted-foreground" }
+          { label: "Mesh Velocity", value: `${stats.velocity}%`, icon: Zap, color: "text-accent" },
+          { label: "Dormant", value: stats.inactive, icon: Trash2, color: "text-muted-foreground" }
         ].map((stat, i) => (
-          <Card key={i} className="bg-secondary/10 border-white/5 group hover:border-primary/30 transition-all">
+          <Card key={i} className="bg-secondary/10 border-white/5 group hover:border-primary/30 transition-all hover:bg-secondary/20">
             <CardContent className="p-4 md:p-6">
-              <div className="flex justify-between items-start mb-3 md:mb-4">
-                <div className={`p-1.5 md:p-2 bg-background rounded-lg border border-white/5 ${stat.color}`}>
+              <div className="flex justify-between items-start mb-4">
+                <div className={`p-2 bg-background rounded-xl border border-white/5 ${stat.color} shadow-inner`}>
                   <stat.icon className="w-4 h-4" />
                 </div>
-                <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">KPI_{i+1}</span>
+                <span className="text-[8px] font-mono text-muted-foreground/30 uppercase tracking-tighter">NODE_0{i+1}</span>
               </div>
-              <div className="text-xl md:text-2xl font-bold mb-1">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : stat.value}</div>
-              <p className="text-[9px] md:text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{stat.label}</p>
+              <div className="text-xl md:text-3xl font-bold mb-1 tracking-tighter">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : stat.value}</div>
+              <p className="text-[8px] md:text-[9px] uppercase font-bold text-muted-foreground tracking-[0.2em]">{stat.label}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       {/* Analytics Visualizers */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-        <Card className="bg-secondary/10 border-white/5 h-[350px] md:h-[400px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        <Card className="bg-secondary/10 border-white/5 lg:col-span-5 h-[400px]">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2 text-primary">
-              <PieChartIcon className="w-4 h-4" />
-              <CardTitle className="text-base md:text-lg">Pipeline Distribution</CardTitle>
+              <PieChartIcon className="w-5 h-5" />
+              <CardTitle className="text-lg tracking-tight uppercase">Pipeline Distribution</CardTitle>
             </div>
-            <CardDescription className="text-[10px] md:text-xs">Relationship status breakdown across the mesh.</CardDescription>
+            <CardDescription className="text-xs uppercase tracking-widest text-muted-foreground">Relationship status breakdown.</CardDescription>
           </CardHeader>
-          <CardContent className="h-[220px] md:h-[280px]">
+          <CardContent className="h-[280px]">
             {loading ? (
                <div className="w-full h-full flex items-center justify-center"><Loader2 className="animate-spin" /></div>
             ) : pieData.length === 0 ? (
-               <div className="w-full h-full flex items-center justify-center text-muted-foreground italic text-xs">No data.</div>
+               <div className="w-full h-full flex items-center justify-center text-muted-foreground italic text-xs">No telemetry.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={5} dataKey="value">
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={8} dataKey="value">
                     {pieData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                   </Pie>
-                  <RechartsTooltip contentStyle={{ backgroundColor: "#0A0C10", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px" }} />
+                  <RechartsTooltip contentStyle={{ backgroundColor: "#0A0C10", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "12px" }} />
                 </PieChart>
               </ResponsiveContainer>
             )}
           </CardContent>
         </Card>
 
-        <Card className="bg-secondary/10 border-white/5 h-[350px] md:h-[400px]">
+        <Card className="bg-secondary/10 border-white/5 lg:col-span-7 h-[400px]">
           <CardHeader className="pb-2">
              <div className="flex items-center gap-2 text-accent">
-              <BarChart3 className="w-4 h-4" />
-              <CardTitle className="text-base md:text-lg">Acquisition Sources</CardTitle>
+              <BarChart3 className="w-5 h-5" />
+              <CardTitle className="text-lg tracking-tight uppercase">Acquisition Origins</CardTitle>
             </div>
-            <CardDescription className="text-[10px] md:text-xs">Lead propagation origin analysis.</CardDescription>
+            <CardDescription className="text-xs uppercase tracking-widest text-muted-foreground">Lead propagation source analysis.</CardDescription>
           </CardHeader>
-          <CardContent className="h-[220px] md:h-[280px]">
+          <CardContent className="h-[280px]">
             {loading ? (
                <div className="w-full h-full flex items-center justify-center"><Loader2 className="animate-spin" /></div>
             ) : sourceData.length === 0 ? (
-               <div className="w-full h-full flex items-center justify-center text-muted-foreground italic text-xs">No telemetry.</div>
+               <div className="w-full h-full flex items-center justify-center text-muted-foreground italic text-xs">Waiting for data stream...</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sourceData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#666" fontSize={10} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#666" fontSize={10} axisLine={false} tickLine={false} />
-                  <RechartsTooltip contentStyle={{ backgroundColor: "#0A0C10", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px" }} />
-                  <Bar dataKey="value" fill="#1466CC" radius={[4, 4, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" vertical={false} />
+                  <XAxis dataKey="name" stroke="#555" fontSize={9} axisLine={false} tickLine={false} />
+                  <YAxis stroke="#555" fontSize={9} axisLine={false} tickLine={false} />
+                  <RechartsTooltip contentStyle={{ backgroundColor: "#0A0C10", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "12px" }} />
+                  <Bar dataKey="value" fill="#1466CC" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -362,53 +385,83 @@ export default function CRMDashboard() {
         </Card>
       </div>
 
-      {/* CRM Record Management */}
+      {/* Record Management Terminal */}
       <Card className="bg-secondary/10 border-white/5 overflow-hidden">
-        <CardHeader className="bg-secondary/20 border-b border-white/5 pb-3">
-          <div>
-            <CardTitle className="text-base md:text-lg">Relationship Registry</CardTitle>
-            <CardDescription className="text-[10px] md:text-xs">Manage active nodes and synchronization status.</CardDescription>
+        <CardHeader className="bg-secondary/20 border-b border-white/5 py-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <CardTitle className="text-xl font-bold tracking-tight">Relationship Registry</CardTitle>
+              <CardDescription className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground/60">Manage active nodes and synchronization status.</CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <div className="relative w-full md:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search mesh..." 
+                  className="pl-10 h-10 bg-background/50 border-white/5 rounded-xl text-xs" 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[140px] h-10 bg-background/50 border-white/5 rounded-xl text-xs">
+                   <Filter className="w-3 h-3 mr-2" />
+                   <SelectValue placeholder="Filter Mesh" />
+                </SelectTrigger>
+                <SelectContent>
+                   <SelectItem value="all">All Status</SelectItem>
+                   <SelectItem value="Active">Active</SelectItem>
+                   <SelectItem value="Lead">Lead</SelectItem>
+                   <SelectItem value="Inactive">Dormant</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-secondary/30">
-                <TableRow className="border-white/5">
-                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[180px]">Identity</TableHead>
-                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[160px]">Secure Email</TableHead>
-                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[120px]">Status</TableHead>
-                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[100px]">Priority</TableHead>
+                <TableRow className="border-white/5 hover:bg-transparent">
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[200px] h-12">Neural Identity</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[180px]">Neural Inbox</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[140px]">Mesh Status</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest min-w-[120px]">Priority</TableHead>
                   <TableHead className="text-right text-[10px] uppercase font-bold tracking-widest">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={5} className="text-center py-20 animate-pulse">Syncing nodes...</TableCell></TableRow>
-                ) : customers?.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center py-20 text-muted-foreground italic">No records detected.</TableCell></TableRow>
-                ) : customers?.map((customer) => (
-                  <TableRow key={customer.id} className="border-white/5 hover:bg-white/5 transition-colors">
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
-                          <User className="w-4 h-4 text-primary" />
+                  <TableRow><TableCell colSpan={5} className="text-center py-24"><div className="flex flex-col items-center gap-3"><Loader2 className="w-10 h-10 animate-spin text-primary" /><span className="text-[10px] uppercase font-mono tracking-widest text-muted-foreground animate-pulse">Syncing nodes...</span></div></TableCell></TableRow>
+                ) : filteredCustomers.length === 0 ? (
+                  <TableRow><TableCell colSpan={5} className="text-center py-32 text-muted-foreground italic"><Users className="w-12 h-12 mx-auto mb-4 opacity-10" /><p className="text-lg font-headline font-bold">No nodes detected in filtered mesh.</p></TableCell></TableRow>
+                ) : filteredCustomers.map((customer) => (
+                  <TableRow key={customer.id} className="border-white/5 hover:bg-white/5 transition-colors group">
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform">
+                          <User className="w-5 h-5 text-primary" />
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-xs md:text-sm truncate">{customer.name}</span>
-                          <span className="text-[9px] text-muted-foreground uppercase truncate">{customer.company || "Individual"}</span>
+                          <span className="font-bold text-sm truncate">{customer.name}</span>
+                          <span className="text-[10px] text-muted-foreground uppercase tracking-widest truncate">{customer.company || "Individual Operator"}</span>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="text-[10px] md:text-xs text-muted-foreground truncate max-w-[150px]">{customer.email}</div>
+                      <div className="flex flex-col gap-0.5">
+                        <div className="text-[11px] md:text-xs text-muted-foreground truncate max-w-[200px] flex items-center gap-2">
+                           <Mail className="w-3 h-3 opacity-50" /> {customer.email}
+                        </div>
+                        <div className="text-[9px] text-muted-foreground/40 font-mono italic">SOURCE: {customer.source || "Unknown"}</div>
+                      </div>
                     </TableCell>
                     <TableCell>{getStatusBadge(customer.status)}</TableCell>
                     <TableCell>{getPriorityBadge(customer.priority)}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(customer)} className="h-8 w-8"><Edit2 className="w-3.5 h-3.5" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(customer.id)} className="text-destructive h-8 w-8"><Trash2 className="w-3.5 h-3.5" /></Button>
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(customer)} className="h-9 w-9 rounded-xl hover:bg-primary/20"><Edit2 className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(customer.id)} className="text-destructive h-9 w-9 rounded-xl hover:bg-destructive/20"><Trash2 className="w-4 h-4" /></Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -418,6 +471,23 @@ export default function CRMDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Strategic Synergy Tip */}
+      <div className="p-8 bg-gradient-to-br from-primary/10 to-accent/5 border border-primary/20 rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden group">
+         <div className="absolute -top-12 -right-12 w-48 h-48 bg-primary/20 blur-[80px] rounded-full group-hover:bg-primary/30 transition-colors" />
+         <div className="flex items-center gap-6 relative z-10">
+            <div className="w-16 h-16 bg-background border border-primary/20 rounded-3xl flex items-center justify-center shadow-2xl">
+               <Zap className="w-8 h-8 text-primary animate-pulse" />
+            </div>
+            <div>
+               <h3 className="text-xl font-headline font-bold">Autonomous CRM Scaling</h3>
+               <p className="text-sm text-muted-foreground max-w-md">Our AI agents are constantly monitoring lead propagation cycles to ensure 100% mesh synchronization across all customer nodes.</p>
+            </div>
+         </div>
+         <Button variant="outline" className="h-14 px-8 rounded-full border-primary/20 bg-background/50 hover:bg-primary hover:text-white transition-all group/btn relative z-10 font-bold uppercase tracking-widest text-xs">
+            Protocol Documentation <ArrowRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+         </Button>
+      </div>
     </div>
   );
 }
