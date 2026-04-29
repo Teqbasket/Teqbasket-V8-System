@@ -1,3 +1,10 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useFirestore } from '@/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 import { Navbar } from "@/components/shared/navbar";
 import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
@@ -15,8 +22,39 @@ import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
+import { Loader2 } from "lucide-react";
 
 export default function Home() {
+  const db = useFirestore();
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    async function checkSetup() {
+      if (!db) return;
+      try {
+        const designDoc = await getDoc(doc(db, "settings", "design"));
+        if (!designDoc.exists() || !designDoc.data()?.installed) {
+          router.push('/install');
+        } else {
+          setChecking(false);
+        }
+      } catch (e) {
+        setChecking(false);
+      }
+    }
+    checkSetup();
+  }, [db, router]);
+
+  if (checking) {
+    return (
+      <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
+        <Loader2 className="w-12 h-12 animate-spin text-primary" />
+        <p className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.4em]">Initializing_V8_Mesh...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <Navbar />
