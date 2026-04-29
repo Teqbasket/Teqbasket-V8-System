@@ -130,7 +130,7 @@ export default function AdminInvoices() {
                   <SelectContent>
                     {customers?.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.company || 'Ind'})</SelectItem>)}
                   </SelectContent>
-                </RoundedSelect>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
