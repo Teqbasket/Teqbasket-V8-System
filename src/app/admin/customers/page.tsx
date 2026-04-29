@@ -3,10 +3,10 @@
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription as CardDesc } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription as DialogDescComp } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -173,7 +173,7 @@ export default function CRMDashboard() {
           <DialogContent className="max-w-2xl bg-background/95 backdrop-blur-xl border-white/10">
             <DialogHeader>
               <DialogTitle>{editingCustomer ? 'Modify Relationship Node' : 'Initialize New Relationship'}</DialogTitle>
-              <DialogDescription>Input unrefined contact data for mesh ingestion.</DialogDescription>
+              <DialogDescComp>Input unrefined contact data for mesh ingestion.</DialogDescComp>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-5 pt-6">
               <div className="grid md:grid-cols-2 gap-4">

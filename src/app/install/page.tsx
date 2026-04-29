@@ -79,7 +79,7 @@ export default function InstallPage() {
       
       toast({ 
         title: "Handshake Failed", 
-        description: `Code: ${error.code || 'unknown'} - ${message}`, 
+        description: `${message} (Code: ${error.code})`, 
         variant: "destructive" 
       });
     }
@@ -219,12 +219,15 @@ export default function InstallPage() {
             <CardHeader className="text-center pt-10 px-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
                <CardTitle className="text-2xl">Identity Handshake Required</CardTitle>
-               <CardDescription className="text-sm">You must authenticate via Google to register as the Founding Admin of this cloud mesh.</CardDescription>
+               <CardDescription className="text-sm">Authenticate via Google to register as the Founding Admin of this cloud mesh. This will grant you absolute authority over the CRM and Registry.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
                <Button onClick={handleSignIn} className="w-full h-16 bg-primary font-bold rounded-xl gap-3 text-lg shadow-xl shadow-primary/20">
                  <Terminal className="w-6 h-6" /> Initialize Handshake
                </Button>
+               <div className="mt-6 p-4 bg-background/50 border border-white/5 rounded-xl">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center">Development Tip: Ensure your current domain is authorized in the Firebase Console.</p>
+               </div>
             </CardContent>
           </Card>
         ) : (
