@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { CustomCursor } from "@/components/shared/custom-cursor";
 import { ThemeLoader } from "@/components/shared/theme-loader";
+import { MaintenanceGuard } from "@/components/shared/maintenance-guard";
 
 export const metadata: Metadata = {
   title: 'Teqbasket Solutions | Digital Excellence',
@@ -27,7 +28,9 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <ThemeLoader />
           <CustomCursor />
-          {children}
+          <MaintenanceGuard>
+            {children}
+          </MaintenanceGuard>
           <Toaster />
         </FirebaseClientProvider>
       </body>
