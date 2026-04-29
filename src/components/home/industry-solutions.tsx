@@ -6,9 +6,7 @@ import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { 
   Globe, 
-  ShieldCheck, 
   Zap, 
-  Briefcase, 
   Activity, 
   DollarSign, 
   Truck, 
@@ -17,7 +15,17 @@ import {
   Factory, 
   Building, 
   Bed, 
-  Play 
+  Play,
+  Scale,
+  Car,
+  Sprout,
+  Shield,
+  Radio,
+  Plane,
+  Umbrella,
+  Gamepad2,
+  Users,
+  Landmark
 } from "lucide-react";
 
 const INDUSTRIES = [
@@ -31,6 +39,16 @@ const INDUSTRIES = [
   { id: "prop", name: "Real Estate", challenge: "Automated Valuation Engines", icon: Building },
   { id: "hosp", name: "Hospitality", challenge: "Guest Experience Orchestration", icon: Bed },
   { id: "media", name: "Media", challenge: "High-Bandwidth Propagation", icon: Play },
+  { id: "legal", name: "Legal", challenge: "Automated Discovery Kernels", icon: Scale },
+  { id: "auto", name: "Automotive", challenge: "V2X Protocol Synchronization", icon: Car },
+  { id: "agri", name: "Agriculture", challenge: "Precision Sensor Mesh", icon: Sprout },
+  { id: "sec", name: "Security", challenge: "Zero-Trust Surveillance Nodes", icon: Shield },
+  { id: "telco", name: "Telecom", challenge: "5G Signal Propagation Logic", icon: Radio },
+  { id: "aero", name: "Aerospace", challenge: "High-Fidelity Avionics Telemetry", icon: Plane },
+  { id: "insure", name: "Insurance", challenge: "Dynamic Risk Assessment Kernels", icon: Umbrella },
+  { id: "game", name: "Gaming", challenge: "Low-Latency State Synchronization", icon: Gamepad2 },
+  { id: "hr", name: "HR Tech", challenge: "Neural Talent Matching Mesh", icon: Users },
+  { id: "gov", name: "Government", challenge: "Public Sector Ledger Nodes", icon: Landmark },
 ];
 
 export function IndustrySolutions() {
@@ -42,7 +60,7 @@ export function IndustrySolutions() {
 
   const displayTitle = settings?.industryTitle || "Solving IT Challenges";
   const displayAccent = settings?.industryAccent || "Every Industry";
-  const displaySubtitle = settings?.industrySubtitle || "We engineer specialized technical kernels for mission-critical operations across 10 global industry verticals, every single day.";
+  const displaySubtitle = settings?.industrySubtitle || "We engineer specialized technical kernels for mission-critical operations across 20 global industry verticals, every single day.";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -92,7 +110,7 @@ export function IndustrySolutions() {
 
       // Draw Industry Nodes
       INDUSTRIES.forEach((ind, i) => {
-        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.005;
+        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.003;
         const radius = 180 + Math.sin(frame * 0.02 + i) * 10;
         const px = cx + Math.cos(angle) * radius;
         const py = cy + Math.sin(angle) * radius;
@@ -106,7 +124,7 @@ export function IndustrySolutions() {
 
         // Node Point
         ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fillStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
         ctx.shadowBlur = 10;
         ctx.shadowColor = ctx.fillStyle as string;
@@ -125,7 +143,7 @@ export function IndustrySolutions() {
         const ppx = cx + (px - cx) * pulseProg;
         const ppy = cy + (py - cy) * pulseProg;
         ctx.beginPath();
-        ctx.arc(ppx, ppy, 1.5, 0, Math.PI * 2);
+        ctx.arc(ppx, ppy, 1.2, 0, Math.PI * 2);
         ctx.fillStyle = "white";
         ctx.fill();
       });
@@ -164,7 +182,7 @@ export function IndustrySolutions() {
             <div className="p-2 bg-primary/10 rounded-lg border border-primary/20">
               <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Planetary Reach</span>
+            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Planetary Solutions Mesh</span>
           </div>
           <h2 className="text-3xl sm:text-5xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
@@ -182,7 +200,7 @@ export function IndustrySolutions() {
              
              <div className="absolute top-6 left-6 p-3 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Global_Solutions_Active</span>
+                <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Global_Mesh_Active</span>
              </div>
           </div>
 
@@ -200,12 +218,12 @@ export function IndustrySolutions() {
                    <h4 className="text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  <span className="text-accent font-bold mr-2">Challenge Solved:</span>
+                  <span className="text-accent font-bold mr-2">Kernel Logic:</span>
                   {ind.challenge}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                    <div className="w-1 h-1 rounded-full bg-green-500" />
-                   <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-widest">Node_Status: Online</span>
+                   <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-widest">Node_Sync: Verified</span>
                 </div>
               </div>
             ))}
