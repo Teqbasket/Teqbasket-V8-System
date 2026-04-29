@@ -167,13 +167,17 @@ export function Navbar() {
       toast({ title: "Neural Handshake Successful", description: "Authenticated with V8 Mesh." });
     } catch (error: any) {
       console.error("Sign-in error:", error);
-      let message = "Ensure your domain is whitelisted in Firebase Console.";
+      let message = error.message || "Ensure your domain is whitelisted in Firebase Console.";
+      
       if (error.code === 'auth/unauthorized-domain') {
         message = "Handshake Failed: Domain not authorized. Add this domain to your Firebase Console > Auth > Settings > Authorized domains.";
+      } else if (error.code === 'auth/invalid-api-key') {
+        message = "Handshake Failed: Invalid API Key. Please verify your environment configuration.";
       }
+      
       toast({ 
         title: "Handshake Failed", 
-        description: message, 
+        description: `Code: ${error.code || 'unknown'} - ${message}`, 
         variant: "destructive" 
       });
     }

@@ -69,11 +69,19 @@ export default function InstallPage() {
       toast({ title: "Neural Handshake Successful", description: "Identity verified. Ready for initialization." });
     } catch (error: any) {
       console.error("Sign-in error:", error);
-      let message = "The requested action is invalid. Ensure your Firebase config is correct.";
+      let message = error.message || "The requested action is invalid. Ensure your Firebase config is correct.";
+      
       if (error.code === 'auth/unauthorized-domain') {
         message = "Domain not authorized. Please add this domain to your Firebase Console > Authentication > Settings > Authorized domains.";
+      } else if (error.code === 'auth/invalid-api-key') {
+        message = "Invalid API Key. Check your NEXT_PUBLIC_FIREBASE_API_KEY in .env";
       }
-      toast({ title: "Handshake Failed", description: message, variant: "destructive" });
+      
+      toast({ 
+        title: "Handshake Failed", 
+        description: `Code: ${error.code || 'unknown'} - ${message}`, 
+        variant: "destructive" 
+      });
     }
   };
 
@@ -166,7 +174,6 @@ export default function InstallPage() {
     };
 
     try {
-      // Crucial: Register this user as the admin in the database
       await setDoc(doc(db, "settings", "admin"), adminData);
       await setDoc(doc(db, "settings", "design"), designData, { merge: true });
       await setDoc(doc(db, "settings", "homepage"), {
