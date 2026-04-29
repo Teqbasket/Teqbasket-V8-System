@@ -9,8 +9,8 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      // Production check for admin email domain
-      // If no settings exist yet, we allow the first authenticated user to perform setup
+      // Allow setup if the design document doesn't exist yet (first launch)
+      // Otherwise, restrict to @teqbasket.com domain
       return isAuthenticated() && (
         request.auth.token.email.endsWith('@teqbasket.com') || 
         !exists(/databases/$(database)/documents/settings/design)

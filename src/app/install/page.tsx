@@ -59,9 +59,12 @@ export default function InstallPage() {
   }, [user]);
 
   const runDatabaseSync = async () => {
-    if (!db) return;
+    if (!db) {
+      toast({ title: "Internal Error", description: "Firestore instance not available.", variant: "destructive" });
+      return;
+    }
     if (!user) {
-      toast({ title: "Authentication Required", description: "Please sign in to initialize the mesh.", variant: "destructive" });
+      toast({ title: "Authentication Required", description: "You must sign in via the Navbar before initializing the mesh.", variant: "destructive" });
       return;
     }
     
@@ -77,26 +80,14 @@ export default function InstallPage() {
       
       const servicesRef = collection(db, 'services');
       for (const s of services) {
-        addDoc(servicesRef, { ...s, createdAt: serverTimestamp() }).catch(async (e) => {
-           errorEmitter.emit('permission-error', new FirestorePermissionError({
-             path: servicesRef.path,
-             operation: 'create',
-             requestResourceData: s
-           }));
-        });
+        await addDoc(servicesRef, { ...s, createdAt: serverTimestamp() });
       }
       setProgress(40);
 
       // 2. Seed Industry Kernels
       const industriesRef = collection(db, 'industries');
       for (const ind of SAMPLE_INDUSTRIES) {
-        addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() }).catch(async (e) => {
-           errorEmitter.emit('permission-error', new FirestorePermissionError({
-             path: industriesRef.path,
-             operation: 'create',
-             requestResourceData: ind
-           }));
-        });
+        await addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() });
       }
       setProgress(70);
 
@@ -114,13 +105,7 @@ export default function InstallPage() {
         createdAt: serverTimestamp()
       };
       
-      addDoc(marketplaceRef, marketplaceData).catch(async (e) => {
-         errorEmitter.emit('permission-error', new FirestorePermissionError({
-           path: marketplaceRef.path,
-           operation: 'create',
-           requestResourceData: marketplaceData
-         }));
-      });
+      await addDoc(marketplaceRef, marketplaceData);
       
       setProgress(100);
       setTimeout(() => {
@@ -129,7 +114,20 @@ export default function InstallPage() {
       }, 800);
       
     } catch (e: any) {
-      toast({ title: "Infrastructure Sync Failed", description: e.message, variant: "destructive" });
+      console.error("Install Error:", e);
+      toast({ 
+        title: "Infrastructure Sync Failed", 
+        description: e.message || "Permissions denied. Ensure you are signed in and settings node is empty.", 
+        variant: "destructive" 
+      });
+      
+      // Emit rich error for overlay debugging
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: "multiple_collections",
+        operation: 'create',
+        requestResourceData: "seeding_batch"
+      }));
+      
       setLoading(false);
     }
   };
@@ -158,21 +156,8 @@ export default function InstallPage() {
       const designRef = doc(db, "settings", "design");
       const homepageRef = doc(db, "settings", "homepage");
 
-      await setDoc(designRef, designData, { merge: true }).catch(async (e) => {
-         errorEmitter.emit('permission-error', new FirestorePermissionError({
-           path: designRef.path,
-           operation: 'write',
-           requestResourceData: designData
-         }));
-      });
-
-      await setDoc(homepageRef, homepageData, { merge: true }).catch(async (e) => {
-         errorEmitter.emit('permission-error', new FirestorePermissionError({
-           path: homepageRef.path,
-           operation: 'write',
-           requestResourceData: homepageData
-         }));
-      });
+      await setDoc(designRef, designData, { merge: true });
+      await setDoc(homepageRef, homepageData, { merge: true });
 
       toast({ title: "Installation Complete", description: "Global propagation successful." });
       router.push('/admin');
@@ -209,7 +194,7 @@ export default function InstallPage() {
             <CardHeader className="text-center pt-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
                <CardTitle>Authentication Required</CardTitle>
-               <CardDescription>You must be signed in to initialize the database mesh.</CardDescription>
+               <CardDescription>You must be signed in via the global navbar (Google Auth) to initialize the database mesh.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
                <Button onClick={() => window.location.href = '/'} className="w-full h-14 bg-primary font-bold rounded-xl">
@@ -226,7 +211,7 @@ export default function InstallPage() {
                     <Database className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle className="text-2xl">Phase 1: Infrastructure Sync</CardTitle>
-                  <CardDescription>Establishing connection to the global mesh and seeding initial industry kernels.</CardDescription>
+                  <CardDescription>Signed in as <strong>{user.email}</strong>. Ready to synchronize with the global mesh.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <div className="space-y-3">
