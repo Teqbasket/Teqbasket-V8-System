@@ -87,79 +87,139 @@ export function IndustrySolutions() {
 
       ctx.clearRect(0, 0, w, h);
 
-      // Draw Global Mesh Grid
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
+      // --- 1. Background Logic Grid ---
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.04)";
       ctx.lineWidth = 0.5;
-      const step = 40;
-      for (let x = 0; x < w; x += step) {
+      const step = 50;
+      const offset = (frame * 0.1) % step;
+      for (let x = offset; x < w; x += step) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
-      for (let y = 0; y < h; y += step) {
+      for (let y = offset; y < h; y += step) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
-      // Draw Orbital Paths
-      ctx.setLineDash([5, 10]);
-      for (let i = 1; i <= 3; i++) {
+      // --- 2. Advanced Orbital Systems ---
+      for (let i = 1; i <= 4; i++) {
+        const rotation = frame * (0.001 / i);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rotation);
+        
         ctx.beginPath();
-        ctx.arc(cx, cy, 80 * i, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.05 / i})`;
+        ctx.setLineDash([2, 12, 1, 12]);
+        ctx.arc(0, 0, 70 * i, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(12, 209, 247, ${0.1 / i})`;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
+        
+        // Orbital Nodes (Small glowing bits on the rings)
+        const dotAngle = (frame * 0.02 + i) % (Math.PI * 2);
+        ctx.beginPath();
+        ctx.arc(Math.cos(dotAngle) * (70 * i), Math.sin(dotAngle) * (70 * i), 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(12, 209, 247, 0.5)";
+        ctx.fill();
+        
+        ctx.restore();
       }
       ctx.setLineDash([]);
 
-      // Draw Industry Nodes
+      // --- 3. Neural Connection & Packets ---
       INDUSTRIES.forEach((ind, i) => {
-        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.003;
-        const radius = 180 + Math.sin(frame * 0.02 + i) * 10;
-        const px = cx + Math.cos(angle) * radius;
-        const py = cy + Math.sin(angle) * radius;
+        const orbitRadius = 160 + (i % 3) * 30;
+        const angle = (i / INDUSTRIES.length) * Math.PI * 2 + frame * 0.002;
+        const px = cx + Math.cos(angle) * orbitRadius;
+        const py = cy + Math.sin(angle) * orbitRadius;
 
-        // Node Glow
-        const grad = ctx.createRadialGradient(px, py, 0, px, py, 40);
-        grad.addColorStop(0, "rgba(20, 102, 204, 0.15)");
-        grad.addColorStop(1, "transparent");
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(px, py, 40, 0, Math.PI * 2); ctx.fill();
-
-        // Node Point
-        ctx.beginPath();
-        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = ctx.fillStyle as string;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Node Connection to Center
+        // Draw Neural Link
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(px, py);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.03})`;
+        const linkGrad = ctx.createLinearGradient(cx, cy, px, py);
+        linkGrad.addColorStop(0, "rgba(20, 102, 204, 0.15)");
+        linkGrad.addColorStop(1, "transparent");
+        ctx.strokeStyle = linkGrad;
+        ctx.lineWidth = 0.8;
         ctx.stroke();
 
-        // Data Pulse on Connection
-        const pulseProg = (frame * 0.01 + i * 0.1) % 1;
-        const ppx = cx + (px - cx) * pulseProg;
-        const ppy = cy + (py - cy) * pulseProg;
+        // High-Speed Data Packet Propagation
+        const packetCount = 2;
+        for (let j = 0; j < packetCount; j++) {
+          const packetProg = (frame * 0.012 + (i * 0.1) + (j * 0.5)) % 1;
+          const ppx = cx + (px - cx) * packetProg;
+          const ppy = cy + (py - cy) * packetProg;
+          
+          ctx.beginPath();
+          ctx.arc(ppx, ppy, 1.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff";
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "rgba(12, 209, 247, 1)";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          
+          // Packet Tail
+          ctx.beginPath();
+          ctx.moveTo(ppx, ppy);
+          ctx.lineTo(ppx - (px - cx) * 0.05, ppy - (py - cy) * 0.05);
+          ctx.strokeStyle = "rgba(12, 209, 247, 0.4)";
+          ctx.stroke();
+        }
+
+        // --- 4. Industry Node Styling ---
+        // Node Halo Glow
+        const nodeGlow = ctx.createRadialGradient(px, py, 0, px, py, 35);
+        nodeGlow.addColorStop(0, i % 2 === 0 ? "rgba(20, 102, 204, 0.2)" : "rgba(12, 209, 247, 0.15)");
+        nodeGlow.addColorStop(1, "transparent");
+        ctx.fillStyle = nodeGlow;
+        ctx.beginPath(); ctx.arc(px, py, 35, 0, Math.PI * 2); ctx.fill();
+
+        // Node Geometry (Diamond)
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(frame * 0.02);
         ctx.beginPath();
-        ctx.arc(ppx, ppy, 1.2, 0, Math.PI * 2);
-        ctx.fillStyle = "white";
+        ctx.moveTo(0, -5);
+        ctx.lineTo(5, 0);
+        ctx.lineTo(0, 5);
+        ctx.lineTo(-5, 0);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = ctx.fillStyle as string;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
       });
 
-      // Draw Center Core
-      const coreSize = 60 + Math.sin(frame * 0.05) * 5;
-      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize);
-      coreGrad.addColorStop(0, "rgba(20, 102, 204, 0.4)");
+      // --- 5. Central Core Hub ---
+      const coreSize = 65 + Math.sin(frame * 0.04) * 8;
+      
+      // Core Aura
+      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize * 1.8);
+      coreGrad.addColorStop(0, "rgba(20, 102, 204, 0.3)");
+      coreGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.05)");
       coreGrad.addColorStop(1, "transparent");
       ctx.fillStyle = coreGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, coreSize, 0, Math.PI * 2); ctx.fill();
-      
+      ctx.beginPath(); ctx.arc(cx, cy, coreSize * 1.8, 0, Math.PI * 2); ctx.fill();
+
+      // Main Core Body
       ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
       ctx.fillStyle = "#fff";
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = "hsl(216, 100%, 50%)";
       ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Pulsing Rings
+      for (let i = 0; i < 2; i++) {
+        const r = (frame * 0.8 + i * 30) % 60;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(12, 209, 247, ${1 - r/60})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
 
       animId = requestAnimationFrame(draw);
     };
@@ -201,6 +261,10 @@ export function IndustrySolutions() {
              <div className="absolute top-6 left-6 p-3 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Global_Mesh_Active</span>
+             </div>
+
+             <div className="absolute bottom-6 left-6 p-3 bg-primary/5 backdrop-blur-md border border-primary/10 rounded-lg">
+                <p className="text-[8px] font-mono text-primary uppercase tracking-widest">Latency: 0.04ms</p>
              </div>
           </div>
 
