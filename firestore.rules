@@ -9,8 +9,8 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      // 1. Allow if design doc doesn't exist (Initial Handshake)
-      // 2. Allow if user is the registered Founding Admin in settings/admin
+      // 1. Allow if user is the registered Founding Admin in settings/admin
+      // 2. Allow if design doc doesn't exist (Initial Handshake for the first user)
       // 3. Allow if using the legacy @teqbasket.com domain
       return isAuthenticated() && (
         request.auth.token.email.endsWith('@teqbasket.com') || 

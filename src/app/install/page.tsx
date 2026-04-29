@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -58,7 +57,10 @@ export default function InstallPage() {
   }, [user]);
 
   const handleSignIn = async () => {
-    if (!auth) return;
+    if (!auth) {
+      toast({ title: "Auth Link Failed", description: "Firebase Auth not initialized.", variant: "destructive" });
+      return;
+    }
     try {
       const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
       const provider = new GoogleAuthProvider();
@@ -66,7 +68,8 @@ export default function InstallPage() {
       await signInWithPopup(auth, provider);
       toast({ title: "Neural Handshake Successful", description: "Identity verified. Ready for initialization." });
     } catch (error: any) {
-      toast({ title: "Handshake Failed", description: error.message, variant: "destructive" });
+      console.error("Sign-in error:", error);
+      toast({ title: "Handshake Failed", description: error.message || "The requested action is invalid. Ensure your Firebase config is correct.", variant: "destructive" });
     }
   };
 
@@ -131,7 +134,7 @@ export default function InstallPage() {
       console.error("Infrastructure Sync Failed:", e);
       toast({ 
         title: "Propagation Failed", 
-        description: e.message || "Permission denied.", 
+        description: e.message || "Permission denied. Please ensure you are signed in.", 
         variant: "destructive" 
       });
       setLoading(false);
@@ -172,6 +175,7 @@ export default function InstallPage() {
       toast({ title: "Deployment Finalized", description: "Admin rights assigned. Global propagation complete." });
       router.push('/admin');
     } catch (e: any) {
+      console.error("Finalization failed:", e);
       toast({ title: "Launch Failure", description: e.message, variant: "destructive" });
     } finally {
       setLoading(false);

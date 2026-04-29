@@ -73,6 +73,8 @@ export function IndustrySolutions() {
       ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
     };
 
+    const packets: { x: number; y: number; orbit: number; progress: number; speed: number; size: number }[] = [];
+
     const draw = () => {
       if (!isIntersecting) {
         animId = requestAnimationFrame(draw);
@@ -85,6 +87,7 @@ export function IndustrySolutions() {
       const cy = h / 2;
       ctx.clearRect(0, 0, w, h);
 
+      // Strategic Grid
       ctx.strokeStyle = "rgba(20, 102, 204, 0.04)";
       ctx.lineWidth = 0.5;
       const step = 60;
@@ -92,32 +95,73 @@ export function IndustrySolutions() {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
 
-      for (let i = 1; i <= 3; i++) {
-        const orbitRadius = 80 * i;
+      // Orbital Rings
+      for (let i = 1; i <= 4; i++) {
+        const orbitRadius = 70 * i;
         ctx.beginPath();
-        ctx.setLineDash([2, 20]);
+        ctx.setLineDash([2, 15]);
         ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(12, 209, 247, ${0.1 / i})`;
         ctx.stroke();
       }
       ctx.setLineDash([]);
 
-      industries.slice(0, 12).forEach((ind, i) => {
-        const angle = (i / Math.min(industries.length, 12)) * Math.PI * 2 + frame * 0.001;
-        const orbitRadius = 180 + (i % 2) * 40;
+      // Spawn Packets
+      if (frame % 40 === 0) {
+        packets.push({
+          x: cx,
+          y: cy,
+          orbit: Math.floor(Math.random() * industries.length),
+          progress: 0,
+          speed: 0.005 + Math.random() * 0.005,
+          size: Math.random() * 2 + 1
+        });
+      }
+
+      // Draw Industry Nodes & Connections
+      industries.slice(0, 16).forEach((ind, i) => {
+        const angle = (i / Math.min(industries.length, 16)) * Math.PI * 2 + frame * 0.0005;
+        const orbitRadius = 160 + (i % 2) * 60;
         const px = cx + Math.cos(angle) * orbitRadius;
         const py = cy + Math.sin(angle) * orbitRadius;
 
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(px, py);
-        ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
+        ctx.strokeStyle = `rgba(20, 102, 204, ${0.05 + Math.sin(frame * 0.02 + i) * 0.02})`;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(px, py, 4, 0, Math.PI * 2);
-        ctx.fillStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(frame * 0.01 + i);
+        ctx.rect(-4, -4, 8, 8);
+        ctx.strokeStyle = i % 2 === 0 ? "hsl(216, 100%, 50%)" : "hsl(190, 100%, 50%)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Draw Packets
+      packets.forEach((p, idx) => {
+        p.progress += p.speed;
+        const targetInd = industries[p.orbit % industries.length];
+        const i = p.orbit % Math.min(industries.length, 16);
+        const angle = (i / Math.min(industries.length, 16)) * Math.PI * 2 + frame * 0.0005;
+        const orbitRadius = 160 + (i % 2) * 60;
+        
+        p.x = cx + (Math.cos(angle) * orbitRadius) * p.progress;
+        p.y = cy + (Math.sin(angle) * orbitRadius) * p.progress;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = "white";
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "hsl(190, 100%, 50%)";
         ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (p.progress >= 1) packets.splice(idx, 1);
       });
 
       animId = requestAnimationFrame(draw);
