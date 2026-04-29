@@ -12,6 +12,7 @@ import { DevelopmentCycle } from "@/components/home/development-cycle";
 import { CollaborativeMesh } from "@/components/home/collaborative-mesh";
 import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
+import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
 
@@ -28,6 +29,8 @@ export default function Home() {
       <main>
         <TechMarquee />
         
+        <IndustrySolutions />
+
         <BentoGrid />
 
         <ModernToolsCycle />

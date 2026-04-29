@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users } from "lucide-react";
+import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users, Briefcase } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -66,7 +66,11 @@ const DEFAULT_HOMEPAGE = {
 
   partnersTitle: "Recognized by",
   partnersAccent: "the Best",
-  partnersSubtitle: "We are integrated with the world's most powerful technical ecosystems and infrastructure nodes."
+  partnersSubtitle: "We are integrated with the world's most powerful technical ecosystems and infrastructure nodes.",
+
+  industryTitle: "Solving IT Challenges",
+  industryAccent: "Every Industry",
+  industrySubtitle: "We engineer specialized technical kernels for mission-critical operations across 10 global industry verticals, every single day."
 };
 
 export default function HomepageEditor() {
@@ -138,6 +142,7 @@ export default function HomepageEditor() {
           <TabsList className="bg-transparent h-12 inline-flex">
             <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
             <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
+            <TabsTrigger value="industry" className="gap-2 h-full"><Briefcase className="w-4 h-4" /> Industry Mesh</TabsTrigger>
             <TabsTrigger value="bento" className="gap-2 h-full"><Box className="w-4 h-4" /> Bento Mesh</TabsTrigger>
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
             <TabsTrigger value="services" className="gap-2 h-full"><Layout className="w-4 h-4" /> Services</TabsTrigger>
@@ -178,15 +183,31 @@ export default function HomepageEditor() {
                 <Label>Hero Mission Statement</Label>
                 <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Industry Mesh */}
+        <TabsContent value="industry" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-border">
+            <CardHeader>
+              <CardTitle>Industry Solutions Mesh</CardTitle>
+              <CardDescription>Customize the "Solving IT Challenges" section.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Primary CTA</Label>
-                  <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
+                  <Label>Title</Label>
+                  <Input value={content.industryTitle} onChange={e => setContent({...content, industryTitle: e.target.value})} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Secondary CTA</Label>
-                  <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
+                  <Label>Accent Word</Label>
+                  <Input value={content.industryAccent} onChange={e => setContent({...content, industryAccent: e.target.value})} className="text-primary" />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={content.industrySubtitle} onChange={e => setContent({...content, industrySubtitle: e.target.value})} rows={3} />
               </div>
             </CardContent>
           </Card>

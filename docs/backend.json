@@ -160,7 +160,10 @@
         "partnersSubtitle": { "type": "string" },
         "infraTitle": { "type": "string" },
         "infraAccent": { "type": "string" },
-        "infraSubtitle": { "type": "string" }
+        "infraSubtitle": { "type": "string" },
+        "industryTitle": { "type": "string" },
+        "industryAccent": { "type": "string" },
+        "industrySubtitle": { "type": "string" }
       }
     },
     "HeaderContent": {
