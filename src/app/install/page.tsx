@@ -58,7 +58,7 @@ export default function InstallPage() {
 
   const handleSignIn = async () => {
     if (!auth) {
-      toast({ title: "Auth Link Failed", description: "Firebase Auth not initialized.", variant: "destructive" });
+      toast({ title: "Auth Link Failed", description: "Firebase Auth not initialized. Check your API keys.", variant: "destructive" });
       return;
     }
     try {
@@ -148,7 +148,7 @@ export default function InstallPage() {
       console.error("Infrastructure Sync Failed:", e);
       toast({ 
         title: "Propagation Failed", 
-        description: e.message || "Permission denied. Please ensure you are signed in.", 
+        description: e.message || "Permission denied. Please ensure you are signed in and security rules are applied.", 
         variant: "destructive" 
       });
       setLoading(false);
@@ -229,7 +229,7 @@ export default function InstallPage() {
                  <Terminal className="w-6 h-6" /> Initialize Handshake
                </Button>
                <div className="mt-6 p-4 bg-background/50 border border-white/5 rounded-xl">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center italic">Tip: Ensure your current URL is authorized in the Firebase Console.</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center italic">Tip: Ensure your current URL is authorized in the Firebase Console and your API key in .env is correct.</p>
                </div>
             </CardContent>
           </Card>
