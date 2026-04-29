@@ -75,6 +75,8 @@ export default function InstallPage() {
         message = "Domain not authorized. Please add this domain to your Firebase Console > Authentication > Settings > Authorized domains.";
       } else if (error.code === 'auth/invalid-api-key') {
         message = "Invalid API Key. Check your NEXT_PUBLIC_FIREBASE_API_KEY in .env";
+      } else if (error.code === 'auth/operation-not-allowed') {
+        message = "Google Sign-In is not enabled. Go to Firebase Console > Auth > Sign-in method and enable Google.";
       }
       
       toast({ 
@@ -174,16 +176,17 @@ export default function InstallPage() {
     };
 
     try {
+      // Register this user as the MASTER ADMIN
       await setDoc(doc(db, "settings", "admin"), adminData);
       await setDoc(doc(db, "settings", "design"), designData, { merge: true });
       await setDoc(doc(db, "settings", "homepage"), {
         heroTitle: "Architect",
         heroTitleAccent: "Digital Flow",
-        heroSubtitle: "Welcome to your newly deployed V8 ecosystem.",
+        heroSubtitle: "Welcome to your newly deployed V8 ecosystem. Your account is now the Founding Admin.",
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast({ title: "Deployment Finalized", description: "Admin rights assigned. Global propagation complete." });
+      toast({ title: "Deployment Finalized", description: "Founding Admin node registered. Redirecting to terminal..." });
       router.push('/admin');
     } catch (e: any) {
       console.error("Finalization failed:", e);
@@ -209,7 +212,7 @@ export default function InstallPage() {
             <Cpu className="w-12 h-12 text-white animate-pulse" />
           </div>
           <h1 className="text-4xl font-headline font-bold tracking-tighter uppercase">
-            Installation <span className="text-primary">Protocol</span>
+            Admin <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground text-xs font-mono uppercase tracking-[0.3em] mt-2">v1.0.0_STABLE_BUILD</p>
         </div>
@@ -219,14 +222,14 @@ export default function InstallPage() {
             <CardHeader className="text-center pt-10 px-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
                <CardTitle className="text-2xl">Identity Handshake Required</CardTitle>
-               <CardDescription className="text-sm">Authenticate via Google to register as the Founding Admin of this cloud mesh. This will grant you absolute authority over the CRM and Registry.</CardDescription>
+               <CardDescription className="text-sm">Authenticate via Google to register your account as the <strong>Founding Admin</strong>. This grants you absolute authority over the entire mesh.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
                <Button onClick={handleSignIn} className="w-full h-16 bg-primary font-bold rounded-xl gap-3 text-lg shadow-xl shadow-primary/20">
                  <Terminal className="w-6 h-6" /> Initialize Handshake
                </Button>
                <div className="mt-6 p-4 bg-background/50 border border-white/5 rounded-xl">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center">Development Tip: Ensure your current domain is authorized in the Firebase Console.</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center italic">Tip: Ensure your current URL is authorized in the Firebase Console.</p>
                </div>
             </CardContent>
           </Card>
@@ -239,7 +242,7 @@ export default function InstallPage() {
                     <Database className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle className="text-2xl">Infrastructure Sync</CardTitle>
-                  <CardDescription className="text-sm">Mesh authenticated as <strong>{user.email}</strong>. Ready to seed core industry and service kernels.</CardDescription>
+                  <CardDescription className="text-sm">Authenticated as <strong>{user.email}</strong>. Ready to register this account as the Master Admin.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <div className="space-y-3">
@@ -254,9 +257,9 @@ export default function InstallPage() {
                     <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
                       <div className="flex items-center gap-2 mb-2">
                         <Layers className="w-3 h-3 text-accent" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Core Nodes</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Master Privs</span>
                       </div>
-                      <p className="text-xl font-headline font-bold">24 Kernels</p>
+                      <p className="text-xl font-headline font-bold">LOCKED</p>
                     </div>
                     <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
                       <div className="flex items-center gap-2 mb-2">
@@ -336,7 +339,7 @@ export default function InstallPage() {
                     <CheckCircle2 className="w-10 h-10 text-green-500" />
                   </div>
                   <CardTitle className="text-2xl">Final Handshake</CardTitle>
-                  <CardDescription className="text-sm">Neural configuration complete. Ready to activate planetary edge propagation.</CardDescription>
+                  <CardDescription className="text-sm">Neural configuration complete. Ready to activate planetary edge propagation and register your Admin ID.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <Button 
