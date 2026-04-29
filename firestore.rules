@@ -9,11 +9,14 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      // Allow setup if the design document doesn't exist yet (first launch)
-      // Otherwise, restrict to @teqbasket.com domain
+      // 1. Allow if design doc doesn't exist (Initial Handshake)
+      // 2. Allow if user is the registered Founding Admin in settings/admin
+      // 3. Allow if using the legacy @teqbasket.com domain
       return isAuthenticated() && (
         request.auth.token.email.endsWith('@teqbasket.com') || 
-        !exists(/databases/$(database)/documents/settings/design)
+        !exists(/databases/$(database)/documents/settings/design) ||
+        (exists(/databases/$(database)/documents/settings/admin) && 
+         get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid)
       );
     }
 
@@ -38,7 +41,6 @@ service cloud.firestore {
     }
     
     match /projects/{id} {
-      // Public projects are viewable by all, private ones only by owner
       allow read: if resource.data.customerId == request.auth.uid || isAdmin() || resource.data.status == 'Completed';
       allow write: if isAdmin();
     }
@@ -46,13 +48,12 @@ service cloud.firestore {
     // Site Infrastructure Settings
     match /settings/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || (!exists(/databases/$(database)/documents/settings/design));
     }
 
     // Private Relationship Nodes (CRM)
     match /customers/{customerId} {
       allow read, write: if isOwner(customerId) || isAdmin();
-      // Allow creation of new lead nodes during onboarding
       allow create: if true; 
     }
 
@@ -69,7 +70,7 @@ service cloud.firestore {
     
     match /estimates/{id} {
       allow read: if resource.data.customerId == request.auth.uid || isAdmin();
-      allow write: if true; // Allow inquiry generation
+      allow write: if true; 
     }
     
     match /tickets/{id} {

@@ -25,8 +25,6 @@ import {
   AlertCircle
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 const SAMPLE_INDUSTRIES = [
   { name: "Healthcare", challenge: "Biometric Data Privacy Kernels", icon: "Activity", priority: 1, status: "Active" },
@@ -64,6 +62,7 @@ export default function InstallPage() {
     try {
       const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
       toast({ title: "Neural Handshake Successful", description: "Identity verified. Ready for initialization." });
     } catch (error: any) {
@@ -140,7 +139,7 @@ export default function InstallPage() {
   };
 
   const finalizeInstallation = async () => {
-    if (!db) return;
+    if (!db || !user) return;
     setLoading(true);
 
     const designData = {
@@ -152,21 +151,25 @@ export default function InstallPage() {
       installed: true
     };
 
-    const homepageData = {
-      heroTitle: "Architect",
-      heroTitleAccent: "Digital Flow",
-      heroSubtitle: "Welcome to your newly deployed V8 ecosystem.",
-      updatedAt: serverTimestamp()
+    const adminData = {
+      uid: user.uid,
+      email: user.email,
+      role: 'Founding Admin',
+      assignedAt: serverTimestamp()
     };
 
     try {
-      const designRef = doc(db, "settings", "design");
-      const homepageRef = doc(db, "settings", "homepage");
+      // Crucial: Register this user as the admin in the database
+      await setDoc(doc(db, "settings", "admin"), adminData);
+      await setDoc(doc(db, "settings", "design"), designData, { merge: true });
+      await setDoc(doc(db, "settings", "homepage"), {
+        heroTitle: "Architect",
+        heroTitleAccent: "Digital Flow",
+        heroSubtitle: "Welcome to your newly deployed V8 ecosystem.",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
 
-      await setDoc(designRef, designData, { merge: true });
-      await setDoc(homepageRef, homepageData, { merge: true });
-
-      toast({ title: "Deployment Finalized", description: "Global propagation complete. Redirecting to Terminal..." });
+      toast({ title: "Deployment Finalized", description: "Admin rights assigned. Global propagation complete." });
       router.push('/admin');
     } catch (e: any) {
       toast({ title: "Launch Failure", description: e.message, variant: "destructive" });
