@@ -17,14 +17,11 @@ import {
   FileText, 
   DollarSign, 
   Calendar, 
-  User, 
   Loader2, 
   Search, 
-  Download, 
   CheckCircle2, 
   AlertCircle, 
-  Clock,
-  ArrowRight
+  Clock
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -75,7 +72,7 @@ export default function AdminInvoices() {
           requestResourceData: data
         }));
       });
-      toast({ title: "Invoice Propagated", description: "V8 financial mesh updated." });
+      toast({ title: "Invoice Propagated" });
     } else {
       const colRef = collection(db, 'invoices');
       addDoc(colRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
@@ -85,7 +82,7 @@ export default function AdminInvoices() {
           requestResourceData: data
         }));
       });
-      toast({ title: "Invoice Initialized", description: "Billing node deployed." });
+      toast({ title: "Invoice Initialized" });
     }
 
     setIsAddOpen(false);
@@ -113,7 +110,7 @@ export default function AdminInvoices() {
           if (!open) setEditingInvoice(null);
         }}>
           <DialogTrigger asChild>
-            <Button className="gap-2 h-12 shadow-lg shadow-primary/20">
+            <Button className="gap-2 h-12">
               <Plus className="w-5 h-5" /> Initialize Invoice
             </Button>
           </DialogTrigger>
@@ -149,16 +146,6 @@ export default function AdminInvoices() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Issued Date</Label>
-                  <Input type="date" value={formData.issuedDate} onChange={(e) => setFormData({...formData, issuedDate: e.target.value})} className="bg-secondary/20" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Due Date</Label>
-                  <Input type="date" value={formData.dueDate} onChange={(e) => setFormData({...formData, dueDate: e.target.value})} className="bg-secondary/20" />
-                </div>
-              </div>
               <DialogFooter className="pt-4">
                 <Button type="submit" className="w-full h-12 font-bold">{editingInvoice ? 'Propagate Update' : 'Deploy Invoice'}</Button>
               </DialogFooter>
@@ -167,25 +154,13 @@ export default function AdminInvoices() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <StatCard label="Total Billables" value={`$${filteredInvoices.reduce((acc, inv) => acc + (parseFloat(inv.amount?.replace(/[^0-9.]/g, '')) || 0), 0).toLocaleString()}`} icon={<DollarSign className="text-primary" />} />
-        <StatCard label="Overdue Mesh" value={filteredInvoices.filter(i => i.status === 'Overdue').length.toString()} icon={<AlertCircle className="text-red-500" />} />
-        <StatCard label="Verified Paid" value={filteredInvoices.filter(i => i.status === 'Paid').length.toString()} icon={<CheckCircle2 className="text-green-500" />} />
-        <StatCard label="Sync Pending" value={filteredInvoices.filter(i => i.status === 'Pending').length.toString()} icon={<Clock className="text-yellow-500" />} />
-      </div>
-
       <Card className="bg-secondary/10 border-white/5 overflow-hidden">
         <CardHeader className="bg-secondary/20 py-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <CardTitle className="text-xl">Invoicing Registry</CardTitle>
             <div className="relative w-full md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search registry..." 
-                className="pl-10 h-10 bg-background/50 border-white/5" 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+              <Input placeholder="Search registry..." className="pl-10 h-10 bg-background/50 border-white/5" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
           </div>
         </CardHeader>
@@ -196,36 +171,26 @@ export default function AdminInvoices() {
                 <TableHead className="text-[10px] uppercase font-bold tracking-widest">ID / Node</TableHead>
                 <TableHead className="text-[10px] uppercase font-bold tracking-widest">Financial Load</TableHead>
                 <TableHead className="text-[10px] uppercase font-bold tracking-widest">Sync Status</TableHead>
-                <TableHead className="text-[10px] uppercase font-bold tracking-widest">Deadline</TableHead>
                 <TableHead className="text-right text-[10px] uppercase font-bold tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loadingInvoices ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-              ) : filteredInvoices.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-24 text-muted-foreground italic">No financial records detected.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
               ) : filteredInvoices.map((inv) => (
                 <TableRow key={inv.id} className="border-white/5 hover:bg-white/5 group transition-colors">
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-bold text-sm">{inv.invoiceNumber}</span>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{inv.customerName}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase">{inv.customerName}</span>
                     </div>
                   </TableCell>
                   <TableCell className="font-mono font-bold text-primary">{inv.amount}</TableCell>
                   <TableCell>{getStatusBadge(inv.status)}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Calendar className="w-3 h-3" /> {inv.dueDate}
-                    </div>
-                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/20"><Edit2 className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/20" onClick={() => {
-                        if (db) deleteDoc(doc(db, 'invoices', inv.id));
-                      }}><Trash2 className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditingInvoice(inv); setFormData(inv); setIsAddOpen(true); }}><Edit2 className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (db) deleteDoc(doc(db, 'invoices', inv.id)); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -235,19 +200,5 @@ export default function AdminInvoices() {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function StatCard({ label, value, icon }: { label: string, value: string, icon: React.ReactNode }) {
-  return (
-    <Card className="bg-secondary/10 border-white/5">
-      <CardContent className="p-6">
-        <div className="flex justify-between items-start mb-4">
-          <div className="p-2 bg-background rounded-lg border border-white/5">{icon}</div>
-        </div>
-        <div className="text-2xl font-bold mb-1 tracking-tight">{value}</div>
-        <p className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">{label}</p>
-      </CardContent>
-    </Card>
   );
 }

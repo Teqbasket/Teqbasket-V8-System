@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc, collection, addDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -46,7 +45,7 @@ export default function InstallPage() {
     siteTitle: "Teqbasket Solutions",
     primaryColor: "216 100% 50%",
     accentColor: "190 100% 50%",
-    adminEmail: user?.email || ""
+    adminEmail: ""
   });
 
   useEffect(() => {
@@ -107,7 +106,6 @@ export default function InstallPage() {
     setLoading(true);
 
     try {
-      // 1. Save Site Design
       await setDoc(doc(db, "settings", "design"), {
         siteTitle: config.siteTitle,
         primaryColor: config.primaryColor,
@@ -117,7 +115,6 @@ export default function InstallPage() {
         installed: true
       });
 
-      // 2. Save Initial Homepage Content
       await setDoc(doc(db, "settings", "homepage"), {
         heroTitle: "Architect",
         heroTitleAccent: "Digital Flow",
@@ -136,7 +133,6 @@ export default function InstallPage() {
 
   return (
     <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden">
-      {/* Background Decor */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
       
       <div className="max-w-xl w-full relative z-10">
@@ -151,7 +147,7 @@ export default function InstallPage() {
         </div>
 
         {step === 1 && (
-          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
             <CardHeader className="text-center pt-10">
               <div className="mx-auto w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
                 <Database className="w-6 h-6 text-primary" />
@@ -198,7 +194,7 @@ export default function InstallPage() {
         )}
 
         {step === 2 && (
-          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden animate-in fade-in slide-in-from-right-4 duration-500">
+          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
             <CardHeader className="text-center pt-10">
               <div className="mx-auto w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center mb-4">
                 <Palette className="w-6 h-6 text-accent" />
@@ -237,13 +233,6 @@ export default function InstallPage() {
                 </div>
               </div>
 
-              <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl flex items-start gap-4">
-                <Terminal className="w-5 h-5 text-primary shrink-0 mt-1" />
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  These values will be injected as CSS variables into the global runtime, instantly updating the entire V8 interface mesh.
-                </p>
-              </div>
-
               <Button 
                 onClick={() => setStep(3)} 
                 className="w-full h-16 bg-primary hover:bg-accent text-lg font-bold rounded-2xl gap-3 transition-all"
@@ -255,7 +244,7 @@ export default function InstallPage() {
         )}
 
         {step === 3 && (
-          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden animate-in fade-in zoom-in-95 duration-500">
+          <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
             <CardHeader className="text-center pt-10">
               <div className="mx-auto w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
                 <CheckCircle2 className="w-10 h-10 text-green-500" />
@@ -264,21 +253,6 @@ export default function InstallPage() {
               <CardDescription>Ready to launch the planetary edge nodes.</CardDescription>
             </CardHeader>
             <CardContent className="p-10 space-y-8">
-              <div className="bg-background/40 border border-white/5 rounded-2xl p-6 space-y-4">
-                <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                  <span className="text-xs text-muted-foreground">Admin Identity</span>
-                  <span className="text-xs font-mono font-bold">{config.adminEmail || "Guest Session"}</span>
-                </div>
-                <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                  <span className="text-xs text-muted-foreground">Site Title</span>
-                  <span className="text-xs font-bold">{config.siteTitle}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">Zero-Trust Audit</span>
-                  <span className="text-xs font-mono text-green-500 font-bold uppercase">VERIFIED</span>
-                </div>
-              </div>
-
               <Button 
                 onClick={finalizeInstallation} 
                 disabled={loading}
@@ -290,15 +264,6 @@ export default function InstallPage() {
             </CardContent>
           </Card>
         )}
-
-        <div className="mt-8 flex justify-center gap-4">
-          {[1, 2, 3].map(i => (
-            <div 
-              key={i} 
-              className={`h-1.5 w-8 rounded-full transition-all duration-500 ${step === i ? 'bg-primary' : 'bg-white/5'}`} 
-            />
-          ))}
-        </div>
       </div>
     </div>
   );
