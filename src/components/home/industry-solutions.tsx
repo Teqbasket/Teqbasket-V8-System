@@ -4,19 +4,33 @@
 import { useEffect, useRef, useMemo } from "react";
 import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Globe, ShieldCheck, Zap, Briefcase } from "lucide-react";
+import { 
+  Globe, 
+  ShieldCheck, 
+  Zap, 
+  Briefcase, 
+  Activity, 
+  DollarSign, 
+  Truck, 
+  ShoppingBag, 
+  GraduationCap, 
+  Factory, 
+  Building, 
+  Bed, 
+  Play 
+} from "lucide-react";
 
 const INDUSTRIES = [
-  { id: "health", name: "Healthcare", challenge: "Biometric Data Privacy Kernels" },
-  { id: "fintech", name: "Fintech", challenge: "High-Frequency Transaction Nodes" },
-  { id: "logistics", name: "Logistics", challenge: "Autonomous Route Propagation" },
-  { id: "retail", name: "E-commerce", challenge: "Dynamic Inventory Synapse" },
-  { id: "edtech", name: "Education", challenge: "Adaptive Learning Neural Nodes" },
-  { id: "energy", name: "Energy", challenge: "Smart Grid Telemetry Mesh" },
-  { id: "manu", name: "Manufacturing", challenge: "Predictive Maintenance Kernels" },
-  { id: "prop", name: "Real Estate", challenge: "Automated Valuation Engines" },
-  { id: "hosp", name: "Hospitality", challenge: "Guest Experience Orchestration" },
-  { id: "media", name: "Media", challenge: "High-Bandwidth Propagation" },
+  { id: "health", name: "Healthcare", challenge: "Biometric Data Privacy Kernels", icon: Activity },
+  { id: "fintech", name: "Fintech", challenge: "High-Frequency Transaction Nodes", icon: DollarSign },
+  { id: "logistics", name: "Logistics", challenge: "Autonomous Route Propagation", icon: Truck },
+  { id: "retail", name: "E-commerce", challenge: "Dynamic Inventory Synapse", icon: ShoppingBag },
+  { id: "edtech", name: "Education", challenge: "Adaptive Learning Neural Nodes", icon: GraduationCap },
+  { id: "energy", name: "Energy", challenge: "Smart Grid Telemetry Mesh", icon: Zap },
+  { id: "manu", name: "Manufacturing", challenge: "Predictive Maintenance Kernels", icon: Factory },
+  { id: "prop", name: "Real Estate", challenge: "Automated Valuation Engines", icon: Building },
+  { id: "hosp", name: "Hospitality", challenge: "Guest Experience Orchestration", icon: Bed },
+  { id: "media", name: "Media", challenge: "High-Bandwidth Propagation", icon: Play },
 ];
 
 export function IndustrySolutions() {
@@ -166,7 +180,7 @@ export function IndustrySolutions() {
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
              <canvas ref={canvasRef} className="w-full h-full opacity-90" />
              
-             <div className="absolute top-6 left-6 p-4 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl flex items-center gap-3">
+             <div className="absolute top-6 left-6 p-3 bg-background/50 backdrop-blur-xl border border-white/10 rounded-xl flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Global_Solutions_Active</span>
              </div>
@@ -175,15 +189,24 @@ export function IndustrySolutions() {
           {/* Industry Cards List */}
           <div className="lg:col-span-5 space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
             {INDUSTRIES.map((ind, idx) => (
-              <div key={ind.id} className="group p-6 bg-secondary/10 border border-white/5 rounded-2xl hover:border-primary/30 hover:bg-secondary/20 transition-all duration-300">
-                <div className="flex items-center justify-between mb-2">
+              <div key={ind.id} className="group p-6 bg-secondary/10 border border-white/5 rounded-2xl hover:border-primary/30 hover:bg-secondary/20 transition-all duration-300 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-20 transition-opacity">
+                  <ind.icon className="w-12 h-12 text-primary" />
+                </div>
+                <div className="flex items-center gap-4 mb-3">
+                   <div className="p-2 bg-background border border-white/10 rounded-lg group-hover:border-primary/50 transition-colors">
+                     <ind.icon className="w-5 h-5 text-primary" />
+                   </div>
                    <h4 className="text-lg font-headline font-bold text-white group-hover:text-primary transition-colors">{ind.name}</h4>
-                   <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest opacity-50">Node_{idx+1}</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   <span className="text-accent font-bold mr-2">Challenge Solved:</span>
                   {ind.challenge}
                 </p>
+                <div className="mt-3 flex items-center gap-2">
+                   <div className="w-1 h-1 rounded-full bg-green-500" />
+                   <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-widest">Node_Status: Online</span>
+                </div>
               </div>
             ))}
           </div>
