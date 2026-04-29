@@ -28,7 +28,8 @@ import {
   CreditCard,
   DollarSign,
   Webhook,
-  Play
+  Play,
+  Users
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -99,7 +100,16 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'marketplace'), { ...p, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Database Seeded Successfully", description: "Core services and assets have been initialized." });
+      // Seed CRM (Customers)
+      const sampleCustomers = [
+        { name: "Alex Quantum", email: "alex@v8isolates.tech", company: "Quantum Logic", status: "Active", priority: "High", source: "Direct Registry", notes: "Enterprise user interested in V8 mesh scaling.", createdAt: serverTimestamp() },
+        { name: "Jordan Byte", email: "jordan@dataflow.io", company: "Byte Continuum", status: "Lead", priority: "Medium", source: "Website Inquiry", notes: "Inquired about AI neural kernels for edge.", createdAt: serverTimestamp() }
+      ];
+      for (const c of sampleCustomers) {
+        await addDoc(collection(db, 'customers'), { ...c, createdAt: serverTimestamp() });
+      }
+
+      toast({ title: "Database Seeded Successfully", description: "Core services, assets, and CRM leads have been initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {
@@ -125,9 +135,9 @@ export default function SystemSettings() {
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleSeedData} disabled={seeding} className="gap-2 border-primary/20 hover:bg-primary/10">
             {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            Seed Database
+            Seed Production Data
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[160px]">
+          <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[140px]">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Changes
           </Button>

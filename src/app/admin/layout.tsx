@@ -1,3 +1,4 @@
+
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -11,7 +12,7 @@ const adminNav = [
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
   { name: "Pricing Plans", href: "/admin/pricing", icon: CreditCard },
-  { name: "Customers", href: "/admin/customers", icon: Users },
+  { name: "CRM & Leads", href: "/admin/customers", icon: Users },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 

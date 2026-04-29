@@ -71,6 +71,26 @@
         "createdAt": { "type": "string", "format": "date-time" }
       }
     },
+    "Customer": {
+      "title": "Customer",
+      "description": "A client or lead in the CRM",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "company": { "type": "string" },
+        "status": { "type": "string", "enum": ["Lead", "Active", "Inactive"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "source": { "type": "string" },
+        "notes": { "type": "string" },
+        "passcode": { "type": "string" },
+        "portalActivated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "status"]
+    },
     "MarketplaceProduct": {
       "title": "Marketplace Product",
       "description": "A digital asset available for purchase",
@@ -214,6 +234,10 @@
     "/tickets/{ticketId}": {
       "schema": "SupportTicket",
       "description": "Client support requests"
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "CRM lead and client records"
     },
     "/settings/{settingId}": {
       "schema": "SiteSettings",
