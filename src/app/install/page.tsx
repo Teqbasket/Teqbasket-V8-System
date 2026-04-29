@@ -69,7 +69,11 @@ export default function InstallPage() {
       toast({ title: "Neural Handshake Successful", description: "Identity verified. Ready for initialization." });
     } catch (error: any) {
       console.error("Sign-in error:", error);
-      toast({ title: "Handshake Failed", description: error.message || "The requested action is invalid. Ensure your Firebase config is correct.", variant: "destructive" });
+      let message = "The requested action is invalid. Ensure your Firebase config is correct.";
+      if (error.code === 'auth/unauthorized-domain') {
+        message = "Domain not authorized. Please add this domain to your Firebase Console > Authentication > Settings > Authorized domains.";
+      }
+      toast({ title: "Handshake Failed", description: message, variant: "destructive" });
     }
   };
 
