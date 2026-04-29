@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Utility functions for security protocols
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      // In a production app, you might check for an 'admin' custom claim
+      // or a specific email in a whitelist.
+      return isAuthenticated() && request.auth.token.email.endsWith('@teqbasket.com');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Public Technical Content
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /industries/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /marketplace/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /projects/{id} {
+      // Public projects are viewable by all, private ones only by owner
+      allow read: if resource.data.customerId == request.auth.uid || isAdmin() || resource.data.status == 'Completed';
+      allow write: if isAdmin();
+    }
+
+    // Site Infrastructure Settings
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Private Relationship Nodes (CRM)
+    match /customers/{customerId} {
+      allow read, write: if isOwner(customerId) || isAdmin();
+      // Allow creation of new lead nodes during onboarding
+      allow create: if true; 
+    }
+
+    // Financial & Inquiry Nodes
+    match /invoices/{id} {
+      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    match /orders/{id} {
+      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
+      allow write: if isAuthenticated(); // Allow users to create orders
+    }
+    
+    match /estimates/{id} {
+      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
+      allow write: if true; // Allow anonymous and logged-in users to save estimates
+    }
+    
+    match /tickets/{id} {
+      allow read, write: if resource.data.customerId == request.auth.uid || isAdmin();
+    }
+  }
+}
