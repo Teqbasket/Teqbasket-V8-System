@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -38,7 +39,7 @@ export default function AIAssistantPage() {
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-2 text-accent mb-4">
               <Sparkles className="w-6 h-6" />
-              <span className="font-semibold uppercase tracking-widest">Powered by TEQ AI</span>
+              <span className="font-semibold uppercase tracking-widest">Powered by TEQ Assistant</span>
             </div>
             <h1 className="text-4xl lg:text-5xl font-bold mb-4">How can the <span className="text-primary">TEQ Assistant</span> help your business?</h1>
             <p className="text-muted-foreground text-lg">

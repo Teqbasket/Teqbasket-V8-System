@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -200,7 +201,7 @@ export function Navbar() {
                 <Button variant="ghost" className="relative h-10 w-10 lg:h-11 lg:w-11 rounded-full p-0 border border-primary/20 hover:border-primary/50 transition-colors">
                   <Avatar className="h-9 w-9 lg:h-10 lg:w-10">
                     <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
-                    <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
