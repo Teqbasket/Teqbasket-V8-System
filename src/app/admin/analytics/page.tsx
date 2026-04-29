@@ -9,9 +9,11 @@ import {
 } from "recharts";
 import { 
   Users, ShoppingBag, FolderKanban, Database, 
-  Activity, BarChart3, PieChart as PieChartIcon 
+  Activity, BarChart3, PieChart as PieChartIcon, 
+  Globe, Zap, Loader2
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useRef, useState } from 'react';
 
 const pieData = [
   { name: 'Web Dev', value: 400 },
@@ -33,11 +35,81 @@ const monthlyGrowth = [
 
 export default function AdminAnalytics() {
   const db = useFirestore();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const { data: services, loading: loadingServices } = useCollection(db ? collection(db, 'services') : null);
   const { data: projects, loading: loadingProjects } = useCollection(db ? collection(db, 'projects') : null);
   const { data: products, loading: loadingProducts } = useCollection(db ? collection(db, 'marketplace') : null);
   const { data: customers, loading: loadingCustomers } = useCollection(db ? collection(db, 'customers') : null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let frame = 0;
+    let animId: number;
+    const signals: { x: number; y: number; tx: number; ty: number; p: number }[] = [];
+
+    const nodes = [
+      { x: 100, y: 100 }, { x: 300, y: 150 }, { x: 500, y: 80 },
+      { x: 150, y: 300 }, { x: 400, y: 350 }, { x: 600, y: 280 }
+    ];
+
+    const draw = () => {
+      frame++;
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.lineWidth = 1;
+      
+      // Draw Grid
+      for(let x=0; x<canvas.width; x+=40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for(let y=0; y<canvas.height; y+=40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Draw Nodes
+      nodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(20, 102, 204, 0.4)";
+        ctx.fill();
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#1466CC";
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      });
+
+      // Emit new signals
+      if (frame % 30 === 0) {
+        const start = nodes[Math.floor(Math.random() * nodes.length)];
+        const end = nodes[Math.floor(Math.random() * nodes.length)];
+        if (start !== end) signals.push({ x: start.x, y: start.y, tx: end.x, ty: end.y, p: 0 });
+      }
+
+      // Draw signals
+      signals.forEach((s, idx) => {
+        s.p += 0.01;
+        const curX = s.x + (s.tx - s.x) * s.p;
+        const curY = s.y + (s.ty - s.y) * s.p;
+        ctx.beginPath();
+        ctx.arc(curX, curY, 2, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        if (s.p >= 1) signals.splice(idx, 1);
+      });
+
+      animId = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(animId);
+  }, []);
 
   const stats = [
     { 
@@ -102,14 +174,71 @@ export default function AdminAnalytics() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        <Card className="bg-secondary/10 border-border lg:col-span-2 overflow-hidden relative">
+          <CardHeader className="relative z-10">
+            <div className="flex items-center gap-2">
+              <Globe className="w-5 h-5 text-primary" />
+              <CardTitle className="text-lg">Global Traffic Mesh</CardTitle>
+            </div>
+            <CardDescription className="text-xs">Real-time edge propagation telemetry</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[300px] md:h-[400px] relative p-0">
+            <canvas ref={canvasRef} className="w-full h-full" />
+            <div className="absolute top-4 right-4 flex gap-2">
+               <div className="px-3 py-1 bg-background/80 backdrop-blur border border-white/5 rounded-full text-[10px] font-mono">LATENCY: 14ms</div>
+               <div className="px-3 py-1 bg-background/80 backdrop-blur border border-white/5 rounded-full text-[10px] font-mono text-green-500">SYNC_ACTIVE</div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
             <div className="flex items-center gap-2">
+              <PieChartIcon className="w-5 h-5 text-accent" />
+              <CardTitle className="text-lg">Service Distribution</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="h-[300px] md:h-[400px] flex flex-col items-center justify-center gap-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {pieData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                   contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex flex-wrap justify-center gap-4 shrink-0 pb-4">
+              {pieData.map((entry, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                  <span className="text-[10px] md:text-xs text-muted-foreground whitespace-nowrap">{entry.name}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="bg-secondary/10 border-border">
+          <CardHeader>
+             <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-primary" />
               <CardTitle className="text-lg">Growth Performance</CardTitle>
             </div>
-            <CardDescription className="text-xs">Monthly revenue and user trends</CardDescription>
           </CardHeader>
           <CardContent className="h-[250px] md:h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -135,74 +264,9 @@ export default function AdminAnalytics() {
 
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <PieChartIcon className="w-5 h-5 text-accent" />
-              <CardTitle className="text-lg">Service Distribution</CardTitle>
-            </div>
-            <CardDescription className="text-xs">Breakdown of inquiries by category</CardDescription>
+            <CardTitle className="text-lg">Acquisition Velocity</CardTitle>
           </CardHeader>
-          <CardContent className="h-[250px] md:h-[350px] flex flex-col md:flex-row items-center justify-center gap-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip 
-                   contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex md:flex-col flex-wrap justify-center gap-3 shrink-0 md:pr-8">
-              {pieData.map((entry, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                  <span className="text-[10px] md:text-xs text-muted-foreground whitespace-nowrap">{entry.name}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="bg-secondary/10 border-border">
-          <CardHeader>
-            <CardTitle className="text-lg">Marketplace Velocity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {products?.slice(0, 3).map((product, i) => (
-                <div key={i} className="flex items-center justify-between p-3 bg-background/50 rounded-lg border border-border">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold truncate">{product.name}</p>
-                    <p className="text-[9px] text-muted-foreground uppercase">{product.category}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-accent font-bold text-sm">{product.price}</p>
-                    <p className="text-[9px] text-green-500">+{Math.floor(Math.random() * 5)} sales</p>
-                  </div>
-                </div>
-              ))}
-              {(!products || products.length === 0) && <p className="text-xs text-muted-foreground italic py-4">No recent marketplace data.</p>}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-secondary/10 border-border lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">Client Acquisition Map</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[200px] md:h-[250px]">
+          <CardContent className="h-[250px] md:h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyGrowth}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />

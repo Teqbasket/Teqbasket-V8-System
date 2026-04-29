@@ -1,4 +1,3 @@
-
 import { Navbar } from "@/components/shared/navbar";
 import { Hero } from "@/components/home/hero";
 import { BentoGrid } from "@/components/home/bento-grid";
@@ -11,6 +10,7 @@ import { ToolchainFlow } from "@/components/home/toolchain-flow";
 import { DevelopmentCycle } from "@/components/home/development-cycle";
 import { CollaborativeMesh } from "@/components/home/collaborative-mesh";
 import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
+import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastructure";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { Footer } from "@/components/shared/footer";
@@ -38,6 +38,8 @@ export default function Home() {
         <ServicesOverview />
         
         <SolutionsFlow />
+
+        <PlanetaryInfrastructure />
 
         <NeuralInfrastructure />
 

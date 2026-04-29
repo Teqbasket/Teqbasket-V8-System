@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -29,7 +28,8 @@ import {
   DollarSign,
   Webhook,
   Play,
-  Users
+  Users,
+  Activity
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -60,14 +60,24 @@ export default function SystemSettings() {
 
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [saving, setSaving] = useState(false);
-  const [backingUp, setBackingUp] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [pulse, setPulse] = useState(12.4);
 
   useEffect(() => {
     if (remoteSettings) {
       setSettings(prev => ({ ...prev, ...remoteSettings }));
     }
   }, [remoteSettings]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPulse(prev => {
+        const next = prev + (Math.random() - 0.5) * 2;
+        return Math.max(10, Math.min(30, next));
+      });
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleSave = () => {
     if (!settingsDocRef) return;
@@ -145,41 +155,56 @@ export default function SystemSettings() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <Card className="bg-secondary/10 border-border">
+        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+          <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">CPU Usage</CardTitle>
-              <Cpu className="w-4 h-4 text-primary" />
+            <div className="flex items-center justify-between relative z-10">
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">V8 Isolate CPU</CardTitle>
+              <Cpu className="w-4 h-4 text-primary animate-spin" style={{ animationDuration: '3s' }} />
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold mb-2">12.4%</div>
-            <Progress value={12.4} className="h-1" />
+          <CardContent className="relative z-10">
+            <div className="text-2xl font-bold mb-2">{pulse.toFixed(1)}%</div>
+            <Progress value={pulse} className="h-1" />
+            <div className="mt-3 flex gap-1 h-4 items-end">
+              {[...Array(20)].map((_, i) => (
+                <div key={i} className="flex-1 bg-primary/20 rounded-t-sm" style={{ height: `${Math.random() * 100}%` }} />
+              ))}
+            </div>
           </CardContent>
         </Card>
-        <Card className="bg-secondary/10 border-border">
+        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+          <div className="absolute inset-0 bg-accent/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Storage</CardTitle>
+            <div className="flex items-center justify-between relative z-10">
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Global Storage</CardTitle>
               <HardDrive className="w-4 h-4 text-accent" />
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-2xl font-bold mb-2">45.2 GB <span className="text-xs font-normal text-muted-foreground">/ 100 GB</span></div>
-            <Progress value={45.2} className="h-1" />
+            <Progress value={45.2} className="h-1 bg-accent/10" />
+            <div className="mt-4 flex items-center gap-2">
+               <Activity className="w-3 h-3 text-accent animate-pulse" />
+               <span className="text-[10px] font-mono text-muted-foreground">READ/WRITE_ACTIVE</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="bg-secondary/10 border-border">
+        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+          <div className="absolute inset-0 bg-green-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">API Latency</CardTitle>
+            <div className="flex items-center justify-between relative z-10">
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Mesh Latency</CardTitle>
               <CloudLightning className="w-4 h-4 text-yellow-500" />
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-2xl font-bold mb-2">24ms</div>
             <div className="flex items-center gap-1 text-[10px] text-green-500 font-bold">
               <Zap className="w-3 h-3" /> OPTIMAL PERFORMANCE
+            </div>
+            <div className="mt-4 p-2 bg-black/20 rounded border border-white/5 font-mono text-[9px] text-muted-foreground">
+              EDGE_NODE: LONDON_4 (STABLE)
             </div>
           </CardContent>
         </Card>
