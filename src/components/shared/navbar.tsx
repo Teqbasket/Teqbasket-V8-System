@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { toast } from "@/hooks/use-toast";
 
 const DEFAULT_HEADER = {
   logoTitle: "TEQBASKET",
@@ -147,14 +148,31 @@ export function Navbar() {
   }, [content.enableCanvas, scrolled]);
 
   const handleLogout = async () => {
-    if (auth) await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+      toast({ title: "Session Terminated", description: "Node disconnected from mesh." });
+    }
   };
 
   const handleSignIn = async () => {
-    if (auth) {
+    if (!auth) {
+      toast({ title: "Neural Sync Error", description: "Authentication module not found.", variant: "destructive" });
+      return;
+    }
+    
+    try {
       const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
+      toast({ title: "Neural Handshake Successful", description: "Authenticated with V8 Mesh." });
+    } catch (error: any) {
+      console.error("Sign-in error:", error);
+      toast({ 
+        title: "Handshake Failed", 
+        description: error.message || "Ensure your domain is whitelisted in Firebase Console.", 
+        variant: "destructive" 
+      });
     }
   };
 

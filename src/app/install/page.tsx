@@ -60,19 +60,20 @@ export default function InstallPage() {
 
   const runDatabaseSync = async () => {
     if (!db) {
-      toast({ title: "Internal Error", description: "Firestore instance not available.", variant: "destructive" });
+      toast({ title: "Infrastructure Link Offline", description: "Firestore instance not available. Check environment variables.", variant: "destructive" });
       return;
     }
     if (!user) {
-      toast({ title: "Authentication Required", description: "You must sign in via the Navbar before initializing the mesh.", variant: "destructive" });
+      toast({ title: "Authentication Required", description: "You must sign in via the Access Terminal (Navbar) before initialization.", variant: "destructive" });
       return;
     }
     
     setLoading(true);
-    setProgress(10);
+    setProgress(5);
 
     try {
       // 1. Seed Core Services
+      console.log("Seeding Services...");
       const services = [
         { title: "V8 Cloud Mesh", description: "High-performance serverless architecture.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
         { title: "AI Neural Kernels", description: "Integrated LLM logic for edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
@@ -85,6 +86,7 @@ export default function InstallPage() {
       setProgress(40);
 
       // 2. Seed Industry Kernels
+      console.log("Seeding Industries...");
       const industriesRef = collection(db, 'industries');
       for (const ind of SAMPLE_INDUSTRIES) {
         await addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() });
@@ -92,6 +94,7 @@ export default function InstallPage() {
       setProgress(70);
 
       // 3. Seed Initial Marketplace Asset
+      console.log("Seeding Marketplace...");
       const marketplaceRef = collection(db, 'marketplace');
       const marketplaceData = {
         name: "V8 Interface Kernel",
@@ -108,22 +111,24 @@ export default function InstallPage() {
       await addDoc(marketplaceRef, marketplaceData);
       
       setProgress(100);
+      toast({ title: "Mesh Sync Successful", description: "Initial nodes have been established." });
+      
       setTimeout(() => {
         setStep(2);
         setLoading(false);
       }, 800);
       
     } catch (e: any) {
-      console.error("Install Error:", e);
+      console.error("Infrastructure Sync Failed:", e);
       toast({ 
-        title: "Infrastructure Sync Failed", 
-        description: e.message || "Permissions denied. Ensure you are signed in and settings node is empty.", 
+        title: "Propagation Failed", 
+        description: e.message || "Permission denied. Ensure you are signed in and have configured Zero-Trust rules.", 
         variant: "destructive" 
       });
       
-      // Emit rich error for overlay debugging
+      // Emit specific permission error for debugging
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: "multiple_collections",
+        path: "registry_root",
         operation: 'create',
         requestResourceData: "seeding_batch"
       }));
@@ -159,10 +164,11 @@ export default function InstallPage() {
       await setDoc(designRef, designData, { merge: true });
       await setDoc(homepageRef, homepageData, { merge: true });
 
-      toast({ title: "Installation Complete", description: "Global propagation successful." });
+      toast({ title: "Deployment Finalized", description: "Global propagation complete. Redirecting to Terminal..." });
       router.push('/admin');
     } catch (e: any) {
-      toast({ title: "Finalization Failed", description: e.message, variant: "destructive" });
+      console.error("Finalization error:", e);
+      toast({ title: "Launch Failure", description: e.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -186,19 +192,19 @@ export default function InstallPage() {
           <h1 className="text-4xl font-headline font-bold tracking-tighter uppercase">
             Installation <span className="text-primary">Protocol</span>
           </h1>
-          <p className="text-muted-foreground text-xs font-mono uppercase tracking-[0.3em] mt-2">Version 1.0.0 Stable_Build</p>
+          <p className="text-muted-foreground text-xs font-mono uppercase tracking-[0.3em] mt-2">v1.0.0_STABLE_BUILD</p>
         </div>
 
         {!user ? (
           <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-            <CardHeader className="text-center pt-10">
+            <CardHeader className="text-center pt-10 px-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-               <CardTitle>Authentication Required</CardTitle>
-               <CardDescription>You must be signed in via the global navbar (Google Auth) to initialize the database mesh.</CardDescription>
+               <CardTitle className="text-2xl">Handshake Required</CardTitle>
+               <CardDescription className="text-sm">You must establish a secure session via the <strong>Access Terminal</strong> button in the top navigation bar before initializing the cloud mesh.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
-               <Button onClick={() => window.location.href = '/'} className="w-full h-14 bg-primary font-bold rounded-xl">
-                 Return Home to Sign In
+               <Button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="w-full h-14 bg-primary font-bold rounded-xl gap-2">
+                 <Terminal className="w-5 h-5" /> Access Terminal Above
                </Button>
             </CardContent>
           </Card>
@@ -206,12 +212,12 @@ export default function InstallPage() {
           <>
             {step === 1 && (
               <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-                <CardHeader className="text-center pt-10">
+                <CardHeader className="text-center pt-10 px-10">
                   <div className="mx-auto w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
                     <Database className="w-6 h-6 text-primary" />
                   </div>
-                  <CardTitle className="text-2xl">Phase 1: Infrastructure Sync</CardTitle>
-                  <CardDescription>Signed in as <strong>{user.email}</strong>. Ready to synchronize with the global mesh.</CardDescription>
+                  <CardTitle className="text-2xl">Infrastructure Sync</CardTitle>
+                  <CardDescription className="text-sm">Mesh authenticated as <strong>{user.email}</strong>. Ready to seed core industry and service kernels.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <div className="space-y-3">
@@ -226,16 +232,16 @@ export default function InstallPage() {
                     <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
                       <div className="flex items-center gap-2 mb-2">
                         <Layers className="w-3 h-3 text-accent" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Mesh Count</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Core Nodes</span>
                       </div>
-                      <p className="text-xl font-headline font-bold">24 Nodes</p>
+                      <p className="text-xl font-headline font-bold">24 Kernels</p>
                     </div>
                     <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
                       <div className="flex items-center gap-2 mb-2">
                         <Zap className="w-3 h-3 text-primary" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Throughput</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Status</span>
                       </div>
-                      <p className="text-xl font-headline font-bold">Optimal</p>
+                      <p className="text-xl font-headline font-bold">READY</p>
                     </div>
                   </div>
 
@@ -253,12 +259,12 @@ export default function InstallPage() {
 
             {step === 2 && (
               <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-                <CardHeader className="text-center pt-10">
+                <CardHeader className="text-center pt-10 px-10">
                   <div className="mx-auto w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center mb-4">
                     <Palette className="w-6 h-6 text-accent" />
                   </div>
-                  <CardTitle className="text-2xl">Phase 2: Visual DNA</CardTitle>
-                  <CardDescription>Customize your platform's signature technical appearance.</CardDescription>
+                  <CardTitle className="text-2xl">Visual DNA</CardTitle>
+                  <CardDescription className="text-sm">Define your platform's signature technical appearance across all edge nodes.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-6">
                   <div className="space-y-4">
@@ -273,7 +279,7 @@ export default function InstallPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary (HSL)</Label>
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary Theme (HSL)</Label>
                         <Input 
                           value={config.primaryColor} 
                           onChange={e => setFormData({...config, primaryColor: e.target.value})}
@@ -281,7 +287,7 @@ export default function InstallPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Accent (HSL)</Label>
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Accent Tone (HSL)</Label>
                         <Input 
                           value={config.accentColor} 
                           onChange={e => setFormData({...config, accentColor: e.target.value})}
@@ -303,12 +309,12 @@ export default function InstallPage() {
 
             {step === 3 && (
               <Card className="bg-secondary/10 border-white/10 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-                <CardHeader className="text-center pt-10">
+                <CardHeader className="text-center pt-10 px-10">
                   <div className="mx-auto w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
                     <CheckCircle2 className="w-10 h-10 text-green-500" />
                   </div>
                   <CardTitle className="text-2xl">Final Handshake</CardTitle>
-                  <CardDescription>Ready to launch the planetary edge nodes.</CardDescription>
+                  <CardDescription className="text-sm">Neural configuration complete. Ready to activate planetary edge propagation.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <Button 
