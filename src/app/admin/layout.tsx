@@ -1,8 +1,29 @@
-
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, Home, PanelsTopLeft, Layout, Menu, Network, FileText, Zap, Megaphone } from "lucide-react";
+import { 
+  LayoutDashboard, 
+  ShoppingBag, 
+  FolderKanban, 
+  Settings, 
+  Users, 
+  BarChart3, 
+  Database, 
+  Mail, 
+  Globe, 
+  Cpu, 
+  LogOut, 
+  CreditCard, 
+  Home, 
+  PanelsTopLeft, 
+  Layout, 
+  Network, 
+  FileText, 
+  Zap, 
+  Megaphone, 
+  ShieldCheck,
+  PackageCheck
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/firebase";
@@ -14,12 +35,14 @@ const adminNav = [
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
+  { name: "Order Logs", href: "/admin/orders", icon: PackageCheck },
   { name: "Newsletter", href: "/admin/newsletter", icon: Megaphone },
   { name: "Industry Mesh", href: "/admin/industries", icon: Network },
   { name: "Estimate Registry", href: "/admin/estimates", icon: Zap },
   { name: "Invoices", href: "/admin/invoices", icon: FileText },
   { name: "Pricing Plans", href: "/admin/pricing", icon: CreditCard },
   { name: "CRM Intelligence", href: "/admin/customers", icon: Users },
+  { name: "Staff Members", href: "/admin/staff", icon: ShieldCheck },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 

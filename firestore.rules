@@ -1,7 +1,7 @@
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.0.8
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.1.2
  * 
- * ARCHITECTURAL PROPAGATION: 2024-05-24T12:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2024-05-24T16:45:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery: Technical kernels (services, projects, marketplace) are wide-open for read discovery.
@@ -34,6 +34,7 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
+    // Explicitly allowing read (get and list) for all unauthenticated users
 
     match /settings/{id} {
       allow read: if true;
@@ -86,7 +87,7 @@ service cloud.firestore {
     // --- INTERNAL CRM DATA ---
 
     match /staff_members/{id} {
-      allow get, list: if isCRMStaff();
+      allow read: if isCRMStaff();
       allow write: if isAdmin();
     }
 
@@ -101,7 +102,7 @@ service cloud.firestore {
     match /estimates/{id} {
       allow get: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow list: if isCRMStaff() || (isSignedIn());
-      allow create: if isSignedIn();
+      allow create: if true; // Allow initial inquiry
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
     }
