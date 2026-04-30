@@ -1,8 +1,8 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.13
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.14
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-27T14:20:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-27T16:45:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery: All technical kernels (services, projects, marketplace, pricing, industries, settings, pages) 
@@ -36,8 +36,8 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Explicitly allow read (get/list) for public discovery across all nodes.
-    // These are placed at the top to ensure high-priority matching.
+    // Standardizing on recursive wildcards {document=**} to ensure 'list' operations 
+    // for collection queries are authorized for unauthenticated discovery.
 
     match /settings/{document=**} {
       allow read: if true;
