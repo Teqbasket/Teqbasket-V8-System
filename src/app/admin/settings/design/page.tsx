@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -60,7 +59,7 @@ const DEFAULT_SETTINGS = {
 export default function DesignSettings() {
   const db = useFirestore();
   
-  const settingsDocRef = useMemo(() => {
+  const settingsDocRef = useMemoFirebase(() => {
     return db ? doc(db, "settings", "design") : null;
   }, [db]);
 

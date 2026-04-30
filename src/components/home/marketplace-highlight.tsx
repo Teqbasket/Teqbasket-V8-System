@@ -1,6 +1,6 @@
 "use client";
 
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit, doc } from 'firebase/firestore';
 import { useMemo } from 'react';
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,10 @@ export function MarketplaceHighlight() {
   const db = useFirestore();
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
   
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
-  const productsQuery = useMemo(() => {
+  const productsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
       collection(db, 'marketplace'),
@@ -34,7 +34,6 @@ export function MarketplaceHighlight() {
 
   return (
     <section className="py-16 md:py-24 lg:py-32 bg-background relative overflow-hidden border-t border-white/5">
-      {/* Background Decor */}
       <div className="absolute top-0 left-1/4 w-48 h-48 lg:w-96 lg:h-96 bg-primary/10 blur-[80px] lg:blur-[150px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">

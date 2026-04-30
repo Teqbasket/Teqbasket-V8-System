@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp, collection, addDoc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ const DEFAULT_SYSTEM_SETTINGS = {
 
 export default function SystemSettings() {
   const db = useFirestore();
-  const settingsDocRef = useMemo(() => db ? doc(db, "settings", "system") : null, [db]);
+  const settingsDocRef = useMemoFirebase(() => db ? doc(db, "settings", "system") : null, [db]);
   const { data: remoteSettings, loading: docLoading } = useDoc(settingsDocRef);
 
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
@@ -231,7 +231,7 @@ export default function SystemSettings() {
                 <Input type="password" value={settings.stripeSecretKey} onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})} placeholder="sk_test_..." />
               </div>
             </CardContent>
-          </Card>
+          </TabsContent>
         </TabsContent>
       </Tabs>
     </div>

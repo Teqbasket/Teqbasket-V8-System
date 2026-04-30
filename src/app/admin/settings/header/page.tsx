@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ const DEFAULT_HEADER = {
 
 export default function HeaderEditor() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "header") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "header") : null, [db]);
   const { data: remoteData, loading } = useDoc(settingsRef);
   
   const [content, setContent] = useState(DEFAULT_HEADER);
