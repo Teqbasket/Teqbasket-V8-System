@@ -134,13 +134,13 @@ export default function SystemSettings() {
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">System Configuration</h1>
-          <p className="text-muted-foreground">Manage core infrastructure, security protocols, and system health.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">System Configuration</h1>
+          <p className="text-sm text-muted-foreground">Manage core infrastructure, security protocols, and system health.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-3">
           <Button variant="outline" onClick={handleSeedData} disabled={seeding} className="gap-2 border-primary/20 hover:bg-primary/10">
             {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
             Seed Production Data
@@ -152,7 +152,7 @@ export default function SystemSettings() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
         <Card className="bg-secondary/10 border-border relative overflow-hidden group">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
@@ -177,7 +177,7 @@ export default function SystemSettings() {
             <Progress value={45.2} className="h-1 bg-accent/10" />
           </CardContent>
         </Card>
-        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+        <Card className="bg-secondary/10 border-border relative overflow-hidden group sm:col-span-2 md:col-span-1">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Mesh Latency</CardTitle>
@@ -194,9 +194,9 @@ export default function SystemSettings() {
       </div>
 
       <Tabs defaultValue="security" className="space-y-6">
-        <TabsList className="bg-secondary/30">
-          <TabsTrigger value="security" className="gap-2"><ShieldAlert className="w-4 h-4" /> Security</TabsTrigger>
-          <TabsTrigger value="payments" className="gap-2"><CreditCard className="w-4 h-4" /> Payments</TabsTrigger>
+        <TabsList className="bg-secondary/30 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1">
+          <TabsTrigger value="security" className="gap-2 py-2 px-4"><ShieldAlert className="w-4 h-4" /> Security</TabsTrigger>
+          <TabsTrigger value="payments" className="gap-2 py-2 px-4"><CreditCard className="w-4 h-4" /> Payments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="security">

@@ -11,35 +11,35 @@ const FLOW_STEPS = [
   {
     id: "inquiry",
     label: "Neural Inquiry",
-    desc: "Ingesting requirements via natural language processing kernels.",
+    desc: "Ingesting requirements via NLP kernels.",
     type: "inquiry" as const,
     color: "text-blue-500",
   },
   {
     id: "analysis",
     label: "Deep Analysis",
-    desc: "Cross-referencing global infrastructure meshes and constraints.",
+    desc: "Cross-referencing global meshes.",
     type: "analysis" as const,
     color: "text-accent",
   },
   {
     id: "strategy",
     label: "Strategic Synthesis",
-    desc: "Generating optimal architectural blueprints and allocation maps.",
+    desc: "Generating architectural blueprints.",
     type: "strategy" as const,
     color: "text-indigo-400",
   },
   {
     id: "execution",
     label: "Automated Build",
-    desc: "Executing V8-accelerated CI/CD pipelines with zero-trust.",
+    desc: "Executing V8-accelerated pipelines.",
     type: "execution" as const,
     color: "text-primary",
   },
   {
     id: "deployment",
     label: "Global Propagation",
-    desc: "Propagating production-ready assets to edge nodes worldwide.",
+    desc: "Propagating assets to edge nodes.",
     type: "deployment" as const,
     color: "text-green-500",
   },
@@ -85,7 +85,7 @@ export function AgentFlow() {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
 
       const nodeCount = FLOW_STEPS.length;
-      const isMobile = window.innerWidth < 768;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
       
       if (!isMobile) {
         const spacing = canvas.width / (nodeCount + 1);
@@ -154,25 +154,25 @@ export function AgentFlow() {
           </p>
         </div>
 
-        <div className="relative mb-12 md:mb-32 min-h-[400px] md:min-h-[350px] flex items-center">
+        <div className="relative mb-12 md:mb-32 flex items-center overflow-x-auto pb-8 md:pb-0 custom-scrollbar">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 sm:gap-6 lg:gap-8 relative z-10 w-full">
+          <div className="flex md:grid md:grid-cols-5 gap-4 sm:gap-6 lg:gap-8 relative z-10 w-full min-w-[800px] md:min-w-0">
             {FLOW_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-6 sm:p-8 lg:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000",
+                  "flex flex-col items-center text-center p-6 sm:p-8 lg:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 w-[200px] md:w-auto",
                   activeStep === index 
                     ? "bg-primary/10 border-primary shadow-[0_0_40px_rgba(20, 102, 204, 0.25)] scale-[1.02] md:scale-105 md:translate-y-[-10px]" 
-                    : "bg-secondary/10 border-white/5 grayscale opacity-30 md:scale-95"
+                    : "bg-secondary/10 border-white/5 opacity-40 grayscale md:scale-95"
                 )}
               >
-                <div className="mb-6 sm:mb-8 flex justify-center scale-75 sm:scale-100 origin-center">
+                <div className="mb-4 sm:mb-8 flex justify-center scale-75 sm:scale-100 origin-center">
                    <CanvasServiceIcon type={step.type} color={activeStep === index ? "hsl(216, 100%, 50%)" : "rgba(255,255,255,0.2)"} />
                 </div>
-                <h3 className="font-headline font-bold text-lg lg:text-xl mb-2 sm:mb-3 tracking-tight">{step.label}</h3>
-                <p className="text-[7px] sm:text-[9px] lg:text-xs text-muted-foreground uppercase leading-relaxed tracking-wider font-medium line-clamp-3 px-2">
+                <h3 className="font-headline font-bold text-sm lg:text-xl mb-1 sm:mb-3 tracking-tight truncate w-full">{step.label}</h3>
+                <p className="text-[7px] sm:text-[9px] lg:text-xs text-muted-foreground uppercase leading-relaxed tracking-wider font-medium line-clamp-3">
                   {step.desc}
                 </p>
               </div>
@@ -181,7 +181,7 @@ export function AgentFlow() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-           <div className="lg:col-span-4 bg-secondary/20 border border-white/5 p-6 sm:p-8 lg:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-2xl backdrop-blur-xl">
+           <div className="lg:col-span-4 bg-secondary/20 border border-white/5 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-2xl backdrop-blur-xl">
               <div className="flex items-center justify-between mb-6 sm:mb-8">
                 <h4 className="text-[8px] sm:text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Protocol Status</h4>
                 <div className="flex gap-1">
@@ -202,7 +202,7 @@ export function AgentFlow() {
                  <div className="flex justify-between items-center">
                     <span className="text-[10px] sm:text-sm font-medium text-muted-foreground">Zero-Trust Audit</span>
                     <span className="text-[10px] sm:text-sm font-mono text-green-500 flex items-center gap-1.5 sm:gap-2 font-bold tracking-tighter">
-                      <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4" /> VERIFIED_PASSED
+                      <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4" /> VERIFIED
                     </span>
                  </div>
               </div>
@@ -221,6 +221,11 @@ export function AgentFlow() {
            </div>
         </div>
       </div>
+      <style jsx>{`
+        .custom-scrollbar::-webkit-scrollbar { height: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.01); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.2); border-radius: 10px; }
+      `}</style>
     </section>
   );
 }

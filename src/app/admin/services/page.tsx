@@ -142,18 +142,18 @@ export default function AdminServices() {
   };
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="p-4 md:p-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Services Catalog</h1>
-          <p className="text-muted-foreground">Define your expert offerings and specialized IT solutions.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Services Catalog</h1>
+          <p className="text-sm text-muted-foreground">Define your expert offerings and specialized IT solutions.</p>
         </div>
         <Dialog open={isAddOpen} onOpenChange={(open) => {
           setIsAddOpen(open);
           if (!open) setEditingService(null);
         }}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2 w-full md:w-auto">
               <Plus className="w-4 h-4" /> Add Service
             </Button>
           </DialogTrigger>
@@ -182,7 +182,7 @@ export default function AdminServices() {
                 </div>
               </div>
 
-              <div className="grid md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>Status</Label>
                   <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
@@ -257,66 +257,68 @@ export default function AdminServices() {
 
       <Card className="bg-secondary/10 border-border overflow-hidden">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-secondary/50">
-              <TableRow>
-                <TableHead className="w-[80px]">Icon</TableHead>
-                <TableHead>Service / Category</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Pricing</TableHead>
-                <TableHead className="text-center"><ArrowUpDown className="w-3 h-3 inline mr-1" /> Priority</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-12">Loading services...</TableCell></TableRow>
-              ) : services?.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-12 text-muted-foreground">No service records found. Click "Add Service" to start.</TableCell></TableRow>
-              ) : [...(services || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((service) => (
-                <TableRow key={service.id} className={service.isFeatured ? "bg-accent/5" : ""}>
-                  <TableCell>
-                    <div className={`p-3 bg-background rounded-xl border border-border w-fit ${service.color || 'text-primary'}`}>
-                      {service.icon === 'Code' && <Code className="w-5 h-5" />}
-                      {service.icon === 'Cloud' && <Cloud className="w-5 h-5" />}
-                      {service.icon === 'Database' && <Database className="w-5 h-5" />}
-                      {service.icon === 'Shield' && <Shield className="w-5 h-5" />}
-                      {service.icon === 'Smartphone' && <Smartphone className="w-5 h-5" />}
-                      {service.icon === 'Layout' && <Layout className="w-5 h-5" />}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">{service.title}</span>
-                        {service.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
-                      </div>
-                      <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-wider px-2 py-0">
-                        {service.category || 'Uncategorized'}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(service.status)}</TableCell>
-                  <TableCell>
-                    <span className="text-xs font-medium text-accent">{service.pricing || 'Inquiry required'}</span>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="secondary" className="font-mono text-[10px]">{service.priority || 0}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(service)} className="hover:bg-primary/10 hover:text-primary">
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} className="text-destructive hover:bg-destructive/10">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-secondary/50">
+                <TableRow>
+                  <TableHead className="w-[80px]">Icon</TableHead>
+                  <TableHead>Service / Category</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Pricing</TableHead>
+                  <TableHead className="text-center">Priority</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-12">Loading services...</TableCell></TableRow>
+                ) : services?.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-12 text-muted-foreground">No service records found.</TableCell></TableRow>
+                ) : [...(services || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((service) => (
+                  <TableRow key={service.id} className={service.isFeatured ? "bg-accent/5" : ""}>
+                    <TableCell>
+                      <div className={`p-3 bg-background rounded-xl border border-border w-fit ${service.color || 'text-primary'}`}>
+                        {service.icon === 'Code' && <Code className="w-5 h-5" />}
+                        {service.icon === 'Cloud' && <Cloud className="w-5 h-5" />}
+                        {service.icon === 'Database' && <Database className="w-5 h-5" />}
+                        {service.icon === 'Shield' && <Shield className="w-5 h-5" />}
+                        {service.icon === 'Smartphone' && <Smartphone className="w-5 h-5" />}
+                        {service.icon === 'Layout' && <Layout className="w-5 h-5" />}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm md:text-base">{service.title}</span>
+                          {service.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
+                        </div>
+                        <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-wider px-2 py-0">
+                          {service.category || 'Uncategorized'}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>{getStatusBadge(service.status)}</TableCell>
+                    <TableCell>
+                      <span className="text-xs font-medium text-accent whitespace-nowrap">{service.pricing || 'Inquiry'}</span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="secondary" className="font-mono text-[10px]">{service.priority || 0}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1 md:gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(service)} className="h-8 w-8 hover:bg-primary/10 hover:text-primary">
+                          <Edit2 className="w-4 h-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>
