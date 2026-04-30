@@ -1,7 +1,7 @@
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.1.2
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.1.8
  * 
- * ARCHITECTURAL PROPAGATION: 2024-05-24T16:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2024-05-24T22:30:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery: Technical kernels (services, projects, marketplace) are wide-open for read discovery.
@@ -34,7 +34,6 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Explicitly allowing read (get and list) for all unauthenticated users
 
     match /settings/{id} {
       allow read: if true;
@@ -100,15 +99,15 @@ service cloud.firestore {
     }
     
     match /estimates/{id} {
-      allow get: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow list: if isCRMStaff() || (isSignedIn());
-      allow create: if true; // Allow initial inquiry
+      allow create: if true; 
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
     }
     
     match /invoices/{id} {
-      allow read: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow read: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create, update: if isCRMStaff();
       allow delete: if isAdmin();
     }
@@ -120,7 +119,7 @@ service cloud.firestore {
     }
 
     match /orders/{id} {
-      allow read: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow read: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       allow update: if isCRMStaff();
       allow delete: if isAdmin();

@@ -26,9 +26,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/firebase";
+import { useAuth, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { toast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -58,6 +59,7 @@ const configNav = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -70,6 +72,37 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       toast({ title: "Logout Failed", variant: "destructive" });
     }
   };
+
+  // Enforce authentication gate for all admin routes
+  if (isUserLoading) {
+    return (
+      <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
+        <Cpu className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.4em]">Verifying_Identity...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
+        <div className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20 shadow-2xl shadow-destructive/10">
+          <ShieldCheck className="w-14 h-14 text-destructive" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-tighter">Terminal Restricted</h1>
+          <p className="text-muted-foreground text-xs md:text-sm max-w-xs mx-auto leading-relaxed">
+            You must be authenticated as a verified Admin Node to access this mesh layer.
+          </p>
+        </div>
+        <Link href="/">
+          <Button variant="outline" className="rounded-full px-8 h-12 bg-white/5 border-white/10 hover:bg-white/10 font-bold uppercase tracking-widest text-[10px]">
+            Return to Public Mesh
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>

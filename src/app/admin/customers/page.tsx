@@ -36,7 +36,9 @@ import { sendWelcomeEmail } from '@/ai/flows/send-welcome-email-flow';
 export default function CRMDashboard() {
   const db = useFirestore();
   const { user } = useUser();
-  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+  
+  // Only initiate query if user is authenticated to prevent permission errors on auth mismatch
+  const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
   const { data: customers, loading, error } = useCollection(customersQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);

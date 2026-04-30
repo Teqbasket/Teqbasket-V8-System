@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -35,12 +35,15 @@ const monthlyGrowth = [
 
 export default function AdminAnalytics() {
   const db = useFirestore();
+  const { user } = useUser();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const servicesQuery = useMemoFirebase(() => db ? collection(db, 'services') : null, [db]);
   const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
   const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
-  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+  
+  // Conditionally initiate restricted query to prevent permission errors on unauthenticated hydration
+  const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
   const { data: services, loading: loadingServices } = useCollection(servicesQuery);
   const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
@@ -112,7 +115,7 @@ export default function AdminAnalytics() {
       signals.forEach((s, idx) => {
         s.p += 0.01;
         const curX = s.x + (s.tx - s.x) * s.p;
-        const curY = s.y + (s.ty - s.y) * s.p;
+        const curY = s.y + (s.ty - s.y) * p.p;
         ctx.beginPath();
         ctx.arc(curX, curY, 2, 0, Math.PI * 2);
         ctx.fillStyle = "#fff";
