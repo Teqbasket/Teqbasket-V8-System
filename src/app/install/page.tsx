@@ -111,18 +111,18 @@ export default function InstallPage() {
       for (const s of services) {
         await addDoc(servicesRef, { ...s, createdAt: serverTimestamp() });
       }
-      setProgress(40);
+      setProgress(30);
 
       // 2. Seed Industry Kernels
       const industriesRef = collection(db, 'industries');
       for (const ind of SAMPLE_INDUSTRIES) {
         await addDoc(industriesRef, { ...ind, createdAt: serverTimestamp() });
       }
-      setProgress(70);
+      setProgress(50);
 
-      // 3. Seed Initial Marketplace Asset
+      // 3. Seed Marketplace Asset
       const marketplaceRef = collection(db, 'marketplace');
-      const marketplaceData = {
+      await addDoc(marketplaceRef, {
         name: "V8 Interface Kernel",
         price: "$149",
         category: "UI Kits",
@@ -132,12 +132,22 @@ export default function InstallPage() {
         isFeatured: true,
         developer: "Teqbasket Core",
         createdAt: serverTimestamp()
-      };
-      
-      await addDoc(marketplaceRef, marketplaceData);
-      
+      });
+      setProgress(75);
+
+      // 4. Seed Pricing Plans
+      const plansRef = collection(db, 'pricing-plans');
+      const plans = [
+        { name: "Starter Mesh", monthlyPrice: 49, yearlyPrice: 470, features: ["5 Active Nodes", "Basic Edge Analytics", "Community Support"], isPopular: false, priority: 1, status: "Active" },
+        { name: "Professional Engine", monthlyPrice: 99, yearlyPrice: 950, features: ["Unlimited Nodes", "Advanced Telemetry", "Priority Neural Support", "Custom Domains"], isPopular: true, priority: 2, status: "Active" },
+        { name: "Enterprise Cluster", monthlyPrice: 299, yearlyPrice: 2800, features: ["Dedicated V8 Isolates", "Zero-Trust Auditing", "24/7 Dedicated Architect", "Global Failover"], isPopular: false, priority: 3, status: "Active" }
+      ];
+      for (const p of plans) {
+        await addDoc(plansRef, { ...p, createdAt: serverTimestamp() });
+      }
+
       setProgress(100);
-      toast({ title: "Mesh Sync Successful", description: "Initial nodes have been established." });
+      toast({ title: "Mesh Sync Successful", description: "Initial nodes and pricing tiers established." });
       
       setTimeout(() => {
         setStep(2);
@@ -148,7 +158,7 @@ export default function InstallPage() {
       console.error("Infrastructure Sync Failed:", e);
       toast({ 
         title: "Propagation Failed", 
-        description: e.message || "Permission denied. Please ensure you are signed in and security rules are applied.", 
+        description: e.message || "Permission denied. Please ensure you are signed in.", 
         variant: "destructive" 
       });
       setLoading(false);
@@ -176,7 +186,6 @@ export default function InstallPage() {
     };
 
     try {
-      // Register this user as the MASTER ADMIN
       await setDoc(doc(db, "settings", "admin"), adminData);
       await setDoc(doc(db, "settings", "design"), designData, { merge: true });
       await setDoc(doc(db, "settings", "homepage"), {
@@ -222,15 +231,12 @@ export default function InstallPage() {
             <CardHeader className="text-center pt-10 px-10">
                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
                <CardTitle className="text-2xl">Identity Handshake Required</CardTitle>
-               <CardDescription className="text-sm">Authenticate via Google to register your account as the <strong>Founding Admin</strong>. This grants you absolute authority over the entire mesh.</CardDescription>
+               <CardDescription className="text-sm">Authenticate via Google to register your account as the <strong>Founding Admin</strong>. This grants you master authority over the entire mesh.</CardDescription>
             </CardHeader>
             <CardContent className="p-10">
                <Button onClick={handleSignIn} className="w-full h-16 bg-primary font-bold rounded-xl gap-3 text-lg shadow-xl shadow-primary/20">
                  <Terminal className="w-6 h-6" /> Initialize Handshake
                </Button>
-               <div className="mt-6 p-4 bg-background/50 border border-white/5 rounded-xl">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center italic">Tip: Ensure your current URL is authorized in the Firebase Console and your API key in .env is correct.</p>
-               </div>
             </CardContent>
           </Card>
         ) : (
@@ -242,7 +248,7 @@ export default function InstallPage() {
                     <Database className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle className="text-2xl">Infrastructure Sync</CardTitle>
-                  <CardDescription className="text-sm">Authenticated as <strong>{user.email}</strong>. Ready to register this account as the Master Admin.</CardDescription>
+                  <CardDescription className="text-sm">Authenticated as <strong>{user.email}</strong>. Ready to synchronize core nodes and pricing mesh.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-8">
                   <div className="space-y-3">
@@ -251,23 +257,6 @@ export default function InstallPage() {
                       <span>{progress}%</span>
                     </div>
                     <Progress value={progress} className="h-1.5 bg-white/5" />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Layers className="w-3 h-3 text-accent" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Master Privs</span>
-                      </div>
-                      <p className="text-xl font-headline font-bold">LOCKED</p>
-                    </div>
-                    <div className="p-4 bg-background/40 border border-white/5 rounded-2xl">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Zap className="w-3 h-3 text-primary" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Status</span>
-                      </div>
-                      <p className="text-xl font-headline font-bold">READY</p>
-                    </div>
                   </div>
 
                   <Button 
