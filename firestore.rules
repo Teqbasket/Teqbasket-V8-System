@@ -9,8 +9,8 @@
  * 
  * DATA STRUCTURE
  * - Global Roles: Managed in /admin_roles and /crm_staff_roles.
- * - Public Content: /pages, /services, /projects, /products, /marketplace, and /settings. 
- *   These are publicly readable when marked active/published.
+ * - Public Content: /pages, /services, /projects, /marketplace, /pricing-plans, /industries, and /settings. 
+ *   These are publicly readable (get/list) to allow for zero-latency edge hydration.
  * - CRM Data: /customers (linked to Clients), /newsletters, /subscribers, /estimates, and /invoices.
  * - Customer Data: /orders and /support_tickets allow customer self-service via 
  *   denormalized UID checks.
@@ -61,45 +61,40 @@ service cloud.firestore {
       allow delete: if isAdmin() && resource != null;
     }
 
-    // --- PUBLIC CONTENT & CONFIGURATION ---
+    // --- PUBLIC CONTENT & CONFIGURATION (READ ALL / WRITE ADMIN) ---
 
-    /**
-     * @description Global system and design settings.
-     * @path /settings/{id}
-     * @allow (read) Public; (write) Admin only.
-     */
     match /settings/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /pages/{pageId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /services/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /projects/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /marketplace/{productId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /pricing-plans/{planId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /industries/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
