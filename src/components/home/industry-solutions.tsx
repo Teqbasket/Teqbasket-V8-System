@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useMemo } from "react";
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase";
-import { doc, collection, query, where, orderBy } from "firebase/firestore";
+import { doc, collection } from "firebase/firestore";
 import { 
   Globe, 
   Zap, 
@@ -25,7 +25,8 @@ import {
   Gamepad2,
   Users,
   Landmark,
-  Loader2
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 
 const ICON_MAP: Record<string, any> = {
@@ -39,12 +40,21 @@ export function IndustrySolutions() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // Simplified query to avoid manual index requirement in Firestore Console
   const industriesQuery = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, 'industries'), where('status', '==', 'Active'), orderBy('priority', 'asc'));
+    return collection(db, 'industries');
   }, [db]);
 
-  const { data: industries, loading } = useCollection(industriesQuery);
+  const { data: rawIndustries, loading, error } = useCollection(industriesQuery);
+
+  // Process data on client side for stability
+  const industries = useMemo(() => {
+    if (!rawIndustries) return [];
+    return rawIndustries
+      .filter((ind: any) => ind.status === 'Active')
+      .sort((a: any, b: any) => (a.priority || 0) - (b.priority || 0));
+  }, [rawIndustries]);
 
   const displayTitle = settings?.industryTitle || "Solving IT Challenges";
   const displayAccent = settings?.industryAccent || "Every Industry";
@@ -52,7 +62,7 @@ export function IndustrySolutions() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !industries) return;
+    if (!canvas || industries.length === 0) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -107,7 +117,7 @@ export function IndustrySolutions() {
       ctx.setLineDash([]);
 
       // Spawn Packets
-      if (frame % 40 === 0) {
+      if (frame % 40 === 0 && industries.length > 0) {
         packets.push({
           x: cx,
           y: cy,
@@ -145,7 +155,6 @@ export function IndustrySolutions() {
       // Draw Packets
       packets.forEach((p, idx) => {
         p.progress += p.speed;
-        const targetInd = industries[p.orbit % industries.length];
         const i = p.orbit % Math.min(industries.length, 16);
         const angle = (i / Math.min(industries.length, 16)) * Math.PI * 2 + frame * 0.0005;
         const orbitRadius = 160 + (i % 2) * 60;
@@ -177,6 +186,17 @@ export function IndustrySolutions() {
     };
   }, [industries]);
 
+  if (error) {
+    return (
+      <section className="py-24 bg-background">
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <p className="text-muted-foreground">Registry handshake failed. Check network link.</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-t border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
@@ -200,13 +220,19 @@ export function IndustrySolutions() {
              {loading ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
                    <Loader2 className="w-12 h-12 animate-spin text-primary/30" />
+                   <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Scanning_Registry...</p>
+                </div>
+             ) : industries.length === 0 ? (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+                   <Zap className="w-12 h-12 text-muted-foreground/20" />
+                   <p className="text-sm text-muted-foreground italic">Registry Empty. Initializing nodes...</p>
                 </div>
              ) : (
                 <canvas ref={canvasRef} className="w-full h-full opacity-90" />
              )}
           </div>
           <div className="lg:col-span-5 flex flex-col gap-4 max-h-[500px] overflow-y-auto pr-4 custom-scrollbar">
-            {industries?.map((ind: any) => {
+            {industries.length > 0 ? industries.map((ind: any) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               return (
                 <div key={ind.id} className="group p-6 bg-secondary/10 border border-white/5 rounded-2xl hover:border-primary/40 transition-all duration-500 flex flex-col justify-center">
@@ -219,7 +245,11 @@ export function IndustrySolutions() {
                   <p className="text-xs text-muted-foreground leading-relaxed">{ind.challenge}</p>
                 </div>
               );
-            })}
+            }) : !loading && (
+              <div className="flex flex-col items-center justify-center h-full border border-dashed border-white/10 rounded-2xl p-10 text-center">
+                <p className="text-sm text-muted-foreground">No active industry kernels detected in the primary mesh.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
