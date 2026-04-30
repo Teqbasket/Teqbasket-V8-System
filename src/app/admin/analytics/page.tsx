@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -13,7 +13,7 @@ import {
   Globe, Zap, Loader2
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 
 const pieData = [
   { name: 'Web Dev', value: 400 },
@@ -37,10 +37,15 @@ export default function AdminAnalytics() {
   const db = useFirestore();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  const { data: services, loading: loadingServices } = useCollection(db ? collection(db, 'services') : null);
-  const { data: projects, loading: loadingProjects } = useCollection(db ? collection(db, 'projects') : null);
-  const { data: products, loading: loadingProducts } = useCollection(db ? collection(db, 'marketplace') : null);
-  const { data: customers, loading: loadingCustomers } = useCollection(db ? collection(db, 'customers') : null);
+  const servicesQuery = useMemoFirebase(() => db ? collection(db, 'services') : null, [db]);
+  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
+  const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
+  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+
+  const { data: services, loading: loadingServices } = useCollection(servicesQuery);
+  const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
+  const { data: products, loading: loadingProducts } = useCollection(marketplaceQuery);
+  const { data: customers, loading: loadingCustomers } = useCollection(customersQuery);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -50,14 +55,24 @@ export default function AdminAnalytics() {
 
     let frame = 0;
     let animId: number;
-    const signals: { x: number; y: number; tx: number; ty: number; p: number }[] = [];
+    let isIntersecting = false;
 
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+    observer.observe(canvas);
+
+    const signals: { x: number; y: number; tx: number; ty: number; p: number }[] = [];
     const nodes = [
       { x: 100, y: 100 }, { x: 300, y: 150 }, { x: 500, y: 80 },
       { x: 150, y: 300 }, { x: 400, y: 350 }, { x: 600, y: 280 }
     ];
 
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
@@ -87,7 +102,7 @@ export default function AdminAnalytics() {
       });
 
       // Emit new signals
-      if (frame % 30 === 0) {
+      if (frame % 45 === 0) {
         const start = nodes[Math.floor(Math.random() * nodes.length)];
         const end = nodes[Math.floor(Math.random() * nodes.length)];
         if (start !== end) signals.push({ x: start.x, y: start.y, tx: end.x, ty: end.y, p: 0 });
@@ -108,7 +123,10 @@ export default function AdminAnalytics() {
       animId = requestAnimationFrame(draw);
     };
     draw();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, []);
 
   const stats = [

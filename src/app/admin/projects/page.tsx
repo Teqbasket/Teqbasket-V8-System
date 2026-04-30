@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,7 +33,8 @@ const PROJECT_CATEGORIES = [
 
 export default function AdminProjects() {
   const db = useFirestore();
-  const { data: projects, loading } = useCollection(db ? collection(db, 'projects') : null);
+  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
+  const { data: projects, loading } = useCollection(projectsQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
 
@@ -78,7 +78,7 @@ export default function AdminProjects() {
     } else {
       addDoc(projectsRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: projectsRef.path,
+          path: docRef.path,
           operation: 'create',
           requestResourceData: data
         }));

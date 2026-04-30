@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,8 @@ const MARKETPLACE_CATEGORIES = [
 
 export default function AdminMarketplace() {
   const db = useFirestore();
-  const { data: products, loading } = useCollection(db ? collection(db, 'marketplace') : null);
+  const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
+  const { data: products, loading } = useCollection(marketplaceQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
 

@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -21,9 +20,13 @@ const chartData = [
 export default function AdminDashboard() {
   const db = useFirestore();
   
-  const { data: projects, loading: loadingProjects } = useCollection(db ? collection(db, 'projects') : null);
-  const { data: products, loading: loadingProducts } = useCollection(db ? collection(db, 'marketplace') : null);
-  const { data: customers, loading: loadingCustomers } = useCollection(db ? collection(db, 'customers') : null);
+  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
+  const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
+  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+
+  const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
+  const { data: products, loading: loadingProducts } = useCollection(marketplaceQuery);
+  const { data: customers, loading: loadingCustomers } = useCollection(customersQuery);
 
   const totalSalesCount = products?.reduce((acc, curr) => acc + (Number(curr.sales) || 0), 0) || 0;
   const leadCount = customers?.filter(c => c.status === 'Lead').length || 0;

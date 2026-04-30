@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
@@ -16,7 +16,7 @@ import { useMemo } from 'react';
 export default function MarketplacePage() {
   const db = useFirestore();
   
-  const marketplaceQuery = useMemo(() => {
+  const marketplaceQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(collection(db, 'marketplace'), where('status', '==', 'Live'));
   }, [db]);

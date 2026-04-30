@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,8 +30,11 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function AdminInvoices() {
   const db = useFirestore();
-  const { data: invoices, loading: loadingInvoices } = useCollection(db ? collection(db, 'invoices') : null);
-  const { data: customers } = useCollection(db ? collection(db, 'customers') : null);
+  const invoicesQuery = useMemoFirebase(() => db ? collection(db, 'invoices') : null, [db]);
+  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+  
+  const { data: invoices, loading: loadingInvoices } = useCollection(invoicesQuery);
+  const { data: customers } = useCollection(customersQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<any>(null);

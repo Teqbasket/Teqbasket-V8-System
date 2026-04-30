@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,7 +40,8 @@ const SERVICE_CATEGORIES = [
 
 export default function AdminServices() {
   const db = useFirestore();
-  const { data: services, loading } = useCollection(db ? collection(db, 'services') : null);
+  const servicesQuery = useMemoFirebase(() => db ? collection(db, 'services') : null, [db]);
+  const { data: services, loading } = useCollection(servicesQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
 

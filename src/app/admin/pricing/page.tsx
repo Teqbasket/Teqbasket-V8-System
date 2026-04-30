@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,8 @@ import { Badge } from "@/components/ui/badge";
 
 export default function AdminPricing() {
   const db = useFirestore();
-  const { data: plans, loading } = useCollection(db ? collection(db, 'pricing-plans') : null);
+  const pricingQuery = useMemoFirebase(() => db ? collection(db, 'pricing-plans') : null, [db]);
+  const { data: plans, loading } = useCollection(pricingQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<any>(null);
 
