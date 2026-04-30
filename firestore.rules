@@ -22,7 +22,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) ||
-        get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid
+        exists(/databases/$(database)/documents/settings/admin) && get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid
       );
     }
 
@@ -64,37 +64,37 @@ service cloud.firestore {
     // These collections provide the technical kernels for the UI hydration
 
     match /settings/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /pages/{pageId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /services/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /projects/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /marketplace/{productId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /pricing-plans/{planId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /industries/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
@@ -156,6 +156,6 @@ service cloud.firestore {
       }
     }
 
-    // Propagation Handshake: 2024-05-20T11:45:00Z
+    // Propagation Handshake: 2024-05-20T12:30:00Z
   }
 }
