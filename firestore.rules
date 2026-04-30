@@ -39,6 +39,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    match /pricing-plans/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     
     match /projects/{id} {
       allow read: if resource.data.customerId == request.auth.uid || isAdmin() || resource.data.status == 'Completed';

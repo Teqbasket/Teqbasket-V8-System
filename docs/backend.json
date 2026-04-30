@@ -160,6 +160,26 @@
       },
       "required": ["name", "price", "category", "status"]
     },
+    "PricingPlan": {
+      "title": "Pricing Plan",
+      "description": "Subscription tier configuration",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "monthlyPrice": { "type": "number" },
+        "yearlyPrice": { "type": "number" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "stripeMonthlyPriceId": { "type": "string" },
+        "stripeYearlyPriceId": { "type": "string" },
+        "trialDays": { "type": "number" },
+        "maxUsers": { "type": "number" },
+        "supportTier": { "type": "string" },
+        "isPopular": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Draft"] }
+      }
+    },
     "NewsletterCampaign": {
       "title": "Newsletter Campaign",
       "description": "A marketing or technical update campaign",
@@ -217,6 +237,10 @@
     "/marketplace/{productId}": {
       "schema": "MarketplaceProduct",
       "description": "List of digital assets for sale"
+    },
+    "/pricing-plans/{planId}": {
+      "schema": "PricingPlan",
+      "description": "Subscription tier registry"
     },
     "/orders/{orderId}": {
       "schema": "Order",
