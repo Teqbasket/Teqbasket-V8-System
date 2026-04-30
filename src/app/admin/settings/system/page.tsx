@@ -81,7 +81,10 @@ export default function SystemSettings() {
     const data = { ...settings, updatedAt: serverTimestamp() };
     setDoc(settingsDocRef, data, { merge: true })
       .then(() => toast({ title: "System Configuration Saved" }))
-      .catch(e => errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data })))
+      .catch(e => {
+        setSaving(false);
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data }));
+      })
       .finally(() => setSaving(false));
   };
 

@@ -75,21 +75,33 @@ export function IndustrySolutions() {
     let isIntersecting = false;
 
     const dots: { x: number; y: number; z: number; size: number; phi: number; theta: number }[] = [];
-    const dotCount = 400;
-    const radius = 250;
+    const dotCount = typeof window !== 'undefined' && window.innerWidth < 768 ? 200 : 400;
+    
+    // Dynamic radius based on viewport
+    const getRadius = () => {
+      const w = window.innerWidth;
+      if (w < 640) return 140;
+      if (w < 1024) return 180;
+      return 250;
+    };
 
-    for (let i = 0; i < dotCount; i++) {
-      const phi = Math.acos(-1 + (2 * i) / dotCount);
-      const theta = Math.sqrt(dotCount * Math.PI) * phi;
-      dots.push({
-        x: radius * Math.cos(theta) * Math.sin(phi),
-        y: radius * Math.sin(theta) * Math.sin(phi),
-        z: radius * Math.cos(phi),
-        phi,
-        theta,
-        size: Math.random() * 1.5 + 0.5
-      });
-    }
+    let currentRadius = getRadius();
+
+    const initDots = () => {
+      dots.length = 0;
+      for (let i = 0; i < dotCount; i++) {
+        const phi = Math.acos(-1 + (2 * i) / dotCount);
+        const theta = Math.sqrt(dotCount * Math.PI) * phi;
+        dots.push({
+          x: currentRadius * Math.cos(theta) * Math.sin(phi),
+          y: currentRadius * Math.sin(theta) * Math.sin(phi),
+          z: currentRadius * Math.cos(phi),
+          phi,
+          theta,
+          size: Math.random() * 1.5 + 0.5
+        });
+      }
+    };
 
     const observer = new IntersectionObserver(([entry]) => {
       isIntersecting = entry.isIntersecting;
@@ -102,6 +114,8 @@ export function IndustrySolutions() {
       canvas.width = rect.width * (window.devicePixelRatio || 1);
       canvas.height = rect.height * (window.devicePixelRatio || 1);
       ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+      currentRadius = getRadius();
+      initDots();
     };
 
     const draw = () => {
@@ -146,7 +160,7 @@ export function IndustrySolutions() {
       });
 
       projected.sort((a, b) => a.z - b.z).forEach(p => {
-        const opacity = (p.z + radius) / (2 * radius);
+        const opacity = (p.z + currentRadius) / (2 * currentRadius);
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = hoveredNode ? `rgba(12, 209, 247, ${opacity * 0.4})` : `rgba(20, 102, 204, ${opacity * 0.3})`;
@@ -205,9 +219,9 @@ export function IndustrySolutions() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch min-h-[500px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch min-h-[450px]">
           {/* Main Visual Node Projection */}
-          <div className="lg:col-span-8 relative rounded-[2rem] sm:rounded-[3.5rem] border border-white/5 bg-background overflow-hidden group shadow-2xl min-h-[400px]">
+          <div className="lg:col-span-8 relative rounded-[2rem] sm:rounded-[3.5rem] border border-white/5 bg-background overflow-hidden group shadow-2xl min-h-[350px] sm:min-h-[500px]">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
              {loading ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
@@ -219,19 +233,19 @@ export function IndustrySolutions() {
                   <canvas ref={canvasRef} className="w-full h-full opacity-90 transition-opacity duration-1000" />
                   
                   {/* Neural Terminal HUD */}
-                  <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex flex-col gap-4 sm:gap-6">
+                  <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex flex-col gap-3 sm:gap-6 max-w-[80%] sm:max-w-none">
                     <div className="p-3 sm:p-4 bg-background/60 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl">
                        <span className="text-[7px] sm:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-1 sm:mb-2">v8_planetary_mesh</span>
-                       <p className="text-lg sm:text-2xl font-headline font-bold text-primary tracking-tight">SOLVING_EVERY_INDUSTRY</p>
+                       <p className="text-base sm:text-2xl font-headline font-bold text-primary tracking-tight truncate">SOLVING_EVERY_INDUSTRY</p>
                     </div>
-                    <div className="flex gap-2 sm:gap-4">
-                       <div className="p-2 sm:p-3 bg-background/40 backdrop-blur-md border border-white/5 rounded-lg sm:rounded-xl flex items-center gap-2 sm:gap-3">
-                          <Activity className="w-2.5 h-2.5 sm:w-3 h-3 text-accent" />
-                          <span className="text-[7px] sm:text-[8px] font-mono font-bold uppercase tracking-widest">Sync: 99.4%</span>
+                    <div className="flex gap-2 sm:gap-4 overflow-x-auto sm:overflow-visible no-scrollbar">
+                       <div className="p-2 sm:p-3 bg-background/40 backdrop-blur-md border border-white/5 rounded-lg sm:rounded-xl flex items-center gap-2 sm:gap-3 shrink-0">
+                          <Activity className="w-2 sm:w-3 h-2 sm:h-3 text-accent" />
+                          <span className="text-[6px] sm:text-[8px] font-mono font-bold uppercase tracking-widest">Sync: 99.4%</span>
                        </div>
-                       <div className="p-2 sm:p-3 bg-background/40 backdrop-blur-md border border-white/5 rounded-lg sm:rounded-xl flex items-center gap-2 sm:gap-3">
-                          <ShieldCheck className="w-2.5 h-2.5 sm:w-3 h-3 text-green-500" />
-                          <span className="text-[7px] sm:text-[8px] font-mono font-bold uppercase tracking-widest">v1.0_STABLE</span>
+                       <div className="p-2 sm:p-3 bg-background/40 backdrop-blur-md border border-white/5 rounded-lg sm:rounded-xl flex items-center gap-2 sm:gap-3 shrink-0">
+                          <ShieldCheck className="w-2 sm:w-3 h-2 sm:h-3 text-green-500" />
+                          <span className="text-[6px] sm:text-[8px] font-mono font-bold uppercase tracking-widest">v1.0_STABLE</span>
                        </div>
                     </div>
                   </div>
@@ -240,7 +254,7 @@ export function IndustrySolutions() {
           </div>
           
           {/* Registry Scroll Mesh */}
-          <div className="lg:col-span-4 flex flex-col gap-4 max-h-[500px] lg:max-h-none overflow-y-auto pr-1 custom-scrollbar">
+          <div className="lg:col-span-4 flex flex-col gap-4 max-h-[400px] lg:max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
             {industries.length > 0 ? industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               const isHovered = hoveredNode === ind.id;
@@ -265,17 +279,17 @@ export function IndustrySolutions() {
                         "p-2 sm:p-3 bg-background border rounded-lg sm:rounded-xl transition-all duration-500",
                         isHovered ? "border-primary scale-110 shadow-lg shadow-primary/20" : "border-white/10"
                        )}>
-                         <Icon className={cn("w-5 h-5 sm:w-6 h-6", isHovered ? "text-primary" : "text-muted-foreground")} />
+                         <Icon className={cn("w-4 h-4 sm:w-6 h-6", isHovered ? "text-primary" : "text-muted-foreground")} />
                        </div>
                        <div className="flex flex-col">
-                         <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">Node_{String(i+1).padStart(2, '0')}</span>
-                         <h4 className="text-lg sm:text-xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight">{ind.name}</h4>
+                         <span className="text-[6px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">Node_{String(i+1).padStart(2, '0')}</span>
+                         <h4 className="text-base sm:text-xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight truncate max-w-[150px] sm:max-w-none">{ind.name}</h4>
                        </div>
                     </div>
                   </div>
 
                   <p className={cn(
-                    "text-[10px] sm:text-[11px] lg:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-2 sm:line-clamp-none",
+                    "text-[10px] sm:text-[11px] lg:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-2",
                     isHovered ? "text-foreground" : "text-muted-foreground"
                   )}>
                     {ind.challenge}
@@ -306,6 +320,8 @@ export function IndustrySolutions() {
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.01); }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.2); border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(20, 102, 204, 0.4); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </section>
   );
