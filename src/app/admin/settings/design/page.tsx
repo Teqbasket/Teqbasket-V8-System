@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -22,7 +23,9 @@ import {
   Layout as LayoutIcon,
   MousePointer2,
   Loader2,
-  Image as ImageIcon
+  Image as ImageIcon,
+  AlertTriangle,
+  Zap
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -171,7 +174,7 @@ export default function DesignSettings() {
               <Share2 className="w-4 h-4" /> Social
             </TabsTrigger>
             <TabsTrigger value="maintenance" className="gap-2 px-4 py-2 shrink-0">
-              <ShieldCheck className="w-4 h-4" /> System
+              <ShieldCheck className="w-4 h-4" /> System & Safety
             </TabsTrigger>
           </TabsList>
         </div>
@@ -498,45 +501,61 @@ export default function DesignSettings() {
         </TabsContent>
 
         <TabsContent value="maintenance">
-          <Card className="bg-secondary/10 border-border">
-            <CardHeader>
-              <CardTitle>System & Safety</CardTitle>
-              <CardDescription>Control public site accessibility and safety.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-4 bg-background/50 rounded-xl border border-border">
-                <div className="space-y-1">
-                  <h4 className="font-bold">Maintenance Mode</h4>
-                  <p className="text-sm text-muted-foreground">Show a static "Under Construction" page to visitors.</p>
-                </div>
-                <Switch 
-                  checked={settings.maintenanceMode} 
-                  onCheckedChange={(val) => setSettings({...settings, maintenanceMode: val})} 
-                />
+          <div className="space-y-6">
+            <div className="bg-destructive/10 border border-destructive/20 p-6 rounded-2xl flex items-start gap-4">
+              <AlertTriangle className="w-8 h-8 text-destructive shrink-0" />
+              <div className="space-y-1">
+                 <h4 className="font-bold text-destructive">Master Override Warning</h4>
+                 <p className="text-sm text-muted-foreground leading-relaxed">
+                   Activating Maintenance Mode will propagate an immediate block across all planetary edge nodes. All public traffic will be redirected to the Neural Calibration page. <strong>Only verified Admin IDs will maintain terminal access.</strong>
+                 </p>
               </div>
+            </div>
 
-              <div className="flex items-center justify-between p-4 bg-background/50 rounded-xl border border-border">
-                <div className="space-y-1">
-                  <h4 className="font-bold">Developer Overlay</h4>
-                  <p className="text-sm text-muted-foreground">Show tech stack info and debug console.</p>
-                </div>
-                <Switch 
-                  checked={settings.developerOverlay} 
-                  onCheckedChange={(val) => setSettings({...settings, developerOverlay: val})} 
+            <Card className="bg-secondary/10 border-border">
+              <CardHeader>
+                <CardTitle>Availability & Safety</CardTitle>
+                <CardDescription>Control public site accessibility and safety protocols.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-8">
+                <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-border shadow-xl">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                       <h4 className="font-bold text-lg">Maintenance Mode</h4>
+                       {settings.maintenanceMode && <Zap className="w-4 h-4 text-yellow-500 fill-current animate-pulse" />}
+                    </div>
+                    <p className="text-sm text-muted-foreground">Show a high-tech "Neural Calibration" page to all non-admin visitors.</p>
+                  </div>
+                  <Switch 
+                    checked={settings.maintenanceMode} 
+                    onCheckedChange={(val) => setSettings({...settings, maintenanceMode: val})} 
+                    className="scale-125 data-[state=checked]:bg-destructive"
                   />
-              </div>
+                </div>
 
-              <div className="space-y-2">
-                <Label>Custom Maintenance Message</Label>
-                <Textarea 
-                  value={settings.maintenanceMessage} 
-                  onChange={(e) => setSettings({...settings, maintenanceMessage: e.target.value})}
-                  className="min-h-[100px]"
-                  placeholder="We are currently upgrading our systems. Please check back in a few hours."
-                />
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-border shadow-xl">
+                  <div className="space-y-1">
+                    <h4 className="font-bold text-lg">Developer Overlay</h4>
+                    <p className="text-sm text-muted-foreground">Show tech stack telemetry and debug console in production.</p>
+                  </div>
+                  <Switch 
+                    checked={settings.developerOverlay} 
+                    onCheckedChange={(val) => setSettings({...settings, developerOverlay: val})} 
+                    />
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Custom Status Log</Label>
+                  <Textarea 
+                    value={settings.maintenanceMessage} 
+                    onChange={(e) => setSettings({...settings, maintenanceMessage: e.target.value})}
+                    className="min-h-[120px] bg-background/50 font-mono text-sm leading-relaxed"
+                    placeholder="We are currently propagating critical architectural updates across our planetary edge nodes. Estimated recovery: T-MINUS 12:44."
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

@@ -13,7 +13,10 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   
   const designRef = useMemo(() => db ? doc(db, "settings", "design") : null, [db]);
+  const adminSettingsRef = useMemo(() => db ? doc(db, "settings", "admin") : null, [db]);
+  
   const { data: settings, loading } = useDoc(designRef);
+  const { data: adminSettings } = useDoc(adminSettingsRef);
 
   useEffect(() => {
     if (loading || !settings) return;
@@ -22,21 +25,28 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     const isMaintenancePage = pathname === '/maintenance';
     const isAdminPath = pathname.startsWith('/admin');
     
-    // Simple admin check: ends with @teqbasket.com as per security rules
-    const isAdminUser = user?.email?.endsWith('@teqbasket.com');
+    // Check if the current user is a registered Admin Node
+    const isFoundingAdmin = user && adminSettings && adminSettings.uid === user.uid;
+    const isInternalAdmin = user?.email?.endsWith('@teqbasket.com');
+    const hasAdminAuthority = isFoundingAdmin || isInternalAdmin;
 
     if (isMaintenanceMode) {
-      // Redirect to maintenance if not an admin and not on the admin path
-      if (!isMaintenancePage && !isAdminPath && !isAdminUser) {
+      // Non-admins on public paths are redirected to maintenance
+      if (!isMaintenancePage && !isAdminPath && !hasAdminAuthority) {
         router.push('/maintenance');
       }
+      
+      // Admins should be allowed anywhere, but don't get stuck on the maintenance page
+      if (hasAdminAuthority && isMaintenancePage) {
+        router.push('/');
+      }
     } else {
-      // If maintenance is OFF, and user is on the maintenance page, redirect HOME
+      // If maintenance is OFF, and anyone is on the maintenance page, redirect HOME
       if (isMaintenancePage) {
         router.push('/');
       }
     }
-  }, [settings, loading, pathname, user, router]);
+  }, [settings, adminSettings, loading, pathname, user, router]);
 
   if (loading) return null;
 
