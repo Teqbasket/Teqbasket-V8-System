@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -11,9 +12,11 @@ import { ShoppingBag, Search, Filter, Download, Star, Code, Cpu, Loader2, Box, U
 import Image from "next/image";
 import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useState, useMemo } from 'react';
 
 export default function MarketplacePage() {
   const db = useFirestore();
+  const [searchTerm, setSearchTerm] = useState("");
   
   const marketplaceQuery = useMemoFirebase(() => {
     if (!db) return null;
@@ -23,13 +26,20 @@ export default function MarketplacePage() {
   const { data: products, loading } = useCollection(marketplaceQuery);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    return products.filter(p => 
+      p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.category?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [products, searchTerm]);
+
   return (
     <div className="min-h-screen bg-background selection:bg-primary">
       <Navbar />
       
       <main className="pt-40 pb-32">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          {/* Header Section */}
           <div className="relative mb-24 text-center lg:text-left">
              <div className="absolute -top-24 -left-24 w-96 h-96 bg-accent/10 blur-[150px] rounded-full pointer-events-none" />
              
@@ -53,6 +63,8 @@ export default function MarketplacePage() {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input 
                       placeholder="Search kernels..." 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
                       className="h-14 pl-12 bg-secondary/20 border-white/5 rounded-2xl focus:ring-primary focus:border-primary transition-all text-sm" 
                     />
                   </div>
@@ -68,21 +80,20 @@ export default function MarketplacePage() {
               <Loader2 className="w-10 h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[10px]">Syncing Registry...</p>
             </div>
-          ) : !products || products.length === 0 ? (
+          ) : filteredProducts.length === 0 ? (
             <div className="text-center py-32 bg-secondary/5 rounded-[3rem] border border-dashed border-white/10">
               <Terminal className="w-16 h-16 text-muted-foreground/20 mx-auto mb-6" />
               <p className="text-2xl font-headline font-bold mb-2">Registry Empty</p>
-              <p className="text-muted-foreground max-w-sm mx-auto font-light">Our engineers are currently publishing new assets to the main registry. Check back in T-minus 24h.</p>
+              <p className="text-muted-foreground max-w-sm mx-auto font-light">The requested node pattern could not be found in the current mesh layer. Try a different query.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
-              {products.map((product) => (
+              {filteredProducts.map((product) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 
                   key={product.id}
                   className="group relative flex flex-col rounded-[2rem] lg:rounded-[3rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow"
                 >
-                  {/* Visual Preview */}
                   <div className="aspect-video relative overflow-hidden bg-[#0A0C10]">
                     <Image 
                       src={product.imageUrl || marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/400/300"} 
@@ -91,7 +102,6 @@ export default function MarketplacePage() {
                       className="object-cover opacity-30 group-hover:scale-110 group-hover:opacity-50 transition-all duration-1000"
                     />
                     
-                    {/* Interactive Overlay */}
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div className="relative">
                         <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full animate-pulse" />
@@ -143,14 +153,12 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                   
-                  {/* Card Glow Effect */}
                   <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
                 </Link>
               ))}
             </div>
           )}
           
-          {/* Contributor CTA Section */}
           <div className="mt-32 relative overflow-hidden rounded-[3rem] lg:rounded-[5rem] bg-secondary/10 border border-white/5 p-12 lg:p-24 group">
             <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[120px] rounded-full group-hover:bg-primary/10 transition-colors" />
             

@@ -1,7 +1,8 @@
+
 'use client';
 
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
+import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { use, useState } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
@@ -24,16 +25,29 @@ import {
   CheckCircle2,
   Layers,
   ChevronRight,
-  Database
+  Database,
+  Lock,
+  CreditCard,
+  AlertCircle
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const db = useFirestore();
+  const { user } = useUser();
   
   const productRef = useMemoFirebase(() => {
     if (!db || !id) return null;
@@ -41,7 +55,53 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   }, [db, id]);
 
   const { data: product, loading, error } = useDoc(productRef);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isPurchasing, setIsPurchasing] = useState(false);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
+
+  const handleAcquireNode = async () => {
+    if (!user) {
+      toast({
+        title: "Identity Handshake Required",
+        description: "Please sign in to acquire assets from the global mesh.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setIsCheckoutOpen(true);
+  };
+
+  const confirmPurchase = async () => {
+    if (!db || !user || !product) return;
+    
+    setIsPurchasing(true);
+    const orderData = {
+      customerId: user.uid,
+      productName: product.name,
+      amount: product.price,
+      status: 'Paid',
+      date: new Date().toISOString().split('T')[0],
+      type: 'Marketplace',
+      createdAt: serverTimestamp()
+    };
+
+    try {
+      await addDoc(collection(db, 'orders'), orderData);
+      toast({
+        title: "Propagation Successful",
+        description: "Asset node has been mapped to your dashboard repository.",
+      });
+      setIsCheckoutOpen(false);
+    } catch (e) {
+      toast({
+        title: "Handshake Failed",
+        description: "The V8 mesh rejected the transaction node. Try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsPurchasing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -74,7 +134,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <main className="pt-32 pb-24 lg:pt-40">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           
-          {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-12">
             <Link href="/marketplace" className="hover:text-primary transition-colors">Registry</Link>
             <ChevronRight className="w-3 h-3" />
@@ -85,7 +144,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
             
-            {/* Left Column: Visual & Specs */}
             <div className="lg:col-span-7 space-y-12">
               <div className="relative aspect-video rounded-[2.5rem] lg:rounded-[4rem] overflow-hidden border border-white/5 bg-secondary/10 group">
                 <Image 
@@ -154,7 +212,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </div>
 
-            {/* Right Column: Acquisition Terminal */}
             <div className="lg:col-span-5 sticky top-32 space-y-8">
               <div className="bg-[#050608] border border-primary/20 rounded-[3rem] p-10 shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
@@ -164,7 +221,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-8">
                     <Badge variant="outline" className="border-accent/30 text-accent font-bold text-[10px] uppercase px-3 py-1">
-                      Available Nodes: {product.sales > 100 ? '99+' : 'Limited'}
+                      Status: CORE_STABLE
                     </Badge>
                     <div className="flex items-center gap-1 text-yellow-500">
                       <Star className="w-4 h-4 fill-current" />
@@ -195,7 +252,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                      </div>
                   </div>
 
-                  <Button className="w-full h-16 bg-primary hover:bg-accent text-white font-bold rounded-2xl text-lg gap-3 shadow-xl shadow-primary/20 transition-all active:scale-95">
+                  <Button 
+                    onClick={handleAcquireNode}
+                    className="w-full h-16 bg-primary hover:bg-accent text-white font-bold rounded-2xl text-lg gap-3 shadow-xl shadow-primary/20 transition-all active:scale-95"
+                  >
                     <Download className="w-6 h-6" />
                     Acquire Asset Node
                   </Button>
@@ -216,11 +276,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </div>
                 <div className="bg-background/50 rounded-xl p-5 border border-white/5 relative overflow-hidden group">
                   <pre className="text-[10px] font-mono text-primary/80 leading-relaxed whitespace-pre-wrap">
-                    <code>{`$ teq acquire ${product.id}\n$ syncing mesh...\n$ node_hydrated_successfully`}</code>
+                    <code>{`$ teq acquire ${id}\n$ syncing mesh...\n$ node_hydrated_successfully`}</code>
                   </pre>
-                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Layers className="w-3.5 h-3.5" />
-                  </Button>
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-relaxed italic">
                   *Acquisition grants access to the core repository node. Instant propagation to your Teqbasket dashboard.
@@ -228,43 +285,63 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </div>
           </div>
-
-          {/* Related Registry Section */}
-          <div className="mt-32 pt-24 border-t border-white/5">
-             <div className="flex flex-col md:flex-row items-end justify-between gap-6 mb-16">
-                <div>
-                  <h2 className="text-4xl lg:text-6xl font-editorial tracking-tighter uppercase mb-4">Related <span className="text-primary">Registry Nodes</span></h2>
-                  <p className="text-muted-foreground text-lg font-light leading-relaxed max-w-xl">
-                    Discover compatible kernels and technical extensions to enhance your enterprise mesh.
-                  </p>
-                </div>
-                <Link href="/marketplace">
-                  <Button variant="outline" className="rounded-full gap-2 border-white/10 h-12 uppercase tracking-widest text-[10px] font-bold">
-                    View Full Catalog <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-             </div>
-
-             <div className="grid md:grid-cols-3 gap-8 opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="p-8 bg-secondary/10 border border-white/5 rounded-[2rem] flex flex-col gap-6">
-                    <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-                      <Code className="w-6 h-6 text-primary" />
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-headline font-bold mb-2">Technical Extension Node</h4>
-                      <p className="text-xs text-muted-foreground leading-relaxed">Supplementary logic for automated V8 deployments.</p>
-                    </div>
-                    <div className="mt-auto pt-6 border-t border-white/5 flex justify-between items-center">
-                       <span className="font-editorial text-2xl text-accent">$49</span>
-                       <ArrowRight className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                  </div>
-                ))}
-             </div>
-          </div>
         </div>
       </main>
+
+      {/* Checkout Handshake Dialog */}
+      <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
+        <DialogContent className="bg-background/95 backdrop-blur-xl border-white/10 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-headline font-bold uppercase tracking-tight">Acquisition Handshake</DialogTitle>
+            <DialogDescription className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Initializing Secure Transaction Tunnel</DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-8 space-y-6">
+             <div className="p-6 bg-secondary/20 rounded-2xl border border-white/5 space-y-4">
+                <div className="flex justify-between items-center text-sm">
+                   <span className="text-muted-foreground font-light">Asset Name</span>
+                   <span className="font-bold">{product.name}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                   <span className="text-muted-foreground font-light">Mesh License</span>
+                   <span className="text-accent font-bold">Standard_Node</span>
+                </div>
+                <div className="pt-4 border-t border-white/5 flex justify-between items-end">
+                   <span className="text-xs uppercase font-bold text-muted-foreground tracking-widest">Total Liability</span>
+                   <span className="text-4xl font-editorial text-white">{product.price}</span>
+                </div>
+             </div>
+
+             <div className="space-y-3">
+                <div className="flex items-center gap-3 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                   <ShieldCheck className="w-5 h-5 text-primary" />
+                   <div className="text-[10px] leading-tight">
+                      <p className="font-bold text-foreground uppercase">Zero-Trust Verified</p>
+                      <p className="text-muted-foreground">Planetary edge encryption active.</p>
+                   </div>
+                </div>
+                <div className="flex items-center gap-3 p-4 bg-background border border-white/5 rounded-xl">
+                   <CreditCard className="w-5 h-5 text-muted-foreground" />
+                   <div className="text-[10px] leading-tight">
+                      <p className="font-bold text-foreground uppercase">Payment Mesh</p>
+                      <p className="text-muted-foreground">Stored secure wallet nodes.</p>
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter>
+            <Button 
+              onClick={confirmPurchase} 
+              disabled={isPurchasing}
+              className="w-full h-14 bg-primary hover:bg-accent text-white font-bold rounded-xl gap-3 text-lg transition-all shadow-xl shadow-primary/20"
+            >
+              {isPurchasing ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6" />}
+              {isPurchasing ? 'Propagating Node...' : 'Initialize Acquisition'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>
