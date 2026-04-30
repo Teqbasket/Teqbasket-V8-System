@@ -37,7 +37,8 @@ import {
   Info,
   ExternalLink,
   BookOpen,
-  History
+  History,
+  Activity
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
