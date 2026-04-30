@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Database, Zap, ArrowRight, ShieldCheck, Cpu, Layers } from "lucide-react";
+import { Cpu, Layers, ShieldCheck, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
@@ -164,7 +163,7 @@ export function ErpCycle() {
         <div className="relative aspect-square max-w-[300px] sm:max-w-[500px] md:max-w-[700px] lg:max-w-[900px] mx-auto flex items-center justify-center mb-20 lg:mb-40">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
-          <div className="relative z-20 w-24 h-24 sm:w-32 sm:h-32 md:w-48 md:h-48 lg:w-64 lg:h-64 bg-background border border-primary/20 rounded-[2rem] sm:rounded-[3rem] flex flex-col items-center justify-center text-center p-4 sm:p-8 shadow-[0_0_100px_rgba(20,102,204,0.15)] group hover:border-primary/50 transition-all duration-700">
+          <div className="relative z-20 w-24 h-24 sm:w-32 sm:h-32 md:w-48 md:h-48 lg:w-64 lg:h-64 bg-background border border-primary/20 rounded-[2rem] sm:rounded-[3rem] flex flex-col items-center justify-center text-center p-4 sm:p-8 shadow-[0_0_100px_rgba(20, 102, 204, 0.15)] group hover:border-primary/50 transition-all duration-700">
              <div className="absolute inset-0 rounded-[2rem] sm:rounded-[3rem] border border-primary/10 animate-ping opacity-10" />
              <div className="p-2 sm:p-4 bg-primary/10 rounded-2xl mb-2 sm:mb-4">
                 <Cpu className="w-6 h-6 md:w-12 md:h-12 text-primary animate-spin" style={{ animationDuration: '6s' }} />
