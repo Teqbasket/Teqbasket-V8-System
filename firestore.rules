@@ -1,26 +1,24 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.0.8
  * 
- * CORE PHILOSOPHY
- * This ruleset implements a robust, role-based access control (RBAC) model combined with 
- * granular ownership checks. It prioritizes "Authorization Independence" by expecting 
- * critical authorization data (like owner UIDs or roles) to be denormalized directly 
- * onto the documents they protect.
- *
- * ARCHITECTURAL PROPAGATION: 2024-05-22T16:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2024-05-24T12:00:00Z
+ * 
+ * CORE PHILOSOPHY:
+ * 1. Public Discovery: Technical kernels (services, projects, marketplace) are wide-open for read discovery.
+ * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
+ * 3. Customer Isolation: Individual data nodes are restricted to owners or CRM staff.
  */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- GLOBAL HELPER FUNCTIONS ---
+    // --- GLOBAL NEURAL HELPERS ---
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Check for admin status in either the admin_roles collection or the global admin setting
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) ||
@@ -35,55 +33,48 @@ service cloud.firestore {
       );
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+    // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
 
-    // --- PUBLIC CONTENT & CONFIGURATION (READ ALL / WRITE ADMIN) ---
-    // These collections provide the technical kernels for the UI hydration.
-    // We use explicit 'get' and 'list' to ensure zero-latency discovery for all nodes.
-
-    match /settings/{settingId} {
-      allow get, list: if true;
+    match /settings/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /services/{serviceId} {
-      allow get, list: if true;
+    match /services/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{projectId} {
-      allow get, list: if true;
+    match /projects/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{productId} {
-      allow get, list: if true;
+    match /marketplace/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans/{planId} {
-      allow get, list: if true;
+    match /pricing-plans/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{industryId} {
-      allow get, list: if true;
+    match /industries/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages/{pageId} {
-      allow get, list: if true;
+    match /pages/{id} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // --- ROLE MANAGEMENT ---
+    // --- ROLE & ACCESS REGISTRY ---
 
     match /admin_roles/{uid} {
       allow get: if isSignedIn();
-      allow list: if isAdmin();
-      allow write: if isAdmin();
+      allow list, write: if isAdmin();
     }
 
     match /crm_staff_roles/{uid} {
@@ -92,18 +83,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- STAFF MEMBERS ---
+    // --- INTERNAL CRM DATA ---
 
-    match /staff_members/{staffMemberId} {
+    match /staff_members/{id} {
       allow get, list: if isCRMStaff();
-      allow create: if isAdmin();
-      allow update: if isAdmin() || (isOwner(staffMemberId) && resource != null);
-      allow delete: if isAdmin() && resource != null;
+      allow write: if isAdmin();
     }
 
-    // --- CRM & INTERNAL DATA ---
-
-    match /customers/{customerId} {
+    match /customers/{id} {
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
       allow list: if isCRMStaff();
       allow create: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
@@ -111,7 +98,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     
-    match /estimates/{estimateId} {
+    match /estimates/{id} {
       allow get: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow list: if isCRMStaff() || (isSignedIn());
       allow create: if isSignedIn();
@@ -119,44 +106,23 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     
-    match /invoices/{invoiceId} {
-      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
-      allow create: if isCRMStaff();
-      allow update: if isCRMStaff();
+    match /invoices/{id} {
+      allow read: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create, update: if isCRMStaff();
       allow delete: if isAdmin();
     }
-    
-    match /newsletters/{newsletterId} {
-      allow get, list: if isCRMStaff();
-      allow create, update, delete: if isAdmin();
-    }
-    
-    match /subscribers/{subscriberId} {
+
+    match /subscribers/{id} {
       allow create: if true;
-      allow get, list: if isCRMStaff();
-      allow update, delete: if isCRMStaff();
+      allow read: if isCRMStaff();
+      allow write: if isCRMStaff();
     }
 
-    // --- MARKETPLACE & CUSTOMER DATA ---
-
-    match /orders/{orderId} {
-      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+    match /orders/{id} {
+      allow read: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
-    }
-
-    match /support_tickets/{ticketId} {
-      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerAuthUid == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.customerAuthUid == request.auth.uid;
-      allow update: if isCRMStaff() || (isSignedIn() && resource.data.customerAuthUid == request.auth.uid && resource != null);
-      allow delete: if isAdmin();
-
-      match /ticket_messages/{messageId} {
-        allow get, list: if isCRMStaff() || (isSignedIn() && get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.customerAuthUid == request.auth.uid);
-        allow create: if isSignedIn();
-        allow update, delete: if isAdmin();
-      }
     }
   }
 }

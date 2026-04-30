@@ -16,21 +16,17 @@ import {
   ShieldAlert, 
   HardDrive, 
   CloudLightning,
-  RefreshCw,
   Lock,
   Terminal,
   Zap,
   Save,
   Loader2,
-  Download,
-  Trash2,
   CreditCard,
-  DollarSign,
-  Webhook,
   Play,
-  Users,
   Activity,
-  Network
+  Network,
+  Settings2,
+  MonitorCheck
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -46,13 +42,20 @@ const DEFAULT_SYSTEM_SETTINGS = {
   stripeSecretKey: "",
   stripeWebhookSecret: "",
   stripeCurrency: "CAD",
-  stripeMode: "Test"
+  stripeMode: "Test",
+  maintenanceMode: false,
+  developerOverlay: true,
+  debugConsole: false,
+  apiLogging: true
 };
 
 export default function SystemSettings() {
   const db = useFirestore();
   const settingsDocRef = useMemoFirebase(() => db ? doc(db, "settings", "system") : null, [db]);
+  const designDocRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
+
   const { data: remoteSettings, loading: docLoading } = useDoc(settingsDocRef);
+  const { data: designSettings } = useDoc(designDocRef);
 
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [saving, setSaving] = useState(false);
@@ -76,23 +79,33 @@ export default function SystemSettings() {
   }, []);
 
   const handleSave = () => {
-    if (!settingsDocRef) return;
+    if (!settingsDocRef || !designDocRef) return;
     setSaving(true);
+    
     const data = { ...settings, updatedAt: serverTimestamp() };
-    setDoc(settingsDocRef, data, { merge: true })
-      .then(() => toast({ title: "System Configuration Saved" }))
-      .catch(e => {
-        setSaving(false);
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data }));
-      })
-      .finally(() => setSaving(false));
+    
+    // Propagate maintenance mode and developer overlay to the design node as well
+    const designUpdate = {
+      maintenanceMode: settings.maintenanceMode,
+      developerOverlay: settings.developerOverlay,
+      updatedAt: serverTimestamp()
+    };
+
+    Promise.all([
+      setDoc(settingsDocRef, data, { merge: true }),
+      setDoc(designDocRef, designUpdate, { merge: true })
+    ])
+    .then(() => toast({ title: "System Configuration Saved" }))
+    .catch(e => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data }));
+    })
+    .finally(() => setSaving(false));
   };
 
   const handleSeedData = async () => {
     if (!db) return;
     setSeeding(true);
     try {
-      // Seed Services
       const services = [
         { title: "V8 Cloud Mesh", description: "High-performance serverless architecture.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
         { title: "AI Neural Kernels", description: "Integrated LLM logic for edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
@@ -101,7 +114,6 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
       }
 
-      // Seed Projects
       const projects = [
         { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, tags: ["Next.js", "V8", "Stripe"] },
         { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, tags: ["Genkit", "Gemini", "Firebase"] }
@@ -110,33 +122,7 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() });
       }
 
-      // Seed Pricing Plans
-      const plans = [
-        { name: "Starter Mesh", monthlyPrice: 49, yearlyPrice: 470, features: ["5 Active Nodes", "Basic Edge Analytics", "Community Support"], isPopular: false, priority: 1, status: "Active" },
-        { name: "Professional Engine", monthlyPrice: 99, yearlyPrice: 950, features: ["Unlimited Nodes", "Advanced Telemetry", "Priority Neural Support", "Custom Domains"], isPopular: true, priority: 2, status: "Active" },
-        { name: "Enterprise Cluster", monthlyPrice: 299, yearlyPrice: 2800, features: ["Dedicated V8 Isolates", "Zero-Trust Auditing", "24/7 Dedicated Architect", "Global Failover"], isPopular: false, priority: 3, status: "Active" }
-      ];
-      for (const p of plans) {
-        await addDoc(collection(db, 'pricing-plans'), { ...p, createdAt: serverTimestamp() });
-      }
-
-      // Seed Marketplace
-      const marketplaceRef = collection(db, 'marketplace');
-      await addDoc(marketplaceRef, {
-        name: "V8 Interface Kernel",
-        price: "$149",
-        category: "UI Kits",
-        status: "Live",
-        rating: 5,
-        sales: 120,
-        isFeatured: true,
-        developer: "Teqbasket Core",
-        description: "Atomic component architecture with zero-dependency logic and high-speed V8 hydration paths.",
-        tags: ["React", "Tailwind", "V8"],
-        createdAt: serverTimestamp()
-      });
-
-      toast({ title: "Infrastructure Mesh Seeded", description: "Services, projects, plans, and digital assets have been initialized." });
+      toast({ title: "Infrastructure Mesh Seeded" });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {
@@ -144,7 +130,7 @@ export default function SystemSettings() {
     }
   };
 
-  if (docLoading && db) {
+  if (docLoading) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -153,101 +139,197 @@ export default function SystemSettings() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">System Configuration</h1>
-          <p className="text-sm text-muted-foreground">Manage core infrastructure, security protocols, and system health.</p>
+          <h1 className="text-2xl md:text-4xl font-bold tracking-tight uppercase">System Configuration</h1>
+          <p className="text-sm text-muted-foreground font-light">Manage core infrastructure, mesh protocols, and platform availability.</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <Button variant="outline" onClick={handleSeedData} disabled={seeding} className="gap-2 border-primary/20 hover:bg-primary/10">
             {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            Seed Production Data
+            Seed Data Mesh
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[140px]">
+          <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[140px] font-bold shadow-xl shadow-primary/20 uppercase tracking-widest">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Save Changes
+            Propagate
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
-        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+        <Card className="bg-secondary/10 border-white/5 relative overflow-hidden group">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">V8 Isolate CPU</CardTitle>
+              <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">V8 Isolate CPU</CardTitle>
               <Cpu className="w-4 h-4 text-primary animate-spin" style={{ animationDuration: '3s' }} />
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="text-2xl font-bold mb-2">{pulse.toFixed(1)}%</div>
-            <Progress value={pulse} className="h-1" />
+            <div className="text-2xl font-bold mb-2 font-mono">{pulse.toFixed(1)}%</div>
+            <Progress value={pulse} className="h-1 bg-white/5" />
           </CardContent>
         </Card>
-        <Card className="bg-secondary/10 border-border relative overflow-hidden group">
+        <Card className="bg-secondary/10 border-white/5 relative overflow-hidden group">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Global Storage</CardTitle>
+              <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Mesh Storage</CardTitle>
               <HardDrive className="w-4 h-4 text-accent" />
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="text-2xl font-bold mb-2">45.2 GB <span className="text-xs font-normal text-muted-foreground">/ 100 GB</span></div>
+            <div className="text-2xl font-bold mb-2 font-mono">45.2 GB <span className="text-xs font-normal text-muted-foreground">/ 100 GB</span></div>
             <Progress value={45.2} className="h-1 bg-accent/10" />
           </CardContent>
         </Card>
-        <Card className="bg-secondary/10 border-border relative overflow-hidden group sm:col-span-2 md:col-span-1">
+        <Card className="bg-secondary/10 border-white/5 relative overflow-hidden group">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Mesh Latency</CardTitle>
-              <CloudLightning className="w-4 h-4 text-yellow-500" />
+              <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Node Latency</CardTitle>
+              <CloudLightning className="w-4 h-4 text-yellow-500 animate-pulse" />
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="text-2xl font-bold mb-2">24ms</div>
-            <div className="flex items-center gap-1 text-[10px] text-green-500 font-bold uppercase tracking-widest">
-              <Zap className="w-3 h-3" /> Optimal Performance
+            <div className="text-2xl font-bold mb-2 font-mono">14ms</div>
+            <div className="flex items-center gap-1 text-[8px] text-green-500 font-bold uppercase tracking-widest">
+              <Zap className="w-3 h-3" /> OPTIMAL_FLOW
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="security" className="space-y-6">
-        <TabsList className="bg-secondary/30 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1">
-          <TabsTrigger value="security" className="gap-2 py-2 px-4"><ShieldAlert className="w-4 h-4" /> Security</TabsTrigger>
-          <TabsTrigger value="payments" className="gap-2 py-2 px-4"><CreditCard className="w-4 h-4" /> Payments</TabsTrigger>
+      <Tabs defaultValue="availability" className="space-y-6">
+        <TabsList className="bg-secondary/30 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1 rounded-xl">
+          <TabsTrigger value="availability" className="gap-2 py-2.5 px-6"><MonitorCheck className="w-4 h-4" /> Availability</TabsTrigger>
+          <TabsTrigger value="mesh" className="gap-2 py-2.5 px-6"><Network className="w-4 h-4" /> V8 Mesh</TabsTrigger>
+          <TabsTrigger value="security" className="gap-2 py-2.5 px-6"><ShieldAlert className="w-4 h-4" /> Security</TabsTrigger>
+          <TabsTrigger value="payments" className="gap-2 py-2.5 px-6"><CreditCard className="w-4 h-4" /> Financials</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="security">
-          <Card className="bg-secondary/10 border-border">
+        <TabsContent value="availability" className="animate-in fade-in-50 duration-500">
+           <Card className="bg-secondary/10 border-white/5">
+              <CardHeader>
+                 <CardTitle className="text-xl">Platform Availability Nodes</CardTitle>
+                 <CardDescription>Control public access and developer visibility across the global mesh.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-8">
+                 <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10 shadow-2xl">
+                    <div className="space-y-1">
+                       <h4 className="font-bold text-lg flex items-center gap-2">
+                          Maintenance Mode 
+                          {settings.maintenanceMode && <Zap className="w-4 h-4 text-yellow-500 animate-pulse fill-current" />}
+                       </h4>
+                       <p className="text-sm text-muted-foreground">Redirect all public traffic to the Neural Calibration page.</p>
+                    </div>
+                    <Switch checked={settings.maintenanceMode} onCheckedChange={(val) => setSettings({...settings, maintenanceMode: val})} className="data-[state=checked]:bg-destructive" />
+                 </div>
+
+                 <div className="grid md:grid-cols-2 gap-6">
+                    <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10">
+                       <div className="space-y-1">
+                          <h4 className="font-bold">Developer Overlay</h4>
+                          <p className="text-xs text-muted-foreground">Show technical telemetry on the public frontend.</p>
+                       </div>
+                       <Switch checked={settings.developerOverlay} onCheckedChange={(val) => setSettings({...settings, developerOverlay: val})} />
+                    </div>
+                    <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10">
+                       <div className="space-y-1">
+                          <h4 className="font-bold">Debug Console</h4>
+                          <p className="text-xs text-muted-foreground">Enable the 'Under Console' mode for tech staff.</p>
+                       </div>
+                       <Switch checked={settings.debugConsole} onCheckedChange={(val) => setSettings({...settings, debugConsole: val})} />
+                    </div>
+                 </div>
+              </CardContent>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="mesh" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-white/5">
             <CardHeader>
-              <CardTitle>Access Control</CardTitle>
+              <CardTitle className="text-xl">Mesh Protocols</CardTitle>
+              <CardDescription>Configure V8 isolate behaviors and API synchronization.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
+               <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">API Secret Registry</Label>
+                     <Input type="password" value={settings.firebaseSecret} onChange={(e) => setSettings({...settings, firebaseSecret: e.target.value})} className="bg-background/50 border-white/5 font-mono" />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Genkit Neural Key</Label>
+                     <Input type="password" value={settings.genkitSecret} onChange={(e) => setSettings({...settings, genkitSecret: e.target.value})} className="bg-background/50 border-white/5 font-mono" />
+                  </div>
+               </div>
+               <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10">
+                  <div className="space-y-1">
+                     <h4 className="font-bold">Real-time API Logging</h4>
+                     <p className="text-xs text-muted-foreground">Stream detailed execution logs to the administrative console.</p>
+                  </div>
+                  <Switch checked={settings.apiLogging} onCheckedChange={(val) => setSettings({...settings, apiLogging: val})} />
+               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-white/5">
+            <CardHeader>
+              <CardTitle className="text-xl">Zero-Trust Registry</CardTitle>
+              <CardDescription>Fortify administrative access and session integrity.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10">
                 <div className="space-y-1">
-                  <Label>Two-Factor Authentication</Label>
-                  <p className="text-xs text-muted-foreground">Require 2FA for master admin accounts</p>
+                  <h4 className="font-bold">2FA Master Guard</h4>
+                  <p className="text-xs text-muted-foreground">Require biometric or hardware-key 2FA for all admin nodes.</p>
                 </div>
                 <Switch checked={settings.twoFactorAuth} onCheckedChange={(val) => setSettings({...settings, twoFactorAuth: val})} />
+              </div>
+              <div className="grid md:grid-cols-2 gap-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Session Timeout (Minutes)</Label>
+                    <Input value={settings.sessionTimeout} onChange={(e) => setSettings({...settings, sessionTimeout: e.target.value})} className="bg-background/50 border-white/5" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">IP Whitelist Registry</Label>
+                    <Input value={settings.whitelistedIps} onChange={(e) => setSettings({...settings, whitelistedIps: e.target.value})} placeholder="0.0.0.0, 127.0.0.1" className="bg-background/50 border-white/5" />
+                 </div>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="payments">
-          <Card className="bg-secondary/10 border-border">
+        <TabsContent value="payments" className="animate-in fade-in-50 duration-500">
+          <Card className="bg-secondary/10 border-white/5">
             <CardHeader>
-              <CardTitle>Stripe Integration</CardTitle>
+              <CardTitle className="text-xl">Financial Tunnel (Stripe)</CardTitle>
+              <CardDescription>Synchronize secure payment nodes with your Stripe merchant account.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Publishable Key</Label>
-                <Input value={settings.stripePublishableKey} onChange={(e) => setSettings({...settings, stripePublishableKey: e.target.value})} placeholder="pk_test_..." />
+            <CardContent className="space-y-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Publishable Key</Label>
+                  <Input value={settings.stripePublishableKey} onChange={(e) => setSettings({...settings, stripePublishableKey: e.target.value})} placeholder="pk_test_..." className="bg-background/50 border-white/5 font-mono text-xs" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Secret Key</Label>
+                  <Input type="password" value={settings.stripeSecretKey} onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})} placeholder="sk_test_..." className="bg-background/50 border-white/5 font-mono text-xs" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Secret Key</Label>
-                <Input type="password" value={settings.stripeSecretKey} onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})} placeholder="sk_test_..." />
+              <div className="grid md:grid-cols-2 gap-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Webhook Node Secret</Label>
+                    <Input type="password" value={settings.stripeWebhookSecret} onChange={(e) => setSettings({...settings, stripeWebhookSecret: e.target.value})} className="bg-background/50 border-white/5 font-mono text-xs" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Currency Node</Label>
+                    <select value={settings.stripeCurrency} onChange={(e) => setSettings({...settings, stripeCurrency: e.target.value})} className="w-full h-10 px-3 bg-background/50 border border-white/5 rounded-md text-sm">
+                       <option>CAD</option>
+                       <option>USD</option>
+                       <option>EUR</option>
+                    </select>
+                 </div>
               </div>
             </CardContent>
           </Card>

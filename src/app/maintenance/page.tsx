@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useEffect, useRef, useState } from "react";
-import { Cpu, Settings, Zap, ShieldCheck, Loader2, Database, Globe, Terminal, Activity } from "lucide-react";
+import { Cpu, Zap, ShieldCheck, Loader2, Database, Globe, Terminal, Activity } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { Navbar } from "@/components/shared/navbar";
+import { cn } from "@/lib/utils";
 
 export default function MaintenancePage() {
   const [progress, setProgress] = useState(0);
@@ -12,15 +11,11 @@ export default function MaintenancePage() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 100) return 0;
-        return prev + 0.05;
-      });
+      setProgress(prev => (prev >= 100 ? 0 : prev + 0.05));
     }, 50);
     return () => clearInterval(interval);
   }, []);
 
-  // Neural Propagation Animation
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -29,7 +24,6 @@ export default function MaintenancePage() {
 
     let frame = 0;
     const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
-    const connections: { start: number; end: number; opacity: number }[] = [];
 
     const init = () => {
       canvas.width = window.innerWidth;
@@ -42,8 +36,8 @@ export default function MaintenancePage() {
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
 
-      // Draw Base Mesh Grid
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.03)";
+      // Draw Neural Mesh Grid
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
       ctx.lineWidth = 1;
       const step = 60;
       for(let x = (frame * 0.2) % step; x < canvas.width; x += step) {
@@ -53,11 +47,11 @@ export default function MaintenancePage() {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
       }
 
-      // Spawn Circuit Particles
-      if (frame % 2 === 0 && particles.length < 100) {
+      // Spawn Technical Particles
+      if (frame % 2 === 0 && particles.length < 150) {
         particles.push({
-          x: cx + (Math.random() - 0.5) * 200,
-          y: cy + (Math.random() - 0.5) * 200,
+          x: cx + (Math.random() - 0.5) * 400,
+          y: cy + (Math.random() - 0.5) * 400,
           vx: (Math.random() - 0.5) * 2,
           vy: (Math.random() - 0.5) * 2,
           life: 1,
@@ -65,31 +59,26 @@ export default function MaintenancePage() {
         });
       }
 
-      // Update and Draw Particles
       particles.forEach((p, i) => {
         p.x += p.vx;
         p.y += p.vy;
         p.life -= 0.005;
-
         ctx.beginPath();
         ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.life;
         ctx.fill();
-        ctx.globalAlpha = 1;
-
         if (p.life <= 0) particles.splice(i, 1);
       });
+      ctx.globalAlpha = 1;
 
-      // Central Pulse
+      // Pulse Glow
       const pulse = Math.sin(frame * 0.05) * 20;
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 300 + pulse);
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 400 + pulse);
       grad.addColorStop(0, "rgba(20, 102, 204, 0.05)");
       grad.addColorStop(1, "transparent");
       ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 300 + pulse, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 400 + pulse, 0, Math.PI * 2); ctx.fill();
 
       requestAnimationFrame(draw);
     };
@@ -97,19 +86,20 @@ export default function MaintenancePage() {
     init();
     draw();
     window.addEventListener('resize', init);
-    return () => window.removeEventListener('resize', init);
+    return () => {
+      window.removeEventListener('resize', init);
+    };
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden selection:bg-primary">
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
       
       <div className="max-w-4xl w-full relative z-10 text-center">
         <div className="flex flex-col items-center mb-16">
           <div className="relative mb-12">
-            <div className="absolute inset-0 bg-primary/20 blur-[120px] rounded-full animate-pulse" />
+            <div className="absolute inset-0 bg-primary/20 blur-[100px] rounded-full animate-pulse" />
             <div className="w-32 h-32 bg-background border border-primary/20 rounded-[2.5rem] flex items-center justify-center shadow-2xl relative overflow-hidden group">
-              <div className="absolute inset-0 bg-primary/5 animate-ping" />
               <Cpu className="w-16 h-16 text-primary animate-spin" style={{ animationDuration: '8s' }} />
             </div>
           </div>
@@ -119,13 +109,13 @@ export default function MaintenancePage() {
             <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary">V8 Mesh Calibration Active</span>
           </div>
 
-          <h1 className="text-5xl md:text-9xl font-editorial tracking-tighter uppercase mb-6 leading-none text-white">
-            System <span className="text-primary">Upgrade</span>
+          <h1 className="text-6xl md:text-9xl font-editorial tracking-tighter uppercase mb-6 leading-none text-white">
+            Neural <span className="text-primary">Sync</span>
           </h1>
           
           <p className="text-muted-foreground text-lg md:text-2xl max-w-2xl mx-auto font-light leading-relaxed">
             Our architectural clusters are undergoing scheduled propagation. <br className="hidden md:block" />
-            We are optimizing the planetary edge nodes for enhanced performance.
+            We are optimizing the planetary edge nodes for absolute performance.
           </p>
         </div>
 
@@ -154,12 +144,12 @@ export default function MaintenancePage() {
                    <Loader2 className="w-6 h-6 text-primary animate-spin" />
                 </div>
                 <div className="text-left">
-                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Estimated Recovery Node</p>
-                   <p className="text-xl font-mono font-bold text-white">T-MINUS 12:44</p>
+                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Estimated Recovery</p>
+                   <p className="text-xl font-mono font-bold text-white uppercase">T-MINUS 12:44</p>
                 </div>
              </div>
              <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-xl font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
-                Node_ID: LON_V8_PRD_4
+                NODE_ID: TEQ_V8_PRD_MESH
              </div>
           </div>
         </div>
@@ -167,7 +157,7 @@ export default function MaintenancePage() {
         <div className="mt-12 p-6 bg-secondary/5 border border-white/5 rounded-2xl max-w-sm mx-auto flex items-start gap-4">
            <Terminal className="w-5 h-5 text-primary shrink-0 mt-1" />
            <div className="text-left space-y-1">
-             <p className="text-[10px] font-mono text-muted-foreground uppercase font-bold tracking-widest">System_Message:</p>
+             <p className="text-[10px] font-mono text-muted-foreground uppercase font-bold tracking-widest">Master_Log:</p>
              <p className="text-[11px] font-mono text-primary/80 leading-relaxed italic">
                "Architecting digital flow with absolute precision. Stand by for terminal access."
              </p>
