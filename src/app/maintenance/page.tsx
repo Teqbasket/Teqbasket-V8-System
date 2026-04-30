@@ -37,7 +37,7 @@ export default function MaintenancePage() {
       const cy = canvas.height / 2;
 
       // Draw Neural Mesh Grid
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.08)";
       ctx.lineWidth = 1;
       const step = 60;
       for(let x = (frame * 0.2) % step; x < canvas.width; x += step) {
@@ -71,6 +71,15 @@ export default function MaintenancePage() {
         if (p.life <= 0) particles.splice(i, 1);
       });
       ctx.globalAlpha = 1;
+
+      // Scan Laser Effect
+      const scanY = (frame * 1.5) % canvas.height;
+      const scanGrad = ctx.createLinearGradient(0, scanY - 50, 0, scanY + 50);
+      scanGrad.addColorStop(0, "transparent");
+      scanGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.15)");
+      scanGrad.addColorStop(1, "transparent");
+      ctx.fillStyle = scanGrad;
+      ctx.fillRect(0, scanY - 50, canvas.width, 100);
 
       // Pulse Glow
       const pulse = Math.sin(frame * 0.05) * 20;

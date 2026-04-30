@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -19,10 +19,12 @@ const chartData = [
 
 export default function AdminDashboard() {
   const db = useFirestore();
+  const { user } = useUser();
   
-  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
-  const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
-  const customersQuery = useMemoFirebase(() => db ? collection(db, 'customers') : null, [db]);
+  // Gate queries by user authentication to prevent permission errors on initial hydration
+  const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
+  const marketplaceQuery = useMemoFirebase(() => (db && user) ? collection(db, 'marketplace') : null, [db, user]);
+  const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
   const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
   const { data: products, loading: loadingProducts } = useCollection(marketplaceQuery);
