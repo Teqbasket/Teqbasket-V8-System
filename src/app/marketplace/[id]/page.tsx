@@ -8,6 +8,7 @@ import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   ShoppingBag, 
   Star, 
@@ -33,7 +34,10 @@ import {
   RefreshCcw,
   Calendar,
   Share2,
-  Info
+  Info,
+  ExternalLink,
+  BookOpen,
+  History
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -166,12 +170,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                        </div>
                     </div>
                  </div>
-                 <div className="flex items-center gap-4">
-                    <Button variant="outline" size="lg" className="rounded-xl border-white/10 bg-white/5 gap-2 font-bold uppercase text-[10px] tracking-widest h-14 px-8">
-                       <Eye className="w-4 h-4" /> Live Preview
-                    </Button>
+                 <div className="flex flex-wrap items-center gap-4">
+                    {product.demoUrl && (
+                      <Link href={product.demoUrl} target="_blank">
+                        <Button variant="outline" size="lg" className="rounded-xl border-white/10 bg-white/5 gap-2 font-bold uppercase text-[10px] tracking-widest h-14 px-8">
+                           <Eye className="w-4 h-4" /> Live Preview
+                        </Button>
+                      </Link>
+                    )}
                     <Button onClick={handleAcquireNode} size="lg" className="rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[10px] tracking-widest h-14 px-8 shadow-xl shadow-primary/20">
-                       <ShoppingBag className="w-4 h-4" /> Add to Mesh
+                       <ShoppingBag className="w-4 h-4" /> Acquire Node
                     </Button>
                  </div>
               </div>
@@ -201,54 +209,59 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
 
-              {/* Technical Description Mesh */}
-              <div className="space-y-12">
-                <div className="p-8 md:p-12 bg-secondary/10 border border-white/5 rounded-[2.5rem] space-y-8">
-                  <div className="flex items-center gap-4 text-primary">
-                    <Info className="w-6 h-6" />
-                    <h2 className="text-2xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Overview</span></h2>
-                  </div>
-                  <p className="text-muted-foreground text-lg leading-relaxed font-light">
-                    {product.description || `This high-performance ${product.category} kernel is architected for elite scalability and zero-trust security. Engineered as a modular V8 isolate, it ensures absolute efficiency in mission-critical enterprise production environments.`}
-                  </p>
-                  
-                  <div className="grid sm:grid-cols-2 gap-8 pt-6">
-                    <div className="space-y-4">
-                       <div className="flex items-center gap-3 text-accent">
-                          <Zap className="w-5 h-5" />
-                          <h4 className="text-xs font-bold uppercase tracking-widest">Performance Matrix</h4>
-                       </div>
-                       <ul className="space-y-3">
-                          {["Ultra-low latency hydration", "Tree-shaken bytecode optimization", "Edge-optimized state mesh"].map((item, i) => (
-                            <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                               <div className="w-1 h-1 rounded-full bg-accent" /> {item}
-                            </li>
-                          ))}
-                       </ul>
-                    </div>
-                    <div className="space-y-4">
-                       <div className="flex items-center gap-3 text-primary">
-                          <ShieldCheck className="w-5 h-5" />
-                          <h4 className="text-xs font-bold uppercase tracking-widest">Security Protocol</h4>
-                       </div>
-                       <ul className="space-y-3">
-                          {["Zero-trust access kernels", "256-bit mesh encryption", "Verified dependency audits"].map((item, i) => (
-                            <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                               <div className="w-1 h-1 rounded-full bg-primary" /> {item}
-                            </li>
-                          ))}
-                       </ul>
-                    </div>
-                  </div>
-                </div>
+              {/* Technical Tabs Mesh */}
+              <Tabs defaultValue="overview" className="space-y-12">
+                <TabsList className="bg-secondary/30 w-full justify-start h-14 p-1 rounded-2xl border border-white/5">
+                  <TabsTrigger value="overview" className="gap-2 px-8 rounded-xl"><Info className="w-4 h-4" /> Overview</TabsTrigger>
+                  <TabsTrigger value="features" className="gap-2 px-8 rounded-xl"><Layers className="w-4 h-4" /> Features</TabsTrigger>
+                  <TabsTrigger value="changelog" className="gap-2 px-8 rounded-xl"><History className="w-4 h-4" /> Changelog</TabsTrigger>
+                </TabsList>
 
-                {/* Key Features Terminal */}
-                <div className="space-y-8">
-                   <h3 className="text-xl font-headline font-bold uppercase tracking-widest flex items-center gap-3">
-                     <Layers className="w-5 h-5 text-primary" /> Kernel Features
-                   </h3>
+                <TabsContent value="overview" className="space-y-12 animate-in fade-in-50 duration-500">
+                  <div className="p-8 md:p-12 bg-secondary/10 border border-white/5 rounded-[2.5rem] space-y-8">
+                    <div className="flex items-center gap-4 text-primary">
+                      <Zap className="w-6 h-6" />
+                      <h2 className="text-2xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Overview</span></h2>
+                    </div>
+                    <div 
+                      className="text-muted-foreground text-lg leading-relaxed font-light prose prose-invert max-w-none"
+                      dangerouslySetInnerHTML={{ __html: product.longDescriptionHtml || `<p>${product.shortDescription || 'This high-performance kernel is architected for elite scalability.'}</p>` }}
+                    />
+                    
+                    <div className="grid sm:grid-cols-2 gap-8 pt-6">
+                      <div className="space-y-4">
+                         <div className="flex items-center gap-3 text-accent">
+                            <Activity className="w-5 h-5" />
+                            <h4 className="text-xs font-bold uppercase tracking-widest">Performance Matrix</h4>
+                         </div>
+                         <ul className="space-y-3">
+                            {["Ultra-low latency hydration", "Tree-shaken bytecode optimization", "Edge-optimized state mesh"].map((item, i) => (
+                              <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                                 <div className="w-1 h-1 rounded-full bg-accent" /> {item}
+                              </li>
+                            ))}
+                         </ul>
+                      </div>
+                      <div className="space-y-4">
+                         <div className="flex items-center gap-3 text-primary">
+                            <ShieldCheck className="w-5 h-5" />
+                            <h4 className="text-xs font-bold uppercase tracking-widest">Security Protocol</h4>
+                         </div>
+                         <ul className="space-y-3">
+                            {["Zero-trust access kernels", "256-bit mesh encryption", "Verified dependency audits"].map((item, i) => (
+                              <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                                 <div className="w-1 h-1 rounded-full bg-primary" /> {item}
+                              </li>
+                            ))}
+                         </ul>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="features" className="space-y-8 animate-in fade-in-50 duration-500">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {[
+                      {(product.features || [
                         "Production-Grade V8 Isolate",
                         "High-Concurrency Throughput",
                         "Modular Component Architecture",
@@ -257,36 +270,47 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                         "Elastic Scaling Logic",
                         "Multi-Region Edge Ready",
                         "Automated Build Tunnels"
-                      ].map((feature, i) => (
+                      ]).map((feature: string, i: number) => (
                         <div key={i} className="flex items-center gap-4 p-5 bg-background border border-white/5 rounded-2xl group hover:border-primary/30 transition-all">
                            <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
                            <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">{feature}</span>
                         </div>
                       ))}
                    </div>
-                </div>
+                </TabsContent>
 
-                {/* Technical Specifications */}
-                <div className="pt-12 border-t border-white/5">
-                  <h3 className="text-xl font-headline font-bold mb-8 uppercase tracking-widest">Technical DNA</h3>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {[
-                      { label: "Architecture", value: "Next.js 15 / V8", icon: Code },
-                      { label: "Registry", value: "Firebase Mesh", icon: Database },
-                      { label: "Protocol", value: "gRPC / HTTPS", icon: Globe },
-                      { label: "Optimization", value: "Tree-Shaken", icon: Zap }
-                    ].map((spec, i) => (
-                      <div key={i} className="p-6 bg-secondary/10 border border-white/5 rounded-2xl flex flex-col items-center text-center gap-4 group hover:bg-primary/5 hover:border-primary/30 transition-all">
-                         <div className="p-3 bg-background border border-white/10 rounded-xl group-hover:scale-110 transition-transform">
-                           <spec.icon className="w-6 h-6 text-primary" />
-                         </div>
-                         <div>
-                           <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{spec.label}</p>
-                           <p className="text-xs font-mono font-bold text-white uppercase">{spec.value}</p>
-                         </div>
-                      </div>
-                    ))}
+                <TabsContent value="changelog" className="animate-in fade-in-50 duration-500">
+                  <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2.5rem]">
+                    <h3 className="text-xl font-headline font-bold mb-6 flex items-center gap-3 uppercase">
+                      <Terminal className="w-5 h-5 text-primary" /> Propagation History
+                    </h3>
+                    <pre className="text-sm text-muted-foreground font-mono leading-relaxed bg-black/40 p-6 rounded-xl border border-white/5 whitespace-pre-wrap">
+                      {product.changelog || `v1.0.0 - Initial node deployment in the V8 mesh.\n- Established zero-trust auth tunnel.\n- Initialized high-speed hydration path.`}
+                    </pre>
                   </div>
+                </TabsContent>
+              </Tabs>
+
+              {/* Technical Specifications */}
+              <div className="pt-12 border-t border-white/5">
+                <h3 className="text-xl font-headline font-bold mb-8 uppercase tracking-widest">Technical DNA</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    { label: "Architecture", value: "Next.js 15 / V8", icon: Code },
+                    { label: "Registry", value: "Firebase Mesh", icon: Database },
+                    { label: "Protocol", value: "gRPC / HTTPS", icon: Globe },
+                    { label: "Optimization", value: "Tree-Shaken", icon: Zap }
+                  ].map((spec, i) => (
+                    <div key={i} className="p-6 bg-secondary/10 border border-white/5 rounded-2xl flex flex-col items-center text-center gap-4 group hover:bg-primary/5 hover:border-primary/30 transition-all">
+                       <div className="p-3 bg-background border border-white/10 rounded-xl group-hover:scale-110 transition-transform">
+                         <spec.icon className="w-6 h-6 text-primary" />
+                       </div>
+                       <div>
+                         <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{spec.label}</p>
+                         <p className="text-xs font-mono font-bold text-white uppercase">{spec.value}</p>
+                       </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -369,30 +393,24 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
                  <Separator className="bg-white/5" />
 
+                 {product.documentationUrl && (
+                   <Link href={product.documentationUrl} target="_blank">
+                     <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 gap-2 text-[10px] font-bold uppercase tracking-widest hover:bg-white/5">
+                        <BookOpen className="w-4 h-4 text-accent" /> Setup Documentation
+                     </Button>
+                   </Link>
+                 )}
+
                  <div className="space-y-4">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Technical Footprint</h4>
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Software Compatibility</h4>
                     <div className="flex flex-wrap gap-2">
-                       {(product.tags || ["Next.js", "V8", "Firebase", "Stripe", "React"]).map((tag: string) => (
+                       {(product.compatibility || product.tags || ["Next.js", "V8", "Firebase"]).map((tag: string) => (
                          <Badge key={tag} variant="outline" className="bg-white/5 border-white/10 text-[9px] hover:bg-primary/20 transition-colors cursor-default">
                            {tag}
                          </Badge>
                        ))}
                     </div>
                  </div>
-              </div>
-
-              {/* Support Node Info */}
-              <div className="p-8 bg-accent/5 border border-accent/20 rounded-[2.5rem] space-y-4">
-                 <div className="flex items-center gap-3 text-accent">
-                    <Zap className="w-5 h-5" />
-                    <h4 className="text-sm font-bold uppercase tracking-widest">Active Support</h4>
-                 </div>
-                 <p className="text-xs text-muted-foreground leading-relaxed font-light">
-                    Every V8 asset acquisition includes 6 Earth months of priority architectural support from the Teqbasket core team.
-                 </p>
-                 <Button variant="ghost" className="w-full text-accent hover:bg-accent/10 border border-accent/20 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest">
-                    Request Support Synapse
-                 </Button>
               </div>
 
               {/* Share & Report */}
