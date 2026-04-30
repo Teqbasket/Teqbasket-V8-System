@@ -37,6 +37,44 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // --- PUBLIC CONTENT & CONFIGURATION (READ ALL / WRITE ADMIN) ---
+    // These collections provide the technical kernels for the UI hydration
+
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /projects/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /marketplace/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /pricing-plans/{planId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /industries/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // --- ROLE MANAGEMENT ---
 
     match /admin_roles/{uid} {
@@ -58,44 +96,6 @@ service cloud.firestore {
       allow create: if isAdmin();
       allow update: if isAdmin() || (isOwner(staffMemberId) && resource != null);
       allow delete: if isAdmin() && resource != null;
-    }
-
-    // --- PUBLIC CONTENT & CONFIGURATION (READ ALL / WRITE ADMIN) ---
-    // These collections provide the technical kernels for the UI hydration
-
-    match /settings/{id} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-
-    match /pages/{pageId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-
-    match /services/{id} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-
-    match /projects/{id} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-
-    match /marketplace/{productId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /pricing-plans/{planId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /industries/{id} {
-      allow get, list: if true;
-      allow write: if isAdmin();
     }
 
     // --- CRM & INTERNAL DATA ---
@@ -156,6 +156,6 @@ service cloud.firestore {
       }
     }
 
-    // Propagation Handshake: 2024-05-20T16:15:00Z
+    // Propagation Handshake: 2024-05-21T10:30:00Z
   }
 }
