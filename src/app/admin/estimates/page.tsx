@@ -1,8 +1,7 @@
-
 'use client';
 
-import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useState, useMemo } from 'react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,11 +22,12 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMemo } from 'react';
 
 export default function AdminEstimates() {
   const db = useFirestore();
-  const estimatesQuery = useMemo(() => db ? query(collection(db, 'estimates'), orderBy('createdAt', 'desc')) : null, [db]);
+  const estimatesQuery = useMemoFirebase(() => 
+    db ? query(collection(db, 'estimates'), orderBy('createdAt', 'desc')) : null, 
+  [db]);
   const { data: estimates, loading } = useCollection(estimatesQuery);
   
   const [filter, setFilter] = useState('all');

@@ -1,10 +1,12 @@
-
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
 import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, Home, PanelsTopLeft, Layout, Menu, Network, FileText, Zap } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { toast } from "@/hooks/use-toast";
 
 const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -30,6 +32,19 @@ const configNav = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      toast({ title: "Session Terminated", description: "Node disconnected safely." });
+      router.push('/');
+    } catch (e) {
+      toast({ title: "Logout Failed", variant: "destructive" });
+    }
+  };
 
   return (
     <SidebarProvider>
@@ -85,7 +100,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <SidebarFooter className="p-4 border-t border-border">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                <SidebarMenuButton 
+                  onClick={handleLogout}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
                   <LogOut className="w-4 h-4 mr-2" />
                   <span>Logout</span>
                 </SidebarMenuButton>

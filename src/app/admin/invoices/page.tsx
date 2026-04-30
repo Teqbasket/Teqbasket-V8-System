@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -46,8 +46,18 @@ export default function AdminInvoices() {
     status: 'Pending',
     issuedDate: new Date().toISOString().split('T')[0],
     dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`
+    invoiceNumber: ''
   });
+
+  // Generate initial invoice number post-hydration to avoid mismatch
+  useEffect(() => {
+    if (!formData.invoiceNumber && !editingInvoice) {
+      setFormData(prev => ({
+        ...prev,
+        invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`
+      }));
+    }
+  }, [editingInvoice]);
 
   const filteredInvoices = invoices?.filter(inv => 
     inv.invoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -110,7 +120,17 @@ export default function AdminInvoices() {
         </div>
         <Dialog open={isAddOpen} onOpenChange={(open) => {
           setIsAddOpen(open);
-          if (!open) setEditingInvoice(null);
+          if (!open) {
+            setEditingInvoice(null);
+            setFormData({
+              customerId: '',
+              amount: '',
+              status: 'Pending',
+              issuedDate: new Date().toISOString().split('T')[0],
+              dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+              invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`
+            });
+          }
         }}>
           <DialogTrigger asChild>
             <Button className="gap-2 h-12">
