@@ -231,7 +231,7 @@ export default function SystemSettings() {
                 <Input type="password" value={settings.stripeSecretKey} onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})} placeholder="sk_test_..." />
               </div>
             </CardContent>
-          </TabsContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
