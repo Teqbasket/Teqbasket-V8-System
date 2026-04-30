@@ -69,14 +69,15 @@ export function MarketplaceHighlight() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
             {products.map((product: any, index) => (
-              <div 
-                key={index} 
+              <Link 
+                href={`/marketplace/${product.id}`}
+                key={product.id || index} 
                 className="group relative flex flex-col rounded-[1.2rem] lg:rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/50 transition-all duration-500 tech-card-glow"
               >
                 <div className="aspect-[16/10] relative overflow-hidden bg-background">
                   <Image 
                     src={product.imageUrl || marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/400/300"} 
-                    alt={product.name}
+                    alt={product.name || "Marketplace Asset"}
                     fill
                     className="object-cover opacity-30 group-hover:scale-110 transition-transform duration-700"
                     data-ai-hint="code programming technology"
@@ -91,14 +92,14 @@ export function MarketplaceHighlight() {
 
                   <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex gap-2">
                     <Badge className="bg-background/80 backdrop-blur-md text-[7px] sm:text-[9px] font-bold uppercase tracking-wider border-white/5">
-                      {product.category}
+                      {product.category || "General"}
                     </Badge>
                   </div>
                 </div>
                 
                 <div className="p-5 sm:p-8 flex-1 flex flex-col">
                   <div className="flex items-center justify-between mb-3 sm:mb-4">
-                    <h3 className="font-headline font-bold text-lg lg:text-2xl tracking-tight truncate mr-2">{product.name}</h3>
+                    <h3 className="font-headline font-bold text-lg lg:text-2xl tracking-tight truncate mr-2">{product.name || "Unnamed Asset"}</h3>
                     <div className="flex items-center gap-1 px-1.5 py-0.5 sm:px-2 sm:py-1 bg-yellow-500/10 rounded-md shrink-0">
                       <Star className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-yellow-500 fill-current" />
                       <span className="text-[8px] sm:text-[10px] font-bold text-yellow-500">{product.rating || "5.0"}</span>
@@ -120,7 +121,7 @@ export function MarketplaceHighlight() {
                   <div className="mt-auto flex items-center justify-between pt-4 sm:pt-6 border-t border-white/5">
                     <div className="flex flex-col">
                       <span className="text-[7px] sm:text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Registry Price</span>
-                      <span className="text-xl sm:text-3xl font-editorial text-accent">{product.price}</span>
+                      <span className="text-xl sm:text-3xl font-editorial text-accent">{product.price || "Contact Sales"}</span>
                     </div>
                     <Button size="icon" className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-primary hover:bg-accent transition-colors shadow-lg shadow-primary/20">
                       <Download className="w-4 h-4 sm:w-6 sm:h-6" />
@@ -129,7 +130,7 @@ export function MarketplaceHighlight() {
                 </div>
 
                 <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity" />
-              </div>
+              </Link>
             ))}
           </div>
         )}

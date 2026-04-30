@@ -120,7 +120,23 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'pricing-plans'), { ...p, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Infrastructure Mesh Seeded", description: "Services, portfolio projects, and high-performance pricing plans have been successfully initialized." });
+      // Seed Marketplace
+      const marketplaceRef = collection(db, 'marketplace');
+      await addDoc(marketplaceRef, {
+        name: "V8 Interface Kernel",
+        price: "$149",
+        category: "UI Kits",
+        status: "Live",
+        rating: 5,
+        sales: 120,
+        isFeatured: true,
+        developer: "Teqbasket Core",
+        description: "Atomic component architecture with zero-dependency logic and high-speed V8 hydration paths.",
+        tags: ["React", "Tailwind", "V8"],
+        createdAt: serverTimestamp()
+      });
+
+      toast({ title: "Infrastructure Mesh Seeded", description: "Services, projects, plans, and digital assets have been initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {
