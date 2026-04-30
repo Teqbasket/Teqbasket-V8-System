@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal } from "lucide-react";
-import { useUser, useAuth, useFirestore, useDoc } from "@/firebase";
+import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import {
@@ -40,11 +40,12 @@ export function Navbar() {
   const auth = useAuth();
   const db = useFirestore();
 
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "header") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "header") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
   const content = remoteData || DEFAULT_HEADER;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -54,6 +55,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Main Desktop Navbar Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !content.enableCanvas) return;
@@ -71,9 +73,9 @@ export function Navbar() {
         signals.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          speed: 1 + Math.random() * 3,
+          speed: 0.5 + Math.random() * 2,
           length: 30 + Math.random() * 80,
-          opacity: 0.05 + Math.random() * 0.15
+          opacity: 0.05 + Math.random() * 0.1
         });
       }
     };
@@ -107,6 +109,54 @@ export function Navbar() {
       window.removeEventListener('resize', init);
     };
   }, [content.enableCanvas]);
+
+  // Mobile Menu High-Speed Canvas
+  useEffect(() => {
+    const canvas = mobileCanvasRef.current;
+    if (!canvas || !isOpen) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let frame = 0;
+    const packets: { x: number; y: number; vy: number; opacity: number }[] = [];
+
+    const init = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    const draw = () => {
+      frame++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (frame % 3 === 0) {
+        packets.push({
+          x: Math.random() * canvas.width,
+          y: -20,
+          vy: 2 + Math.random() * 5,
+          opacity: 0.1 + Math.random() * 0.4
+        });
+      }
+
+      ctx.lineWidth = 1;
+      packets.forEach((p, i) => {
+        p.y += p.vy;
+        ctx.beginPath();
+        ctx.strokeStyle = `hsla(216, 100%, 50%, ${p.opacity})`;
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x, p.y + 15);
+        ctx.stroke();
+
+        if (p.y > canvas.height) packets.splice(i, 1);
+      });
+
+      requestAnimationFrame(draw);
+    };
+
+    init();
+    const anim = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(anim);
+  }, [isOpen]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -167,7 +217,7 @@ export function Navbar() {
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 border border-primary/20">
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={user.photoURL || ''} />
-                    <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
@@ -197,31 +247,58 @@ export function Navbar() {
           )}
         </div>
 
-        <button className="md:hidden p-2 text-foreground" onClick={() => setIsOpen(!isOpen)}>
+        <button 
+          className="md:hidden p-2 text-foreground relative z-50 bg-secondary/50 rounded-lg border border-white/10" 
+          onClick={() => setIsOpen(!isOpen)}
+        >
           {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 top-[80px] bg-background/98 backdrop-blur-2xl p-8 flex flex-col gap-6 md:hidden animate-in fade-in duration-300">
-          {content.links.map((item: any) => (
-            <Link
-              key={item.label}
-              href={item.url}
-              className="text-3xl font-headline font-bold uppercase tracking-tight hover:text-accent transition-colors"
-              onClick={() => setIsOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <div className="mt-auto flex flex-col gap-4">
+        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-32 px-8 pb-12 overflow-hidden animate-in fade-in duration-500">
+          <canvas ref={mobileCanvasRef} className="absolute inset-0 pointer-events-none opacity-40" />
+          
+          <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
+             <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
+          </div>
+
+          <div className="relative z-10 flex flex-col gap-6">
+            <div className="mb-4">
+              <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
+            </div>
+            {content.links.map((item: any, i: number) => (
+              <Link
+                key={item.label}
+                href={item.url}
+                className="text-4xl sm:text-5xl font-editorial font-bold uppercase tracking-tight hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group"
+                style={{ animationDelay: `${i * 100}ms` }}
+                onClick={() => setIsOpen(false)}
+              >
+                {item.label}
+                <Zap className="w-6 h-6 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-auto relative z-10 space-y-6">
+             <div className="p-5 bg-secondary/20 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-xl">
+                <div className="flex items-center gap-3">
+                   <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Mesh Status: STABLE</span>
+                </div>
+                <Activity className="w-4 h-4 text-primary" />
+             </div>
+
             {user ? (
-              <Link href="/portal" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary font-bold text-lg rounded-xl">Access Portal</Button>
+              <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
+                <Button className="w-full h-16 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-xl rounded-2xl gap-3 shadow-xl">
+                  <LayoutDashboard className="w-6 h-6" /> Access Portal
+                </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-16 bg-primary font-bold text-xl rounded-xl">
-                {content.ctaLabel}
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-16 bg-primary hover:bg-accent font-bold text-xl rounded-2xl gap-3 shadow-2xl shadow-primary/20">
+                <Terminal className="w-6 h-6" /> {content.ctaLabel}
               </Button>
             )}
           </div>
