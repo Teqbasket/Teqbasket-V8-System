@@ -1,10 +1,10 @@
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.2.5
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.2.6
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-25T14:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-25T16:20:00Z
  * 
  * CORE PHILOSOPHY:
- * 1. Public Discovery: Technical kernels (services, projects, marketplace) are wide-open for read discovery.
+ * 1. Public Discovery: Technical kernels (services, projects, marketplace) are explicitly open for read discovery.
  * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
  * 3. Customer Isolation: Individual data nodes are restricted to owners or CRM staff.
  */
@@ -34,38 +34,39 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
+    // Using {document=**} to ensure collection listing is explicitly permitted for public discovery.
 
-    match /settings/{id} {
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /services/{id} {
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{id} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{id} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans/{id} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{id} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages/{id} {
+    match /pages/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }

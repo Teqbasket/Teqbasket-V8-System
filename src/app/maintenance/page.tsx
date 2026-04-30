@@ -11,8 +11,12 @@ export default function MaintenancePage() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setProgress(prev => (prev >= 100 ? 0 : prev + 0.05));
-    }, 50);
+      setProgress(prev => {
+        if (prev >= 99) return 99;
+        const inc = Math.random() * 0.1;
+        return prev + inc;
+      });
+    }, 100);
     return () => clearInterval(interval);
   }, []);
 
@@ -23,7 +27,7 @@ export default function MaintenancePage() {
     if (!ctx) return;
 
     let frame = 0;
-    const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
+    const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number }[] = [];
 
     const init = () => {
       canvas.width = window.innerWidth;
@@ -37,24 +41,28 @@ export default function MaintenancePage() {
       const cy = canvas.height / 2;
 
       // Draw Neural Mesh Grid
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.08)";
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.1)";
       ctx.lineWidth = 1;
       const step = 60;
-      for(let x = (frame * 0.2) % step; x < canvas.width; x += step) {
+      const offsetX = (frame * 0.5) % step;
+      const offsetY = (frame * 0.5) % step;
+
+      for(let x = offsetX; x < canvas.width; x += step) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
       }
-      for(let y = (frame * 0.2) % step; y < canvas.height; y += step) {
+      for(let y = offsetY; y < canvas.height; y += step) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
       }
 
       // Spawn Technical Particles
-      if (frame % 2 === 0 && particles.length < 150) {
+      if (frame % 2 === 0 && particles.length < 200) {
         particles.push({
-          x: cx + (Math.random() - 0.5) * 400,
-          y: cy + (Math.random() - 0.5) * 400,
-          vx: (Math.random() - 0.5) * 2,
-          vy: (Math.random() - 0.5) * 2,
+          x: cx + (Math.random() - 0.5) * 800,
+          y: cy + (Math.random() - 0.5) * 800,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
           life: 1,
+          size: Math.random() * 2 + 1,
           color: Math.random() > 0.5 ? "#1466CC" : "#0CD1F7"
         });
       }
@@ -62,32 +70,37 @@ export default function MaintenancePage() {
       particles.forEach((p, i) => {
         p.x += p.vx;
         p.y += p.vy;
-        p.life -= 0.005;
+        p.life -= 0.003;
+        
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.life;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.color;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        
         if (p.life <= 0) particles.splice(i, 1);
       });
       ctx.globalAlpha = 1;
 
       // Scan Laser Effect
-      const scanY = (frame * 1.5) % canvas.height;
-      const scanGrad = ctx.createLinearGradient(0, scanY - 50, 0, scanY + 50);
+      const scanY = (frame * 2) % canvas.height;
+      const scanGrad = ctx.createLinearGradient(0, scanY - 100, 0, scanY + 100);
       scanGrad.addColorStop(0, "transparent");
-      scanGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.15)");
+      scanGrad.addColorStop(0.5, "rgba(20, 102, 204, 0.2)");
       scanGrad.addColorStop(1, "transparent");
       ctx.fillStyle = scanGrad;
-      ctx.fillRect(0, scanY - 50, canvas.width, 100);
+      ctx.fillRect(0, scanY - 100, canvas.width, 200);
 
-      // Pulse Glow
-      const pulse = Math.sin(frame * 0.05) * 20;
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 400 + pulse);
-      grad.addColorStop(0, "rgba(20, 102, 204, 0.05)");
+      // Pulse Glow at Center
+      const pulse = Math.sin(frame * 0.05) * 30;
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 500 + pulse);
+      grad.addColorStop(0, "rgba(20, 102, 204, 0.08)");
       grad.addColorStop(1, "transparent");
       ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(cx, cy, 400 + pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 500 + pulse, 0, Math.PI * 2); ctx.fill();
 
       requestAnimationFrame(draw);
     };
@@ -104,71 +117,78 @@ export default function MaintenancePage() {
     <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden selection:bg-primary">
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
       
-      <div className="max-w-4xl w-full relative z-10 text-center">
+      <div className="max-w-5xl w-full relative z-10 text-center">
         <div className="flex flex-col items-center mb-16">
-          <div className="relative mb-12">
-            <div className="absolute inset-0 bg-primary/20 blur-[100px] rounded-full animate-pulse" />
-            <div className="w-32 h-32 bg-background border border-primary/20 rounded-[2.5rem] flex items-center justify-center shadow-2xl relative overflow-hidden group">
-              <Cpu className="w-16 h-16 text-primary animate-spin" style={{ animationDuration: '8s' }} />
+          <div className="relative mb-16">
+            <div className="absolute inset-0 bg-primary/30 blur-[120px] rounded-full animate-pulse" />
+            <div className="w-40 h-40 bg-background border border-primary/20 rounded-[3rem] flex items-center justify-center shadow-2xl relative overflow-hidden group">
+              <Cpu className="w-20 h-20 text-primary animate-spin" style={{ animationDuration: '10s' }} />
+              <div className="absolute inset-0 border-[10px] border-white/5 pointer-events-none" />
+            </div>
+            <div className="absolute -bottom-4 -right-4 bg-accent p-3 rounded-2xl shadow-xl animate-bounce">
+               <Zap className="w-6 h-6 text-background fill-current" />
             </div>
           </div>
           
-          <div className="inline-flex items-center gap-3 px-6 py-2 bg-primary/10 border border-primary/20 rounded-full mb-8">
-            <Activity className="w-4 h-4 text-primary animate-pulse" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary">V8 Mesh Calibration Active</span>
+          <div className="inline-flex items-center gap-3 px-8 py-3 bg-primary/10 border border-primary/20 rounded-full mb-10 backdrop-blur-xl">
+            <Activity className="w-5 h-5 text-primary animate-pulse" />
+            <span className="text-xs font-bold uppercase tracking-[0.5em] text-primary">V8 MESH CALIBRATION IN PROGRESS</span>
           </div>
 
-          <h1 className="text-6xl md:text-9xl font-editorial tracking-tighter uppercase mb-6 leading-none text-white">
+          <h1 className="text-7xl md:text-[10rem] font-editorial tracking-tighter uppercase mb-8 leading-none text-white">
             Neural <span className="text-primary">Sync</span>
           </h1>
           
-          <p className="text-muted-foreground text-lg md:text-2xl max-w-2xl mx-auto font-light leading-relaxed">
+          <p className="text-muted-foreground text-xl md:text-3xl max-w-3xl mx-auto font-light leading-relaxed">
             Our architectural clusters are undergoing scheduled propagation. <br className="hidden md:block" />
-            We are optimizing the planetary edge nodes for absolute performance.
+            Optimizing planetary edge nodes for absolute performance.
           </p>
         </div>
 
-        <div className="bg-secondary/10 border border-white/5 backdrop-blur-3xl rounded-[3rem] p-8 md:p-16 shadow-2xl space-y-12">
-          <div className="space-y-4">
+        <div className="bg-secondary/10 border border-white/5 backdrop-blur-3xl rounded-[3.5rem] p-10 md:p-20 shadow-2xl space-y-16 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
+          
+          <div className="space-y-6">
              <div className="flex justify-between items-end">
-                <div className="flex items-center gap-3">
-                   <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Neural Path Synchronization...</span>
+                <div className="flex items-center gap-4">
+                   <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+                   <span className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-muted-foreground">Neural_Pathway_Establishing...</span>
                 </div>
-                <span className="text-sm font-mono font-bold text-primary">{Math.floor(progress)}%</span>
+                <span className="text-xl font-mono font-bold text-primary">{Math.floor(progress)}%</span>
              </div>
-             <Progress value={progress} className="h-1.5 bg-white/5" />
+             <Progress value={progress} className="h-2 bg-white/5" />
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            <MaintenanceStat icon={Database} label="Registry" status="SYNCING" color="text-blue-400" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+            <MaintenanceStat icon={Database} label="Registry" status="HYDRATING" color="text-blue-400" />
             <MaintenanceStat icon={ShieldCheck} label="Zero-Trust" status="VERIFIED" color="text-green-500" />
-            <MaintenanceStat icon={Globe} label="Edge Nodes" status="WARMING" color="text-accent" />
-            <MaintenanceStat icon={Cpu} label="V8 Isolates" status="STABLE" color="text-primary" />
+            <MaintenanceStat icon={Globe} label="Edge Mesh" status="PROPAGATING" color="text-accent" />
+            <MaintenanceStat icon={Cpu} label="V8 Isolates" status="CALIBRATING" color="text-primary" />
           </div>
 
-          <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-8">
-             <div className="flex items-center gap-5">
-                <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10">
-                   <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          <div className="pt-12 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-10">
+             <div className="flex items-center gap-6">
+                <div className="p-5 bg-primary/5 rounded-[1.5rem] border border-primary/10">
+                   <Loader2 className="w-8 h-8 text-primary animate-spin" />
                 </div>
                 <div className="text-left">
-                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Estimated Recovery</p>
-                   <p className="text-xl font-mono font-bold text-white uppercase">T-MINUS 12:44</p>
+                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Estimated Restoration</p>
+                   <p className="text-3xl font-mono font-bold text-white uppercase tracking-tighter">T-MINUS 12:44</p>
                 </div>
              </div>
-             <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-xl font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
-                NODE_ID: TEQ_V8_PRD_MESH
+             <div className="px-8 py-4 bg-white/5 border border-white/10 rounded-2xl font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full bg-green-500" />
+                NODE_ID: TEQ_V8_PRD_CLUSTER
              </div>
           </div>
         </div>
 
-        <div className="mt-12 p-6 bg-secondary/5 border border-white/5 rounded-2xl max-w-sm mx-auto flex items-start gap-4">
-           <Terminal className="w-5 h-5 text-primary shrink-0 mt-1" />
-           <div className="text-left space-y-1">
-             <p className="text-[10px] font-mono text-muted-foreground uppercase font-bold tracking-widest">Master_Log:</p>
-             <p className="text-[11px] font-mono text-primary/80 leading-relaxed italic">
-               "Architecting digital flow with absolute precision. Stand by for terminal access."
+        <div className="mt-16 p-8 bg-secondary/5 border border-white/5 rounded-3xl max-w-md mx-auto flex items-start gap-6 backdrop-blur-md">
+           <Terminal className="w-6 h-6 text-primary shrink-0 mt-1" />
+           <div className="text-left space-y-2">
+             <p className="text-xs font-mono text-muted-foreground uppercase font-bold tracking-widest">Master_Terminal_Log:</p>
+             <p className="text-sm font-mono text-primary/80 leading-relaxed italic">
+               "> Architecting digital flow with absolute precision. Stand by for master handshake."
              </p>
            </div>
         </div>
@@ -179,13 +199,13 @@ export default function MaintenancePage() {
 
 function MaintenanceStat({ icon: Icon, label, status, color }: { icon: any, label: string, status: string, color: string }) {
   return (
-    <div className="p-6 bg-background/40 border border-white/5 rounded-2xl flex flex-col items-center gap-4 group hover:border-primary/30 transition-all duration-500 hover:-translate-y-1">
-       <div className={cn("p-3 rounded-xl bg-white/5 transition-colors group-hover:bg-white/10", color)}>
-          <Icon className="w-6 h-6" />
+    <div className="p-8 bg-background/40 border border-white/5 rounded-[2rem] flex flex-col items-center gap-6 group hover:border-primary/40 transition-all duration-700 hover:-translate-y-2">
+       <div className={cn("p-4 rounded-2xl bg-white/5 transition-all duration-500 group-hover:scale-110", color)}>
+          <Icon className="w-8 h-8" />
        </div>
        <div className="text-center">
-          <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{label}</p>
-          <p className="text-[10px] font-mono font-bold text-foreground tracking-tighter">{status}</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">{label}</p>
+          <p className="text-xs font-mono font-bold text-foreground tracking-widest">{status}</p>
        </div>
     </div>
   );
