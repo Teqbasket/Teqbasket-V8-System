@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ const ROLES = ["Founding Admin", "Project Manager", "Lead Architect", "V8 Engine
 
 export default function StaffManagement() {
   const db = useFirestore();
-  const staffQuery = useMemoFirebase(() => db ? collection(db, 'staff_members') : null, [db]);
+  const { user } = useUser();
+  
+  const staffQuery = useMemoFirebase(() => (db && user) ? collection(db, 'staff_members') : null, [db, user]);
   const { data: staff, loading } = useCollection(staffQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);

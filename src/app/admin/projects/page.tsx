@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,11 @@ const PROJECT_CATEGORIES = [
 
 export default function AdminProjects() {
   const db = useFirestore();
-  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
+  const { user } = useUser();
+  
+  const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
   const { data: projects, loading } = useCollection(projectsQuery);
+  
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
 

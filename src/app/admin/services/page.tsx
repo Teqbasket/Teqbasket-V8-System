@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown } from "lucide-react";
+import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -40,8 +41,12 @@ const SERVICE_CATEGORIES = [
 
 export default function AdminServices() {
   const db = useFirestore();
-  const servicesQuery = useMemoFirebase(() => db ? collection(db, 'services') : null, [db]);
+  const { user } = useUser();
+  
+  // Explicitly gate queries by user authentication state to prevent permission errors on initial hydration
+  const servicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'services') : null, [db, user]);
   const { data: services, loading } = useCollection(servicesQuery);
+  
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
 

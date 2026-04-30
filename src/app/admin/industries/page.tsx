@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,9 @@ const ICON_OPTIONS = Object.keys(ICON_MAP);
 
 export default function AdminIndustries() {
   const db = useFirestore();
-  const industriesQuery = useMemoFirebase(() => db ? collection(db, 'industries') : null, [db]);
+  const { user } = useUser();
+  
+  const industriesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'industries') : null, [db, user]);
   const { data: industries, loading } = useCollection(industriesQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingIndustry, setEditingIndustry] = useState<any>(null);

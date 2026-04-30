@@ -145,7 +145,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <main className="pt-24 pb-24 lg:pt-32">
         {/* Registry Path Header */}
         <div className="bg-secondary/20 border-y border-white/5 py-8 md:py-12 mb-12">
-           <div className="max-w-7xl mx-auto px-6 lg:px-12">
+           <div className="max-w-7xl auto px-6 lg:px-12">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                  <div>
                     <div className="flex items-center gap-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-4">

@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,9 +35,10 @@ import { Badge } from "@/components/ui/badge";
 
 export default function NewsletterDashboard() {
   const db = useFirestore();
+  const { user } = useUser();
   
-  const campaignsQuery = useMemoFirebase(() => db ? query(collection(db, 'newsletters'), orderBy('createdAt', 'desc')) : null, [db]);
-  const subscribersQuery = useMemoFirebase(() => db ? query(collection(db, 'subscribers'), orderBy('joinedAt', 'desc')) : null, [db]);
+  const campaignsQuery = useMemoFirebase(() => (db && user) ? query(collection(db, 'newsletters'), orderBy('createdAt', 'desc')) : null, [db, user]);
+  const subscribersQuery = useMemoFirebase(() => (db && user) ? query(collection(db, 'subscribers'), orderBy('joinedAt', 'desc')) : null, [db, user]);
 
   const { data: campaigns, loading: loadingCampaigns } = useCollection(campaignsQuery);
   const { data: subscribers, loading: loadingSubscribers } = useCollection(subscribersQuery);

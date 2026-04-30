@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, deleteDoc, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,11 @@ import { toast } from "@/hooks/use-toast";
 
 export default function OrderRegistry() {
   const db = useFirestore();
+  const { user } = useUser();
+  
   const ordersQuery = useMemoFirebase(() => 
-    db ? query(collection(db, 'orders'), orderBy('createdAt', 'desc')) : null, 
-  [db]);
+    (db && user) ? query(collection(db, 'orders'), orderBy('createdAt', 'desc')) : null, 
+  [db, user]);
   const { data: orders, loading } = useCollection(ordersQuery);
   
   const [searchTerm, setSearchTerm] = useState("");
