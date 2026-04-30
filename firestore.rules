@@ -1,97 +1,314 @@
+/**
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES
+ * 
+ * CORE PHILOSOPHY
+ * This ruleset implements a robust, role-based access control (RBAC) model combined with 
+ * granular ownership checks. It prioritizes "Authorization Independence" by expecting 
+ * critical authorization data (like owner UIDs or roles) to be denormalized directly 
+ * onto the documents they protect.
+ * 
+ * DATA STRUCTURE
+ * - Global Roles: Managed in /admin_roles and /crm_staff_roles.
+ * - Public Content: /pages, /services, /projects, /products, and /case_studies. 
+ *   These are publicly readable when marked active/published.
+ * - CRM Data: /clients, /tasks, and /communication_logs are restricted to internal staff.
+ * - Customer Data: /orders and /support_tickets allow customer self-service via 
+ *   denormalized UID checks.
+ * 
+ * KEY SECURITY DECISIONS
+ * - Strict Write Protection: No document can be created, updated, or deleted without 
+ *   verified authorization (Admin, Staff, or Owner).
+ * - Structural Segregation: Public visibility is enforced via boolean flags 
+ *   (isActive/isPublished) which must be included in client queries.
+ * - Relational Integrity: On creation, documents under staff or customer control 
+ *   must have their internal ID/UID fields validated against the authenticated user.
+ * - No Schema Validation: In this prototyping phase, we enforce "Who" can write, 
+ *   but not "What" the exact data shape is, allowing for rapid frontend iteration.
+ */
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Utility functions for security protocols
-    function isAuthenticated() {
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isAdmin() {
-      // 1. Allow if user is the registered Founding Admin in settings/admin
-      // 2. Allow if design doc doesn't exist (Initial Handshake for the first user)
-      // 3. Allow if using the legacy @teqbasket.com domain
-      return isAuthenticated() && (
-        request.auth.token.email.endsWith('@teqbasket.com') || 
-        !exists(/databases/$(database)/documents/settings/design) ||
-        (exists(/databases/$(database)/documents/settings/admin) && 
-         get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid)
-      );
+      return isSignedIn() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid));
+    }
+
+    function isCRMStaff() {
+      return isSignedIn() && (isAdmin() || exists(/databases/$(database)/documents/crm_staff_roles/$(request.auth.uid)));
     }
 
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Public Technical Content
-    match /services/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /industries/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /marketplace/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // The 'isExistingOwner' function was unused and attempted to access 'resource'
+    // and 'request' directly, which are global context variables and cannot be
+    // accessed in that manner within a function (unless passed as explicit parameters,
+    // which is generally not how Firestore rules functions are designed to work for these globals).
+    // Given it was unused, it has been removed.
+
+    // --- ROLE MANAGEMENT ---
+
+    /**
+     * @description Permissions for the global administrator role registry.
+     * @path /admin_roles/{uid}
+     * @allow (get) Any signed-in user to check roles; (write) Only existing admins.
+     * @deny (write) Any non-admin user.
+     * @principle Role-based access control via document existence.
+     */
+    match /admin_roles/{uid} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
-    match /pricing-plans/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /projects/{id} {
-      allow read: if resource.data.customerId == request.auth.uid || isAdmin() || resource.data.status == 'Completed';
-      allow write: if isAdmin();
-    }
-
-    // Newsletter Protocols
-    match /newsletters/{id} {
-      allow read, write: if isAdmin();
-    }
-    
-    match /subscribers/{id} {
-      allow read: if isAdmin();
-      allow create: if true; // Public sign-up
-      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.email == request.auth.token.email);
+    /**
+     * @description Permissions for the CRM staff role registry.
+     * @path /crm_staff_roles/{uid}
+     * @allow (get) Any signed-in user; (write) Only admins.
+     * @deny (write) Non-admin users.
+     * @principle Separation of concerns between admins and CRM staff.
+     */
+    match /crm_staff_roles/{uid} {
+      allow get: if isSignedIn();
+      allow list: if isCRMStaff();
+      allow create, update, delete: if isAdmin();
     }
 
-    // Site Infrastructure Settings
-    match /settings/{id} {
-      allow read: if true;
-      allow write: if isAdmin() || (!exists(/databases/$(database)/documents/settings/design));
+    // --- STAFF MEMBERS ---
+
+    /**
+     * @description Profiles for internal staff members.
+     * @path /staff_members/{staffMemberId}
+     * @allow (get, list) All staff/admins; (update) Self or Admin; (create, delete) Admin.
+     * @deny (write) Unauthorized users or attempts to spoof identity.
+     * @principle Self-management for staff profiles with admin oversight.
+     */
+    match /staff_members/{staffMemberId} {
+      allow get, list: if isCRMStaff();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isOwner(staffMemberId) && resource != null);
+      allow delete: if isAdmin() && resource != null;
     }
 
-    // Private Relationship Nodes (CRM)
-    match /customers/{customerId} {
-      allow read, write: if isOwner(customerId) || isAdmin();
-      allow create: if true; 
+    // --- PUBLIC CONTENT & CONFIGURATION ---
+
+    /**
+     * @description Global site configuration settings.
+     * @path /site_configurations/{configId}
+     * @allow (read) Public; (write) Admin only.
+     * @deny (write) Any non-admin.
+     * @principle Publicly accessible configuration with centralized admin control.
+     */
+    match /site_configurations/{configId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
     }
 
-    // Financial & Inquiry Nodes
-    match /invoices/{id} {
-      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
-      allow write: if isAdmin();
+    /**
+     * @description Website navigation items.
+     * @path /navigation_items/{itemId}
+     * @allow (read) Public; (write) Admin only.
+     * @deny (write) Any non-admin.
+     * @principle Immutable structure for public navigation.
+     */
+    match /navigation_items/{itemId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
     }
-    
-    match /orders/{id} {
-      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
-      allow create: if isAuthenticated() && request.resource.data.customerId == request.auth.uid;
-      allow update, delete: if isAdmin();
+
+    /**
+     * @description Dynamic content pages.
+     * @path /pages/{pageId}
+     * @allow (get, list) If isPublished=true or is Admin; (write) Admin only.
+     * @deny (read) Unpublished pages to non-admins.
+     * @principle Structural segregation of published vs. draft content.
+     */
+    match /pages/{pageId} {
+      allow get, list: if isAdmin() || resource.data.isPublished == true;
+      allow create, update, delete: if isAdmin();
     }
-    
-    match /estimates/{id} {
-      allow read: if resource.data.customerId == request.auth.uid || isAdmin();
-      allow write: if true; 
+
+    /**
+     * @description Categories for IT services.
+     * @path /service_categories/{categoryId}
+     * @allow (read) Public; (write) Admin.
+     */
+    match /service_categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Individual IT services.
+       * @path /service_categories/{categoryId}/services/{serviceId}
+       * @allow (read) Public if isActive; (write) Admin.
+       */
+      match /services/{serviceId} {
+        allow get, list: if isAdmin() || resource.data.isActive == true;
+        allow create, update, delete: if isAdmin();
+      }
     }
-    
-    match /tickets/{id} {
-      allow read, write: if resource.data.customerId == request.auth.uid || isAdmin();
+
+    /**
+     * @description Categories for portfolio projects.
+     * @path /project_categories/{categoryId}
+     */
+    match /project_categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Portfolio projects.
+       * @path /project_categories/{categoryId}/projects/{projectId}
+       */
+      match /projects/{projectId} {
+        allow get, list: if true;
+        allow create, update, delete: if isAdmin();
+      }
     }
+
+    /**
+     * @description Detailed project case studies.
+     * @path /case_studies/{caseStudyId}
+     */
+    match /case_studies/{caseStudyId} {
+      allow get, list: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Categories for marketplace products.
+     * @path /product_categories/{categoryId}
+     */
+    match /product_categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Digital products for purchase.
+       * @path /product_categories/{categoryId}/products/{productId}
+       */
+      match /products/{productId} {
+        allow get, list: if isAdmin() || resource.data.isActive == true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // --- CRM & INTERNAL DATA ---
+
+    /**
+     * @description CRM Client records.
+     * @path /clients/{clientId}
+     * @allow (read, write) CRM Staff or Admins.
+     * @deny (read, write) All other users.
+     * @principle Internal data access restricted to specialized staff roles.
+     */
+    match /clients/{clientId} {
+      allow get, list: if isCRMStaff();
+      allow create, update, delete: if isCRMStaff();
+
+      /**
+       * @description Tasks assigned to staff regarding a client.
+       * @path /clients/{clientId}/tasks/{taskId}
+       * @allow (read, update) Assigned staff or Admin; (create, delete) CRM Staff/Admin.
+       */
+      match /tasks/{taskId} {
+        allow get, list: if isCRMStaff();
+        allow create: if isCRMStaff();
+        allow update: if isCRMStaff() && (isAdmin() || resource.data.assignedToStaffMemberId == request.auth.uid);
+        allow delete: if isAdmin();
+      }
+
+      /**
+       * @description Communication logs for client interactions.
+       * @path /clients/{clientId}/communication_logs/{logId}
+       */
+      match /communication_logs/{logId} {
+        allow get, list: if isCRMStaff();
+        allow create: if isCRMStaff() && request.resource.data.staffMemberId == request.auth.uid;
+        allow update: if isCRMStaff() && (isAdmin() || resource.data.staffMemberId == request.auth.uid);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // --- MARKETPLACE & CUSTOMER DATA ---
+
+    /**
+     * @description Customer order records.
+     * @path /orders/{orderId}
+     * @allow (read) CRM Staff or the Customer (owner); (write) Admin/System only.
+     * @principle Customer self-service via denormalized UID check.
+     */
+    match /orders/{orderId} {
+      // Note: customerAuthUid expected per backend reasoning.
+      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerAuthUid == request.auth.uid);
+      allow create: if isAdmin(); // Orders usually created by backend/admin context.
+      allow update: if isCRMStaff();
+      allow delete: if isAdmin();
+
+      match /order_items/{itemId} {
+        allow get, list: if isCRMStaff() || (isSignedIn() && get(/databases/$(database)/documents/orders/$(orderId)).data.customerAuthUid == request.auth.uid);
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    /**
+     * @description Payment transaction records.
+     * @path /transactions/{transactionId}
+     */
+    match /transactions/{transactionId} {
+      allow get, list: if isCRMStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Customer support tickets.
+     * @path /support_tickets/{ticketId}
+     * @allow (create) Any signed-in user; (read, update) Staff or the Customer (owner).
+     */
+    match /support_tickets/{ticketId} {
+      // Note: customerAuthUid expected per backend reasoning.
+      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerAuthUid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.customerAuthUid == request.auth.uid;
+      allow update: if isCRMStaff() || (isSignedIn() && resource.data.customerAuthUid == request.auth.uid && resource != null);
+      allow delete: if isAdmin();
+
+      match /ticket_messages/{messageId} {
+        allow get, list: if isCRMStaff() || (isSignedIn() && get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.customerAuthUid == request.auth.uid);
+        allow create: if isSignedIn(); // Staff or Customer can reply.
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // --- UTILITIES & FORMS ---
+
+    /**
+     * @description Admin-managed email templates.
+     * @path /email_templates/{templateId}
+     */
+    match /email_templates/{templateId} {
+      allow get, list: if isCRMStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Public contact form inquiries.
+     * @path /contact_form_submissions/{submissionId}
+     * @allow (create) Public; (read, update) CRM Staff.
+     */
+    match /contact_form_submissions/{submissionId} {
+      allow create: if true;
+      allow get, list: if isCRMStaff();
+      allow update: if isCRMStaff() && resource != null;
+      allow delete: if isAdmin();
+    }
+
   }
 }

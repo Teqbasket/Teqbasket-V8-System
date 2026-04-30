@@ -1,278 +1,1641 @@
-
 {
   "entities": {
-    "Service": {
-      "title": "Service",
-      "description": "An IT service offered by Teqbasket",
+    "SiteConfiguration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SiteConfiguration",
       "type": "object",
+      "description": "Global settings and appearance configurations for the Teqbasket website.",
       "properties": {
-        "title": { "type": "string", "description": "Name of the service" },
-        "description": { "type": "string", "description": "Detailed description" },
-        "icon": { "type": "string", "description": "Lucide icon name" },
-        "color": { "type": "string", "description": "Tailwind color class for the icon" },
-        "category": { "type": "string", "description": "Service category (e.g., Development, Cloud)" },
-        "status": { "type": "string", "enum": ["Active", "Draft", "Archived"], "description": "Publication status" },
-        "pricing": { "type": "string", "description": "Pricing preview (e.g., Starting at $999)" },
-        "priority": { "type": "number", "description": "Display order priority" },
-        "isFeatured": { "type": "boolean", "description": "Whether to highlight this service" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SiteConfiguration entity."
+        },
+        "siteName": {
+          "type": "string",
+          "description": "The official name of the website."
+        },
+        "backgroundHexColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the website's background (e.g., '#15181D')."
+        },
+        "primaryHexColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the website's primary branding color (e.g., '#1466CC')."
+        },
+        "accentHexColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the website's accent color (e.g., '#0CD1F7')."
+        },
+        "headlineFont": {
+          "type": "string",
+          "description": "CSS font-family name for headlines (e.g., 'Space Grotesk')."
+        },
+        "bodyFont": {
+          "type": "string",
+          "description": "CSS font-family name for body text (e.g., 'Inter')."
+        },
+        "codeFont": {
+          "type": "string",
+          "description": "CSS font-family name for code snippets (e.g., 'Source Code Pro')."
+        },
+        "headerContentHtml": {
+          "type": "string",
+          "description": "HTML content for the website's global header section."
+        },
+        "footerContentHtml": {
+          "type": "string",
+          "description": "HTML content for the website's global footer section."
+        },
+        "maintenanceModeActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the website is currently in maintenance mode."
+        },
+        "developerModeActive": {
+          "type": "boolean",
+          "description": "Flag indicating if developer/debug mode is active for technical adjustments."
+        },
+        "seoTitlePrefix": {
+          "type": "string",
+          "description": "Prefix to be used for SEO titles across the website."
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "Default meta description for SEO purposes."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "Primary contact email address for the organization.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "Primary contact phone number for the organization."
+        },
+        "address": {
+          "type": "string",
+          "description": "Physical address of the organization."
+        }
       },
-      "required": ["title", "description", "status"]
+      "required": [
+        "id",
+        "siteName",
+        "backgroundHexColor",
+        "primaryHexColor",
+        "accentHexColor",
+        "headlineFont",
+        "bodyFont",
+        "codeFont",
+        "headerContentHtml",
+        "footerContentHtml",
+        "maintenanceModeActive",
+        "developerModeActive",
+        "contactEmail"
+      ]
     },
-    "IndustrySolution": {
-      "title": "Industry Solution",
-      "description": "A specialized technical kernel for a specific industry vertical",
+    "NavigationItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "NavigationItem",
       "type": "object",
+      "description": "Represents a single item in the website's navigation menu.",
       "properties": {
-        "name": { "type": "string", "description": "Industry name (e.g., Fintech)" },
-        "challenge": { "type": "string", "description": "Specific technical challenge solved (e.g., High-frequency transaction nodes)" },
-        "icon": { "type": "string", "description": "Lucide icon name" },
-        "priority": { "type": "number", "description": "Display order" },
-        "status": { "type": "string", "enum": ["Active", "Draft"] }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the NavigationItem entity."
+        },
+        "siteConfigurationId": {
+          "type": "string",
+          "description": "Reference to the SiteConfiguration this navigation item belongs to. (Relationship: SiteConfiguration 1:N NavigationItem)"
+        },
+        "label": {
+          "type": "string",
+          "description": "The display text for the navigation item (e.g., 'Services')."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL path or external link for the navigation item.",
+          "format": "uri"
+        },
+        "order": {
+          "type": "number",
+          "description": "The display order of the navigation item within its level."
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Optional reference to a parent NavigationItem for nested menus. (Relationship: NavigationItem 1:N NavigationItem)"
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Flag indicating if the navigation item should be displayed."
+        }
       },
-      "required": ["name", "challenge", "status"]
+      "required": [
+        "id",
+        "siteConfigurationId",
+        "label",
+        "url",
+        "order",
+        "isVisible"
+      ]
+    },
+    "Page": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Page",
+      "type": "object",
+      "description": "Represents a generic content page on the website, managed dynamically.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Page entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the page."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A unique, URL-friendly identifier for the page (e.g., 'about-us')."
+        },
+        "contentHtml": {
+          "type": "string",
+          "description": "The main content of the page, typically in HTML format."
+        },
+        "metaDescription": {
+          "type": "string",
+          "description": "A brief description of the page for SEO purposes."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Flag indicating if the page is publicly accessible."
+        },
+        "publishedDate": {
+          "type": "string",
+          "description": "The date and time when the page was first published.",
+          "format": "date-time"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "description": "The date and time when the page was last modified.",
+          "format": "date-time"
+        },
+        "authorStaffMemberId": {
+          "type": "string",
+          "description": "Reference to the StaffMember who last modified or authored the page. (Relationship: StaffMember 1:N Page)"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "contentHtml",
+        "isPublished",
+        "publishedDate",
+        "lastModifiedDate"
+      ]
+    },
+    "ServiceCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceCategory",
+      "type": "object",
+      "description": "Categories for organizing IT services.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ServiceCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service category (e.g., 'Cloud Solutions')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the service category."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly slug for the service category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "slug"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Detailed information about an IT solution offered by Teqbasket.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "serviceCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this service belongs to. (Relationship: ServiceCategory 1:N Service)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or name of the service."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "A brief summary of the service."
+        },
+        "longDescriptionHtml": {
+          "type": "string",
+          "description": "In-depth description of the service, typically in HTML format."
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "URL to an icon representing the service.",
+          "format": "uri"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to a main image for the service detail page.",
+          "format": "uri"
+        },
+        "features": {
+          "type": "array",
+          "description": "A list of key features or benefits of the service.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pricingInfo": {
+          "type": "string",
+          "description": "Information regarding the pricing model of the service (e.g., 'Contact for custom quote', 'Starting at $X')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the service is currently active and publicly visible."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the service record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the service record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceCategoryId",
+        "title",
+        "shortDescription",
+        "longDescriptionHtml",
+        "iconUrl",
+        "imageUrl",
+        "features",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProjectCategory",
+      "type": "object",
+      "description": "Categories for organizing client projects and case studies.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProjectCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the project category (e.g., 'Web Development')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the project category."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly slug for the project category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "slug"
+      ]
     },
     "Project": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Project",
-      "description": "A portfolio project or client project",
       "type": "object",
+      "description": "Represents a completed project in Teqbasket's portfolio.",
       "properties": {
-        "title": { "type": "string", "description": "Project title" },
-        "description": { "type": "string", "description": "Project summary" },
-        "category": { "type": "string", "description": "Project category" },
-        "status": { "type": "string", "enum": ["Planning", "Development", "Testing", "Completed", "Ongoing", "Planned"] },
-        "progress": { "type": "number", "description": "Percentage completion (0-100)" },
-        "customerId": { "type": "string", "description": "The UID of the client owner" },
-        "clientName": { "type": "string" },
-        "completionDate": { "type": "string", "format": "date" },
-        "milestones": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Project entity."
+        },
+        "projectCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this project belongs to. (Relationship: ProjectCategory 1:N Project)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the project."
+        },
+        "clientName": {
+          "type": "string",
+          "description": "The name of the client for whom the project was completed."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "A brief summary of the project."
+        },
+        "fullDescriptionHtml": {
+          "type": "string",
+          "description": "Detailed description of the project, its challenges, and solutions, in HTML format."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the project.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The completion date of the project.",
+          "format": "date"
+        },
+        "outcomeHtml": {
+          "type": "string",
+          "description": "Summary of the project's results and achieved outcomes, in HTML format."
+        },
+        "technologiesUsed": {
           "type": "array",
+          "description": "A list of technologies and tools used in the project.",
           "items": {
-            "type": "object",
-            "properties": {
-              "label": { "type": "string" },
-              "completed": { "type": "boolean" },
-              "date": { "type": "string" }
-            }
+            "type": "string"
           }
+        },
+        "projectUrl": {
+          "type": "string",
+          "description": "URL to the live project or relevant external link.",
+          "format": "uri"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "URL to a thumbnail image representing the project.",
+          "format": "uri"
+        },
+        "galleryImageUrls": {
+          "type": "array",
+          "description": "An array of URLs to images showcasing the project.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Flag indicating if the project should be highlighted on the homepage or portfolio."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the project record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the project record was last updated.",
+          "format": "date-time"
         }
       },
-      "required": ["title", "status", "progress"]
+      "required": [
+        "id",
+        "projectCategoryId",
+        "title",
+        "clientName",
+        "shortDescription",
+        "fullDescriptionHtml",
+        "startDate",
+        "endDate",
+        "outcomeHtml",
+        "technologiesUsed",
+        "thumbnailUrl",
+        "isFeatured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseStudy": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CaseStudy",
+      "type": "object",
+      "description": "Detailed documentation of a project's success and outcomes, linked to a specific project.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CaseStudy entity."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Reference to the Project this case study details. (Relationship: Project 1:1 CaseStudy)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the case study."
+        },
+        "introductionHtml": {
+          "type": "string",
+          "description": "An introductory paragraph for the case study, in HTML format."
+        },
+        "challengeHtml": {
+          "type": "string",
+          "description": "Detailed description of the client's problem or challenge, in HTML format."
+        },
+        "solutionHtml": {
+          "type": "string",
+          "description": "Detailed explanation of Teqbasket's implemented solution, in HTML format."
+        },
+        "resultsHtml": {
+          "type": "string",
+          "description": "Quantifiable outcomes, metrics, and benefits achieved, in HTML format."
+        },
+        "clientTestimonial": {
+          "type": "string",
+          "description": "An optional testimonial from the client."
+        },
+        "testimonialAuthor": {
+          "type": "string",
+          "description": "The name and title of the person providing the testimonial."
+        },
+        "documentUrl": {
+          "type": "string",
+          "description": "URL to a downloadable PDF or external document version of the case study.",
+          "format": "uri"
+        },
+        "publishedDate": {
+          "type": "string",
+          "description": "The date and time when the case study was published.",
+          "format": "date-time"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the case study is publicly visible."
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "title",
+        "introductionHtml",
+        "challengeHtml",
+        "solutionHtml",
+        "resultsHtml",
+        "publishedDate",
+        "isActive"
+      ]
+    },
+    "ProductCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProductCategory",
+      "type": "object",
+      "description": "Categories for organizing digital products in the marketplace.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProductCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product category (e.g., 'Web Code', 'CMS Themes')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the product category."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly slug for the product category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "slug"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "A digital asset available for purchase in the marketplace (e.g., web code, CMS files).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "productCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this product belongs to. (Relationship: ProductCategory 1:N Product)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the digital product."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "A brief summary of the product."
+        },
+        "longDescriptionHtml": {
+          "type": "string",
+          "description": "Detailed description of the product, its features, and usage, in HTML format."
+        },
+        "price": {
+          "type": "number",
+          "description": "The selling price of the product."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the product's price (e.g., 'USD')."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to a representative image of the product.",
+          "format": "uri"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "A secure, pre-signed URL for downloading the digital product file after purchase.",
+          "format": "uri"
+        },
+        "fileSizeKB": {
+          "type": "number",
+          "description": "The size of the digital product file in kilobytes."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version number of the digital product (e.g., '1.0.0')."
+        },
+        "lastUpdatedDate": {
+          "type": "string",
+          "description": "The date and time when the product's files or details were last updated.",
+          "format": "date-time"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the product is currently active and available for purchase."
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "The available quantity of the product (can be infinite for truly digital products, or managed for licenses)."
+        }
+      },
+      "required": [
+        "id",
+        "productCategoryId",
+        "name",
+        "shortDescription",
+        "longDescriptionHtml",
+        "price",
+        "currency",
+        "imageUrl",
+        "downloadUrl",
+        "version",
+        "lastUpdatedDate",
+        "isActive",
+        "stockQuantity"
+      ]
+    },
+    "Client": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Client",
+      "type": "object",
+      "description": "Information about a client managed within the CRM system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Client entity."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the client's company."
+        },
+        "contactPersonFirstName": {
+          "type": "string",
+          "description": "The first name of the primary contact person at the client company."
+        },
+        "contactPersonLastName": {
+          "type": "string",
+          "description": "The last name of the primary contact person at the client company."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "The email address of the primary contact.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "The phone number of the primary contact."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the client company."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry sector of the client company."
+        },
+        "notes": {
+          "type": "string",
+          "description": "General notes or remarks about the client."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the client (e.g., 'Lead', 'Active', 'Inactive', 'Archived')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the client record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the client record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "companyName",
+        "contactPersonFirstName",
+        "contactPersonLastName",
+        "contactEmail",
+        "contactPhone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StaffMember",
+      "type": "object",
+      "description": "Details about an internal Teqbasket staff member, used for CRM assignments and admin actions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StaffMember entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the staff member."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the staff member."
+        },
+        "email": {
+          "type": "string",
+          "description": "The professional email address of the staff member.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the staff member."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role or designation of the staff member (e.g., 'Project Manager', 'Developer', 'Support')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the staff member is currently active."
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the staff member's profile image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "isActive"
+      ]
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Task",
+      "type": "object",
+      "description": "A specific task or action item related to clients or projects within the CRM.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Task entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client this task is associated with. (Relationship: Client 1:N Task)"
+        },
+        "assignedToStaffMemberId": {
+          "type": "string",
+          "description": "Reference to the StaffMember assigned to this task. (Relationship: StaffMember 1:N Task)"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Optional reference to a Project if this task is project-specific. (Relationship: Project 1:N Task)"
+        },
+        "title": {
+          "type": "string",
+          "description": "A concise title for the task."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the task."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The target completion date and time for the task.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the task (e.g., 'Pending', 'In Progress', 'Completed', 'Blocked')."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the task (e.g., 'Low', 'Medium', 'High', 'Urgent')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the task was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the task was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "assignedToStaffMemberId",
+        "title",
+        "description",
+        "dueDate",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunicationLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommunicationLog",
+      "type": "object",
+      "description": "Records of interactions and communications with clients within the CRM.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CommunicationLog entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client involved in this communication. (Relationship: Client 1:N CommunicationLog)"
+        },
+        "staffMemberId": {
+          "type": "string",
+          "description": "Reference to the StaffMember who logged or participated in this communication. (Relationship: StaffMember 1:N CommunicationLog)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of communication (e.g., 'Email', 'Phone Call', 'Meeting', 'Note')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the communication (for emails, meetings)."
+        },
+        "content": {
+          "type": "string",
+          "description": "The detailed content or summary of the communication."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when the communication occurred.",
+          "format": "date-time"
+        },
+        "relatedTaskId": {
+          "type": "string",
+          "description": "Optional reference to a Task if this communication is related to it. (Relationship: Task 1:N CommunicationLog)"
+        },
+        "relatedProjectId": {
+          "type": "string",
+          "description": "Optional reference to a Project if this communication is related to it. (Relationship: Project 1:N CommunicationLog)"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "staffMemberId",
+        "type",
+        "content",
+        "timestamp"
+      ]
     },
     "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
-      "description": "Marketplace purchase or subscription order",
       "type": "object",
+      "description": "A record of a customer's purchase from the Digital Product Marketplace.",
       "properties": {
-        "customerId": { "type": "string" },
-        "productName": { "type": "string" },
-        "amount": { "type": "string" },
-        "status": { "type": "string", "enum": ["Paid", "Pending", "Failed"] },
-        "date": { "type": "string", "format": "date" },
-        "type": { "type": "string", "enum": ["Marketplace", "Subscription"] }
-      }
-    },
-    "Invoice": {
-      "title": "Invoice",
-      "description": "Financial billing record for clients",
-      "type": "object",
-      "properties": {
-        "invoiceNumber": { "type": "string" },
-        "customerId": { "type": "string" },
-        "customerName": { "type": "string" },
-        "customerEmail": { "type": "string" },
-        "amount": { "type": "string" },
-        "status": { "type": "string", "enum": ["Paid", "Pending", "Overdue", "Cancelled"] },
-        "issuedDate": { "type": "string", "format": "date" },
-        "dueDate": { "type": "string", "format": "date" },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "description": { "type": "string" },
-              "amount": { "type": "string" }
-            }
-          }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Optional reference to a Client if the purchaser is a known CRM client. (Relationship: Client 1:N Order)"
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "The email address of the customer for order confirmation and communication.",
+          "format": "email"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "The name of the customer who placed the order."
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The date and time when the order was placed.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of the order."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency in which the total amount is denominated (e.g., 'USD')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the order (e.g., 'Pending', 'Completed', 'Refunded', 'Failed')."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Reference to the Transaction associated with this order. (Relationship: Order 1:1 Transaction)"
         }
-      }
+      },
+      "required": [
+        "id",
+        "customerEmail",
+        "customerName",
+        "orderDate",
+        "totalAmount",
+        "currency",
+        "status",
+        "transactionId"
+      ]
     },
-    "Estimate": {
-      "title": "Project Estimate",
-      "description": "A technical cost estimation for a custom project",
+    "OrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderItem",
       "type": "object",
+      "description": "Represents a single product item within a customer's order.",
       "properties": {
-        "customerId": { "type": "string" },
-        "customerName": { "type": "string" },
-        "category": { "type": "string" },
-        "complexity": { "type": "string" },
-        "timeline": { "type": "string" },
-        "estimatedCost": { "type": "string" },
-        "status": { "type": "string", "enum": ["Inquiry", "Proposed", "Accepted", "Converted"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OrderItem entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to the Order this item belongs to. (Relationship: Order 1:N OrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product purchased. (Relationship: Product 1:N OrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product ordered."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The price of a single unit of the product at the time of purchase."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "The total price for this specific order item (quantity * unitPrice)."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "productId",
+        "quantity",
+        "unitPrice",
+        "subtotal"
+      ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Records details of a payment transaction, typically via Stripe.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Transaction entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Optional reference to an Order associated with this transaction. (Relationship: Order 1:1 Transaction)"
+        },
+        "stripePaymentIntentId": {
+          "type": "string",
+          "description": "The unique identifier for the payment intent or charge from Stripe."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary amount of the transaction."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the transaction (e.g., 'USD')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the transaction as reported by the payment gateway (e.g., 'succeeded', 'pending', 'failed')."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The payment method used (e.g., 'card', 'bank_transfer')."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "The date and time when the transaction occurred.",
+          "format": "date-time"
+        },
+        "receiptUrl": {
+          "type": "string",
+          "description": "URL to the transaction receipt provided by the payment gateway.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "stripePaymentIntentId",
+        "amount",
+        "currency",
+        "status",
+        "paymentMethod",
+        "transactionDate"
+      ]
+    },
+    "EmailTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmailTemplate",
+      "type": "object",
+      "description": "Manages predefined email templates for various communications.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EmailTemplate entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "A descriptive name for the email template (e.g., 'Welcome Email', 'Order Confirmation')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line for emails generated from this template."
+        },
+        "bodyHtml": {
+          "type": "string",
+          "description": "The HTML content of the email body, designed to be Gmail-compatible."
+        },
+        "bodyText": {
+          "type": "string",
+          "description": "The plain text fallback content of the email body."
+        },
+        "placeholders": {
+          "type": "array",
+          "description": "A list of dynamic placeholders used within the template (e.g., '{clientName}', '{orderId}').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lastModifiedByStaffMemberId": {
+          "type": "string",
+          "description": "Reference to the StaffMember who last modified this email template. (Relationship: StaffMember 1:N EmailTemplate)"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "description": "The date and time when the email template was last modified.",
+          "format": "date-time"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Flag indicating if the email template is active and ready for use."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "subject",
+        "bodyHtml",
+        "bodyText",
+        "lastModifiedByStaffMemberId",
+        "lastModifiedDate",
+        "isActive"
+      ]
+    },
+    "ContactFormSubmission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ContactFormSubmission",
+      "type": "object",
+      "description": "Records details of inquiries submitted through the website's contact form.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ContactFormSubmission entity."
+        },
+        "submissionDate": {
+          "type": "string",
+          "description": "The date and time when the contact form was submitted.",
+          "format": "date-time"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the person submitting the form."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the person submitting the form.",
+          "format": "email"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the inquiry."
+        },
+        "message": {
+          "type": "string",
+          "description": "The full message content from the submission."
+        },
+        "isHandled": {
+          "type": "boolean",
+          "description": "Flag indicating if this inquiry has been processed or responded to by staff."
+        },
+        "handledByStaffMemberId": {
+          "type": "string",
+          "description": "Optional reference to the StaffMember who handled the inquiry. (Relationship: StaffMember 1:N ContactFormSubmission)"
+        },
+        "handledDate": {
+          "type": "string",
+          "description": "The date and time when the inquiry was marked as handled.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "submissionDate",
+        "name",
+        "email",
+        "subject",
+        "message",
+        "isHandled"
+      ]
     },
     "SupportTicket": {
-      "title": "Support Ticket",
-      "description": "Client support request",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SupportTicket",
       "type": "object",
+      "description": "Represents a customer support inquiry or issue.",
       "properties": {
-        "customerId": { "type": "string" },
-        "subject": { "type": "string" },
-        "message": { "type": "string" },
-        "status": { "type": "string", "enum": ["Open", "In Progress", "Resolved", "Closed"] },
-        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Customer": {
-      "title": "Customer",
-      "description": "A client or lead in the CRM",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
-        "company": { "type": "string" },
-        "status": { "type": "string", "enum": ["Lead", "Active", "Inactive"] },
-        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
-        "source": { "type": "string" },
-        "notes": { "type": "string" },
-        "passcode": { "type": "string" },
-        "portalActivated": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SupportTicket entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Optional reference to a Client if the ticket is from a known CRM client. (Relationship: Client 1:N SupportTicket)"
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "The email address of the customer who submitted the ticket.",
+          "format": "email"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "The name of the customer who submitted the ticket."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the support ticket."
+        },
+        "description": {
+          "type": "string",
+          "description": "The initial detailed description of the issue or inquiry."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the ticket (e.g., 'Open', 'In Progress', 'Awaiting Customer', 'Resolved', 'Closed')."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the ticket (e.g., 'Low', 'Medium', 'High', 'Urgent')."
+        },
+        "assignedToStaffMemberId": {
+          "type": "string",
+          "description": "Optional reference to the StaffMember currently assigned to resolve the ticket. (Relationship: StaffMember 1:N SupportTicket)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the ticket was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the ticket was last updated.",
+          "format": "date-time"
+        },
+        "resolutionSummary": {
+          "type": "string",
+          "description": "A summary of the resolution once the ticket is closed."
+        }
       },
-      "required": ["name", "email", "status"]
+      "required": [
+        "id",
+        "customerEmail",
+        "customerName",
+        "subject",
+        "description",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "MarketplaceProduct": {
-      "title": "Marketplace Product",
-      "description": "A digital asset available for purchase",
+    "TicketMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TicketMessage",
       "type": "object",
+      "description": "Individual messages or interactions exchanged within a support ticket.",
       "properties": {
-        "name": { "type": "string", "description": "Product name" },
-        "price": { "type": "string", "description": "Price (e.g., $99)" },
-        "category": { "type": "string", "description": "Asset category" },
-        "description": { "type": "string", "description": "Product description" },
-        "rating": { "type": "number", "description": "Star rating (0-5)" },
-        "sales": { "type": "number", "description": "Number of sales" },
-        "imageUrl": { "type": "string", "description": "Image URL" },
-        "status": { "type": "string", "enum": ["Live", "Draft", "Archived"], "description": "Listing status" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TicketMessage entity."
+        },
+        "ticketId": {
+          "type": "string",
+          "description": "Reference to the SupportTicket this message belongs to. (Relationship: SupportTicket 1:N TicketMessage)"
+        },
+        "senderType": {
+          "type": "string",
+          "description": "Indicates if the sender was 'Customer' or 'Staff'."
+        },
+        "senderEmail": {
+          "type": "string",
+          "description": "The email of the sender (either customer's email or staff's email).",
+          "format": "email"
+        },
+        "senderStaffMemberId": {
+          "type": "string",
+          "description": "Optional reference to the StaffMember if the senderType is 'Staff'. (Relationship: StaffMember 1:N TicketMessage)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when the message was sent.",
+          "format": "date-time"
+        }
       },
-      "required": ["name", "price", "category", "status"]
-    },
-    "PricingPlan": {
-      "title": "Pricing Plan",
-      "description": "Subscription tier configuration",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "monthlyPrice": { "type": "number" },
-        "yearlyPrice": { "type": "number" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "stripeMonthlyPriceId": { "type": "string" },
-        "stripeYearlyPriceId": { "type": "string" },
-        "trialDays": { "type": "number" },
-        "maxUsers": { "type": "number" },
-        "supportTier": { "type": "string" },
-        "isPopular": { "type": "boolean" },
-        "priority": { "type": "number" },
-        "status": { "type": "string", "enum": ["Active", "Draft"] }
-      }
-    },
-    "NewsletterCampaign": {
-      "title": "Newsletter Campaign",
-      "description": "A marketing or technical update campaign",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "subject": { "type": "string" },
-        "content": { "type": "string" },
-        "status": { "type": "string", "enum": ["Draft", "Sent"] },
-        "sentCount": { "type": "number" },
-        "sentAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "subject", "status"]
-    },
-    "NewsletterSubscriber": {
-      "title": "Newsletter Subscriber",
-      "description": "An email node registered for newsletters",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email" },
-        "name": { "type": "string" },
-        "status": { "type": "string", "enum": ["Active", "Unsubscribed"] },
-        "joinedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["email", "status"]
-    },
-    "SiteSettings": {
-      "title": "Site Settings",
-      "description": "Global website configuration",
-      "type": "object",
-      "properties": {
-        "siteTitle": { "type": "string" },
-        "primaryColor": { "type": "string" },
-        "accentColor": { "type": "string" }
-      }
+      "required": [
+        "id",
+        "ticketId",
+        "senderType",
+        "senderEmail",
+        "content",
+        "timestamp"
+      ]
     }
   },
   "auth": {
-    "providers": ["google.com"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/services/{serviceId}": {
-      "schema": "Service",
-      "description": "Collection of available IT services"
-    },
-    "/industries/{industryId}": {
-      "schema": "IndustrySolution",
-      "description": "Specialized kernels for industry verticals"
-    },
-    "/projects/{projectId}": {
-      "schema": "Project",
-      "description": "Portfolio and client projects"
-    },
-    "/marketplace/{productId}": {
-      "schema": "MarketplaceProduct",
-      "description": "List of digital assets for sale"
-    },
-    "/pricing-plans/{planId}": {
-      "schema": "PricingPlan",
-      "description": "Subscription tier registry"
-    },
-    "/orders/{orderId}": {
-      "schema": "Order",
-      "description": "Client transaction history"
-    },
-    "/invoices/{invoiceId}": {
-      "schema": "Invoice",
-      "description": "Client billing and financial records"
-    },
-    "/estimates/{estimateId}": {
-      "schema": "Estimate",
-      "description": "Custom project cost inquiries"
-    },
-    "/tickets/{ticketId}": {
-      "schema": "SupportTicket",
-      "description": "Client support requests"
-    },
-    "/customers/{customerId}": {
-      "schema": "Customer",
-      "description": "CRM lead and client records"
-    },
-    "/newsletters/{newsletterId}": {
-      "schema": "NewsletterCampaign",
-      "description": "Campaign registry"
-    },
-    "/subscribers/{subscriberId}": {
-      "schema": "NewsletterSubscriber",
-      "description": "Subscriber node registry"
-    },
-    "/settings/{settingId}": {
-      "schema": "SiteSettings",
-      "description": "Global application configuration"
-    }
+    "structure": [
+      {
+        "path": "/admin_roles/{uid}",
+        "definition": {
+          "entityName": "admin_role",
+          "schema": {
+            "$ref": "#/backend/entities/StaffMember"
+          },
+          "description": "Collection to store UIDs of staff members who have global admin privileges. The existence of a document at this path signifies an administrator role. Used for DBAC and authorization independence.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The unique Firebase Authentication UID of the staff member."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/crm_staff_roles/{uid}",
+        "definition": {
+          "entityName": "crm_staff_role",
+          "schema": {
+            "$ref": "#/backend/entities/StaffMember"
+          },
+          "description": "Collection to store UIDs of staff members who have CRM panel access. The existence of a document at this path signifies a CRM staff role. Used for DBAC and authorization independence.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The unique Firebase Authentication UID of the staff member."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/staff_members/{staffMemberId}",
+        "definition": {
+          "entityName": "StaffMember",
+          "schema": {
+            "$ref": "#/backend/entities/StaffMember"
+          },
+          "description": "Details about Teqbasket staff members. The 'staffMemberId' must correspond to the Firebase Authentication UID of the staff member, enabling direct self-management and admin oversight. Authorization is based on 'request.auth.uid' matching 'staffMemberId' for self-access, or 'admin_roles' for full access.",
+          "params": [
+            {
+              "name": "staffMemberId",
+              "description": "The unique ID of the staff member, which is also their Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/site_configurations/{siteConfigurationId}",
+        "definition": {
+          "entityName": "SiteConfiguration",
+          "schema": {
+            "$ref": "#/backend/entities/SiteConfiguration"
+          },
+          "description": "Global settings and appearance configurations for the website. Typically a single document (e.g., with ID 'main'). Publicly readable, only administrators can write.",
+          "params": [
+            {
+              "name": "siteConfigurationId",
+              "description": "The unique ID for the site configuration (e.g., 'main')."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/navigation_items/{navigationItemId}",
+        "definition": {
+          "entityName": "NavigationItem",
+          "schema": {
+            "$ref": "#/backend/entities/NavigationItem"
+          },
+          "description": "Items for the website's navigation menu. Publicly readable, only administrators can write. References 'siteConfigurationId' internally.",
+          "params": [
+            {
+              "name": "navigationItemId",
+              "description": "The unique ID of the navigation item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/pages/{pageId}",
+        "definition": {
+          "entityName": "Page",
+          "schema": {
+            "$ref": "#/backend/entities/Page"
+          },
+          "description": "Dynamic content pages. Publicly readable if 'isPublished' is true. Only administrators can create/update/delete documents. This uses Structural Segregation to allow secure list operations for published content.",
+          "params": [
+            {
+              "name": "pageId",
+              "description": "The unique ID of the page."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/service_categories/{serviceCategoryId}",
+        "definition": {
+          "entityName": "ServiceCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ServiceCategory"
+          },
+          "description": "Categories for organizing IT services. Publicly readable. Only administrators can manage categories.",
+          "params": [
+            {
+              "name": "serviceCategoryId",
+              "description": "The unique ID of the service category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/service_categories/{serviceCategoryId}/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Detailed IT services offered by Teqbasket. Publicly readable if 'isActive' is true and the parent category exists. Only administrators can manage services. Includes denormalized 'serviceCategoryId' in path for clear hierarchy.",
+          "params": [
+            {
+              "name": "serviceCategoryId",
+              "description": "The unique ID of the parent service category."
+            },
+            {
+              "name": "serviceId",
+              "description": "The unique ID of the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/project_categories/{projectCategoryId}",
+        "definition": {
+          "entityName": "ProjectCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ProjectCategory"
+          },
+          "description": "Categories for organizing client projects. Publicly readable. Only administrators can manage categories.",
+          "params": [
+            {
+              "name": "projectCategoryId",
+              "description": "The unique ID of the project category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/project_categories/{projectCategoryId}/projects/{projectId}",
+        "definition": {
+          "entityName": "Project",
+          "schema": {
+            "$ref": "#/backend/entities/Project"
+          },
+          "description": "Completed projects in Teqbasket's portfolio. Publicly readable. Only administrators can manage projects. Includes denormalized 'projectCategoryId' in path for clear hierarchy.",
+          "params": [
+            {
+              "name": "projectCategoryId",
+              "description": "The unique ID of the parent project category."
+            },
+            {
+              "name": "projectId",
+              "description": "The unique ID of the project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/case_studies/{caseStudyId}",
+        "definition": {
+          "entityName": "CaseStudy",
+          "schema": {
+            "$ref": "#/backend/entities/CaseStudy"
+          },
+          "description": "Detailed documentation of project success. Publicly readable if 'isActive' is true. Only administrators can manage case studies. References 'projectId' internally.",
+          "params": [
+            {
+              "name": "caseStudyId",
+              "description": "The unique ID of the case study."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/product_categories/{productCategoryId}",
+        "definition": {
+          "entityName": "ProductCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ProductCategory"
+          },
+          "description": "Categories for organizing digital products. Publicly readable. Only administrators can manage categories.",
+          "params": [
+            {
+              "name": "productCategoryId",
+              "description": "The unique ID of the product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/product_categories/{productCategoryId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Digital assets available for purchase. Publicly readable if 'isActive' is true and the parent category exists. Only administrators can manage products. Includes denormalized 'productCategoryId' in path for clear hierarchy.",
+          "params": [
+            {
+              "name": "productCategoryId",
+              "description": "The unique ID of the parent product category."
+            },
+            {
+              "name": "productId",
+              "description": "The unique ID of the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Information about CRM clients. Accessible only to CRM staff and administrators. This is a top-level collection to centralize client data.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "The unique ID of the client."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Tasks associated with a client. Accessible to CRM staff and administrators. Includes denormalized 'clientId' in path and 'assignedToStaffMemberId' within the document for authorization independence for staff.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "The unique ID of the parent client."
+            },
+            {
+              "name": "taskId",
+              "description": "The unique ID of the task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/communication_logs/{communicationLogId}",
+        "definition": {
+          "entityName": "CommunicationLog",
+          "schema": {
+            "$ref": "#/backend/entities/CommunicationLog"
+          },
+          "description": "Records of interactions with clients. Accessible to CRM staff and administrators. Includes denormalized 'clientId' in path and 'staffMemberId' within the document for authorization independence for staff.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "The unique ID of the parent client."
+            },
+            {
+              "name": "communicationLogId",
+              "description": "The unique ID of the communication log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Customer purchase records. Accessible to CRM staff and administrators. Includes a denormalized 'customerAuthUid' field (expected, not in current schema) for customer self-service, allowing authenticated customers to view their own orders for authorization independence.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique ID of the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/order_items/{orderItemId}",
+        "definition": {
+          "entityName": "OrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderItem"
+          },
+          "description": "Individual product items within an order. Inherits authorization from its parent 'Order' document, meaning customers can view their own order items if authorized to view the parent order.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique ID of the parent order."
+            },
+            {
+              "name": "orderItemId",
+              "description": "The unique ID of the order item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Records of payment transactions. Accessible only to CRM staff and administrators. References 'orderId' internally.",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "The unique ID of the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/email_templates/{emailTemplateId}",
+        "definition": {
+          "entityName": "EmailTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/EmailTemplate"
+          },
+          "description": "Predefined email templates for various communications. Accessible only to administrators.",
+          "params": [
+            {
+              "name": "emailTemplateId",
+              "description": "The unique ID of the email template."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/contact_form_submissions/{submissionId}",
+        "definition": {
+          "entityName": "ContactFormSubmission",
+          "schema": {
+            "$ref": "#/backend/entities/ContactFormSubmission"
+          },
+          "description": "Inquiries submitted through the website's contact form. Accessible to CRM staff and administrators.",
+          "params": [
+            {
+              "name": "submissionId",
+              "description": "The unique ID of the contact form submission."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/support_tickets/{ticketId}",
+        "definition": {
+          "entityName": "SupportTicket",
+          "schema": {
+            "$ref": "#/backend/entities/SupportTicket"
+          },
+          "description": "Customer support inquiries. Accessible to CRM staff and administrators. Includes a denormalized 'customerAuthUid' field (expected, not in current schema) for customer self-service, allowing authenticated customers to view and update their own tickets for authorization independence.",
+          "params": [
+            {
+              "name": "ticketId",
+              "description": "The unique ID of the support ticket."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/support_tickets/{ticketId}/ticket_messages/{ticketMessageId}",
+        "definition": {
+          "entityName": "TicketMessage",
+          "schema": {
+            "$ref": "#/backend/entities/TicketMessage"
+          },
+          "description": "Individual messages within a support ticket. Inherits authorization from its parent 'SupportTicket' document, allowing customers to view/add messages if authorized to the parent ticket.",
+          "params": [
+            {
+              "name": "ticketId",
+              "description": "The unique ID of the parent support ticket."
+            },
+            {
+              "name": "ticketMessageId",
+              "description": "The unique ID of the ticket message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore data structure for Teqbasket Solutions prioritizes security, scalability, and debuggability by adhering to the core design principles of Authorization Independence, Structural Segregation, and consistent Access Modeling. This approach ensures that security rules are simple, robust, and easy to debug.\n\n**Authorization Independence (CRITICAL):**\nThis design mandates denormalizing authorization context directly into the documents to eliminate `get()` calls in security rules, thereby supporting atomic operations and enhancing debuggability. For instance:\n*   **Global Roles:** Administrative and CRM staff roles are managed via dedicated top-level collections (`/admin_roles/{uid}` and `/crm_staff_roles/{uid}`). Rules check for the *existence* of a document at `admin_roles/$(request.auth.uid)` or `crm_staff_roles/$(request.auth.uid)`. This check is atomic and doesn't require traversing hierarchies or reading multiple documents, thus achieving authorization independence for system-wide access.\n*   **Public Content:** For publicly viewable content entities like `pages`, `services`, `projects`, `products`, and `case_studies`, their public visibility status (`isPublished`, `isActive`) is stored directly within each document. Security rules then directly inspect `resource.data.isPublished == true` or `resource.data.isActive == true`. This allows public read access without requiring any `get()` operations.\n*   **Customer Self-Service:** For `Order` and `SupportTicket` entities, a `customerAuthUid` field is explicitly added to the document. This field stores the `request.auth.uid` of the customer, enabling rules to directly verify `request.auth.uid == resource.data.customerAuthUid` for read/write access to their own data, avoiding costly lookups. Subcollections like `order_items` and `ticket_messages` inherit this authorization implicitly from their parent's path and document data, ensuring subcollection access is also authorization independent.\n*   **Staff-Assigned Data:** For CRM-related entities like `Task` and `CommunicationLog`, the `assignedToStaffMemberId` or `staffMemberId` (which corresponds to a staff member's `request.auth.uid`) is embedded within the document. This allows staff members to access their assigned data directly by matching `request.auth.uid == resource.data.assignedToStaffMemberId` without performing `get()` operations on separate staff profiles for authorization checks.\n\n**QAPs (Rules are not Filters):**\nThe structure supports Query-Agnostic Permissions (QAPs) through:\n*   **Structural Segregation:** Public content is logically separated or clearly demarcated with boolean flags (`isPublished`, `isActive`) where the security rules can uniformly apply. For example, all documents in the `/pages` collection with `isPublished: true` share the same security posture for public reads. This allows client-side queries to include a `where('isPublished', '==', true)` clause, and the security rules *validate* this clause rather than implicitly filtering results, ensuring that the client receives precisely what they queried for and are authorized to see.\n*   **Role-Based Access for Internal Data:** Collections primarily managed by admins or CRM staff (e.g., `clients`, `staff_members`, `contact_form_submissions`, `email_templates`, `transactions`) are fully accessible to users authenticated with the appropriate `admin_roles` or `crm_staff_roles`. `list` operations on these collections by authorized staff members will return all documents, aligning with the "
   }
 }
