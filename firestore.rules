@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.14
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.15
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-27T16:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-27T17:15:00Z
  * 
  * CORE PHILOSOPHY:
- * 1. Public Discovery: All technical kernels (services, projects, marketplace, pricing, industries, settings, pages) 
- *    are explicitly open for unauthenticated read (get/list) using recursive matching.
+ * 1. Public Discovery Prioritized: Explicit unauthenticated read (get/list) for all 
+ *    technical kernels using recursive matching to solve collection list errors.
  * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
  * 3. Customer Isolation: Individual data nodes restricted to verified owners or CRM staff.
  */
@@ -36,13 +36,8 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Standardizing on recursive wildcards {document=**} to ensure 'list' operations 
-    // for collection queries are authorized for unauthenticated discovery.
-
-    match /settings/{document=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+    // Standardizing on recursive wildcards {document=**} at the top level to ensure
+    // unauthenticated 'list' and 'get' operations are authorized for discovery.
 
     match /services/{document=**} {
       allow read: if true;
@@ -70,6 +65,11 @@ service cloud.firestore {
     }
 
     match /pages/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
