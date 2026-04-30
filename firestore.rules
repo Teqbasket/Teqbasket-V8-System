@@ -6,6 +6,8 @@
  * granular ownership checks. It prioritizes "Authorization Independence" by expecting 
  * critical authorization data (like owner UIDs or roles) to be denormalized directly 
  * onto the documents they protect.
+ *
+ * ARCHITECTURAL PROPAGATION: 2024-05-22T16:45:00Z
  */
 
 rules_version = '2';
@@ -38,40 +40,41 @@ service cloud.firestore {
     }
 
     // --- PUBLIC CONTENT & CONFIGURATION (READ ALL / WRITE ADMIN) ---
-    // These collections provide the technical kernels for the UI hydration
+    // These collections provide the technical kernels for the UI hydration.
+    // We use explicit 'get' and 'list' to ensure zero-latency discovery for all nodes.
 
-    match /settings/{id} {
-      allow read: if true;
+    match /settings/{settingId} {
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
-    match /services/{id} {
-      allow read: if true;
+    match /services/{serviceId} {
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{id} {
-      allow read: if true;
+    match /projects/{projectId} {
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /marketplace/{productId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /pricing-plans/{planId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{id} {
-      allow read: if true;
+    match /industries/{industryId} {
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /pages/{pageId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
@@ -108,7 +111,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     
-    match /estimates/{id} {
+    match /estimates/{estimateId} {
       allow get: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow list: if isCRMStaff() || (isSignedIn());
       allow create: if isSignedIn();
@@ -116,19 +119,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     
-    match /invoices/{id} {
+    match /invoices/{invoiceId} {
       allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow create: if isCRMStaff();
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
     }
     
-    match /newsletters/{id} {
+    match /newsletters/{newsletterId} {
       allow get, list: if isCRMStaff();
       allow create, update, delete: if isAdmin();
     }
     
-    match /subscribers/{id} {
+    match /subscribers/{subscriberId} {
       allow create: if true;
       allow get, list: if isCRMStaff();
       allow update, delete: if isCRMStaff();
@@ -155,7 +158,5 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
     }
-
-    // Propagation Handshake: 2024-05-21T10:30:00Z
   }
 }
