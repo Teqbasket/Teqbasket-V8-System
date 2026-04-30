@@ -1,3 +1,4 @@
+
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -84,6 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   // Prevents hydration of admin components before auth is confirmed
+  // and blocks sensitive registry scans
   if (!user) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">

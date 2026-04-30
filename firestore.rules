@@ -1,11 +1,11 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.12
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.13
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-27T10:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-27T14:20:00Z
  * 
  * CORE PHILOSOPHY:
- * 1. Public Discovery: All technical kernels (services, projects, marketplace, pricing, industries) 
+ * 1. Public Discovery: All technical kernels (services, projects, marketplace, pricing, industries, settings, pages) 
  *    are explicitly open for unauthenticated read (get/list) using recursive matching.
  * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
  * 3. Customer Isolation: Individual data nodes restricted to verified owners or CRM staff.
