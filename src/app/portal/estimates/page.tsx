@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,13 +8,12 @@ import { Zap, Calendar, FileText, ArrowRight, Loader2, Database, Layers } from "
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from 'next/link';
-import { useMemo } from 'react';
 
 export default function PortalEstimates() {
   const { user } = useUser();
   const db = useFirestore();
 
-  const estimatesQuery = useMemo(() => {
+  const estimatesQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(
       collection(db, 'estimates'), 

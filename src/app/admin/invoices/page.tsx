@@ -44,20 +44,24 @@ export default function AdminInvoices() {
     customerId: '',
     amount: '',
     status: 'Pending',
-    issuedDate: new Date().toISOString().split('T')[0],
-    dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    issuedDate: '',
+    dueDate: '',
     invoiceNumber: ''
   });
 
-  // Generate initial invoice number post-hydration to avoid mismatch
+  // Handle dynamic defaults post-hydration to avoid Next.js mismatch
   useEffect(() => {
-    if (!formData.invoiceNumber && !editingInvoice) {
+    if (!formData.issuedDate) {
+      const today = new Date().toISOString().split('T')[0];
+      const twoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       setFormData(prev => ({
         ...prev,
-        invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`
+        issuedDate: today,
+        dueDate: twoWeeks,
+        invoiceNumber: prev.invoiceNumber || `INV-${Math.floor(1000 + Math.random() * 9000)}`
       }));
     }
-  }, [editingInvoice]);
+  }, []);
 
   const filteredInvoices = invoices?.filter(inv => 
     inv.invoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -122,12 +126,14 @@ export default function AdminInvoices() {
           setIsAddOpen(open);
           if (!open) {
             setEditingInvoice(null);
+            const today = new Date().toISOString().split('T')[0];
+            const twoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
             setFormData({
               customerId: '',
               amount: '',
               status: 'Pending',
-              issuedDate: new Date().toISOString().split('T')[0],
-              dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+              issuedDate: today,
+              dueDate: twoWeeks,
               invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`
             });
           }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -8,18 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FolderKanban, ShoppingBag, LifeBuoy, ArrowRight, Clock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from 'react';
 
 export default function PortalDashboard() {
   const { user } = useUser();
   const db = useFirestore();
 
-  const projectsQuery = useMemo(() => {
+  const projectsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(collection(db, 'projects'), where('customerId', '==', user.uid), limit(3));
   }, [db, user]);
 
-  const ordersQuery = useMemo(() => {
+  const ordersQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(collection(db, 'orders'), where('customerId', '==', user.uid), limit(3));
   }, [db, user]);
