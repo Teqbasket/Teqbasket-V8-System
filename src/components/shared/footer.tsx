@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { Cpu, Github, Twitter, Linkedin, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
 import { CanvasServiceIcon } from "../home/canvas-icons";
@@ -27,7 +27,7 @@ const DEFAULT_FOOTER = {
 
 export function Footer() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "footer") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "footer") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
 
   const content = remoteData || DEFAULT_FOOTER;

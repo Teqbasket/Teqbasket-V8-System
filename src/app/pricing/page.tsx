@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
@@ -16,7 +15,9 @@ import { toast } from "@/hooks/use-toast";
 
 export default function PricingPage() {
   const db = useFirestore();
-  const { data: plans, loading } = useCollection(db ? collection(db, 'pricing-plans') : null);
+  const pricingQuery = useMemoFirebase(() => db ? collection(db, 'pricing-plans') : null, [db]);
+  const { data: plans, loading } = useCollection(pricingQuery);
+  
   const [isYearly, setIsYearly] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
 

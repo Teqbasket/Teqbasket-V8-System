@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
-import { useFirestore, useDoc, useCollection } from "@/firebase";
+import { useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase";
 import { doc, collection, query, where, orderBy } from "firebase/firestore";
 import { 
   Globe, 
@@ -34,12 +34,12 @@ const ICON_MAP: Record<string, any> = {
 
 export function IndustrySolutions() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const industriesQuery = useMemo(() => {
+  const industriesQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(collection(db, 'industries'), where('status', '==', 'Active'), orderBy('priority', 'asc'));
   }, [db]);

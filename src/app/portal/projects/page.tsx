@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -18,13 +17,12 @@ import {
   Smartphone,
   Cloud
 } from "lucide-react";
-import { useMemo } from 'react';
 
 export default function PortalProjects() {
   const { user } = useUser();
   const db = useFirestore();
 
-  const projectsQuery = useMemo(() => {
+  const projectsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(collection(db, 'projects'), where('customerId', '==', user.uid));
   }, [db, user]);
