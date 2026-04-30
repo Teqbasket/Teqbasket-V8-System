@@ -98,6 +98,15 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
       }
 
+      // Seed Projects
+      const projects = [
+        { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, tags: ["Next.js", "V8", "Stripe"] },
+        { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, tags: ["Genkit", "Gemini", "Firebase"] }
+      ];
+      for (const p of projects) {
+        await addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() });
+      }
+
       // Seed Pricing Plans
       const plans = [
         { name: "Starter Mesh", monthlyPrice: 49, yearlyPrice: 470, features: ["5 Active Nodes", "Basic Edge Analytics", "Community Support"], isPopular: false, priority: 1, status: "Active" },
@@ -108,7 +117,7 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'pricing-plans'), { ...p, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Infrastructure Mesh Seeded", description: "Services and high-performance pricing plans have been successfully initialized." });
+      toast({ title: "Infrastructure Mesh Seeded", description: "Services, portfolio projects, and high-performance pricing plans have been successfully initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {

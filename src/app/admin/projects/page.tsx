@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, ExternalLink, Tag, Briefcase, Calendar, Star, LayoutGrid } from "lucide-react";
+import { Plus, Trash2, Edit2, ExternalLink, Tag, Briefcase, Calendar, Star, LayoutGrid, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -78,7 +78,7 @@ export default function AdminProjects() {
     } else {
       addDoc(projectsRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: docRef.path,
+          path: projectsRef.path,
           operation: 'create',
           requestResourceData: data
         }));
@@ -267,10 +267,10 @@ export default function AdminProjects() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-12">Loading portfolio...</TableCell></TableRow>
-              ) : projects?.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-12 text-muted-foreground">No projects found. Use "Add Project" to populate your portfolio.</TableCell></TableRow>
-              ) : [...(projects || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((project) => (
+                <TableRow><TableCell colSpan={6} className="text-center py-20"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+              ) : !projects || projects.length === 0 ? (
+                <TableRow><TableCell colSpan={6} className="text-center py-24 text-muted-foreground italic">No projects found in the registry. Use "Add Project" to initialize the portfolio.</TableCell></TableRow>
+              ) : [...projects].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((project) => (
                 <TableRow key={project.id} className={project.isFeatured ? "bg-accent/5" : ""}>
                   <TableCell>
                     <div className="flex flex-col">

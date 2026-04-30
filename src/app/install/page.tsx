@@ -33,6 +33,11 @@ const SAMPLE_INDUSTRIES = [
   { name: "Education", challenge: "Adaptive Learning Neural Nodes", icon: "GraduationCap", priority: 5, status: "Active" },
 ];
 
+const SAMPLE_PROJECTS = [
+  { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, tags: ["Next.js", "V8", "Stripe"] },
+  { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, tags: ["Genkit", "Gemini", "Firebase"] }
+];
+
 export default function InstallPage() {
   const db = useFirestore();
   const auth = useAuth();
@@ -111,7 +116,7 @@ export default function InstallPage() {
       for (const s of services) {
         await addDoc(servicesRef, { ...s, createdAt: serverTimestamp() });
       }
-      setProgress(30);
+      setProgress(25);
 
       // 2. Seed Industry Kernels
       const industriesRef = collection(db, 'industries');
@@ -120,7 +125,14 @@ export default function InstallPage() {
       }
       setProgress(50);
 
-      // 3. Seed Marketplace Asset
+      // 3. Seed Portfolio Projects
+      const projectsRef = collection(db, 'projects');
+      for (const p of SAMPLE_PROJECTS) {
+        await addDoc(projectsRef, { ...p, createdAt: serverTimestamp() });
+      }
+      setProgress(70);
+
+      // 4. Seed Marketplace Asset
       const marketplaceRef = collection(db, 'marketplace');
       await addDoc(marketplaceRef, {
         name: "V8 Interface Kernel",
@@ -133,9 +145,9 @@ export default function InstallPage() {
         developer: "Teqbasket Core",
         createdAt: serverTimestamp()
       });
-      setProgress(75);
+      setProgress(85);
 
-      // 4. Seed Pricing Plans
+      // 5. Seed Pricing Plans
       const plansRef = collection(db, 'pricing-plans');
       const plans = [
         { name: "Starter Mesh", monthlyPrice: 49, yearlyPrice: 470, features: ["5 Active Nodes", "Basic Edge Analytics", "Community Support"], isPopular: false, priority: 1, status: "Active" },
