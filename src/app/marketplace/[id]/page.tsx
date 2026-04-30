@@ -69,6 +69,29 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [isPurchasing, setIsPurchasing] = useState(false);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
+  const handleShareNode = async () => {
+    if (!product) return;
+    const shareData = {
+      title: product.name,
+      text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "URL Synchronized",
+          description: "Marketplace link copied to clipboard mesh.",
+        });
+      }
+    } catch (e) {
+      // Quiet fail for user cancellation
+    }
+  };
+
   const handleAcquireNode = async () => {
     if (!user) {
       toast({
@@ -415,7 +438,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
               {/* Share & Report */}
               <div className="flex gap-3 md:gap-4">
-                 <Button variant="outline" className="flex-1 rounded-lg md:rounded-xl border-white/5 bg-secondary/10 text-[8px] md:text-[10px] uppercase font-bold tracking-widest gap-2 h-10 md:h-12">
+                 <Button 
+                   onClick={handleShareNode}
+                   variant="outline" 
+                   className="flex-1 rounded-lg md:rounded-xl border-white/5 bg-secondary/10 text-[8px] md:text-[10px] uppercase font-bold tracking-widest gap-2 h-10 md:h-12"
+                 >
                     <Share2 className="w-3.5 h-3.5 md:w-4 md:h-4" /> Share Node
                  </Button>
                  <Button variant="outline" className="flex-1 rounded-lg md:rounded-xl border-white/5 bg-secondary/10 text-[8px] md:text-[10px] uppercase font-bold tracking-widest gap-2 h-10 md:h-12 text-destructive/60">
