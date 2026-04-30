@@ -92,6 +92,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     }
   };
 
+  const handleFlagPath = () => {
+    toast({
+      title: "Path Discrepancy Flagged",
+      description: "Technical node has been marked for architectural review.",
+      variant: "destructive"
+    });
+  };
+
   const handleAcquireNode = async () => {
     if (!user) {
       toast({
@@ -445,7 +453,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                  >
                     <Share2 className="w-3.5 h-3.5 md:w-4 md:h-4" /> Share Node
                  </Button>
-                 <Button variant="outline" className="flex-1 rounded-lg md:rounded-xl border-white/5 bg-secondary/10 text-[8px] md:text-[10px] uppercase font-bold tracking-widest gap-2 h-10 md:h-12 text-destructive/60">
+                 <Button 
+                   onClick={handleFlagPath}
+                   variant="outline" 
+                   className="flex-1 rounded-lg md:rounded-xl border-white/5 bg-secondary/10 text-[8px] md:text-[10px] uppercase font-bold tracking-widest gap-2 h-10 md:h-12 text-destructive/60"
+                 >
                     <AlertCircle className="w-3.5 h-3.5 md:w-4 md:h-4" /> Flag Path
                  </Button>
               </div>
