@@ -1,7 +1,7 @@
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.1.8
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.1.9
  * 
- * ARCHITECTURAL PROPAGATION: 2024-05-24T22:30:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-24T23:55:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery: Technical kernels (services, projects, marketplace) are wide-open for read discovery.
@@ -36,37 +36,37 @@ service cloud.firestore {
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
 
     match /settings/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /services/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /projects/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /marketplace/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /pricing-plans/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
     
     match /industries/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /pages/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
@@ -86,7 +86,7 @@ service cloud.firestore {
     // --- INTERNAL CRM DATA ---
 
     match /staff_members/{id} {
-      allow read: if isCRMStaff();
+      allow get, list: if isCRMStaff();
       allow write: if isAdmin();
     }
 
@@ -107,19 +107,19 @@ service cloud.firestore {
     }
     
     match /invoices/{id} {
-      allow read: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
+      allow get, list: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create, update: if isCRMStaff();
       allow delete: if isAdmin();
     }
 
     match /subscribers/{id} {
       allow create: if true;
-      allow read: if isCRMStaff();
+      allow get, list: if isCRMStaff();
       allow write: if isCRMStaff();
     }
 
     match /orders/{id} {
-      allow read: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
+      allow get, list: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       allow update: if isCRMStaff();
       allow delete: if isAdmin();

@@ -38,11 +38,10 @@ export default function AdminAnalytics() {
   const { user } = useUser();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  const servicesQuery = useMemoFirebase(() => db ? collection(db, 'services') : null, [db]);
-  const projectsQuery = useMemoFirebase(() => db ? collection(db, 'projects') : null, [db]);
-  const marketplaceQuery = useMemoFirebase(() => db ? collection(db, 'marketplace') : null, [db]);
-  
-  // Conditionally initiate restricted query to prevent permission errors on unauthenticated hydration
+  // Conditionally initiate all registry queries to prevent permission errors on unauthenticated hydration
+  const servicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'services') : null, [db, user]);
+  const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
+  const marketplaceQuery = useMemoFirebase(() => (db && user) ? collection(db, 'marketplace') : null, [db, user]);
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
   const { data: services, loading: loadingServices } = useCollection(servicesQuery);
@@ -115,7 +114,7 @@ export default function AdminAnalytics() {
       signals.forEach((s, idx) => {
         s.p += 0.01;
         const curX = s.x + (s.tx - s.x) * s.p;
-        const curY = s.y + (s.ty - s.y) * p.p;
+        const curY = s.y + (s.ty - s.y) * s.p;
         ctx.beginPath();
         ctx.arc(curX, curY, 2, 0, Math.PI * 2);
         ctx.fillStyle = "#fff";

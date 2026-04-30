@@ -83,6 +83,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
+  // Prevents hydration of admin components before auth is confirmed
   if (!user) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
@@ -186,7 +187,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </header>
 
           <main className="flex-1 overflow-y-auto px-4 py-6 md:p-8">
-            {children}
+            {user && children}
           </main>
         </div>
       </div>
