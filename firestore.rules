@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -42,6 +43,17 @@ service cloud.firestore {
     match /projects/{id} {
       allow read: if resource.data.customerId == request.auth.uid || isAdmin() || resource.data.status == 'Completed';
       allow write: if isAdmin();
+    }
+
+    // Newsletter Protocols
+    match /newsletters/{id} {
+      allow read, write: if isAdmin();
+    }
+    
+    match /subscribers/{id} {
+      allow read: if isAdmin();
+      allow create: if true; // Public sign-up
+      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.email == request.auth.token.email);
     }
 
     // Site Infrastructure Settings

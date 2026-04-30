@@ -160,6 +160,33 @@
       },
       "required": ["name", "price", "category", "status"]
     },
+    "NewsletterCampaign": {
+      "title": "Newsletter Campaign",
+      "description": "A marketing or technical update campaign",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Sent"] },
+        "sentCount": { "type": "number" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "status"]
+    },
+    "NewsletterSubscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "An email node registered for newsletters",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Unsubscribed"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status"]
+    },
     "SiteSettings": {
       "title": "Site Settings",
       "description": "Global website configuration",
@@ -168,102 +195,6 @@
         "siteTitle": { "type": "string" },
         "primaryColor": { "type": "string" },
         "accentColor": { "type": "string" }
-      }
-    },
-    "HomepageContent": {
-      "title": "Homepage Content",
-      "description": "Customizable text and content for the landing page",
-      "type": "object",
-      "properties": {
-        "heroBadge": { "type": "string" },
-        "heroTitle": { "type": "string" },
-        "heroTitleAccent": { "type": "string" },
-        "heroSubtitle": { "type": "string" },
-        "heroPrimaryBtn": { "type": "string" },
-        "heroSecondaryBtn": { "type": "string" },
-        "bentoTitle": { "type": "string" },
-        "bentoAccent": { "type": "string" },
-        "bentoSubtitle": { "type": "string" },
-        "toolsTitle": { "type": "string" },
-        "toolsAccent": { "type": "string" },
-        "toolsSubtitle": { "type": "string" },
-        "servicesTitle": { "type": "string" },
-        "servicesAccent": { "type": "string" },
-        "servicesSubtitle": { "type": "string" },
-        "solutionsTitle": { "type": "string" },
-        "solutionsAccent": { "type": "string" },
-        "solutionsSubtitle": { "type": "string" },
-        "strategyTitle": { "type": "string" },
-        "strategyAccent": { "type": "string" },
-        "strategySubtitle": { "type": "string" },
-        "devCycleTitle": { "type": "string" },
-        "devCycleAccent": { "type": "string" },
-        "devCycleSubtitle": { "type": "string" },
-        "toolchainTitle": { "type": "string" },
-        "toolchainAccent": { "type": "string" },
-        "toolchainSubtitle": { "type": "string" },
-        "agentTitle": { "type": "string" },
-        "agentAccent": { "type": "string" },
-        "agentSubtitle": { "type": "string" },
-        "marketplaceTitle": { "type": "string" },
-        "marketplaceAccent": { "type": "string" },
-        "marketplaceSubtitle": { "type": "string" },
-        "partnersTitle": { "type": "string" },
-        "partnersAccent": { "type": "string" },
-        "partnersSubtitle": { "type": "string" },
-        "infraTitle": { "type": "string" },
-        "infraAccent": { "type": "string" },
-        "infraSubtitle": { "type": "string" },
-        "industryTitle": { "type": "string" },
-        "industryAccent": { "type": "string" },
-        "industrySubtitle": { "type": "string" }
-      }
-    },
-    "HeaderContent": {
-      "title": "Header Content",
-      "description": "Configuration for the site navigation header",
-      "type": "object",
-      "properties": {
-        "logoTitle": { "type": "string" },
-        "logoAccent": { "type": "string" },
-        "ctaLabel": { "type": "string" },
-        "enableCanvas": { "type": "boolean" },
-        "links": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "label": { "type": "string" },
-              "url": { "type": "string" }
-            }
-          }
-        }
-      }
-    },
-    "FooterContent": {
-      "title": "Footer Content",
-      "description": "Configuration for the website footer",
-      "type": "object",
-      "properties": {
-        "companyName": { "type": "string" },
-        "companyDescription": { "type": "string" },
-        "address": { "type": "string" },
-        "phone": { "type": "string" },
-        "email": { "type": "string" },
-        "copyright": { "type": "string" },
-        "twitter": { "type": "string" },
-        "linkedin": { "type": "string" },
-        "github": { "type": "string" },
-        "links": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "label": { "type": "string" },
-              "url": { "type": "string" }
-            }
-          }
-        }
       }
     }
   },
@@ -307,21 +238,17 @@
       "schema": "Customer",
       "description": "CRM lead and client records"
     },
+    "/newsletters/{newsletterId}": {
+      "schema": "NewsletterCampaign",
+      "description": "Campaign registry"
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": "NewsletterSubscriber",
+      "description": "Subscriber node registry"
+    },
     "/settings/{settingId}": {
       "schema": "SiteSettings",
       "description": "Global application configuration"
-    },
-    "/settings/homepage": {
-      "schema": "HomepageContent",
-      "description": "Homepage dynamic content"
-    },
-    "/settings/header": {
-      "schema": "HeaderContent",
-      "description": "Header dynamic content"
-    },
-    "/settings/footer": {
-      "schema": "FooterContent",
-      "description": "Footer dynamic content"
     }
   }
 }
