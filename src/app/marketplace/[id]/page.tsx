@@ -28,7 +28,12 @@ import {
   Database,
   Lock,
   CreditCard,
-  AlertCircle
+  AlertCircle,
+  Eye,
+  RefreshCcw,
+  Calendar,
+  Share2,
+  Info
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -43,6 +48,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Separator } from '@/components/ui/separator';
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -131,118 +137,188 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     <div className="min-h-screen bg-background selection:bg-primary">
       <Navbar />
       
-      <main className="pt-32 pb-24 lg:pt-40">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          
-          <div className="flex items-center gap-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-12">
-            <Link href="/marketplace" className="hover:text-primary transition-colors">Registry</Link>
-            <ChevronRight className="w-3 h-3" />
-            <span className="text-primary/60">{product.category}</span>
-            <ChevronRight className="w-3 h-3" />
-            <span className="text-foreground">{product.name}</span>
-          </div>
+      <main className="pt-24 pb-24 lg:pt-32">
+        {/* Registry Path Header */}
+        <div className="bg-secondary/20 border-y border-white/5 py-8 md:py-12 mb-12">
+           <div className="max-w-7xl mx-auto px-6 lg:px-12">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                 <div>
+                    <div className="flex items-center gap-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-4">
+                      <Link href="/marketplace" className="hover:text-primary transition-colors">Registry</Link>
+                      <ChevronRight className="w-3 h-3" />
+                      <span className="text-primary/60">{product.category}</span>
+                    </div>
+                    <h1 className="text-4xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase">{product.name}</h1>
+                    <div className="flex flex-wrap items-center gap-6 mt-6">
+                       <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-0.5 text-yellow-500">
+                             {[...Array(5)].map((_, i) => <Star key={i} className={cn("w-4 h-4", i < Math.floor(product.rating || 5) ? "fill-current" : "opacity-30")} />)}
+                          </div>
+                          <span className="text-sm font-bold text-muted-foreground">({product.rating || "5.0"})</span>
+                       </div>
+                       <div className="flex items-center gap-2 text-muted-foreground">
+                          <ShoppingBag className="w-4 h-4" />
+                          <span className="text-sm font-medium">{product.sales || 0} Sales</span>
+                       </div>
+                       <div className="flex items-center gap-2 text-muted-foreground">
+                          <RefreshCcw className="w-4 h-4" />
+                          <span className="text-sm font-medium">Last Node Sync: 2 days ago</span>
+                       </div>
+                    </div>
+                 </div>
+                 <div className="flex items-center gap-4">
+                    <Button variant="outline" size="lg" className="rounded-xl border-white/10 bg-white/5 gap-2 font-bold uppercase text-[10px] tracking-widest h-14 px-8">
+                       <Eye className="w-4 h-4" /> Live Preview
+                    </Button>
+                    <Button onClick={handleAcquireNode} size="lg" className="rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[10px] tracking-widest h-14 px-8 shadow-xl shadow-primary/20">
+                       <ShoppingBag className="w-4 h-4" /> Add to Mesh
+                    </Button>
+                 </div>
+              </div>
+           </div>
+        </div>
 
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             
-            <div className="lg:col-span-7 space-y-12">
-              <div className="relative aspect-video rounded-[2.5rem] lg:rounded-[4rem] overflow-hidden border border-white/5 bg-secondary/10 group">
+            {/* Main Content Node */}
+            <div className="lg:col-span-8 space-y-12">
+              <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-white/5 bg-secondary/10 group shadow-2xl">
                 <Image 
                   src={product.imageUrl || marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/800/600"} 
                   alt={product.name}
                   fill
-                  className="object-cover opacity-40 group-hover:scale-105 transition-transform duration-1000"
+                  className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000"
+                  priority
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-60" />
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
+                <div className="absolute inset-0 border-[20px] border-white/5 pointer-events-none" />
                 
                 <div className="absolute top-8 left-8">
                   <Badge className="bg-primary/20 backdrop-blur-xl text-primary border-primary/20 text-[10px] uppercase tracking-widest font-bold px-4 py-1.5">
-                    V8_Kernel_Ready
+                    V8_KERNAL_QUALIFIED
                   </Badge>
                 </div>
               </div>
 
-              <div className="space-y-8">
-                <div>
-                  <h2 className="text-3xl font-headline font-bold mb-6 tracking-tight">Technical <span className="text-primary">Overview</span></h2>
+              {/* Technical Description Mesh */}
+              <div className="space-y-12">
+                <div className="p-8 md:p-12 bg-secondary/10 border border-white/5 rounded-[2.5rem] space-y-8">
+                  <div className="flex items-center gap-4 text-primary">
+                    <Info className="w-6 h-6" />
+                    <h2 className="text-2xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Overview</span></h2>
+                  </div>
                   <p className="text-muted-foreground text-lg leading-relaxed font-light">
-                    {product.description || `This high-performance ${product.category} module is architected for elite scalability and zero-trust security. It leverages modular kernel structures and V8-optimized runtimes to ensure absolute efficiency in any enterprise production environment.`}
+                    {product.description || `This high-performance ${product.category} kernel is architected for elite scalability and zero-trust security. Engineered as a modular V8 isolate, it ensures absolute efficiency in mission-critical enterprise production environments.`}
                   </p>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-6">
-                   <div className="p-6 bg-secondary/10 border border-white/5 rounded-3xl group hover:border-primary/30 transition-all">
-                      <div className="flex items-center gap-3 mb-4 text-primary">
-                        <ShieldCheck className="w-5 h-5" />
-                        <span className="text-xs font-bold uppercase tracking-widest">Security Audit</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground font-light leading-relaxed">
-                        Verified 100% secure with automated dependency tree scanning and zero-trust verification nodes.
-                      </p>
-                   </div>
-                   <div className="p-6 bg-secondary/10 border border-white/5 rounded-3xl group hover:border-accent/30 transition-all">
-                      <div className="flex items-center gap-3 mb-4 text-accent">
-                        <Zap className="w-5 h-5" />
-                        <span className="text-xs font-bold uppercase tracking-widest">Hydration Speed</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground font-light leading-relaxed">
-                        Optimized for ultra-fast edge hydration with pre-compiled bytecode kernels for immediate execution.
-                      </p>
-                   </div>
-                </div>
-              </div>
-
-              <div className="pt-12 border-t border-white/5">
-                <h3 className="text-xl font-headline font-bold mb-8 uppercase tracking-widest">Kernel DNA</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { label: "Format", value: "React/TSX", icon: Code },
-                    { label: "Deployment", value: "Vercel/V8", icon: Globe },
-                    { label: "DB Engine", value: "Firebase", icon: Database },
-                    { label: "Optimization", value: "Tree-Shaken", icon: Layers }
-                  ].map((spec, i) => (
-                    <div key={i} className="p-4 bg-background border border-white/5 rounded-2xl flex flex-col items-center text-center gap-3">
-                       <spec.icon className="w-5 h-5 text-muted-foreground/50" />
-                       <div>
-                         <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{spec.label}</p>
-                         <p className="text-[10px] font-mono font-bold">{spec.value}</p>
+                  
+                  <div className="grid sm:grid-cols-2 gap-8 pt-6">
+                    <div className="space-y-4">
+                       <div className="flex items-center gap-3 text-accent">
+                          <Zap className="w-5 h-5" />
+                          <h4 className="text-xs font-bold uppercase tracking-widest">Performance Matrix</h4>
                        </div>
+                       <ul className="space-y-3">
+                          {["Ultra-low latency hydration", "Tree-shaken bytecode optimization", "Edge-optimized state mesh"].map((item, i) => (
+                            <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                               <div className="w-1 h-1 rounded-full bg-accent" /> {item}
+                            </li>
+                          ))}
+                       </ul>
                     </div>
-                  ))}
+                    <div className="space-y-4">
+                       <div className="flex items-center gap-3 text-primary">
+                          <ShieldCheck className="w-5 h-5" />
+                          <h4 className="text-xs font-bold uppercase tracking-widest">Security Protocol</h4>
+                       </div>
+                       <ul className="space-y-3">
+                          {["Zero-trust access kernels", "256-bit mesh encryption", "Verified dependency audits"].map((item, i) => (
+                            <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                               <div className="w-1 h-1 rounded-full bg-primary" /> {item}
+                            </li>
+                          ))}
+                       </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Key Features Terminal */}
+                <div className="space-y-8">
+                   <h3 className="text-xl font-headline font-bold uppercase tracking-widest flex items-center gap-3">
+                     <Layers className="w-5 h-5 text-primary" /> Kernel Features
+                   </h3>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {[
+                        "Production-Grade V8 Isolate",
+                        "High-Concurrency Throughput",
+                        "Modular Component Architecture",
+                        "Zero-Dependency Runtime",
+                        "Integrated Error Telemetry",
+                        "Elastic Scaling Logic",
+                        "Multi-Region Edge Ready",
+                        "Automated Build Tunnels"
+                      ].map((feature, i) => (
+                        <div key={i} className="flex items-center gap-4 p-5 bg-background border border-white/5 rounded-2xl group hover:border-primary/30 transition-all">
+                           <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
+                           <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">{feature}</span>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+
+                {/* Technical Specifications */}
+                <div className="pt-12 border-t border-white/5">
+                  <h3 className="text-xl font-headline font-bold mb-8 uppercase tracking-widest">Technical DNA</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { label: "Architecture", value: "Next.js 15 / V8", icon: Code },
+                      { label: "Registry", value: "Firebase Mesh", icon: Database },
+                      { label: "Protocol", value: "gRPC / HTTPS", icon: Globe },
+                      { label: "Optimization", value: "Tree-Shaken", icon: Zap }
+                    ].map((spec, i) => (
+                      <div key={i} className="p-6 bg-secondary/10 border border-white/5 rounded-2xl flex flex-col items-center text-center gap-4 group hover:bg-primary/5 hover:border-primary/30 transition-all">
+                         <div className="p-3 bg-background border border-white/10 rounded-xl group-hover:scale-110 transition-transform">
+                           <spec.icon className="w-6 h-6 text-primary" />
+                         </div>
+                         <div>
+                           <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{spec.label}</p>
+                           <p className="text-xs font-mono font-bold text-white uppercase">{spec.value}</p>
+                         </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 sticky top-32 space-y-8">
-              <div className="bg-[#050608] border border-primary/20 rounded-[3rem] p-10 shadow-2xl relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                  <ShoppingBag className="w-24 h-24 text-primary" />
+            {/* Sidebar Registry */}
+            <div className="lg:col-span-4 space-y-8 sticky top-32">
+              
+              {/* Acquisition Terminal Card */}
+              <div className="bg-[#050608] border border-primary/20 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-6 opacity-10 pointer-events-none">
+                  <ShoppingBag className="w-16 h-16 text-primary" />
                 </div>
 
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-8">
                     <Badge variant="outline" className="border-accent/30 text-accent font-bold text-[10px] uppercase px-3 py-1">
-                      Status: CORE_STABLE
+                      Protocol: STANDARD_LICENSE
                     </Badge>
-                    <div className="flex items-center gap-1 text-yellow-500">
-                      <Star className="w-4 h-4 fill-current" />
-                      <span className="text-sm font-bold">{product.rating || "5.0"}</span>
-                    </div>
                   </div>
 
-                  <h1 className="text-4xl lg:text-5xl font-headline font-bold tracking-tight mb-2 leading-none">{product.name}</h1>
-                  <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-[0.3em] mb-10">Asset_Ref: {id.slice(0, 12)}</p>
+                  <div className="flex items-baseline gap-2 mb-8">
+                     <span className="text-6xl font-editorial text-white">{product.price}</span>
+                     <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">CAD_NODE</span>
+                  </div>
 
-                  <div className="space-y-4 mb-12">
-                     <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                        <span className="text-muted-foreground text-xs uppercase tracking-widest font-bold">Standard License</span>
-                        <span className="text-5xl font-editorial text-white">{product.price}</span>
-                     </div>
-                     <div className="space-y-3 pt-4">
+                  <div className="space-y-4 mb-10">
+                     <div className="space-y-3">
                         {[
-                          "Lifetime Source Access",
-                          "V8 Mesh Compatibility",
-                          "Priority Propagation Support",
-                          "Commercial Usage Rights"
+                          "Lifetime Mesh Updates",
+                          "V8 Runtime Compatibility",
+                          "6 Months Neural Support",
+                          "Quality Verified by Core Team"
                         ].map((item, i) => (
                           <div key={i} className="flex items-center gap-3 text-xs text-foreground/80">
                             <CheckCircle2 className="w-4 h-4 text-green-500" />
@@ -259,36 +335,82 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     <Download className="w-6 h-6" />
                     Acquire Asset Node
                   </Button>
+                  
+                  <p className="text-[9px] text-center text-muted-foreground uppercase tracking-widest mt-6 leading-relaxed opacity-50">
+                    *Acquisition includes a verified Standard Mesh License for individual production use.
+                  </p>
+                </div>
+              </div>
 
-                  <div className="mt-8 flex flex-col items-center gap-4">
-                    <div className="flex items-center gap-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-                       <span className="flex items-center gap-1.5"><Box className="w-3.5 h-3.5" /> v{product.version || '1.0.0'}</span>
-                       <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> {product.developer || 'Teqbasket'}</span>
+              {/* Asset Information Table */}
+              <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2.5rem] space-y-8">
+                 <h4 className="text-sm font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                    <Box className="w-4 h-4" /> Registry Telemetry
+                 </h4>
+                 
+                 <div className="space-y-5">
+                    {[
+                      { label: "Latest Version", value: `v${product.version || "1.0.0"}`, icon: RefreshCcw },
+                      { label: "Deployment Node", value: "PLANETARY_EDGE", icon: Globe },
+                      { label: "Creator Node", value: product.developer || "TEQBASKET_CORE", icon: User },
+                      { label: "Published Date", value: "APR_2024", icon: Calendar },
+                      { label: "Category", value: product.category || "UNIFIED_UI", icon: Layers },
+                      { label: "License Path", value: "STANDARD_V4", icon: ShieldCheck }
+                    ].map((row, i) => (
+                      <div key={i} className="flex justify-between items-center text-[11px]">
+                         <div className="flex items-center gap-3 text-muted-foreground">
+                            <row.icon className="w-3.5 h-3.5" />
+                            <span className="uppercase font-bold tracking-wider">{row.label}</span>
+                         </div>
+                         <span className="font-mono font-bold text-white uppercase">{row.value}</span>
+                      </div>
+                    ))}
+                 </div>
+
+                 <Separator className="bg-white/5" />
+
+                 <div className="space-y-4">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Technical Footprint</h4>
+                    <div className="flex flex-wrap gap-2">
+                       {(product.tags || ["Next.js", "V8", "Firebase", "Stripe", "React"]).map((tag: string) => (
+                         <Badge key={tag} variant="outline" className="bg-white/5 border-white/10 text-[9px] hover:bg-primary/20 transition-colors cursor-default">
+                           {tag}
+                         </Badge>
+                       ))}
                     </div>
-                  </div>
-                </div>
+                 </div>
               </div>
 
-              <div className="p-8 bg-secondary/20 border border-white/5 rounded-[2.5rem] space-y-6">
-                <div className="flex items-center gap-3 text-primary">
-                  <Terminal className="w-5 h-5" />
-                  <h4 className="text-sm font-bold uppercase tracking-widest">Deploy Instruction</h4>
-                </div>
-                <div className="bg-background/50 rounded-xl p-5 border border-white/5 relative overflow-hidden group">
-                  <pre className="text-[10px] font-mono text-primary/80 leading-relaxed whitespace-pre-wrap">
-                    <code>{`$ teq acquire ${id}\n$ syncing mesh...\n$ node_hydrated_successfully`}</code>
-                  </pre>
-                </div>
-                <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                  *Acquisition grants access to the core repository node. Instant propagation to your Teqbasket dashboard.
-                </p>
+              {/* Support Node Info */}
+              <div className="p-8 bg-accent/5 border border-accent/20 rounded-[2.5rem] space-y-4">
+                 <div className="flex items-center gap-3 text-accent">
+                    <Zap className="w-5 h-5" />
+                    <h4 className="text-sm font-bold uppercase tracking-widest">Active Support</h4>
+                 </div>
+                 <p className="text-xs text-muted-foreground leading-relaxed font-light">
+                    Every V8 asset acquisition includes 6 Earth months of priority architectural support from the Teqbasket core team.
+                 </p>
+                 <Button variant="ghost" className="w-full text-accent hover:bg-accent/10 border border-accent/20 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest">
+                    Request Support Synapse
+                 </Button>
               </div>
+
+              {/* Share & Report */}
+              <div className="flex gap-4">
+                 <Button variant="outline" className="flex-1 rounded-xl border-white/5 bg-secondary/10 text-[10px] uppercase font-bold tracking-widest gap-2 h-12">
+                    <Share2 className="w-4 h-4" /> Share Node
+                 </Button>
+                 <Button variant="outline" className="flex-1 rounded-xl border-white/5 bg-secondary/10 text-[10px] uppercase font-bold tracking-widest gap-2 h-12 text-destructive/60">
+                    <AlertCircle className="w-4 h-4" /> Flag Path
+                 </Button>
+              </div>
+
             </div>
           </div>
         </div>
       </main>
 
-      {/* Checkout Handshake Dialog */}
+      {/* Acquisition Handshake Dialog */}
       <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
         <DialogContent className="bg-background/95 backdrop-blur-xl border-white/10 max-w-md">
           <DialogHeader>
