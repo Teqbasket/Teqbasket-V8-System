@@ -101,13 +101,16 @@ service cloud.firestore {
     // --- CRM & INTERNAL DATA ---
 
     match /customers/{customerId} {
-      allow get, list: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
-      allow create, update: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
+      allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
+      allow list: if isCRMStaff();
+      allow create: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
+      allow update: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
       allow delete: if isAdmin();
     }
     
     match /estimates/{id} {
-      allow get, list: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow get: if isCRMStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isCRMStaff() || (isSignedIn());
       allow create: if isSignedIn();
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
@@ -153,5 +156,6 @@ service cloud.firestore {
       }
     }
 
+    // Propagation Handshake: 2024-05-20T11:45:00Z
   }
 }
