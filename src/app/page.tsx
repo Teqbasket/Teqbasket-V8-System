@@ -20,6 +20,7 @@ import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastruct
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { ErpCycle } from "@/components/home/erp-cycle";
+import { NewsletterSubscription } from "@/components/home/newsletter-subscription";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
 import { Loader2 } from "lucide-react";
@@ -92,6 +93,8 @@ export default function Home() {
         <AgentFlow />
         
         <MarketplaceHighlight />
+
+        <NewsletterSubscription />
       </main>
 
       <Footer />
