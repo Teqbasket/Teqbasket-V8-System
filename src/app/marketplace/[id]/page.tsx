@@ -3,7 +3,7 @@
 
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { use, useState, useEffect } from 'react';
+import { use, useState } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
   Star, 
   Download, 
   Code, 
-  Cpu, 
   Loader2, 
   Box, 
   User, 
@@ -27,10 +26,8 @@ import {
   Layers,
   ChevronRight,
   Database,
-  Lock,
   CreditCard,
   AlertCircle,
-  Eye,
   RefreshCcw,
   Calendar,
   Share2,
@@ -230,7 +227,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 
                 <div className="absolute top-4 left-4 md:top-8 md:left-8">
                   <Badge className="bg-primary/20 backdrop-blur-xl text-primary border-primary/20 text-[8px] md:text-[10px] uppercase tracking-widest font-bold px-3 py-1 md:px-4 md:py-1.5">
-                    V8_KERNAL_QUALIFIED
+                    V8_KERNEL_QUALIFIED
                   </Badge>
                 </div>
               </div>

@@ -1,8 +1,8 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.7.0
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.8.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-30T14:30:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-30T16:15:00Z
  * 
  * PROJECT SYNC: teqbas-it
  * 1. Public Discovery Priority: Explicitly permit unauthenticated list and get for all technical content nodes.
@@ -39,48 +39,48 @@ service cloud.firestore {
     // --- PUBLIC DISCOVERY KERNELS (READ: ALL / WRITE: ADMIN) ---
     // High-priority matching for planetary edge hydration
 
-    match /services/{allPaths=**} {
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{allPaths=**} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{allPaths=**} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans/{allPaths=**} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{allPaths=**} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages/{allPaths=**} {
+    match /pages/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{allPaths=**} {
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
     // --- ADMINISTRATIVE & CAMPAIGN DATA ---
 
-    match /newsletters/{allPaths=**} {
+    match /newsletters/{document=**} {
       allow read, write: if isCRMStaff();
     }
 
-    match /subscribers/{allPaths=**} {
+    match /subscribers/{document=**} {
       allow read, write: if isCRMStaff();
       allow create: if true; // Public newsletter signup
     }
@@ -100,7 +100,7 @@ service cloud.firestore {
 
     // --- INTERNAL CRM DATA ---
 
-    match /staff_members/{allPaths=**} {
+    match /staff_members/{document=**} {
       allow read: if isCRMStaff();
       allow write: if isAdmin();
     }
