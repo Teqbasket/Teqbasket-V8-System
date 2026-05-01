@@ -1,5 +1,5 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.6.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.7.0
  * 
  * Synchronized with V8 Ecosystem collection names and query-aware discovery requirements.
  * Mandate: Authorization Independence & Structural Segregation.
@@ -33,22 +33,23 @@ service cloud.firestore {
 
     // --- PUBLIC DISCOVERY KERNELS ---
     // Enforcing Query-Aware Permissions (QAPs) as per backend blueprint.
+    // We split list and get to ensure unauthenticated visitors can discover active nodes.
 
     match /services/{serviceId} {
       allow get: if true;
-      allow list: if resource.data.isActive == true || isAdmin();
+      allow list: if (resource == null || resource.data.isActive == true) || isAdmin();
       allow write: if isAdmin();
     }
 
     match /projects/{projectId} {
       allow get: if true;
-      allow list: if resource.data.isFeatured == true || isAdmin();
+      allow list: if (resource == null || resource.data.isFeatured == true) || isAdmin();
       allow write: if isAdmin();
     }
 
     match /marketplace/{assetId} {
       allow get: if true;
-      allow list: if resource.data.isActive == true || isAdmin();
+      allow list: if (resource == null || resource.data.isActive == true) || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -68,6 +69,7 @@ service cloud.firestore {
       // Design, Header, Footer, and Homepage settings are public for the UI.
       // System and Admin settings are restricted to administrative nodes.
       allow get: if (settingId in ['design', 'header', 'footer', 'homepage']) || isAdmin();
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 

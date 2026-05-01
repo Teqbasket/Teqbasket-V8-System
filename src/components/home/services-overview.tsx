@@ -2,7 +2,6 @@
 
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit, doc } from 'firebase/firestore';
-import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +15,8 @@ export function ServicesOverview() {
 
   const servicesQuery = useMemoFirebase(() => {
     if (!db) return null;
+    // Explicitly filtering for isActive == true to satisfy Query-Aware Permissions (QAPs)
+    // in firestore.rules for unauthenticated discovery.
     return query(
       collection(db, 'services'), 
       where('isActive', '==', true),
@@ -24,7 +25,7 @@ export function ServicesOverview() {
     );
   }, [db]);
 
-  const { data: services, loading } = useCollection(servicesQuery);
+  const { data: services, isLoading } = useCollection(servicesQuery);
 
   const displayTitle = settings?.servicesTitle || "Expert";
   const displayAccent = settings?.servicesAccent || "Ecosystems";
@@ -49,18 +50,18 @@ export function ServicesOverview() {
           </Link>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
         ) : !services || services.length === 0 ? (
           <div className="text-center py-16 sm:py-20 border border-dashed border-white/10 rounded-[1.5rem] lg:rounded-[2rem]">
-            <p className="text-muted-foreground text-xs italic">Catalog is currently offline.</p>
+            <p className="text-muted-foreground text-xs italic">Catalog is currently offline or empty.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
             {services.map((service: any, index) => (
-              <Card key={index} className="bg-secondary/10 border-white/5 hover:border-primary/50 transition-all duration-500 group tech-card-glow rounded-[1.2rem] lg:rounded-[2rem] overflow-hidden">
+              <Card key={service.id || index} className="bg-secondary/10 border-white/5 hover:border-primary/50 transition-all duration-500 group tech-card-glow rounded-[1.2rem] lg:rounded-[2rem] overflow-hidden">
                 <CardHeader className="p-6 sm:p-8">
                   <div className="mb-6 flex justify-center lg:justify-start scale-75 sm:scale-100 origin-center lg:origin-left">
                     <CanvasServiceIcon 
