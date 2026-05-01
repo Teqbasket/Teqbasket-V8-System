@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ShoppingBag } from "lucide-react";
+import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -35,6 +35,7 @@ const DEFAULT_HEADER = {
 };
 
 export function Navbar() {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user, loading: userLoading } = useUser();
@@ -47,6 +48,15 @@ export function Navbar() {
   const [content, setContent] = useState(DEFAULT_HEADER);
 
   useEffect(() => {
+    setMounted(true);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
     if (remoteData) {
       setContent(prev => ({ ...prev, ...remoteData }));
     }
@@ -56,16 +66,8 @@ export function Navbar() {
   const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !content.enableCanvas) return;
+    if (!canvas || !content.enableCanvas || !mounted) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -115,7 +117,7 @@ export function Navbar() {
       cancelAnimationFrame(anim);
       window.removeEventListener('resize', init);
     };
-  }, [content.enableCanvas]);
+  }, [content.enableCanvas, mounted]);
 
   useEffect(() => {
     const canvas = mobileCanvasRef.current;
@@ -189,7 +191,7 @@ export function Navbar() {
         scrolled ? "py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-8 bg-transparent"
       )}
     >
-      {content.enableCanvas && (
+      {content.enableCanvas && mounted && (
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
       )}
       
@@ -204,7 +206,7 @@ export function Navbar() {
         </Link>
 
         <div className="hidden md:flex items-center gap-8 lg:gap-12">
-          {content.links.map((item: any) => (
+          {mounted && content.links.map((item: any) => (
             <Link
               key={item.label}
               href={item.url}

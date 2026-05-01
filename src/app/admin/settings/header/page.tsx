@@ -22,6 +22,7 @@ const DEFAULT_HEADER = {
   links: [
     { label: "Services", url: "/services" },
     { label: "Portfolio", url: "/portfolio" },
+    { label: "Marketplace", url: "/marketplace" },
     { label: "Pricing", url: "/pricing" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]

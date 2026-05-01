@@ -28,6 +28,7 @@ const DEFAULT_FOOTER = {
 };
 
 export function Footer() {
+  const [mounted, setMounted] = useState(false);
   const db = useFirestore();
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "footer") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
@@ -35,6 +36,7 @@ export function Footer() {
   const [content, setContent] = useState(DEFAULT_FOOTER);
 
   useEffect(() => {
+    setMounted(true);
     if (remoteData) {
       setContent(prev => ({ ...prev, ...remoteData }));
     }
@@ -44,7 +46,7 @@ export function Footer() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !mounted) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -135,7 +137,7 @@ export function Footer() {
       cancelAnimationFrame(anim);
       window.removeEventListener('resize', initParticles);
     };
-  }, []);
+  }, [mounted]);
 
   return (
     <footer className="relative bg-[#050608] border-t border-white/5 pt-16 md:pt-24 pb-8 md:pb-12 overflow-hidden">
@@ -181,7 +183,7 @@ export function Footer() {
           <div className="lg:col-span-3 hidden sm:block">
             <h4 className="font-headline font-bold text-[10px] md:text-xs uppercase tracking-[0.3em] text-primary mb-6 md:mb-10">System Mesh</h4>
             <ul className="flex flex-col gap-4 md:gap-6">
-              {content.links?.map((link: any, i: number) => (
+              {mounted && content.links?.map((link: any, i: number) => (
                 <li key={i}>
                   <Link 
                     href={link.url} 
