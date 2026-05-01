@@ -1,13 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.6.1
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.6.2
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-29T14:20:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-30T10:15:00Z
  * 
- * CRITICAL SYNC PATCH:
- * 1. Master Identity Expansion: Authorized 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com' with master administrative authority.
- * 2. Public Discovery Escalation: Explicitly permit unauthenticated read (get/list) for all technical content nodes using explicit collection matching.
- * 3. Priority Matching: Re-engineered matching hierarchy to guarantee home page hydration.
+ * PROJECT SYNC: Synchronized for 'teqbas-it' project mesh.
+ * 1. Public Discovery Priority: Explicitly permit unauthenticated read (get/list) for all technical content nodes.
+ * 2. Master Identity persistence: Authorized 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com' with master administrative authority.
  */
 
 rules_version = '2';
@@ -38,59 +37,38 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Explicit list/get authorization for planetary edge hydration
+    // High-priority matching for planetary edge hydration
 
-    match /services {
-      allow read: if true;
-    }
     match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects {
-      allow read: if true;
-    }
     match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace {
-      allow read: if true;
-    }
     match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans {
-      allow read: if true;
-    }
     match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries {
-      allow read: if true;
-    }
     match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages {
-      allow read: if true;
-    }
     match /pages/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings {
-      allow read: if true;
-    }
     match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
@@ -98,20 +76,13 @@ service cloud.firestore {
 
     // --- ADMINISTRATIVE & CAMPAIGN DATA ---
 
-    match /newsletters {
-      allow read, write: if isCRMStaff();
-    }
     match /newsletters/{document=**} {
       allow read, write: if isCRMStaff();
     }
 
-    match /subscribers {
+    match /subscribers/{document=**} {
       allow read, write: if isCRMStaff();
       allow create: if true; // Public newsletter signup
-    }
-    match /subscribers/{id} {
-      allow read, write: if isCRMStaff();
-      allow create: if true;
     }
 
     // --- ROLE & ACCESS REGISTRY ---
@@ -129,47 +100,36 @@ service cloud.firestore {
 
     // --- INTERNAL CRM DATA ---
 
-    match /staff_members {
-      allow read: if isCRMStaff();
-    }
     match /staff_members/{document=**} {
       allow read: if isCRMStaff();
       allow write: if isAdmin();
     }
 
-    match /customers {
-      allow list: if isCRMStaff();
-    }
     match /customers/{id} {
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
+      allow list: if isCRMStaff();
       allow create: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
       allow update: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
       allow delete: if isAdmin();
     }
     
-    match /estimates {
-      allow list: if isCRMStaff() || isSignedIn();
-    }
     match /estimates/{id} {
+      allow list: if isCRMStaff() || isSignedIn();
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create: if true; // Public inquiries
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
     }
     
-    match /invoices {
-      allow list: if isCRMStaff() || isSignedIn();
-    }
     match /invoices/{id} {
+      allow list: if isCRMStaff() || isSignedIn();
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create, update: if isCRMStaff();
       allow delete: if isAdmin();
     }
 
-    match /orders {
-      allow list: if isCRMStaff() || isSignedIn();
-    }
     match /orders/{id} {
+      allow list: if isCRMStaff() || isSignedIn();
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       allow update: if isCRMStaff();

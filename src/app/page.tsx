@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -41,7 +42,9 @@ export default function Home() {
           setChecking(false);
         }
       } catch (e) {
-        setChecking(false);
+        // If there's a permission error or failure, it likely means the project is unconfigured
+        console.warn("Home: Neural check failed, redirecting to install node.");
+        router.push('/install');
       }
     }
     checkSetup();
