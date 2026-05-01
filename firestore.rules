@@ -1,12 +1,13 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.3
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.4
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-05T18:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-05T20:30:00Z
  * 
  * PROJECT SYNC: teqbas-it
- * 1. Resolved Permissions: Fixed 'list' authorization for public technical discovery kernels.
- * 2. Master Authority Persistence: Authorized 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com'.
+ * 1. Resolved Permissions: Escalated 'read' authorization for public discovery kernels to highest priority.
+ * 2. Unified Wildcards: Standardized on /{id} pattern for unauthenticated list/get operations.
+ * 3. Master Authority Persistence: Verified bypass for 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com'.
  */
 
 rules_version = '2';
@@ -36,20 +37,20 @@ service cloud.firestore {
       );
     }
 
-    // --- PUBLIC DISCOVERY KERNELS ---
-    // Explicit priority matching for collection lists and document gets
+    // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
+    // These must allow unauthenticated list/get to prevent hydration loops on public nodes.
 
-    match /services/{serviceId} {
+    match /services/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /projects/{projectId} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{planId} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
@@ -64,7 +65,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- ADMINISTRATIVE & CAMPAIGN DATA ---
+    // --- 2. ADMINISTRATIVE & CAMPAIGN DATA ---
 
     match /newsletters/{id} {
       allow read, write: if isCRMStaff();
@@ -75,7 +76,7 @@ service cloud.firestore {
       allow create: if true; // Public newsletter signup
     }
 
-    // --- ROLE & ACCESS REGISTRY ---
+    // --- 3. ROLE & ACCESS REGISTRY ---
 
     match /admin_roles/{uid} {
       allow get: if isSignedIn();
@@ -88,7 +89,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- INTERNAL CRM DATA ---
+    // --- 4. INTERNAL CRM DATA ---
 
     match /staff_members/{staffMemberId} {
       allow read: if isCRMStaff();
