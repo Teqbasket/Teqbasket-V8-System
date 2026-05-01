@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.15
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.16
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-27T17:15:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-27T18:45:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery Prioritized: Explicit unauthenticated read (get/list) for all 
- *    technical kernels using recursive matching to solve collection list errors.
+ *    technical kernels using separate collection and document matches for maximum reliability.
  * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
  * 3. Customer Isolation: Individual data nodes restricted to verified owners or CRM staff.
  */
@@ -36,39 +36,60 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Standardizing on recursive wildcards {document=**} at the top level to ensure
-    // unauthenticated 'list' and 'get' operations are authorized for discovery.
+    // Explicitly authorizing both the collection (list) and document (get) paths
+    // to ensure unauthenticated discovery is never rejected by the mesh.
 
+    match /services {
+      allow read: if true;
+    }
     match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /projects {
+      allow read: if true;
+    }
     match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /marketplace {
+      allow read: if true;
+    }
     match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
+    match /pricing-plans {
+      allow read: if true;
+    }
     match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
+    match /industries {
+      allow read: if true;
+    }
     match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /pages {
+      allow read: if true;
+    }
     match /pages/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /settings {
+      allow read: if true;
+    }
     match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
@@ -89,6 +110,9 @@ service cloud.firestore {
 
     // --- INTERNAL CRM DATA ---
 
+    match /staff_members {
+      allow read: if isCRMStaff();
+    }
     match /staff_members/{document=**} {
       allow read: if isCRMStaff();
       allow write: if isAdmin();

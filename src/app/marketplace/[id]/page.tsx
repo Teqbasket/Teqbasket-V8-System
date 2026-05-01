@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
@@ -73,14 +74,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     const shareData = {
       title: product.name,
       text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
-      url: window.location.href,
+      url: typeof window !== 'undefined' ? window.location.href : '',
     };
 
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share(shareData);
       } else {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(shareData.url);
         toast({
           title: "URL Synchronized",
           description: "Marketplace link copied to clipboard mesh.",
@@ -176,13 +177,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         <div className="bg-secondary/20 border-y border-white/5 py-6 md:py-12 mb-8 md:mb-12">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                 <div>
+                 <div className="max-w-full overflow-hidden">
                     <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-3 md:mb-4">
                       <Link href="/marketplace" className="hover:text-primary transition-colors">Registry</Link>
                       <ChevronRight className="w-3 h-3" />
-                      <span className="text-primary/60">{product.category}</span>
+                      <span className="text-primary/60 truncate">{product.category}</span>
                     </div>
-                    <h1 className="text-3xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase">{product.name}</h1>
+                    <h1 className="text-3xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase truncate">{product.name}</h1>
                     <div className="flex flex-wrap items-center gap-4 md:gap-6 mt-4 md:mt-6">
                        <div className="flex items-center gap-2">
                           <div className="flex items-center gap-0.5 text-yellow-500">
@@ -196,11 +197,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                        </div>
                        <div className="flex items-center gap-2 text-muted-foreground">
                           <RefreshCcw className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                          <span className="text-[10px] md:text-sm font-medium">Last Node Sync: 2 days ago</span>
+                          <span className="text-[10px] md:text-sm font-medium">Node Sync Active</span>
                        </div>
                     </div>
                  </div>
-                 <div className="flex flex-wrap items-center gap-3 md:gap-4">
+                 <div className="flex flex-wrap items-center gap-3 md:gap-4 mt-6 md:mt-0">
                     {product.demoUrl && (
                       <Link href={product.demoUrl} target="_blank" className="flex-1 md:flex-none">
                         <Button variant="outline" size="lg" className="w-full md:w-auto rounded-xl border-white/10 bg-white/5 gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-8">
@@ -322,7 +323,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </Tabs>
 
               {/* Technical Specifications */}
-              <div className="pt-8 md:pt-12 border-t border-white/5">
+              <div className="pt-8 md:pt-12 border-t border-white/5 pb-12 md:pb-0">
                 <h3 className="text-lg md:text-xl font-headline font-bold mb-6 md:mb-8 uppercase tracking-widest text-center md:text-left">Technical DNA</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
@@ -346,7 +347,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </div>
 
             {/* Sidebar Registry */}
-            <div className="lg:col-span-4 space-y-6 md:space-y-8 sticky top-24 lg:top-32">
+            <div className="lg:col-span-4 space-y-6 md:space-y-8 sticky top-24 lg:top-32 pb-12 lg:pb-0">
               
               {/* Acquisition Terminal Card */}
               <div className="bg-[#050608] border border-primary/20 rounded-[1.5rem] md:rounded-[2.5rem] p-6 md:p-8 shadow-2xl relative overflow-hidden group">
@@ -416,7 +417,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                             <row.icon className="w-3 md:w-3.5 h-3 md:h-3.5" />
                             <span className="uppercase font-bold tracking-wider">{row.label}</span>
                          </div>
-                         <span className="font-mono font-bold text-white uppercase">{row.value}</span>
+                         <span className="font-mono font-bold text-white uppercase text-right ml-2">{row.value}</span>
                       </div>
                     ))}
                  </div>
@@ -444,7 +445,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Share & Report */}
-              <div className="flex gap-3 md:gap-4">
+              <div className="flex gap-3 md:gap-4 pb-8 md:pb-0">
                  <Button 
                    onClick={handleShareNode}
                    variant="outline" 
@@ -478,7 +479,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
              <div className="p-4 md:p-6 bg-secondary/20 rounded-xl md:rounded-2xl border border-white/5 space-y-3 md:space-y-4">
                 <div className="flex justify-between items-center text-xs md:text-sm">
                    <span className="text-muted-foreground font-light">Asset Name</span>
-                   <span className="font-bold">{product.name}</span>
+                   <span className="font-bold truncate ml-4">{product.name}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs md:text-sm">
                    <span className="text-muted-foreground font-light">Mesh License</span>
