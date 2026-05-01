@@ -1,13 +1,13 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.0
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.1
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-01T10:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-05T14:00:00Z
  * 
  * PROJECT SYNC: teqbas-it
- * 1. Public Discovery Priority: Explicitly permit unauthenticated list and get for technical discovery kernels.
+ * 1. Public Discovery Priority: Explicitly authorize unauthenticated list and get for technical discovery kernels.
  * 2. Master Identity Persistence: Authorized 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com' with master administrative authority.
- * 3. Marketplace Decommissioned: Removed all marketplace and order registry authorization nodes.
+ * 3. Registry Purge: Completely removed all marketplace and order authorization nodes.
  */
 
 rules_version = '2';
@@ -40,40 +40,61 @@ service cloud.firestore {
     // --- PUBLIC DISCOVERY KERNELS (READ: ALL / WRITE: ADMIN) ---
     // High-priority matching for planetary edge hydration
 
-    match /services/{allPaths=**} {
+    match /services {
       allow read: if true;
+      match /{allPaths=**} {
+        allow read: if true;
+      }
       allow write: if isAdmin();
     }
 
-    match /projects/{allPaths=**} {
+    match /projects {
       allow read: if true;
+      match /{allPaths=**} {
+        allow read: if true;
+      }
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{allPaths=**} {
+    match /pricing-plans {
       allow read: if true;
+      match /{allPaths=**} {
+        allow read: if true;
+      }
       allow write: if isAdmin();
     }
     
-    match /industries/{allPaths=**} {
+    match /industries {
       allow read: if true;
+      match /{allPaths=**} {
+        allow read: if true;
+      }
       allow write: if isAdmin();
     }
 
-    match /settings/{allPaths=**} {
+    match /settings {
       allow read: if true;
+      match /{allPaths=**} {
+        allow read: if true;
+      }
       allow write: if isAdmin();
     }
 
     // --- ADMINISTRATIVE & CAMPAIGN DATA ---
 
-    match /newsletters/{allPaths=**} {
+    match /newsletters {
       allow read, write: if isCRMStaff();
+      match /{allPaths=**} {
+        allow read, write: if isCRMStaff();
+      }
     }
 
-    match /subscribers/{allPaths=**} {
+    match /subscribers {
       allow read, write: if isCRMStaff();
       allow create: if true; // Public newsletter signup
+      match /{allPaths=**} {
+        allow read, write: if isCRMStaff();
+      }
     }
 
     // --- ROLE & ACCESS REGISTRY ---
@@ -91,9 +112,13 @@ service cloud.firestore {
 
     // --- INTERNAL CRM DATA ---
 
-    match /staff_members/{allPaths=**} {
+    match /staff_members {
       allow read: if isCRMStaff();
       allow write: if isAdmin();
+      match /{allPaths=**} {
+        allow read: if isCRMStaff();
+        allow write: if isAdmin();
+      }
     }
 
     match /customers/{id} {

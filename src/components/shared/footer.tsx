@@ -173,7 +173,7 @@ export function Footer() {
           <div className="lg:col-span-3 hidden sm:block">
             <h4 className="font-headline font-bold text-[10px] md:text-xs uppercase tracking-[0.3em] text-primary mb-6 md:mb-10">System Mesh</h4>
             <ul className="flex flex-col gap-4 md:gap-6">
-              {content.links?.filter(l => !l.url.includes('marketplace')).map((link: any, i: number) => (
+              {content.links?.map((link: any, i: number) => (
                 <li key={i}>
                   <Link 
                     href={link.url} 

@@ -196,7 +196,7 @@ export function Navbar() {
         </Link>
 
         <div className="hidden md:flex items-center gap-8 lg:gap-12">
-          {content.links.filter(l => !l.url.includes('marketplace')).map((item: any) => (
+          {content.links.map((item: any) => (
             <Link
               key={item.label}
               href={item.url}
@@ -265,7 +265,7 @@ export function Navbar() {
             <div className="mb-4">
               <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
             </div>
-            {content.links.filter(l => !l.url.includes('marketplace')).map((item: any, i: number) => (
+            {content.links.map((item: any, i: number) => (
               <Link
                 key={item.label}
                 href={item.url}
