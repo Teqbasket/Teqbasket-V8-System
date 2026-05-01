@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v4.5.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v5.0.0
  * 
  * Mandate: Universal Public Access for Discovery Mesh.
- * Redeploy Trigger: 2024-05-23T14:45:00Z_v8_redeploy_mesh_stable
+ * Redeploy Trigger: 2024-05-24T10:15:00Z_v8_universal_read_v5
  */
 
 rules_version = '2';
@@ -32,46 +32,46 @@ service cloud.firestore {
 
     // --- PUBLIC DISCOVERY KERNELS ---
     // Rule: Allow unauthenticated discovery (get/list) on public registries.
-    // We match both the collection root and recursive paths to ensure absolute list authorization.
+    // Explicitly authorizing both the collection root and individual documents.
 
-    match /services/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
     match /services {
       allow read: if true;
     }
-
-    match /projects/{id=**} {
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
+
     match /projects {
       allow read: if true;
     }
-
-    match /marketplace/{id=**} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
+
     match /marketplace {
       allow read: if true;
     }
-
-    match /industries/{id=**} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
+
     match /industries {
       allow read: if true;
     }
-
-    match /pricing-plans/{id=**} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
+
     match /pricing-plans {
       allow read: if true;
+    }
+    match /pricing-plans/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /settings/{settingId} {
@@ -96,28 +96,28 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /orders/{id=**} {
+    match /orders/{document=**} {
       allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
     
-    match /newsletters/{id=**} {
+    match /newsletters/{document=**} {
       allow read, write: if isStaff();
     }
     
-    match /subscribers/{id=**} {
+    match /subscribers/{document=**} {
       allow create: if true;
       allow read, update, delete: if isStaff();
     }
 
-    match /estimates/{id=**} {
+    match /estimates/{document=**} {
       allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
       allow create: if true;
       allow update, delete: if isStaff();
     }
 
-    match /invoices/{id=**} {
+    match /invoices/{document=**} {
       allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
       allow write: if isStaff();
     }
