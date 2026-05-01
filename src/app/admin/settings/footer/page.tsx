@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -26,7 +27,7 @@ const DEFAULT_FOOTER = {
   links: [
     { label: "Services Catalog", url: "/services" },
     { label: "Project Portfolio", url: "/portfolio" },
-    { label: "Digital Marketplace", url: "/marketplace" },
+    { label: "Pricing", url: "/pricing" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };

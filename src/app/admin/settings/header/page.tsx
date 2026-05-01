@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -22,7 +23,6 @@ const DEFAULT_HEADER = {
     { label: "Services", url: "/services" },
     { label: "Portfolio", url: "/portfolio" },
     { label: "Pricing", url: "/pricing" },
-    { label: "Marketplace", url: "/marketplace" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
