@@ -1,171 +1,1284 @@
-
 {
   "entities": {
-    "SiteConfiguration": {
+    "TeamMember": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SiteConfiguration",
+      "title": "TeamMember",
       "type": "object",
-      "description": "Global settings and appearance configurations for the Teqbasket website.",
+      "description": "Represents an internal Teqbasket staff member who has access to the Admin Dashboard or CRM Panel.",
       "properties": {
-        "id": { "type": "string" },
-        "siteName": { "type": "string" },
-        "backgroundHexColor": { "type": "string" },
-        "primaryHexColor": { "type": "string" },
-        "accentHexColor": { "type": "string" },
-        "headlineFont": { "type": "string" },
-        "bodyFont": { "type": "string" },
-        "codeFont": { "type": "string" },
-        "maintenanceModeActive": { "type": "boolean" },
-        "contactEmail": { "type": "string", "format": "email" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TeamMember entity."
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "Unique identifier from an external authentication system, linking this profile to a login."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the team member."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the team member."
+        },
+        "email": {
+          "type": "string",
+          "description": "The professional email address of the team member.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role or position of the team member within Teqbasket (e.g., 'Admin', 'Manager', 'Editor')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the team member's account is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the team member record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the team member record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "siteName", "backgroundHexColor", "primaryHexColor", "accentHexColor", "maintenanceModeActive", "contactEmail"]
-    },
-    "Service": {
-      "title": "Service",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "category": { "type": "string" },
-        "status": { "type": "string" },
-        "priority": { "type": "number" }
-      },
-      "required": ["id", "title", "status"]
-    },
-    "Project": {
-      "title": "Project",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "client": { "type": "string" },
-        "status": { "type": "string" },
-        "progress": { "type": "number" }
-      },
-      "required": ["id", "title", "status"]
-    },
-    "PricingPlan": {
-      "title": "PricingPlan",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "monthlyPrice": { "type": "number" },
-        "yearlyPrice": { "type": "number" },
-        "status": { "type": "string" }
-      },
-      "required": ["id", "name", "monthlyPrice", "yearlyPrice", "status"]
+      "required": [
+        "id",
+        "externalAuthId",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "Client": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Client",
       "type": "object",
+      "description": "Represents a business or organization that Teqbasket Solutions provides services to, managed within the CRM.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "status": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Client entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full legal name of the client organization."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry sector the client operates in."
+        },
+        "website": {
+          "type": "string",
+          "description": "The official website URL of the client.",
+          "format": "uri"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The primary contact phone number for the client."
+        },
+        "email": {
+          "type": "string",
+          "description": "The primary contact email address for the client.",
+          "format": "email"
+        },
+        "address": {
+          "type": "string",
+          "description": "The main street address of the client."
+        },
+        "city": {
+          "type": "string",
+          "description": "The city where the client is located."
+        },
+        "state": {
+          "type": "string",
+          "description": "The state or province where the client is located."
+        },
+        "zipCode": {
+          "type": "string",
+          "description": "The postal code for the client's address."
+        },
+        "country": {
+          "type": "string",
+          "description": "The country where the client is located."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the client record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the client record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "name", "email", "status"]
+      "required": [
+        "id",
+        "name",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "StaffMember": {
-      "title": "StaffMember",
+    "ClientContact": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ClientContact",
       "type": "object",
+      "description": "Represents an individual contact person associated with a Client organization in the CRM.",
       "properties": {
-        "id": { "type": "string" },
-        "firstName": { "type": "string" },
-        "lastName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "role": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ClientContact entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client organization this contact belongs to. (Relationship: Client 1:N ClientContact)"
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "Optional unique identifier from an external authentication system, if this contact has portal access."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the client contact."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the client contact."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the client contact.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The direct phone number of the client contact."
+        },
+        "title": {
+          "type": "string",
+          "description": "The job title or role of the client contact (e.g., 'CTO', 'Marketing Manager')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the client contact record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the client contact record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "firstName", "lastName", "email", "role"]
+      "required": [
+        "id",
+        "clientId",
+        "firstName",
+        "lastName",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "MarketplaceAsset": {
-      "title": "MarketplaceAsset",
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
       "type": "object",
+      "description": "Represents an external user who interacts with the Digital Product Marketplace or Support System, distinct from CRM clients.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "price": { "type": "string" },
-        "category": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "type": "string" },
-        "codecanyonUrl": { "type": "string", "format": "uri" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Customer entity."
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "Unique identifier from an external authentication system, linking this profile to a user login."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the customer."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the customer."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the customer.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the customer record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the customer record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "name", "price", "status"]
+      "required": [
+        "id",
+        "externalAuthId",
+        "firstName",
+        "lastName",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceCategory",
+      "type": "object",
+      "description": "Defines categories for organizing Teqbasket's IT solutions and services.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ServiceCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service category (e.g., 'Cloud Solutions', 'Cybersecurity')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of what this service category entails."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the service category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the service category was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Details about an IT solution or service offered by Teqbasket Solutions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "serviceCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this service belongs to. (Relationship: ServiceCategory 1:N Service)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or name of the service."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "A concise summary of the service."
+        },
+        "longDescription": {
+          "type": "string",
+          "description": "Detailed information about the service, its benefits, and process."
+        },
+        "features": {
+          "type": "array",
+          "description": "A list of key features or components included in the service.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pricingModel": {
+          "type": "string",
+          "description": "Describes the pricing structure for the service (e.g., 'hourly', 'fixed-price', 'subscription')."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to an image representing the service.",
+          "format": "uri"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the service is currently available and displayed on the website."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the service record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the service record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceCategoryId",
+        "title",
+        "shortDescription",
+        "longDescription",
+        "pricingModel",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProjectCategory",
+      "type": "object",
+      "description": "Defines categories for organizing Teqbasket's project portfolio and case studies.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProjectCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the project category (e.g., 'Web Development', 'Mobile Apps', 'Cloud Migration')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the types of projects in this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the project category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the project category was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Project",
+      "type": "object",
+      "description": "Details about a completed project or case study showcased in Teqbasket's portfolio.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Project entity."
+        },
+        "projectCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this project belongs to. (Relationship: ProjectCategory 1:N Project)"
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Optional reference to the Client associated with this project. (Relationship: Client 1:N Project)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the project or case study."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "A brief summary of the project."
+        },
+        "longDescription": {
+          "type": "string",
+          "description": "Detailed case study content, including challenges, solutions, and outcomes."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the project.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The completion date of the project.",
+          "format": "date"
+        },
+        "technologiesUsed": {
+          "type": "array",
+          "description": "A list of technologies, frameworks, or tools utilized in the project.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "type": "string",
+          "description": "A summary of the project's measurable outcomes and achievements."
+        },
+        "projectUrl": {
+          "type": "string",
+          "description": "Optional URL to the live project or a relevant resource.",
+          "format": "uri"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to a featured image or thumbnail for the project portfolio.",
+          "format": "uri"
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Indicates if the project should be prominently featured on the homepage or portfolio."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the project record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the project record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectCategoryId",
+        "title",
+        "shortDescription",
+        "longDescription",
+        "startDate",
+        "endDate",
+        "outcome",
+        "isFeatured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DigitalProductCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DigitalProductCategory",
+      "type": "object",
+      "description": "Defines categories for organizing digital assets in the marketplace.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DigitalProductCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the digital product category (e.g., 'Web Templates', 'CMS Plugins', 'UI Kits')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of what this product category includes."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the digital product category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the digital product category was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DigitalProduct": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DigitalProduct",
+      "type": "object",
+      "description": "Details about a digital asset (e.g., web code, CMS files) available for purchase in the marketplace.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DigitalProduct entity."
+        },
+        "digitalProductCategoryId": {
+          "type": "string",
+          "description": "Reference to the category this digital product belongs to. (Relationship: DigitalProductCategory 1:N DigitalProduct)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or name of the digital product."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the digital product, its features, and usage."
+        },
+        "price": {
+          "type": "number",
+          "description": "The selling price of the digital product."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The URL where the digital product file can be downloaded after purchase.",
+          "format": "uri"
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "description": "Optional URL to a preview image or thumbnail for the product listing.",
+          "format": "uri"
+        },
+        "version": {
+          "type": "string",
+          "description": "The version number of the digital product."
+        },
+        "tags": {
+          "type": "array",
+          "description": "A list of keywords or tags associated with the digital product for searchability.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the digital product is currently available for purchase."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the digital product record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the digital product record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "digitalProductCategoryId",
+        "title",
+        "description",
+        "price",
+        "fileUrl",
+        "version",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
       "type": "object",
+      "description": "Represents a transaction where a customer purchases one or more digital products from the marketplace.",
       "properties": {
-        "id": { "type": "string" },
-        "customerId": { "type": "string" },
-        "productName": { "type": "string" },
-        "amount": { "type": "string" },
-        "status": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the Customer who placed the order. (Relationship: Customer 1:N Order)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The date and time when the order was placed.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the order (e.g., 'pending', 'completed', 'refunded', 'failed')."
+        },
+        "paymentIntentId": {
+          "type": "string",
+          "description": "The unique identifier for the payment transaction from the payment gateway (e.g., Stripe)."
+        },
+        "digitalProductIds": {
+          "type": "array",
+          "description": "An array of IDs referencing the DigitalProduct entities included in this order. (Relationship: DigitalProduct N:N Order)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the order record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the order record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "customerId", "productName", "amount", "status"]
+      "required": [
+        "id",
+        "customerId",
+        "orderDate",
+        "totalAmount",
+        "status",
+        "paymentIntentId",
+        "digitalProductIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSetting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SiteSetting",
+      "type": "object",
+      "description": "Stores global website configurations, appearance settings, and operational flags (e.g., maintenance mode).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SiteSetting entity (e.g., 'globalConfig', 'headerSettings')."
+        },
+        "settingKey": {
+          "type": "string",
+          "description": "A unique key identifying the specific site setting (e.g., 'maintenanceMode', 'primaryColor', 'headerContent')."
+        },
+        "settingValue": {
+          "type": "string",
+          "description": "The value associated with the setting key, which can be a string, JSON string, or other serialized data."
+        },
+        "description": {
+          "type": "string",
+          "description": "A descriptive explanation of what the setting controls."
+        },
+        "lastModifiedByTeamMemberId": {
+          "type": "string",
+          "description": "Reference to the TeamMember who last modified this setting. (Relationship: TeamMember 1:N SiteSetting)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the site setting was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the site setting was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "settingKey",
+        "settingValue",
+        "description",
+        "lastModifiedByTeamMemberId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmailTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmailTemplate",
+      "type": "object",
+      "description": "Manages reusable email templates for various communications within the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EmailTemplate entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "A descriptive name for the email template (e.g., 'Welcome Email', 'Order Confirmation')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the email template, which may include placeholders."
+        },
+        "bodyHtml": {
+          "type": "string",
+          "description": "The HTML content of the email body, supporting rich text and placeholders."
+        },
+        "placeholders": {
+          "type": "array",
+          "description": "A list of dynamic placeholders used within the subject or body (e.g., '{clientName}', '{projectName}').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lastModifiedByTeamMemberId": {
+          "type": "string",
+          "description": "Reference to the TeamMember who last modified this email template. (Relationship: TeamMember 1:N EmailTemplate)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the email template was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the email template was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "subject",
+        "bodyHtml",
+        "lastModifiedByTeamMemberId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SupportCategory",
+      "type": "object",
+      "description": "Defines categories for organizing customer support tickets.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SupportCategory entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the support category (e.g., 'Technical Issue', 'Billing Inquiry', 'Feature Request')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the types of issues or inquiries covered by this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the support category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the support category was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SupportTicket",
+      "type": "object",
+      "description": "Represents a customer inquiry or issue submitted through the integrated support system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SupportTicket entity."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the Customer who submitted the support ticket. (Relationship: Customer 1:N SupportTicket)"
+        },
+        "supportCategoryId": {
+          "type": "string",
+          "description": "Reference to the category the support ticket belongs to. (Relationship: SupportCategory 1:N SupportTicket)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "A concise subject line for the support ticket."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the customer's inquiry or issue."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the ticket (e.g., 'open', 'in progress', 'resolved', 'closed')."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The urgency level of the ticket (e.g., 'low', 'medium', 'high', 'urgent')."
+        },
+        "assignedTeamMemberId": {
+          "type": "string",
+          "description": "Optional reference to the TeamMember assigned to handle this ticket. (Relationship: TeamMember 1:N SupportTicket)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the support ticket was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the support ticket was last updated.",
+          "format": "date-time"
+        },
+        "resolvedAt": {
+          "type": "string",
+          "description": "Optional timestamp when the support ticket was marked as resolved.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "supportCategoryId",
+        "subject",
+        "description",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a specific task managed within the CRM panel, potentially linked to clients, projects, or team members.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Task entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "A concise title for the task."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the task."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the task (e.g., 'to do', 'in progress', 'done', 'blocked')."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the task (e.g., 'low', 'medium', 'high')."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Optional target completion date for the task.",
+          "format": "date"
+        },
+        "assignedTeamMemberId": {
+          "type": "string",
+          "description": "Optional reference to the TeamMember assigned to this task. (Relationship: TeamMember 1:N Task)"
+        },
+        "createdByTeamMemberId": {
+          "type": "string",
+          "description": "Reference to the TeamMember who created this task. (Relationship: TeamMember 1:N Task)"
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Optional reference to the Client this task is associated with. (Relationship: Client 1:N Task)"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Optional reference to the Project this task is associated with. (Relationship: Project 1:N Task)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the task was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the task was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "createdByTeamMemberId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunicationLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommunicationLog",
+      "type": "object",
+      "description": "Records details of communications (e.g., emails, phone calls) between Teqbasket staff and clients/customers.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CommunicationLog entity."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of communication (e.g., 'email', 'phone call', 'meeting note', 'chat')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Optional subject line for the communication (e.g., for emails)."
+        },
+        "body": {
+          "type": "string",
+          "description": "The full content or notes from the communication."
+        },
+        "direction": {
+          "type": "string",
+          "description": "Indicates if the communication was 'outbound' (sent by Teqbasket) or 'inbound' (received by Teqbasket)."
+        },
+        "logDate": {
+          "type": "string",
+          "description": "The date and time when the communication occurred.",
+          "format": "date-time"
+        },
+        "relatedTeamMemberId": {
+          "type": "string",
+          "description": "Reference to the TeamMember involved in this communication. (Relationship: TeamMember 1:N CommunicationLog)"
+        },
+        "relatedClientContactId": {
+          "type": "string",
+          "description": "Optional reference to the ClientContact involved in this communication. (Relationship: ClientContact 1:N CommunicationLog)"
+        },
+        "relatedCustomerId": {
+          "type": "string",
+          "description": "Optional reference to the Customer involved in this communication (e.g., support emails). (Relationship: Customer 1:N CommunicationLog)"
+        },
+        "relatedProjectId": {
+          "type": "string",
+          "description": "Optional reference to the Project this communication pertains to. (Relationship: Project 1:N CommunicationLog)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the communication log entry was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the communication log entry was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "body",
+        "direction",
+        "logDate",
+        "relatedTeamMemberId",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/admin_roles/{uid}": {
-      "schema": "#/backend/entities/StaffMember",
-      "description": "Global admin UIDs."
-    },
-    "/staff_members/{staffMemberId}": {
-      "schema": "#/backend/entities/StaffMember",
-      "description": "Internal profiles."
-    },
-    "/pricing-plans/{planId}": {
-      "schema": "#/backend/entities/PricingPlan",
-      "description": "Subscription tiers."
-    },
-    "/industries/{id}": {
-      "schema": { "type": "object" },
-      "description": "Industry mesh kernels."
-    },
-    "/projects/{id}": {
-      "schema": "#/backend/entities/Project",
-      "description": "Portfolio work."
-    },
-    "/customers/{id}": {
-      "schema": "#/backend/entities/Client",
-      "description": "CRM nodes."
-    },
-    "/estimates/{id}": {
-      "schema": { "type": "object" },
-      "description": "Cost inquiries."
-    },
-    "/newsletters/{id}": {
-       "schema": { "type": "object" },
-       "description": "Campaign nodes."
-    },
-    "/subscribers/{id}": {
-       "schema": { "type": "object" },
-       "description": "Neural inbox nodes."
-    },
-    "/invoices/{id}": {
-       "schema": { "type": "object" },
-       "description": "Billing nodes."
-    },
-    "/services/{id}": {
-      "schema": "#/backend/entities/Service",
-      "description": "IT offerings."
-    },
-    "/settings/{id}": {
-       "schema": { "type": "object" },
-       "description": "Global mesh configs."
-    },
-    "/marketplace/{id}": {
-      "schema": "#/backend/entities/MarketplaceAsset",
-      "description": "Digital asset repository nodes."
-    },
-    "/orders/{id}": {
-      "schema": "#/backend/entities/Order",
-      "description": "Transaction telemetry nodes."
-    }
+    "structure": [
+      {
+        "path": "/teamMembers/{teamMemberId}",
+        "definition": {
+          "entityName": "TeamMember",
+          "schema": {
+            "$ref": "#/backend/entities/TeamMember"
+          },
+          "description": "Stores internal staff members with access to the Admin Dashboard or CRM Panel. The document ID is the TeamMember's externalAuthId, serving as the primary source for Database Access Control (DBAC) roles. Includes denormalized 'role' for authorization independence. Only readable by the authenticated user themselves for their own profile, and listable/manageable by 'Admin' role TeamMembers.",
+          "params": [
+            {
+              "name": "teamMemberId",
+              "description": "The unique identifier of the TeamMember, corresponding to their external authentication ID (request.auth.uid)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Stores external users of the Digital Product Marketplace or Support System. The document ID is the Customer's externalAuthId. Customers can only read/update their own profile. Accessible for listing/management by TeamMembers.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "The unique identifier of the Customer, corresponding to their external authentication ID (request.auth.uid)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/serviceCategories/{serviceCategoryId}",
+        "definition": {
+          "entityName": "ServiceCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ServiceCategory"
+          },
+          "description": "Defines categories for IT solutions and services. Publicly readable for catalog browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
+          "params": [
+            {
+              "name": "serviceCategoryId",
+              "description": "The unique identifier for the service category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Details about IT solutions offered. Publicly readable (list and get) only if 'isActive' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isActive' field for public readability.",
+          "params": [
+            {
+              "name": "serviceId",
+              "description": "The unique identifier for the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projectCategories/{projectCategoryId}",
+        "definition": {
+          "entityName": "ProjectCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ProjectCategory"
+          },
+          "description": "Defines categories for the project portfolio. Publicly readable for portfolio browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
+          "params": [
+            {
+              "name": "projectCategoryId",
+              "description": "The unique identifier for the project category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}",
+        "definition": {
+          "entityName": "Project",
+          "schema": {
+            "$ref": "#/backend/entities/Project"
+          },
+          "description": "Details about completed projects/case studies. Publicly readable (list and get) only if 'isFeatured' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isFeatured' field for public readability.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier for the project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/digitalProductCategories/{digitalProductCategoryId}",
+        "definition": {
+          "entityName": "DigitalProductCategory",
+          "schema": {
+            "$ref": "#/backend/entities/DigitalProductCategory"
+          },
+          "description": "Defines categories for digital assets in the marketplace. Publicly readable for marketplace browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
+          "params": [
+            {
+              "name": "digitalProductCategoryId",
+              "description": "The unique identifier for the digital product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/digitalProducts/{digitalProductId}",
+        "definition": {
+          "entityName": "DigitalProduct",
+          "schema": {
+            "$ref": "#/backend/entities/DigitalProduct"
+          },
+          "description": "Details about digital assets for sale. Publicly readable (list and get) only if 'isActive' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isActive' field for public readability.",
+          "params": [
+            {
+              "name": "digitalProductId",
+              "description": "The unique identifier for the digital product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Represents client organizations managed in the CRM. Only accessible (list, get, create, update, delete) by authenticated TeamMembers.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "The unique identifier for the client."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/clientContacts/{clientContactId}",
+        "definition": {
+          "entityName": "ClientContact",
+          "schema": {
+            "$ref": "#/backend/entities/ClientContact"
+          },
+          "description": "Represents individual contact persons for Client organizations. Nesting ensures structural segregation. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Individual contacts with an 'externalAuthId' may read their own profile, if rules permit.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "The unique identifier of the parent client."
+            },
+            {
+              "name": "clientContactId",
+              "description": "The unique identifier for the client contact."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Records customer purchases of digital products. Nested under the customer for clear ownership and authorization independence. Customers can only list and get their own orders. Creation is typically handled by a backend service after payment. Updates (e.g., status) by system or TeamMember (Admin).",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "The unique identifier of the customer who placed the order."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique identifier for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/siteSettings/{siteSettingId}",
+        "definition": {
+          "entityName": "SiteSetting",
+          "schema": {
+            "$ref": "#/backend/entities/SiteSetting"
+          },
+          "description": "Stores global website configurations. Read access for certain public-facing settings (e.g., maintenance mode) can be allowed based on a field like 'isPublic' or 'settingKey' directly on the document. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'lastModifiedByTeamMemberId' for audit trail, but not for authorization of the document itself.",
+          "params": [
+            {
+              "name": "siteSettingId",
+              "description": "The unique identifier for the site setting (e.g., 'globalConfig')."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/emailTemplates/{emailTemplateId}",
+        "definition": {
+          "entityName": "EmailTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/EmailTemplate"
+          },
+          "description": "Manages reusable email templates. Only accessible (list, get, create, update, delete) by authenticated TeamMembers with appropriate roles (e.g., 'Admin', 'Editor'). Includes denormalized 'lastModifiedByTeamMemberId' for audit trail.",
+          "params": [
+            {
+              "name": "emailTemplateId",
+              "description": "The unique identifier for the email template."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/supportCategories/{supportCategoryId}",
+        "definition": {
+          "entityName": "SupportCategory",
+          "schema": {
+            "$ref": "#/backend/entities/SupportCategory"
+          },
+          "description": "Defines categories for customer support tickets. Primarily for internal TeamMember management. Can be readable by customers when creating a ticket, but the main collection management is TeamMember-only. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin', 'Support Manager').",
+          "params": [
+            {
+              "name": "supportCategoryId",
+              "description": "The unique identifier for the support category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/supportTickets/{supportTicketId}",
+        "definition": {
+          "entityName": "SupportTicket",
+          "schema": {
+            "$ref": "#/backend/entities/SupportTicket"
+          },
+          "description": "Represents customer inquiries. Nested under the customer for clear ownership and authorization independence. Customers can only list, get, create, and update their own tickets. Status/assignment updates handled by TeamMembers. Includes denormalized 'customerId' for direct ownership checks.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "The unique identifier of the customer who submitted the ticket."
+            },
+            {
+              "name": "supportTicketId",
+              "description": "The unique identifier for the support ticket."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Represents tasks managed within the CRM panel. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Access can be further refined by 'assignedTeamMemberId', 'createdByTeamMemberId', or linked 'clientId'/'projectId' based on specific TeamMember roles, ensuring authorization independence for task-level access.",
+          "params": [
+            {
+              "name": "taskId",
+              "description": "The unique identifier for the task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/communicationLogs/{communicationLogId}",
+        "definition": {
+          "entityName": "CommunicationLog",
+          "schema": {
+            "$ref": "#/backend/entities/CommunicationLog"
+          },
+          "description": "Records communications between Teqbasket staff and clients/customers. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Access can be further refined by 'relatedTeamMemberId', 'relatedClientContactId', 'relatedCustomerId', or 'relatedProjectId' based on specific TeamMember roles, ensuring authorization independence for log-level access.",
+          "params": [
+            {
+              "name": "communicationLogId",
+              "description": "The unique identifier for the communication log entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to be highly secure, scalable, and debuggable by strictly adhering to the core design principles. The primary goal is to address the reported 'Missing or insufficient permissions: The following request was denied by Firestore Security Rules: method: 'list', path: '/databases/(default)/documents/services'' error while establishing robust authorization patterns.\n\n**Authorization Independence via Denormalization (Mandate A):**\nThis design completely avoids hierarchical authorization dependencies that rely on `get()` operations in security rules. Instead, all authorization context is denormalized directly into the documents where it's needed. For instance:\n*   **Publicly Accessible Data (Services, Projects, Digital Products):** Documents like `Service` and `DigitalProduct` will contain an `isActive` boolean field. `Project` documents will have an `isFeatured` boolean. Public read access for these collections will be granted only if these respective boolean flags are `true` (e.g., `resource.data.isActive == true`). This means a service's public visibility is determined by its own state, not by its parent category's state, eliminating `get()` calls for public reads.\n*   **Customer-Owned Data (Orders, SupportTickets):** Each `Order` and `SupportTicket` document will explicitly store the `customerId` field. Security rules will directly compare `request.auth.uid` with this `customerId` for ownership verification. This ensures that customers can only access their own data without needing to fetch their parent `Customer` document.\n*   **Admin/CRM Data (Clients, Tasks, Settings, etc.):** Access to these collections is controlled by the `TeamMember`'s role. `TeamMember` documents themselves are stored in a top-level collection `/teamMembers/{teamMemberId}`, where `teamMemberId` is `request.auth.uid`. The `role` field within this document (e.g., 'Admin', 'Manager') will be used to grant appropriate permissions. This direct lookup of the user's role is atomic and doesn't rely on `get()` calls to other documents for authorization. For fields like `lastModifiedByTeamMemberId` (on SiteSetting, EmailTemplate) or `assignedTeamMemberId` (on SupportTicket, Task), while they reference a `TeamMember`, access to the main record does not depend on fetching that `TeamMember` record itself for authorization; rather, it's based on the *current* `request.auth.uid`'s role.\n\n**Structural Segregation (Mandate B):**\nCollections are designed such that all documents within a given collection share a homogeneous security posture. This simplifies security rules significantly:\n*   **Public vs. Private:** Publicly visible entities (`Services`, `Projects`, `DigitalProducts`, and their `Categories`) are in top-level collections, allowing rules to easily define public `read` access (with filters) and restricted `write` access for authenticated `TeamMember`s. There are no mixed-security-posture documents within these collections (e.g., public vs. draft services are not mixed). If a service is `isActive: false`, it simply won't be publicly readable.\n*   **Customer-Specific:** All `Order`s and `SupportTicket`s are nested under `/customers/{customerId}`, ensuring that customer data is inherently segregated and tied to the individual customer's UID.\n*   **TeamMember/Admin-Specific:** Collections like `Clients`, `Tasks`, `SiteSettings`, `EmailTemplates`, and `SupportCategories` are exclusively for `TeamMember` management, simplifying rules to check only for `TeamMember` roles.\n\n**Querying for All Publicly Available Services (QAPs):**\nThe error `list /databases/(default)/documents/services` directly points to an attempt to list all documents in the `services` collection without proper authorization. To support the 'Services Catalog & Detail Pages' feature, the `services` collection must be publicly readable for active services. This design enables secure `list` operations by implementing **Query-Aware Permissions (QAPs)**. The security rule for `/services/{serviceId}` will be structured as follows (conceptual):\n```\nmatch /services/{serviceId} {\n  allow read: if resource.data.isActive == true;\n  // For authenticated TeamMembers to manage (create, update, delete)\n  allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/teamMembers/$(request.auth.uid)).data.role == 'Admin';\n}\n```\nThis rule explicitly allows `read` access *only if* the `isActive` field of the `Service` document is `true`. Crucially, for `list` operations, Firestore security rules enforce that any query attempting to `list` documents must **include a filter that matches the security rule's condition**. Therefore, for the client to successfully list services, it **must** query `services.where('isActive', '==', true)`. A `list` query without this explicit filter (as implied by the `auth: null` and denied `list` on `/services`) will be rejected by the rules, ensuring that only actively published services are discoverable by unauthenticated users, addressing the reported error by enforcing secure queries."
   }
 }
