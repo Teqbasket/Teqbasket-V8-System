@@ -12,16 +12,16 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   
   // Publicly accessible design settings (contains maintenance status)
-  const designRef = useMemo(() => db ? doc(db, "settings", "design") : null, [db]);
+  const designRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
   
   // Admin settings - only accessible if a user is logged in
-  const adminSettingsRef = useMemo(() => {
+  const adminSettingsRef = useMemoFirebase(() => {
     if (!db || !user) return null;
     return doc(db, "settings", "admin");
   }, [db, user]);
   
   const { data: settings, loading: loadingDesign } = useDoc(designRef);
-  const { data: adminSettings, isLoading: loadingAdmin } = useDoc(adminSettingsRef);
+  const { data: adminSettings } = useDoc(adminSettingsRef);
 
   useEffect(() => {
     // Only execute redirection logic after settings are loaded on the client.
@@ -59,4 +59,13 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
 
   // CRITICAL: Always return children during hydration to match server-side HTML.
   return <>{children}</>;
+}
+
+// Helper to ensure memoization is correctly handled for firestore refs
+function useMemoFirebase<T>(factory: () => T, deps: any[]) {
+  const memoized = useMemo(factory, deps);
+  if (memoized && typeof memoized === 'object') {
+    (memoized as any).__memo = true;
+  }
+  return memoized;
 }
