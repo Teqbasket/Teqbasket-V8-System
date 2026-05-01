@@ -10,7 +10,7 @@ This platform is architected for **Firebase App Hosting**. Follow these steps fo
 2. **Firebase Provisioning**: Enable Auth (Google) and Firestore (Production Mode) in the [Firebase Console](https://console.firebase.google.com/).
 3. **App Hosting Connection**: In the Console, go to **Build > App Hosting** and connect your repo.
 4. **Environment Variables**: Add your Firebase Config keys and `GEMINI_API_KEY` to the App Hosting dashboard.
-5. **Initialization**: Visit `your-domain.com/install` to seed the database mesh.
+5. **Finalization**: The platform is now live. Administrative access is managed via the /admin terminal for verified nodes.
 
 ---
 
@@ -50,6 +50,7 @@ Ensure your Node.js application is running. Most cPanel Node selectors automatic
 
 - **Zero-Trust Rules**: Managed in `firestore.rules`.
 - **Identity Mesh**: Handled via Google OAuth integration.
+- **Master Admin Nodes**: teqbasketcanada@gmail.com, admi.teqbasket@gmail.com.
 
 ---
 *Synthesized by Teqbasket Solutions.*
