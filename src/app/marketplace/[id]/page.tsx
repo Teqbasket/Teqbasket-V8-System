@@ -94,9 +94,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   const handleFlagPath = () => {
     toast({
+      variant: "destructive",
       title: "Path Discrepancy Flagged",
       description: "Technical node has been marked for architectural review.",
-      variant: "destructive"
     });
   };
 
