@@ -80,7 +80,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
           url: url,
         });
-      } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      } else {
         await navigator.clipboard.writeText(url);
         toast({
           title: "URL Synchronized",
@@ -88,7 +88,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         });
       }
     } catch (e) {
-      // Handled cancellation or errors
+      console.error("Share Handshake Failed:", e);
     }
   };
 
@@ -177,13 +177,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         <div className="bg-secondary/20 border-y border-white/5 py-8 md:py-12 mb-8 md:mb-12">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                 <div className="max-w-full overflow-hidden">
+                 <div className="max-w-full">
                     <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-3 md:mb-4">
                       <Link href="/marketplace" className="hover:text-primary transition-colors shrink-0">Registry</Link>
                       <ChevronRight className="w-3 h-3 shrink-0" />
                       <span className="text-primary/60 truncate">{product.category}</span>
                     </div>
-                    <h1 className="text-3xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase truncate">{product.name}</h1>
+                    <h1 className="text-3xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase break-words">{product.name}</h1>
                     <div className="flex flex-wrap items-center gap-3 md:gap-6 mt-4">
                        <div className="flex items-center gap-1.5 md:gap-2">
                           <div className="flex items-center gap-0.5 text-yellow-500">
@@ -197,7 +197,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                        </div>
                     </div>
                  </div>
-                 <div className="flex items-center gap-3 md:gap-4 mt-4 md:mt-0">
+                 <div className="flex items-center gap-3 md:gap-4 mt-4 md:mt-0 w-full md:w-auto">
                     <Button onClick={handleAcquireNode} size="lg" className="flex-1 md:flex-none rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-10 shadow-xl shadow-primary/20">
                        <ShoppingBag className="w-4 h-4" /> Acquire Node
                     </Button>
@@ -252,26 +252,26 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 pt-4 md:pt-6">
                       <div className="space-y-3 md:space-y-4">
-                         <div className="flex items-center gap-2 md:gap-3 text-accent">
-                            <Activity className="w-4 h-4 md:w-5 md:h-5" />
-                            <h4 className="text-[9px] md:text-xs font-bold uppercase tracking-widest">Performance Matrix</h4>
+                         <div className="flex items-center gap-3 text-accent">
+                            <Activity className="w-5 h-5" />
+                            <h4 className="text-xs font-bold uppercase tracking-widest">Performance Matrix</h4>
                          </div>
-                         <ul className="space-y-2 md:space-y-3">
+                         <ul className="space-y-3">
                             {["Ultra-low latency hydration", "Tree-shaken bytecode optimization", "Edge-optimized state mesh"].map((item, i) => (
-                              <li key={i} className="flex items-center gap-2 text-[11px] md:text-sm text-muted-foreground">
+                              <li key={i} className="flex items-center gap-2 text-[11px] md:text-sm text-muted-foreground font-light">
                                  <div className="w-1 h-1 rounded-full bg-accent" /> {item}
                               </li>
                             ))}
                          </ul>
                       </div>
                       <div className="space-y-3 md:space-y-4">
-                         <div className="flex items-center gap-2 md:gap-3 text-primary">
-                            <ShieldCheck className="w-4 h-4 md:w-5 md:h-5" />
-                            <h4 className="text-[9px] md:text-xs font-bold uppercase tracking-widest">Security Protocol</h4>
+                         <div className="flex items-center gap-3 text-primary">
+                            <ShieldCheck className="w-5 h-5" />
+                            <h4 className="text-xs font-bold uppercase tracking-widest">Security Protocol</h4>
                          </div>
-                         <ul className="space-y-2 md:space-y-3">
+                         <ul className="space-y-3">
                             {["Zero-trust access kernels", "256-bit mesh encryption", "Verified dependency audits"].map((item, i) => (
-                              <li key={i} className="flex items-center gap-2 text-[11px] md:text-sm text-muted-foreground">
+                              <li key={i} className="flex items-center gap-2 text-[11px] md:text-sm text-muted-foreground font-light">
                                  <div className="w-1 h-1 rounded-full bg-primary" /> {item}
                               </li>
                             ))}
