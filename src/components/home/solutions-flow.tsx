@@ -22,6 +22,7 @@ export function SolutionsFlow() {
 
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const displayTitle = settings?.solutionsTitle || "Unified";
   const displayAccent = settings?.solutionsAccent || "Ecosystem";
@@ -41,13 +42,27 @@ export function SolutionsFlow() {
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
+    let isIntersecting = false;
     const pulses: { x: number; y: number; progress: number }[] = [];
 
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+
+    if (containerRef.current) observer.observe(containerRef.current);
+
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setLineDash([5, 10]);
@@ -100,15 +115,18 @@ export function SolutionsFlow() {
         });
       }
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, [activeStep]);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-y border-white/5">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-y border-white/5">
       <div className="absolute top-0 right-0 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-accent/5 blur-[120px] md:blur-[180px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">

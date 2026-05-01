@@ -4,58 +4,46 @@ import { useEffect, useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 export function CustomCursor() {
-  const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
-  const [magneticPos, setMagneticPos] = useState({ x: 0, y: 0, active: false });
   const ringRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
+  const requestRef = useRef<number>(null);
+  const mousePos = useRef({ x: 0, y: 0 });
+  const currentPos = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
+      mousePos.current = { x: e.clientX, y: e.clientY };
+      
       const target = e.target as HTMLElement;
       const interactive = target.closest("button, a, [data-magnetic]");
+      setIsHovering(!!interactive);
+    };
 
-      if (interactive) {
-        const rect = interactive.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        
-        // Calculate magnetism
-        const dist = Math.sqrt((e.clientX - centerX) ** 2 + (e.clientY - centerY) ** 2);
-        if (dist < 80) {
-          setMagneticPos({ x: centerX, y: centerY, active: true });
-          setIsHovering(true);
-        } else {
-          setMagneticPos({ x: 0, y: 0, active: false });
-          setIsHovering(false);
-        }
-      } else {
-        setMagneticPos({ x: 0, y: 0, active: false });
-        setIsHovering(false);
-      }
-
-      setPosition({ x: e.clientX, y: e.clientY });
-      
-      const x = magneticPos.active ? magneticPos.x : e.clientX;
-      const y = magneticPos.active ? magneticPos.y : e.clientY;
+    const animate = () => {
+      // Smooth interpolation for the ring
+      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.15;
+      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.15;
 
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        dotRef.current.style.transform = `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`;
       }
       
       if (ringRef.current) {
-        ringRef.current.animate(
-          { transform: `translate3d(${x}px, ${y}px, 0)` },
-          { duration: magneticPos.active ? 150 : 400, fill: "forwards" }
-        );
+        ringRef.current.style.transform = `translate3d(${currentPos.current.x}px, ${currentPos.current.y}px, 0)`;
       }
+
+      requestRef.current = requestAnimationFrame(animate);
     };
 
     window.addEventListener("mousemove", onMouseMove);
+    requestRef.current = requestAnimationFrame(animate);
+
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
+      if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
-  }, [magneticPos.active, magneticPos.x, magneticPos.y]);
+  }, []);
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[9999] mix-blend-difference hidden md:block">

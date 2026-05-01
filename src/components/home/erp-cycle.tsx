@@ -24,6 +24,7 @@ export function ErpCycle() {
   const [mounted, setMounted] = useState(false);
   const [activeModule, setActiveModule] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const displayTitle = settings?.erpTitle || "Enterprise";
   const displayAccent = settings?.erpAccent || "Mesh";
@@ -44,13 +45,27 @@ export function ErpCycle() {
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
+    let isIntersecting = false;
     const packets: { x: number; y: number; progress: number; fromCore: boolean; moduleIdx: number }[] = [];
 
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+
+    if (containerRef.current) observer.observe(containerRef.current);
+
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       
@@ -135,15 +150,18 @@ export function ErpCycle() {
         if (p.progress >= 1) packets.splice(idx, 1);
       });
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, []);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-[#020305] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-[#020305] border-y border-white/5 relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.02] blur-[150px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">

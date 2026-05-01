@@ -52,6 +52,7 @@ export function AgentFlow() {
 
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const displayTitle = settings?.agentTitle || "Agentic";
   const displayAccent = settings?.agentAccent || "Lifecycle";
@@ -71,13 +72,27 @@ export function AgentFlow() {
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
+    let isIntersecting = false;
     const particles: { x: number; y: number; progress: number }[] = [];
 
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+
+    if (containerRef.current) observer.observe(containerRef.current);
+
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setLineDash([8, 12]);
@@ -127,15 +142,18 @@ export function AgentFlow() {
         });
       }
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, [activeStep]);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-background/50 border-t border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-background/50 border-t border-white/5 relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[800px] md:h-[800px] bg-primary/5 blur-[80px] md:blur-[200px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">

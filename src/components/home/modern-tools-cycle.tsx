@@ -28,6 +28,7 @@ export function ModernToolsCycle() {
   const [mounted, setMounted] = useState(false);
   const [activeTool, setActiveTool] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const displayTitle = settings?.toolsTitle || "Powered by";
   const displayAccent = settings?.toolsAccent || "Modern Tools";
@@ -48,15 +49,29 @@ export function ModernToolsCycle() {
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
+    let isIntersecting = false;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+
+    if (containerRef.current) observer.observe(containerRef.current);
+
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       
-      // Responsive Radius
       const isMobile = window.innerWidth < 768;
       const isLarge = window.innerWidth > 1440;
       const radius = Math.min(cx, cy) * (isMobile ? 0.65 : isLarge ? 0.75 : 0.7);
@@ -87,15 +102,18 @@ export function ModernToolsCycle() {
         ctx.shadowBlur = 0;
       }
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, []);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-primary/5 blur-[80px] md:blur-[150px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[200px] h-[200px] md:w-[400px] md:h-[400px] bg-accent/5 blur-[60px] md:blur-[120px] rounded-full pointer-events-none" />
 
@@ -105,9 +123,6 @@ export function ModernToolsCycle() {
             <Layers className="w-5 h-5 fill-current" />
             <span className="font-bold uppercase tracking-[0.4em] text-[10px] md:text-xs">Advanced Stack Architecture</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
-            {displayTitle} <span className="text-primary">{displayAccent}</span>
-          </h2>
           <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>

@@ -23,6 +23,7 @@ export function DevelopmentCycle() {
   const [mounted, setMounted] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const displayTitle = settings?.devCycleTitle || "Development";
   const displayAccent = settings?.devCycleAccent || "Continuum";
@@ -43,11 +44,27 @@ export function DevelopmentCycle() {
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
+    let isIntersecting = false;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      isIntersecting = entry.isIntersecting;
+    }, { threshold: 0.1 });
+
+    if (containerRef.current) observer.observe(containerRef.current);
+
     const draw = () => {
+      if (!isIntersecting) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+      
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       
@@ -81,15 +98,18 @@ export function DevelopmentCycle() {
         ctx.shadowBlur = 0;
       }
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      observer.disconnect();
+    };
   }, []);
 
   return (
-    <section className="py-16 md:py-24 lg:py-32 xl:py-40 bg-background relative overflow-hidden border-t border-white/5">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-32 xl:py-40 bg-background relative overflow-hidden border-t border-white/5">
        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] md:w-[600px] md:h-[600px] bg-primary/5 blur-[80px] md:blur-[150px] rounded-full pointer-events-none" />
 
        <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
@@ -118,8 +138,6 @@ export function DevelopmentCycle() {
 
              {STEPS.map((step, i) => {
                 const angle = (i / STEPS.length) * Math.PI * 2 - Math.PI / 2;
-                // Use a fixed value for hydration (server matches client's initial render)
-                // then update once mounted to handle responsive screen widths.
                 const dist = !mounted 
                   ? 38 
                   : (window.innerWidth < 768 ? 38 : window.innerWidth < 1440 ? 36 : 38);
