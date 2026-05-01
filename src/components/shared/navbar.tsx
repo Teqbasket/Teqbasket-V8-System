@@ -187,8 +187,8 @@ export function Navbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-4 md:px-8 lg:px-12",
-        scrolled ? "py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-8 bg-transparent"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-4 md:px-6 lg:px-12",
+        scrolled ? "py-3 md:py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-6 md:py-8 bg-transparent"
       )}
     >
       <canvas 
@@ -200,21 +200,21 @@ export function Navbar() {
       />
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="p-2 bg-primary rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
-            <Cpu className="w-6 h-6 text-white" />
+        <Link href="/" className="flex items-center gap-2 md:gap-3 group">
+          <div className="p-1.5 md:p-2 bg-primary rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
+            <Cpu className="w-5 h-5 md:w-6 md:h-6 text-white" />
           </div>
-          <span className="font-headline font-bold text-xl md:text-2xl tracking-tighter uppercase">
+          <span className="font-headline font-bold text-lg md:text-2xl tracking-tighter uppercase whitespace-nowrap">
             {content.logoTitle}<span className="text-accent">{content.logoAccent}</span>
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8 lg:gap-12">
+        <div className="hidden md:flex items-center gap-4 lg:gap-10 xl:gap-12">
           {mounted && content.links.map((item: any) => (
             <Link
               key={item.label}
               href={item.url}
-              className="text-[10px] lg:text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group"
+              className="text-[9px] lg:text-[11px] xl:text-xs font-bold uppercase tracking-[0.15em] lg:tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group whitespace-nowrap"
             >
               {item.label}
               <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
@@ -222,12 +222,12 @@ export function Navbar() {
           ))}
           
           {userLoading ? (
-            <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
+            <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-secondary animate-pulse" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 border border-primary/20">
-                  <Avatar className="h-9 w-9">
+                <Button variant="ghost" className="relative h-9 w-9 md:h-10 md:w-10 rounded-full p-0 border border-primary/20">
+                  <Avatar className="h-8 w-8 md:h-9 md:h-9">
                     <AvatarImage src={user.photoURL || ''} />
                     <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                   </Avatar>
@@ -253,7 +253,7 @@ export function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-8 h-12 shadow-xl shadow-primary/20">
+            <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-5 lg:px-8 h-10 lg:h-12 shadow-xl shadow-primary/20 text-[10px] lg:text-sm">
               {content.ctaLabel}
             </Button>
           )}
@@ -263,7 +263,7 @@ export function Navbar() {
           className="md:hidden p-2 text-foreground relative z-50 bg-secondary/50 rounded-lg border border-white/10" 
           onClick={() => setIsOpen(!isOpen)}
         >
-          {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 

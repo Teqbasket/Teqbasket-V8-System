@@ -125,27 +125,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background overflow-hidden">
-        <Sidebar className="border-r border-border">
+        <Sidebar className="border-r border-border" style={{ "--sidebar-width": "15rem" } as React.CSSProperties}>
           <SidebarHeader className="p-4">
             <Link href="/" className="flex items-center gap-2 px-2">
               <div className="p-1.5 bg-primary rounded-md">
-                <Cpu className="w-5 h-5 text-white" />
+                <Cpu className="w-4 h-4 md:w-5 md:h-5 text-white" />
               </div>
-              <span className="font-headline font-bold text-lg tracking-tight">Admin<span className="text-accent">Panel</span></span>
+              <span className="font-headline font-bold text-base md:text-lg tracking-tight">Admin<span className="text-accent">Panel</span></span>
             </Link>
           </SidebarHeader>
           
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Management</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-[10px] px-3">Management</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {adminNav.map((item) => (
                     <SidebarMenuItem key={item.name}>
-                      <SidebarMenuButton asChild isActive={pathname === item.href}>
-                        <Link href={item.href} className="gap-3">
-                          <item.icon className="w-4 h-4" />
-                          <span>{item.name}</span>
+                      <SidebarMenuButton asChild isActive={pathname === item.href} className="px-3 h-9">
+                        <Link href={item.href} className="gap-2.5">
+                          <item.icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.name}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -155,15 +155,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </SidebarGroup>
 
             <SidebarGroup>
-              <SidebarGroupLabel>Configuration</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-[10px] px-3">Configuration</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {configNav.map((item) => (
                     <SidebarMenuItem key={item.name}>
-                      <SidebarMenuButton asChild isActive={pathname === item.href}>
-                        <Link href={item.href} className="gap-3">
-                          <item.icon className="w-4 h-4" />
-                          <span>{item.name}</span>
+                      <SidebarMenuButton asChild isActive={pathname === item.href} className="px-3 h-9">
+                        <Link href={item.href} className="gap-2.5">
+                          <item.icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.name}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -178,9 +178,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   onClick={handleLogout}
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive px-3 h-9"
                 >
-                  <LogOut className="w-4 h-4 mr-2" />
+                  <LogOut className="w-4 h-4 mr-2.5 shrink-0" />
                   <span>Logout</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -202,7 +202,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto px-4 py-6 md:p-8">
+          <main className="flex-1 overflow-y-auto px-4 py-6 md:p-6 lg:p-10">
             {children}
           </main>
         </div>
