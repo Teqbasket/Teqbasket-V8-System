@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -6,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FolderKanban, ShoppingBag, LifeBuoy, ArrowRight, Clock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { FolderKanban, LifeBuoy, ArrowRight, Clock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 export default function PortalDashboard() {
@@ -18,13 +19,7 @@ export default function PortalDashboard() {
     return query(collection(db, 'projects'), where('customerId', '==', user.uid), limit(3));
   }, [db, user]);
 
-  const ordersQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
-    return query(collection(db, 'orders'), where('customerId', '==', user.uid), limit(3));
-  }, [db, user]);
-
   const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
-  const { data: orders, loading: loadingOrders } = useCollection(ordersQuery);
 
   const activeProjects = projects?.filter(p => p.status !== 'Completed') || [];
 
@@ -41,26 +36,20 @@ export default function PortalDashboard() {
               <LifeBuoy className="w-4 h-4" /> Get Help
             </Button>
           </Link>
-          <Link href="/marketplace" className="flex-1 sm:flex-none">
+          <Link href="/estimate" className="flex-1 sm:flex-none">
             <Button className="w-full gap-2 bg-primary">
-              <ShoppingBag className="w-4 h-4" /> Shop Marketplace
+              <FolderKanban className="w-4 h-4" /> New Project Inquiry
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
         <StatCard 
           title="Active Projects" 
           value={loadingProjects ? "..." : activeProjects.length.toString()} 
           icon={<FolderKanban className="w-5 h-5 text-primary" />} 
           desc="In development"
-        />
-        <StatCard 
-          title="Recent Orders" 
-          value={loadingOrders ? "..." : orders?.length.toString() || "0"} 
-          icon={<ShoppingBag className="w-5 h-5 text-accent" />} 
-          desc="Marketplace assets"
         />
         <StatCard 
           title="Open Tickets" 
@@ -128,8 +117,8 @@ export default function PortalDashboard() {
              />
              <ActivityItem 
               icon={<AlertCircle className="w-4 h-4 text-accent" />}
-              title="New Assets"
-              desc="15+ UI kits added to marketplace."
+              title="New Capabilities"
+              desc="V8 Isolate scaling enhanced."
               time="1 week ago"
              />
           </CardContent>

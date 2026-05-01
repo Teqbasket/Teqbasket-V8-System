@@ -2,7 +2,7 @@
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, ShoppingBag, FolderKanban, Settings, HelpCircle, Users, BarChart3, Database, Mail, Globe, Cpu, LogOut, CreditCard, LifeBuoy, FileText, Zap } from "lucide-react";
+import { LayoutDashboard, FolderKanban, Settings, Cpu, LogOut, LifeBuoy, FileText, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@/firebase";
@@ -14,7 +14,6 @@ const portalNav = [
   { name: "Dashboard", href: "/portal", icon: LayoutDashboard },
   { name: "My Projects", href: "/portal/projects", icon: FolderKanban },
   { name: "Proposals & Estimates", href: "/portal/estimates", icon: Zap },
-  { name: "Marketplace Orders", href: "/portal/orders", icon: ShoppingBag },
   { name: "Support Tickets", href: "/portal/support", icon: LifeBuoy },
 ];
 
@@ -122,7 +121,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </Sidebar>
         
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Mobile Header */}
           <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-30">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="p-2 -ml-2" />

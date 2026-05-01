@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Navbar } from "@/components/shared/navbar";
@@ -13,7 +14,6 @@ import { DevelopmentCycle } from "@/components/home/development-cycle";
 import { CollaborativeMesh } from "@/components/home/collaborative-mesh";
 import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
 import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastructure";
-import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { ErpCycle } from "@/components/home/erp-cycle";
 import { NewsletterSubscription } from "@/components/home/newsletter-subscription";
@@ -56,8 +56,6 @@ export default function Home() {
         <ToolchainFlow />
         
         <AgentFlow />
-        
-        <MarketplaceHighlight />
 
         <NewsletterSubscription />
       </main>

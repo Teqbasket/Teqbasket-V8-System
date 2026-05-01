@@ -429,121 +429,6 @@
         "updatedAt"
       ]
     },
-    "ProductCategory": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ProductCategory",
-      "type": "object",
-      "description": "Categories for organizing digital products in the marketplace.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the ProductCategory entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the product category (e.g., 'Web Code', 'CMS Themes')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the product category."
-        },
-        "slug": {
-          "type": "string",
-          "description": "A URL-friendly slug for the product category."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "slug"
-      ]
-    },
-    "Product": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Product",
-      "type": "object",
-      "description": "A digital asset available for purchase in the marketplace (e.g., web code, CMS files).",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Product entity."
-        },
-        "productCategoryId": {
-          "type": "string",
-          "description": "Reference to the category this product belongs to."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the digital product."
-        },
-        "shortDescription": {
-          "type": "string",
-          "description": "A brief summary of the product."
-        },
-        "longDescriptionHtml": {
-          "type": "string",
-          "description": "Detailed description of the product, its features, and usage, in HTML format."
-        },
-        "features": {
-          "type": "array",
-          "description": "Key technical features of the asset.",
-          "items": { "type": "string" }
-        },
-        "changelog": {
-          "type": "string",
-          "description": "Historical version updates and patches."
-        },
-        "price": {
-          "type": "string",
-          "description": "The selling price (formatted, e.g. '$99')."
-        },
-        "currency": {
-          "type": "string",
-          "description": "The currency of the product's price (e.g., 'USD')."
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL to a representative image of the product.",
-          "format": "uri"
-        },
-        "demoUrl": {
-          "type": "string",
-          "description": "Live preview URL for the asset.",
-          "format": "uri"
-        },
-        "documentationUrl": {
-          "type": "string",
-          "description": "External link to detailed setup documentation.",
-          "format": "uri"
-        },
-        "compatibility": {
-          "type": "array",
-          "description": "Frameworks or browsers compatible with this asset.",
-          "items": { "type": "string" }
-        },
-        "version": {
-          "type": "string",
-          "description": "The current stable version number."
-        },
-        "lastUpdatedDate": {
-          "type": "string",
-          "description": "The date and time when the product's files or details were last updated.",
-          "format": "date-time"
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Flag indicating if the product is currently active and available for purchase."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "shortDescription",
-        "price",
-        "isActive"
-      ]
-    },
     "PricingPlan": {
       "title": "PricingPlan",
       "type": "object",
@@ -696,10 +581,6 @@
       "schema": "#/backend/entities/StaffMember",
       "description": "Internal profiles."
     },
-    "/marketplace/{productId}": {
-      "schema": "#/backend/entities/Product",
-      "description": "Digital assets."
-    },
     "/pricing-plans/{planId}": {
       "schema": "#/backend/entities/PricingPlan",
       "description": "Subscription tiers."
@@ -715,10 +596,6 @@
     "/customers/{id}": {
       "schema": "#/backend/entities/Client",
       "description": "CRM nodes."
-    },
-    "/orders/{id}": {
-      "schema": { "type": "object" },
-      "description": "Acquisition logs."
     },
     "/estimates/{id}": {
       "schema": { "type": "object" },

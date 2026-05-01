@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Home, Layout, Cpu, ShoppingBag, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users, Briefcase } from "lucide-react";
+import { Home, Layout, Cpu, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users, Briefcase } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -58,10 +59,6 @@ const DEFAULT_HOMEPAGE = {
   agentTitle: "Agentic",
   agentAccent: "Lifecycle",
   agentSubtitle: "Our AI agents orchestrate the entire development mesh, from initial inquiry to global propagation.",
-  
-  marketplaceTitle: "Premium",
-  marketplaceAccent: "Digital Assets",
-  marketplaceSubtitle: "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment.",
 
   partnersTitle: "Recognized by",
   partnersAccent: "the Best",
@@ -156,12 +153,10 @@ export default function HomepageEditor() {
             <TabsTrigger value="devcycle" className="gap-2 h-full"><RefreshCw className="w-4 h-4" /> Dev Continuum</TabsTrigger>
             <TabsTrigger value="toolchain" className="gap-2 h-full"><Terminal className="w-4 h-4" /> Toolchain Flow</TabsTrigger>
             <TabsTrigger value="agent" className="gap-2 h-full"><Cpu className="w-4 h-4" /> Agent Flow</TabsTrigger>
-            <TabsTrigger value="marketplace" className="gap-2 h-full"><ShoppingBag className="w-4 h-4" /> Marketplace</TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
 
-        {/* Hero Section */}
         <TabsContent value="hero" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -191,7 +186,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* ERP Section */}
         <TabsContent value="erp" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -217,7 +211,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Global Infrastructure */}
         <TabsContent value="infra" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -243,7 +236,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Industry Mesh */}
         <TabsContent value="industry" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -269,7 +261,6 @@ export default function HomepageEditor() {
           </Card>
         </TabsContent>
 
-        {/* Strategy Mesh Section */}
         <TabsContent value="strategy" className="animate-in fade-in-50 duration-500">
           <Card className="bg-secondary/10 border-border">
             <CardHeader>
@@ -483,30 +474,6 @@ export default function HomepageEditor() {
               <div className="space-y-2">
                 <Label>Description</Label>
                 <Textarea value={content.agentSubtitle} onChange={e => setContent({...content, agentSubtitle: e.target.value})} rows={3} />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="marketplace" className="animate-in fade-in-50 duration-500">
-          <Card className="bg-secondary/10 border-border">
-            <CardHeader>
-              <CardTitle>Digital Marketplace Header</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input value={content.marketplaceTitle} onChange={e => setContent({...content, marketplaceTitle: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Accent Word</Label>
-                  <Input value={content.marketplaceAccent} onChange={e => setContent({...content, marketplaceAccent: e.target.value})} className="text-primary" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <Textarea value={content.marketplaceSubtitle} onChange={e => setContent({...content, marketplaceSubtitle: e.target.value})} rows={3} />
               </div>
             </CardContent>
           </Card>

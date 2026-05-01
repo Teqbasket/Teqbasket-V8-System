@@ -1,36 +1,33 @@
+
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Users, ShoppingBag, FolderKanban, TrendingUp, DollarSign, Database, Loader2, ArrowRight } from "lucide-react";
+import { Users, FolderKanban, TrendingUp, DollarSign, Database, Loader2, ArrowRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
 const chartData = [
-  { name: "Jan", sales: 4000 },
-  { name: "Feb", sales: 3000 },
-  { name: "Mar", sales: 2000 },
-  { name: "Apr", sales: 2780 },
-  { name: "May", sales: 1890 },
-  { name: "Jun", sales: 2390 },
+  { name: "Jan", leads: 40 },
+  { name: "Feb", leads: 30 },
+  { name: "Mar", leads: 20 },
+  { name: "Apr", leads: 27 },
+  { name: "May", leads: 18 },
+  { name: "Jun", leads: 23 },
 ];
 
 export default function AdminDashboard() {
   const db = useFirestore();
   const { user } = useUser();
   
-  // Gate queries by user authentication to prevent permission errors on initial hydration
   const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
-  const marketplaceQuery = useMemoFirebase(() => (db && user) ? collection(db, 'marketplace') : null, [db, user]);
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
   const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
-  const { data: products, loading: loadingProducts } = useCollection(marketplaceQuery);
   const { data: customers, loading: loadingCustomers } = useCollection(customersQuery);
 
-  const totalSalesCount = products?.reduce((acc, curr) => acc + (Number(curr.sales) || 0), 0) || 0;
   const leadCount = customers?.filter(c => c.status === 'Lead').length || 0;
 
   return (
@@ -46,15 +43,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <Link href="/admin/marketplace" className="block transition-transform hover:-translate-y-1">
-          <StatCard 
-            title="Marketplace Sales" 
-            value={loadingProducts ? null : totalSalesCount.toString()} 
-            icon={<ShoppingBag className="w-5 h-5 text-accent" />} 
-            trend="+12% vs last month" 
-          />
-        </Link>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         <Link href="/admin/projects" className="block transition-transform hover:-translate-y-1">
           <StatCard 
             title="Active Projects" 
@@ -72,24 +61,24 @@ export default function AdminDashboard() {
           />
         </Link>
         <StatCard 
-          title="Platform Revenue" 
-          value={loadingProducts ? null : `$${(totalSalesCount * 45).toLocaleString()}`} 
-          icon={<DollarSign className="w-5 h-5 text-green-500" />} 
-          trend="Estimated gross" 
+          title="Project Pipeline" 
+          value={loadingProjects ? null : projects?.filter(p => p.status !== 'Completed').length.toString()} 
+          icon={<TrendingUp className="w-5 h-5 text-green-500" />} 
+          trend="Current development nodes" 
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <CardTitle className="text-lg md:text-xl">Revenue Analytics</CardTitle>
-            <CardDescription className="text-xs md:text-sm">Monthly growth performance overview</CardDescription>
+            <CardTitle className="text-lg md:text-xl">Growth Analytics</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Monthly lead capture performance</CardDescription>
           </CardHeader>
           <CardContent className="h-[250px] md:h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
-                  <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#1466CC" stopOpacity={0.3}/>
                     <stop offset="95%" stopColor="#1466CC" stopOpacity={0}/>
                   </linearGradient>
@@ -101,7 +90,7 @@ export default function AdminDashboard() {
                   contentStyle={{ backgroundColor: "#15181D", border: "1px solid #333", borderRadius: "8px" }}
                   itemStyle={{ color: "#fff" }}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#1466CC" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+                <Area type="monotone" dataKey="leads" stroke="#1466CC" strokeWidth={2} fillOpacity={1} fill="url(#colorLeads)" />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -121,7 +110,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-5 md:space-y-6">
-              {loadingProjects && loadingProducts && loadingCustomers ? (
+              {loadingProjects && loadingCustomers ? (
                 <div className="flex items-center justify-center py-12">
                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                 </div>
@@ -133,14 +122,6 @@ export default function AdminDashboard() {
                       desc={`Client ${customers[0].name} registered from ${customers[0].source || 'Website'}`} 
                       time="Recently" 
                       icon={<Users className="w-4 h-4 text-indigo-500" />} 
-                    />
-                  )}
-                  {products?.[0] && (
-                    <ActivityItem 
-                      title="Asset Catalog Update" 
-                      desc={`New asset listed: ${products[0].name}`} 
-                      time="Recently" 
-                      icon={<ShoppingBag className="w-4 h-4 text-accent" />} 
                     />
                   )}
                   {projects?.[0] && (

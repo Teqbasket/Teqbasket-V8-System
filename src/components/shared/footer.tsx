@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
@@ -20,7 +21,7 @@ const DEFAULT_FOOTER = {
   links: [
     { label: "Services Catalog", url: "/services" },
     { label: "Project Portfolio", url: "/portfolio" },
-    { label: "Digital Marketplace", url: "/marketplace" },
+    { label: "Pricing", url: "/pricing" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
@@ -138,7 +139,6 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 md:gap-16 mb-16 md:mb-24">
           
-          {/* Brand Identity */}
           <div className="lg:col-span-5 flex flex-col gap-6 md:gap-10">
             <Link href="/" className="flex items-center gap-3 group w-fit">
               <div className="p-2 md:p-2.5 bg-primary rounded-xl group-hover:scale-110 transition-all duration-500 shadow-xl shadow-primary/20">
@@ -170,7 +170,6 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Navigation Matrix */}
           <div className="lg:col-span-3 hidden sm:block">
             <h4 className="font-headline font-bold text-[10px] md:text-xs uppercase tracking-[0.3em] text-primary mb-6 md:mb-10">System Mesh</h4>
             <ul className="flex flex-col gap-4 md:gap-6">
@@ -189,7 +188,6 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Contact Terminal */}
           <div className="lg:col-span-4 bg-secondary/10 border border-white/5 p-6 md:p-10 rounded-[1.5rem] md:rounded-[2.5rem] backdrop-blur-xl shadow-2xl relative group">
              <div className="absolute top-0 right-0 p-4 md:p-6 opacity-20">
                 <div className="scale-75 md:scale-100 origin-top-right">
@@ -230,7 +228,6 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Global Footer Sub-Mesh */}
         <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8 text-[9px] md:text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
           <div className="flex items-center gap-3 md:gap-4 order-2 md:order-1">
             <div className="w-1.5 md:w-2 h-1.5 md:h-2 rounded-full bg-green-500 animate-pulse" />

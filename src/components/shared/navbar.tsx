@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -28,7 +29,6 @@ const DEFAULT_HEADER = {
     { label: "Services", url: "/services" },
     { label: "Portfolio", url: "/portfolio" },
     { label: "Pricing", url: "/pricing" },
-    { label: "Marketplace", url: "/marketplace" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
@@ -55,7 +55,6 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Main Desktop Navbar Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !content.enableCanvas) return;
@@ -110,7 +109,6 @@ export function Navbar() {
     };
   }, [content.enableCanvas]);
 
-  // Mobile Menu High-Speed Canvas
   useEffect(() => {
     const canvas = mobileCanvasRef.current;
     if (!canvas || !isOpen) return;

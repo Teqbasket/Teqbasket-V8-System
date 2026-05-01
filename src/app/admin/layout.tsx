@@ -4,7 +4,6 @@
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
 import { 
   LayoutDashboard, 
-  ShoppingBag, 
   FolderKanban, 
   Settings, 
   Users, 
@@ -22,8 +21,7 @@ import {
   FileText, 
   Zap, 
   Megaphone, 
-  ShieldCheck,
-  PackageCheck
+  ShieldCheck
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -36,8 +34,6 @@ const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
-  { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
-  { name: "Order Logs", href: "/admin/orders", icon: PackageCheck },
   { name: "Newsletter", href: "/admin/newsletter", icon: Megaphone },
   { name: "Industry Mesh", href: "/admin/industries", icon: Network },
   { name: "Estimate Registry", href: "/admin/estimates", icon: Zap },
@@ -74,7 +70,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
-  // Enforce authentication gate for all admin routes
   if (isUserLoading) {
     return (
       <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
@@ -84,8 +79,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // Prevents hydration of admin components before auth is confirmed
-  // and blocks sensitive registry scans
   if (!user) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
@@ -174,7 +167,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Sidebar>
         
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Mobile Header */}
           <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-30">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="p-2 -ml-2" />
