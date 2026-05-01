@@ -1,12 +1,11 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.1.0
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.2.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-07T10:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-07T11:00:00Z
  * 
- * 1. Explicit Collection Authority: Authorizing 'list' operations at the collection root to resolve unauthenticated resolution failures.
- * 2. Discovery Synchronization: Standardized public discovery nodes for planetary edge performance.
- * 3. Master Authority Verification: Reinforced bypass for admi.teqbasket@gmail.com and teqbasketcanada@gmail.com.
+ * 1. Authority Consolidation: Restricted master bypass to teqbasketcanada@gmail.com exclusively.
+ * 2. Explicit Collection Authority: Maintaining 'list' operations at the collection root for discovery nodes.
  */
 
 rules_version = '2';
@@ -21,7 +20,6 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == "admi.teqbasket@gmail.com" ||
         request.auth.token.email == "teqbasketcanada@gmail.com" ||
         exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
       );
@@ -30,7 +28,6 @@ service cloud.firestore {
     function isCRMStaff() {
       return isSignedIn() && (
         isAdmin() || 
-        request.auth.token.email == "admi.teqbasket@gmail.com" ||
         request.auth.token.email == "teqbasketcanada@gmail.com" ||
         exists(/databases/$(database)/documents/crm_staff_roles/$(request.auth.uid))
       );

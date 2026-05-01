@@ -1,3 +1,4 @@
+
 # Teqbasket V8 Ecosystem - Production v1.0.0
 
 A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed Firebase Mesh.
@@ -7,7 +8,7 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 This platform is architected for **Firebase App Hosting**. Follow these steps for the most efficient edge deployment:
 
 1. **Repository**: Push code to a private GitHub repository.
-2. **Firebase Provisioning**: Enable Auth (Google) and Firestore (Production Mode) in the [Firebase Console](https://console.firebase.google.com/).
+2. **Firebase Provisioning**: Enable Auth (Google) and Firestore (Production Mode) in the [Firebase Console](https://console.firebase.com/).
 3. **App Hosting Connection**: In the Console, go to **Build > App Hosting** and connect your repo.
 4. **Environment Variables**: Add your Firebase Config keys and `GEMINI_API_KEY` to the App Hosting dashboard.
 5. **Finalization**: The platform is now live. Administrative access is managed via the /admin terminal for verified nodes.
@@ -50,7 +51,7 @@ Ensure your Node.js application is running. Most cPanel Node selectors automatic
 
 - **Zero-Trust Rules**: Managed in `firestore.rules`.
 - **Identity Mesh**: Handled via Google OAuth integration.
-- **Master Admin Nodes**: teqbasketcanada@gmail.com, admi.teqbasket@gmail.com.
+- **Master Admin Node**: teqbasketcanada@gmail.com.
 
 ---
 *Synthesized by Teqbasket Solutions.*

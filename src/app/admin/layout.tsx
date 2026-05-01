@@ -54,7 +54,7 @@ const configNav = [
   { name: "System Config", href: "/admin/settings/system", icon: Settings },
 ];
 
-const AUTHORIZED_ADMINS = ["admi.teqbasket@gmail.com", "teqbasketcanada@gmail.com"];
+const AUTHORIZED_ADMINS = ["teqbasketcanada@gmail.com"];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -100,8 +100,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               {AUTHORIZED_ADMINS.map(email => <li key={email}>{email}</li>)}
             </ul>
           </div>
-          <p className="text-muted-foreground text-xs md:text-sm max-w-xs mx-auto leading-relaxed">
-            Please sign in with a verified administrative identity to access this mesh layer.
+          <p className="text-muted-foreground text-xs md:text-sm max-w-xs mx-auto leading-relaxed font-light">
+            Please sign in with the verified administrative identity to access this mesh layer.
           </p>
         </div>
         <div className="flex gap-4">
