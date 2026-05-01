@@ -187,8 +187,8 @@ export function Navbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-4 md:px-6 lg:px-12",
-        scrolled ? "py-3 md:py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-6 md:py-8 bg-transparent"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-4 md:px-6 lg:px-8 xl:px-12",
+        scrolled ? "py-3 md:py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-5 md:py-6 lg:py-8 bg-transparent"
       )}
     >
       <canvas 
@@ -200,63 +200,67 @@ export function Navbar() {
       />
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
-        <Link href="/" className="flex items-center gap-2 md:gap-3 group">
+        <Link href="/" className="flex items-center gap-2 md:gap-3 group shrink-0">
           <div className="p-1.5 md:p-2 bg-primary rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
             <Cpu className="w-5 h-5 md:w-6 md:h-6 text-white" />
           </div>
-          <span className="font-headline font-bold text-lg md:text-2xl tracking-tighter uppercase whitespace-nowrap">
+          <span className="font-headline font-bold text-base md:text-xl lg:text-2xl tracking-tighter uppercase whitespace-nowrap">
             {content.logoTitle}<span className="text-accent">{content.logoAccent}</span>
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-4 lg:gap-10 xl:gap-12">
-          {mounted && content.links.map((item: any) => (
-            <Link
-              key={item.label}
-              href={item.url}
-              className="text-[9px] lg:text-[11px] xl:text-xs font-bold uppercase tracking-[0.15em] lg:tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group whitespace-nowrap"
-            >
-              {item.label}
-              <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
-            </Link>
-          ))}
+        <div className="hidden md:flex items-center gap-3 lg:gap-6 xl:gap-10 2xl:gap-12">
+          <div className="flex items-center gap-3 lg:gap-6 xl:gap-8 mr-2 lg:mr-4">
+            {mounted && content.links.map((item: any) => (
+              <Link
+                key={item.label}
+                href={item.url}
+                className="text-[8px] lg:text-[10px] xl:text-[11px] 2xl:text-xs font-bold uppercase tracking-[0.1em] lg:tracking-[0.15em] xl:tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group whitespace-nowrap"
+              >
+                {item.label}
+                <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
+              </Link>
+            ))}
+          </div>
           
-          {userLoading ? (
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-secondary animate-pulse" />
-          ) : user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 md:h-10 md:w-10 rounded-full p-0 border border-primary/20">
-                  <Avatar className="h-8 w-8 md:h-9 md:h-9">
-                    <AvatarImage src={user.photoURL || ''} />
-                    <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 mt-2 bg-background/95 backdrop-blur-xl border-white/10" align="end">
-                <DropdownMenuLabel className="font-bold">{user.displayName}</DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-white/5" />
-                <DropdownMenuItem asChild>
-                  <Link href="/portal" className="flex items-center gap-2">
-                    <LayoutDashboard className="w-4 h-4 text-primary" /> Client Portal
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/admin" className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-accent" /> Admin Panel
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-white/5" />
-                <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-                  <LogOut className="w-4 h-4 mr-2" /> Terminate Session
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-5 lg:px-8 h-10 lg:h-12 shadow-xl shadow-primary/20 text-[10px] lg:text-sm">
-              {content.ctaLabel}
-            </Button>
-          )}
+          <div className="flex items-center gap-3 xl:gap-5">
+            {userLoading ? (
+              <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-secondary animate-pulse" />
+            ) : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 md:h-10 md:w-10 rounded-full p-0 border border-primary/20">
+                    <Avatar className="h-7 w-7 md:h-9 md:h-9">
+                      <AvatarImage src={user.photoURL || ''} />
+                      <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 mt-2 bg-background/95 backdrop-blur-xl border-white/10" align="end">
+                  <DropdownMenuLabel className="font-bold">{user.displayName}</DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-white/5" />
+                  <DropdownMenuItem asChild>
+                    <Link href="/portal" className="flex items-center gap-2">
+                      <LayoutDashboard className="w-4 h-4 text-primary" /> Client Portal
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin" className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-accent" /> Admin Panel
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-white/5" />
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" /> Terminate Session
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-4 lg:px-6 xl:px-8 h-9 lg:h-11 xl:h-12 shadow-xl shadow-primary/20 text-[8px] lg:text-xs xl:text-sm">
+                {content.ctaLabel}
+              </Button>
+            )}
+          </div>
         </div>
 
         <button 
