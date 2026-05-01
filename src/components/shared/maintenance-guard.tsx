@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useFirestore, useDoc, useUser } from '@/firebase';
+import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
@@ -14,9 +14,9 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   // Publicly accessible design settings (contains maintenance status)
   const designRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
   
-  // Admin settings - only accessible if a user is logged in
+  // Admin settings - strictly only fetch if the user is a known authority node to prevent permission errors
   const adminSettingsRef = useMemoFirebase(() => {
-    if (!db || !user) return null;
+    if (!db || !user || user.email !== 'teqbasketcanada@gmail.com') return null;
     return doc(db, "settings", "admin");
   }, [db, user]);
   
@@ -24,7 +24,6 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const { data: adminSettings } = useDoc(adminSettingsRef);
 
   useEffect(() => {
-    // Only execute redirection logic after settings are loaded on the client.
     if (loadingDesign || !settings) return;
 
     const isMaintenanceMode = settings.maintenanceMode === true;
@@ -32,7 +31,6 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     const isAdminPath = pathname.startsWith('/admin');
     
     // Check if the current user is a registered Admin Node
-    // We check both the hardcoded founding email and the dynamic admin settings
     const isFoundingAdmin = user?.email === 'teqbasketcanada@gmail.com';
     const isSettingsAdmin = user && adminSettings && adminSettings.uid === user.uid;
     const isInternalStaff = user?.email?.endsWith('@teqbasket.com');
@@ -57,15 +55,5 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     }
   }, [settings, adminSettings, loadingDesign, pathname, user, router]);
 
-  // CRITICAL: Always return children during hydration to match server-side HTML.
   return <>{children}</>;
-}
-
-// Helper to ensure memoization is correctly handled for firestore refs
-function useMemoFirebase<T>(factory: () => T, deps: any[]) {
-  const memoized = useMemo(factory, deps);
-  if (memoized && typeof memoized === 'object') {
-    (memoized as any).__memo = true;
-  }
-  return memoized;
 }

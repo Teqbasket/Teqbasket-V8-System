@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.7.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.8.0
  * 
- * Synchronized with V8 Ecosystem collection names and query-aware discovery requirements.
- * Mandate: Authorization Independence & Structural Segregation.
+ * Synchronized with V8 Ecosystem. 
+ * Mandate: Authorization Independence & Public Discovery.
  */
 
 rules_version = '2';
@@ -32,42 +32,35 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
-    // Enforcing Query-Aware Permissions (QAPs) as per backend blueprint.
-    // We split list and get to ensure unauthenticated visitors can discover active nodes.
+    // Authorized for global read to support unauthenticated registry hydration.
 
-    match /services/{serviceId} {
-      allow get: if true;
-      allow list: if (resource == null || resource.data.isActive == true) || isAdmin();
+    match /services/{id=**} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{projectId} {
-      allow get: if true;
-      allow list: if (resource == null || resource.data.isFeatured == true) || isAdmin();
+    match /projects/{id=**} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{assetId} {
-      allow get: if true;
-      allow list: if (resource == null || resource.data.isActive == true) || isAdmin();
+    match /marketplace/{id=**} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries/{industryId} {
-      allow get, list: if true;
+    match /industries/{id=**} {
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{planId} {
-      allow get, list: if true;
+    match /pricing-plans/{id=**} {
+      allow read: if true;
       allow write: if isAdmin();
     }
-
-    // --- SETTINGS MESH ---
 
     match /settings/{settingId} {
-      // Design, Header, Footer, and Homepage settings are public for the UI.
-      // System and Admin settings are restricted to administrative nodes.
+      // Publicly accessible design nodes for UI hydration.
       allow get: if (settingId in ['design', 'header', 'footer', 'homepage']) || isAdmin();
       allow list: if isAdmin();
       allow write: if isAdmin();

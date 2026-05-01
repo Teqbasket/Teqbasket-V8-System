@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -20,7 +19,8 @@ export default function MarketplacePage() {
   
   const marketplaceQuery = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, 'marketplace'), where('status', '==', 'Live'));
+    // Harmonized with security rules and seeding logic to use isActive
+    return query(collection(db, 'marketplace'), where('isActive', '==', true));
   }, [db]);
 
   const { data: products, loading } = useCollection(marketplaceQuery);
