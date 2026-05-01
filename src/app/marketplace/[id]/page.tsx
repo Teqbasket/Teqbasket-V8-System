@@ -88,7 +88,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         });
       }
     } catch (e) {
-      console.error("Share Handshake Failed:", e);
+      // Fallback for clipboard on failure
+      try {
+        await navigator.clipboard.writeText(url);
+        toast({
+          title: "URL Synchronized",
+          description: "Asset link copied to clipboard mesh.",
+        });
+      } catch (clipErr) {
+        console.error("Share Handshake Failed:", clipErr);
+      }
     }
   };
 
