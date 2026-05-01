@@ -7,427 +7,43 @@
       "type": "object",
       "description": "Global settings and appearance configurations for the Teqbasket website.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the SiteConfiguration entity."
-        },
-        "siteName": {
-          "type": "string",
-          "description": "The official name of the website."
-        },
-        "backgroundHexColor": {
-          "type": "string",
-          "description": "Hexadecimal color code for the website's background (e.g., '#15181D')."
-        },
-        "primaryHexColor": {
-          "type": "string",
-          "description": "Hexadecimal color code for the website's primary branding color (e.g., '#1466CC')."
-        },
-        "accentHexColor": {
-          "type": "string",
-          "description": "Hexadecimal color code for the website's accent color (e.g., '#0CD1F7')."
-        },
-        "headlineFont": {
-          "type": "string",
-          "description": "CSS font-family name for headlines (e.g., 'Space Grotesk')."
-        },
-        "bodyFont": {
-          "type": "string",
-          "description": "CSS font-family name for body text (e.g., 'Inter')."
-        },
-        "codeFont": {
-          "type": "string",
-          "description": "CSS font-family name for code snippets (e.g., 'Source Code Pro')."
-        },
-        "headerContentHtml": {
-          "type": "string",
-          "description": "HTML content for the website's global header section."
-        },
-        "footerContentHtml": {
-          "type": "string",
-          "description": "HTML content for the website's global footer section."
-        },
-        "maintenanceModeActive": {
-          "type": "boolean",
-          "description": "Flag indicating if the website is currently in maintenance mode."
-        },
-        "developerModeActive": {
-          "type": "boolean",
-          "description": "Flag indicating if developer/debug mode is active for technical adjustments."
-        },
-        "seoTitlePrefix": {
-          "type": "string",
-          "description": "Prefix to be used for SEO titles across the website."
-        },
-        "seoDescription": {
-          "type": "string",
-          "description": "Default meta description for SEO purposes."
-        },
-        "contactEmail": {
-          "type": "string",
-          "description": "Primary contact email address for the organization.",
-          "format": "email"
-        },
-        "contactPhone": {
-          "type": "string",
-          "description": "Primary contact phone number for the organization."
-        },
-        "address": {
-          "type": "string",
-          "description": "Physical address of the organization."
-        }
+        "id": { "type": "string" },
+        "siteName": { "type": "string" },
+        "backgroundHexColor": { "type": "string" },
+        "primaryHexColor": { "type": "string" },
+        "accentHexColor": { "type": "string" },
+        "headlineFont": { "type": "string" },
+        "bodyFont": { "type": "string" },
+        "codeFont": { "type": "string" },
+        "maintenanceModeActive": { "type": "boolean" },
+        "contactEmail": { "type": "string", "format": "email" }
       },
-      "required": [
-        "id",
-        "siteName",
-        "backgroundHexColor",
-        "primaryHexColor",
-        "accentHexColor",
-        "headlineFont",
-        "bodyFont",
-        "codeFont",
-        "headerContentHtml",
-        "footerContentHtml",
-        "maintenanceModeActive",
-        "developerModeActive",
-        "contactEmail"
-      ]
-    },
-    "NavigationItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "NavigationItem",
-      "type": "object",
-      "description": "Represents a single item in the website's navigation menu.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the NavigationItem entity."
-        },
-        "siteConfigurationId": {
-          "type": "string",
-          "description": "Reference to the SiteConfiguration this navigation item belongs to. (Relationship: SiteConfiguration 1:N NavigationItem)"
-        },
-        "label": {
-          "type": "string",
-          "description": "The display text for the navigation item (e.g., 'Services')."
-        },
-        "url": {
-          "type": "string",
-          "description": "The URL path or external link for the navigation item.",
-          "format": "uri"
-        },
-        "order": {
-          "type": "number",
-          "description": "The display order of the navigation item within its level."
-        },
-        "parentId": {
-          "type": "string",
-          "description": "Optional reference to a parent NavigationItem for nested menus. (Relationship: NavigationItem 1:N NavigationItem)"
-        },
-        "isVisible": {
-          "type": "boolean",
-          "description": "Flag indicating if the navigation item should be displayed."
-        }
-      },
-      "required": [
-        "id",
-        "siteConfigurationId",
-        "label",
-        "url",
-        "order",
-        "isVisible"
-      ]
-    },
-    "Page": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Page",
-      "type": "object",
-      "description": "Represents a generic content page on the website, managed dynamically.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Page entity."
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the page."
-        },
-        "slug": {
-          "type": "string",
-          "description": "A unique, URL-friendly identifier for the page (e.g., 'about-us')."
-        },
-        "contentHtml": {
-          "type": "string",
-          "description": "The main content of the page, typically in HTML format."
-        },
-        "metaDescription": {
-          "type": "string",
-          "description": "A brief description of the page for SEO purposes."
-        },
-        "isPublished": {
-          "type": "boolean",
-          "description": "Flag indicating if the page is publicly accessible."
-        },
-        "publishedDate": {
-          "type": "string",
-          "description": "The date and time when the page was first published.",
-          "format": "date-time"
-        },
-        "lastModifiedDate": {
-          "type": "string",
-          "description": "The date and time when the page was last modified.",
-          "format": "date-time"
-        },
-        "authorStaffMemberId": {
-          "type": "string",
-          "description": "Reference to the StaffMember who last modified or authored the page. (Relationship: StaffMember 1:N Page)"
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "slug",
-        "contentHtml",
-        "isPublished",
-        "publishedDate",
-        "lastModifiedDate"
-      ]
-    },
-    "ServiceCategory": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ServiceCategory",
-      "type": "object",
-      "description": "Categories for organizing IT services.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the ServiceCategory entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the service category (e.g., 'Cloud Solutions')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the service category."
-        },
-        "slug": {
-          "type": "string",
-          "description": "A URL-friendly slug for the service category."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "slug"
-      ]
+      "required": ["id", "siteName", "backgroundHexColor", "primaryHexColor", "accentHexColor", "maintenanceModeActive", "contactEmail"]
     },
     "Service": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Service",
       "type": "object",
-      "description": "Detailed information about an IT solution offered by Teqbasket.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Service entity."
-        },
-        "serviceCategoryId": {
-          "type": "string",
-          "description": "Reference to the category this service belongs to. (Relationship: ServiceCategory 1:N Service)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title or name of the service."
-        },
-        "shortDescription": {
-          "type": "string",
-          "description": "A brief summary of the service."
-        },
-        "longDescriptionHtml": {
-          "type": "string",
-          "description": "In-depth description of the service, typically in HTML format."
-        },
-        "iconUrl": {
-          "type": "string",
-          "description": "URL to an icon representing the service.",
-          "format": "uri"
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL to a main image for the service detail page.",
-          "format": "uri"
-        },
-        "features": {
-          "type": "array",
-          "description": "A list of key features or benefits of the service.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "pricingInfo": {
-          "type": "string",
-          "description": "Information regarding the pricing model of the service (e.g., 'Contact for custom quote', 'Starting at $X')."
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Flag indicating if the service is currently active and publicly visible."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the service record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the service record was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "number" }
       },
-      "required": [
-        "id",
-        "serviceCategoryId",
-        "title",
-        "shortDescription",
-        "longDescriptionHtml",
-        "iconUrl",
-        "imageUrl",
-        "features",
-        "isActive",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "ProjectCategory": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ProjectCategory",
-      "type": "object",
-      "description": "Categories for organizing client projects and case studies.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the ProjectCategory entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the project category (e.g., 'Web Development')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the project category."
-        },
-        "slug": {
-          "type": "string",
-          "description": "A URL-friendly slug for the project category."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "slug"
-      ]
+      "required": ["id", "title", "status"]
     },
     "Project": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Project",
       "type": "object",
-      "description": "Represents a completed project in Teqbasket's portfolio.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Project entity."
-        },
-        "projectCategoryId": {
-          "type": "string",
-          "description": "Reference to the category this project belongs to. (Relationship: ProjectCategory 1:N Project)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the project."
-        },
-        "clientName": {
-          "type": "string",
-          "description": "The name of the client for whom the project was completed."
-        },
-        "shortDescription": {
-          "type": "string",
-          "description": "A brief summary of the project."
-        },
-        "fullDescriptionHtml": {
-          "type": "string",
-          "description": "Detailed description of the project, its challenges, and solutions, in HTML format."
-        },
-        "startDate": {
-          "type": "string",
-          "description": "The start date of the project.",
-          "format": "date"
-        },
-        "endDate": {
-          "type": "string",
-          "description": "The completion date of the project.",
-          "format": "date"
-        },
-        "outcomeHtml": {
-          "type": "string",
-          "description": "Summary of the project's results and achieved outcomes, in HTML format."
-        },
-        "technologiesUsed": {
-          "type": "array",
-          "description": "A list of technologies and tools used in the project.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "projectUrl": {
-          "type": "string",
-          "description": "URL to the live project or relevant external link.",
-          "format": "uri"
-        },
-        "thumbnailUrl": {
-          "type": "string",
-          "description": "URL to a thumbnail image representing the project.",
-          "format": "uri"
-        },
-        "galleryImageUrls": {
-          "type": "array",
-          "description": "An array of URLs to images showcasing the project.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "isFeatured": {
-          "type": "boolean",
-          "description": "Flag indicating if the project should be highlighted on the homepage or portfolio."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the project record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the project record was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "client": { "type": "string" },
+        "status": { "type": "string" },
+        "progress": { "type": "number" }
       },
-      "required": [
-        "id",
-        "projectCategoryId",
-        "title",
-        "clientName",
-        "shortDescription",
-        "fullDescriptionHtml",
-        "startDate",
-        "endDate",
-        "outcomeHtml",
-        "technologiesUsed",
-        "thumbnailUrl",
-        "isFeatured",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "title", "status"]
     },
     "PricingPlan": {
       "title": "PricingPlan",
@@ -435,142 +51,38 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
-        "description": { "type": "string" },
         "monthlyPrice": { "type": "number" },
         "yearlyPrice": { "type": "number" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "isPopular": { "type": "boolean" },
-        "status": { "type": "string" },
-        "priority": { "type": "number" }
+        "status": { "type": "string" }
       },
       "required": ["id", "name", "monthlyPrice", "yearlyPrice", "status"]
     },
     "Client": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Client",
       "type": "object",
-      "description": "Information about a client managed within the CRM system.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Client entity."
-        },
-        "companyName": {
-          "type": "string",
-          "description": "The name of the client's company."
-        },
-        "contactPersonFirstName": {
-          "type": "string",
-          "description": "The first name of the primary contact person at the client company."
-        },
-        "contactPersonLastName": {
-          "type": "string",
-          "description": "The last name of the primary contact person at the client company."
-        },
-        "contactEmail": {
-          "type": "string",
-          "description": "The email address of the primary contact.",
-          "format": "email"
-        },
-        "contactPhone": {
-          "type": "string",
-          "description": "The phone number of the primary contact."
-        },
-        "address": {
-          "type": "string",
-          "description": "The physical address of the client company."
-        },
-        "industry": {
-          "type": "string",
-          "description": "The industry sector of the client company."
-        },
-        "notes": {
-          "type": "string",
-          "description": "General notes or remarks about the client."
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the client (e.g., 'Lead', 'Active', 'Inactive', 'Archived')."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the client record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the client record was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "status": { "type": "string" }
       },
-      "required": [
-        "id",
-        "companyName",
-        "contactPersonFirstName",
-        "contactPersonLastName",
-        "contactEmail",
-        "contactPhone",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "name", "email", "status"]
     },
     "StaffMember": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StaffMember",
       "type": "object",
-      "description": "Details about an internal Teqbasket staff member, used for CRM assignments and admin actions.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StaffMember entity."
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the staff member."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the staff member."
-        },
-        "email": {
-          "type": "string",
-          "description": "The professional email address of the staff member.",
-          "format": "email"
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "The phone number of the staff member."
-        },
-        "role": {
-          "type": "string",
-          "description": "The role or designation of the staff member (e.g., 'Project Manager', 'Developer', 'Support')."
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Flag indicating if the staff member is currently active."
-        },
-        "profileImageUrl": {
-          "type": "string",
-          "description": "URL to the staff member's profile image.",
-          "format": "uri"
-        }
+        "id": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string" }
       },
-      "required": [
-        "id",
-        "firstName",
-        "lastName",
-        "email",
-        "role",
-        "isActive"
-      ]
+      "required": ["id", "firstName", "lastName", "email", "role"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "/admin_roles/{uid}": {

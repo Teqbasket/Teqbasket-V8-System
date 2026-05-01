@@ -7,6 +7,7 @@
  * PROJECT SYNC: teqbas-it
  * 1. Public Discovery Priority: Explicitly permit unauthenticated list and get for technical discovery kernels.
  * 2. Master Identity Persistence: Authorized 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com' with master administrative authority.
+ * 3. Marketplace Decommissioned: Removed all marketplace and order registry authorization nodes.
  */
 
 rules_version = '2';

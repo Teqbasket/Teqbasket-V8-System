@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
@@ -8,7 +9,7 @@ import {
   AreaChart, Area, PieChart, Pie, Cell 
 } from "recharts";
 import { 
-  Users, ShoppingBag, FolderKanban, Database, 
+  Users, FolderKanban, Database, 
   Activity, BarChart3, PieChart as PieChartIcon, 
   Globe, Zap, Loader2
 } from "lucide-react";
@@ -38,15 +39,12 @@ export default function AdminAnalytics() {
   const { user } = useUser();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  // Conditionally initiate all registry queries to prevent permission errors on unauthenticated hydration
   const servicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'services') : null, [db, user]);
   const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
-  const marketplaceQuery = useMemoFirebase(() => (db && user) ? collection(db, 'marketplace') : null, [db, user]);
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
   const { data: services, loading: loadingServices } = useCollection(servicesQuery);
   const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
-  const { data: products, loading: loadingProducts } = useCollection(marketplaceQuery);
   const { data: customers, loading: loadingCustomers } = useCollection(customersQuery);
 
   useEffect(() => {
@@ -83,7 +81,6 @@ export default function AdminAnalytics() {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
       ctx.lineWidth = 1;
       
-      // Draw Grid
       for(let x=0; x<canvas.width; x+=40) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
       }
@@ -91,7 +88,6 @@ export default function AdminAnalytics() {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
       }
 
-      // Draw Nodes
       nodes.forEach(n => {
         ctx.beginPath();
         ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
@@ -103,14 +99,12 @@ export default function AdminAnalytics() {
         ctx.shadowBlur = 0;
       });
 
-      // Emit new signals
       if (frame % 45 === 0) {
         const start = nodes[Math.floor(Math.random() * nodes.length)];
         const end = nodes[Math.floor(Math.random() * nodes.length)];
         if (start !== end) signals.push({ x: start.x, y: start.y, tx: end.x, ty: end.y, p: 0 });
       }
 
-      // Draw signals
       signals.forEach((s, idx) => {
         s.p += 0.01;
         const curX = s.x + (s.tx - s.x) * s.p;
@@ -147,18 +141,18 @@ export default function AdminAnalytics() {
       desc: "Case studies"
     },
     { 
-      label: "Marketplace Assets", 
-      value: products?.length || 0, 
-      loading: loadingProducts, 
-      icon: <ShoppingBag className="w-5 h-5 text-accent" />,
-      desc: "Digital assets"
-    },
-    { 
       label: "Total Customers", 
       value: customers?.length || 0, 
       loading: loadingCustomers, 
       icon: <Users className="w-5 h-5 text-indigo-500" />,
       desc: "CRM entries"
+    },
+    { 
+      label: "Infrastructure Nodes", 
+      value: 142, 
+      loading: false, 
+      icon: <Globe className="w-5 h-5 text-accent" />,
+      desc: "Edge propagation"
     },
   ];
 

@@ -20,7 +20,7 @@ const DEFAULT_HOMEPAGE = {
   heroBadge: "V8 Runtimes for Enterprise",
   heroTitle: "Architect",
   heroTitleAccent: "Digital Flow",
-  heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
+  heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and professional IT solutions for the next era of scale.",
   heroPrimaryBtn: "Deploy Services",
   heroSecondaryBtn: "View Mesh",
   
