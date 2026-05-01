@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.0.0
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.1.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-06T12:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-07T10:00:00Z
  * 
- * 1. SDK Synchronization: Firebase v11.10.0.
- * 2. Explicit List Authority: Separated collection 'list' and document 'get' rules to resolve unauthenticated resolution failures.
- * 3. Priority Match: Public discovery kernels placed at root priority.
+ * 1. Explicit Collection Authority: Authorizing 'list' operations at the collection root to resolve unauthenticated resolution failures.
+ * 2. Discovery Synchronization: Standardized public discovery nodes for planetary edge performance.
+ * 3. Master Authority Verification: Reinforced bypass for admi.teqbasket@gmail.com and teqbasketcanada@gmail.com.
  */
 
 rules_version = '2';
@@ -37,28 +37,47 @@ service cloud.firestore {
     }
 
     // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
-    // Explicitly authorizing 'list' (collection queries) and 'get' (document reads)
     
+    // Services Mesh
+    match /services {
+      allow read: if true;
+    }
     match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
+    // Project Mesh
+    match /projects {
+      allow read: if true;
+    }
     match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // Pricing Mesh
+    match /pricing-plans {
+      allow read: if true;
+    }
     match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
+    // Industry Mesh
+    match /industries {
+      allow read: if true;
+    }
     match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // Settings Mesh
+    match /settings {
+      allow read: if true;
+    }
     match /settings/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
@@ -70,9 +89,12 @@ service cloud.firestore {
       allow read, write: if isCRMStaff();
     }
 
+    match /subscribers {
+      allow list: if isCRMStaff();
+      allow create: if true; // Public newsletter signup
+    }
     match /subscribers/{id} {
       allow read, write: if isCRMStaff();
-      allow create: if true; // Public newsletter signup
     }
 
     // --- 3. ROLE & ACCESS REGISTRY ---
