@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
@@ -31,7 +31,14 @@ export function Footer() {
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "footer") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
 
-  const content = remoteData || DEFAULT_FOOTER;
+  const [content, setContent] = useState(DEFAULT_FOOTER);
+
+  useEffect(() => {
+    if (remoteData) {
+      setContent(prev => ({ ...prev, ...remoteData }));
+    }
+  }, [remoteData]);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

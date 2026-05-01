@@ -42,7 +42,15 @@ export function Navbar() {
 
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "header") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
-  const content = remoteData || DEFAULT_HEADER;
+  
+  // Use a ref to store initial content to avoid hydration mismatch if remoteData is immediately available
+  const [content, setContent] = useState(DEFAULT_HEADER);
+
+  useEffect(() => {
+    if (remoteData) {
+      setContent(prev => ({ ...prev, ...remoteData }));
+    }
+  }, [remoteData]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mobileCanvasRef = useRef<HTMLCanvasElement>(null);

@@ -210,7 +210,7 @@ export default function AdminAnalytics() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <PieChartIcon className="w-5 h-5 text-accent" />
-              <CardTitle className="text-lg">Service Distribution</CardTitle>
+              <CardTitle className="text-lg">Inquiry Distribution</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="h-[300px] md:h-[400px] flex flex-col items-center justify-center gap-4">
@@ -251,7 +251,7 @@ export default function AdminAnalytics() {
           <CardHeader>
              <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-primary" />
-              <CardTitle className="text-lg">Growth Performance</CardTitle>
+              <CardTitle className="text-lg">Lead Capture Performance</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="h-[250px] md:h-[350px]">
@@ -278,7 +278,7 @@ export default function AdminAnalytics() {
 
         <Card className="bg-secondary/10 border-border">
           <CardHeader>
-            <CardTitle className="text-lg">Acquisition Velocity</CardTitle>
+            <CardTitle className="text-lg">Customer Acquisition Velocity</CardTitle>
           </CardHeader>
           <CardContent className="h-[250px] md:h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
