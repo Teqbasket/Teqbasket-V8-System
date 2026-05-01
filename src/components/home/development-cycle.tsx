@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -39,7 +40,7 @@ export function DevelopmentCycle() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !mounted) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -106,7 +107,7 @@ export function DevelopmentCycle() {
       cancelAnimationFrame(animId);
       observer.disconnect();
     };
-  }, []);
+  }, [mounted]);
 
   return (
     <section ref={containerRef} className="py-16 md:py-24 lg:py-32 xl:py-40 bg-background relative overflow-hidden border-t border-white/5">
@@ -136,11 +137,11 @@ export function DevelopmentCycle() {
                 <h3 className="font-headline font-bold text-[10px] sm:text-base md:text-lg lg:text-xl xl:text-3xl leading-tight uppercase">TEQ<br/><span className="text-primary">OS</span></h3>
              </div>
 
-             {STEPS.map((step, i) => {
+             {mounted && STEPS.map((step, i) => {
                 const angle = (i / STEPS.length) * Math.PI * 2 - Math.PI / 2;
-                const dist = !mounted 
-                  ? 38 
-                  : (window.innerWidth < 768 ? 38 : window.innerWidth < 1440 ? 36 : 38);
+                const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+                const isLaptop = typeof window !== 'undefined' && window.innerWidth < 1440;
+                const dist = isMobile ? 38 : isLaptop ? 36 : 38;
                 
                 return (
                   <div 

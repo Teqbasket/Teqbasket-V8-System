@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -44,7 +45,7 @@ export function ModernToolsCycle() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !mounted) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -110,12 +111,12 @@ export function ModernToolsCycle() {
       cancelAnimationFrame(animId);
       observer.disconnect();
     };
-  }, []);
+  }, [mounted]);
 
   return (
     <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-[#050608] border-y border-white/5 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-primary/5 blur-[80px] md:blur-[150px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[200px] h-[200px] md:w-[400px] md:h-[400px] bg-accent/5 blur-[60px] md:blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[200px] h-[200px] md:w-[400px] md:h-[400px] bg-accent/5 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="text-center mb-16 md:mb-20 lg:mb-32">
@@ -132,7 +133,7 @@ export function ModernToolsCycle() {
         </div>
 
         <div className="relative min-h-[400px] sm:min-h-[500px] md:min-h-[700px] flex items-center justify-center overflow-visible">
-          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
           <div className="relative z-20 w-24 h-24 sm:w-32 sm:h-32 md:w-56 md:h-56 bg-background border border-primary/20 rounded-[1.5rem] sm:rounded-[2.5rem] flex flex-col items-center justify-center text-center p-4 sm:p-6 shadow-[0_0_100px_rgba(20, 102, 204, 0.2)] group transition-all duration-700 hover:border-primary/50">
              <div className="absolute inset-0 rounded-[1.5rem] sm:rounded-[2.5rem] border border-primary/10 animate-ping opacity-10" />
@@ -146,11 +147,9 @@ export function ModernToolsCycle() {
              </div>
           </div>
 
-          {TOOLS.map((tool, i) => {
+          {mounted && TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = !mounted 
-              ? 40 
-              : (window.innerWidth < 768 ? 42 : 40);
+            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 42 : 40;
             
             return (
               <div 

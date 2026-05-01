@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -40,7 +41,7 @@ export function ErpCycle() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !mounted) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -158,7 +159,7 @@ export function ErpCycle() {
       cancelAnimationFrame(animId);
       observer.disconnect();
     };
-  }, []);
+  }, [mounted]);
 
   return (
     <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-[#020305] border-y border-white/5 relative overflow-hidden">
@@ -192,11 +193,9 @@ export function ErpCycle() {
              <span className="mt-1 sm:mt-2 text-[6px] sm:text-[10px] font-mono font-bold text-green-500 uppercase tracking-widest">Master_Handshake</span>
           </div>
 
-          {ERP_MODULES.map((module, i) => {
+          {mounted && ERP_MODULES.map((module, i) => {
             const angle = (i / ERP_MODULES.length) * Math.PI * 2 - Math.PI / 2;
-            const dist = !mounted 
-              ? 44 
-              : (window.innerWidth < 768 ? 44 : 42);
+            const dist = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 42;
 
             return (
               <div 

@@ -1,9 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v3.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v4.2.0
  * 
- * Synchronized with V8 Ecosystem. 
- * Mandate: Recursive Registry Propagation & Zero-Trust Admin Lockdown.
- * Redeploy Trigger: 2024-05-22T14:30:00Z
+ * Mandate: Universal Public Access for Discovery Mesh.
+ * Redeploy Trigger: 2024-05-23T13:00:00Z
  */
 
 rules_version = '2';
@@ -23,8 +22,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        (exists(/databases/$(database)/documents/staff_members/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/staff_members/$(request.auth.uid)).data.role in ['Founding Admin', 'Lead Architect'])
+        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
@@ -33,28 +31,44 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
-    // Recursive matches ({id=**}) ensure list and get operations are authorized for all unauthenticated visitors.
+    // Rule: Allow unauthenticated discovery (get/list) on public registries.
+    // Explicitly matching both collection root for listing and document patterns for getting.
 
+    match /services {
+      allow read: if true;
+    }
     match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /projects {
+      allow read: if true;
+    }
     match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /marketplace {
+      allow read: if true;
+    }
     match /marketplace/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /industries {
+      allow read: if true;
+    }
     match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    match /pricing-plans {
+      allow read: if true;
+    }
     match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
