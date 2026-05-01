@@ -21,7 +21,8 @@ import {
   FileText, 
   Zap, 
   Megaphone, 
-  ShieldCheck
+  ShieldCheck,
+  AlertCircle
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -53,6 +54,8 @@ const configNav = [
   { name: "System Config", href: "/admin/settings/system", icon: Settings },
 ];
 
+const AUTHORIZED_ADMINS = ["admi.teqbasket@gmail.com", "teqbasketcanada@gmail.com"];
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const auth = useAuth();
@@ -70,6 +73,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
+  const isAdmin = user && AUTHORIZED_ADMINS.includes(user.email || "");
+
   if (isUserLoading) {
     return (
       <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
@@ -79,23 +84,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!user) {
+  if (!user || !isAdmin) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
         <div className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20 shadow-2xl shadow-destructive/10">
           <ShieldCheck className="w-14 h-14 text-destructive" />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-4">
           <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-tighter">Terminal Restricted</h1>
+          <div className="bg-secondary/20 p-4 rounded-xl border border-white/5 max-w-xs mx-auto">
+            <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
+              <AlertCircle className="w-3 h-3" /> Required_Admin_Node:
+            </p>
+            <ul className="text-xs font-mono text-primary space-y-1">
+              {AUTHORIZED_ADMINS.map(email => <li key={email}>{email}</li>)}
+            </ul>
+          </div>
           <p className="text-muted-foreground text-xs md:text-sm max-w-xs mx-auto leading-relaxed">
-            You must be authenticated as a verified Admin Node to access this mesh layer.
+            Please sign in with a verified administrative identity to access this mesh layer.
           </p>
         </div>
-        <Link href="/">
-          <Button variant="outline" className="rounded-full px-8 h-12 bg-white/5 border-white/10 hover:bg-white/10 font-bold uppercase tracking-widest text-[10px]">
-            Return to Public Mesh
+        <div className="flex gap-4">
+          <Button variant="outline" onClick={handleLogout} className="rounded-full px-6 h-10 border-white/10 font-bold uppercase tracking-widest text-[9px]">
+            Switch Account
           </Button>
-        </Link>
+          <Link href="/">
+            <Button variant="default" className="rounded-full px-6 h-10 bg-primary font-bold uppercase tracking-widest text-[9px]">
+              Return Home
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -181,7 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </header>
 
           <main className="flex-1 overflow-y-auto px-4 py-6 md:p-8">
-            {user && children}
+            {children}
           </main>
         </div>
       </div>

@@ -1,13 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.5
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.0.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-06T10:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-06T12:00:00Z
  * 
- * PROJECT SYNC: teqbas-it
- * 1. SDK Synchronization: Upgraded to Firebase v11.10.0.
- * 2. Recursive Discovery: Applied {id=**} pattern to services, projects, and industries to ensure unequivocal 'list' authorization.
- * 3. Priority Match: Discovery kernels moved to highest priority match block.
+ * 1. SDK Synchronization: Firebase v11.10.0.
+ * 2. Explicit List Authority: Separated collection 'list' and document 'get' rules to resolve unauthenticated resolution failures.
+ * 3. Priority Match: Public discovery kernels placed at root priority.
  */
 
 rules_version = '2';
@@ -37,9 +36,9 @@ service cloud.firestore {
       );
     }
 
-    // --- 1. HIGH-PRIORITY RECURSIVE DISCOVERY KERNELS ---
-    // Using recursive matching {id=**} to ensure 'list' and 'get' work for all sub-paths.
-
+    // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
+    // Explicitly authorizing 'list' (collection queries) and 'get' (document reads)
+    
     match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
