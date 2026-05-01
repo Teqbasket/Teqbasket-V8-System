@@ -1,11 +1,11 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.2
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.3
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-08T15:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-08T16:15:00Z
  * 
- * 1. Robust Discovery: Unequivocal authorization for public node listing.
- * 2. Path Consolidation: Standardizing wildcard patterns for services and projects.
+ * 1. Robust Discovery: Explicit collection-level authorization for public listing.
+ * 2. Hierarchy Optimization: Prioritizing read kernels for zero-latency discovery.
  * 3. Authority Lockdown: teqbasketcanada@gmail.com is the sole master node.
  */
 
@@ -36,33 +36,52 @@ service cloud.firestore {
 
     // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
     
-    // Authorization for unauthenticated discovery of IT offerings and portfolio work
-    match /services/{document=**} {
+    // Explicit authorization for unauthenticated discovery of IT offerings and portfolio work
+    
+    match /services {
+      allow list: if true;
+    }
+    match /services/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /projects/{document=**} {
+    match /projects {
+      allow list: if true;
+    }
+    match /projects/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{document=**} {
+    match /pricing-plans {
+      allow list: if true;
+    }
+    match /pricing-plans/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{document=**} {
+    match /industries {
+      allow list: if true;
+    }
+    match /industries/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{document=**} {
+    match /settings {
+      allow list: if true;
+    }
+    match /settings/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace {
+      allow list: if true;
+    }
+    match /marketplace/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
