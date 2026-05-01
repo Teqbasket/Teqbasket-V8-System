@@ -1,11 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.2.2
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-07T15:10:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-08T09:45:00Z
  * 
  * 1. Authority Consolidation: Restricting master bypass to teqbasketcanada@gmail.com exclusively.
- * 2. CRM Authority: Explicitly authorizing 'list' on /customers for CRM staff nodes.
+ * 2. CRM Authority: Authorized 'list' on /customers for staff nodes.
+ * 3. Marketplace Registry: Authorized public read on /marketplace and customer-specific access to /orders.
  */
 
 rules_version = '2';
@@ -80,6 +81,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Marketplace Mesh
+    match /marketplace {
+      allow read: if true;
+    }
+    match /marketplace/{id=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // --- 2. ADMINISTRATIVE & CAMPAIGN DATA ---
 
     match /newsletters/{id} {
@@ -107,7 +117,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- 4. INTERNAL CRM DATA ---
+    // --- 4. INTERNAL CRM & TRANSACTION DATA ---
 
     match /staff_members/{staffMemberId} {
       allow read: if isCRMStaff();
@@ -137,6 +147,13 @@ service cloud.firestore {
       allow list: if isCRMStaff() || isSignedIn();
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow create, update: if isCRMStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{id} {
+      allow read: if isAdmin() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
+      allow create: if isSignedIn();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
   }

@@ -22,7 +22,9 @@ import {
   Zap, 
   Megaphone, 
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  ShoppingBag,
+  History
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -35,6 +37,8 @@ const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
+  { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
+  { name: "Order Logs", href: "/admin/orders", icon: History },
   { name: "Newsletter", href: "/admin/newsletter", icon: Megaphone },
   { name: "Industry Mesh", href: "/admin/industries", icon: Network },
   { name: "Estimate Registry", href: "/admin/estimates", icon: Zap },

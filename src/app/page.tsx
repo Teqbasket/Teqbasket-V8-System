@@ -16,6 +16,7 @@ import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
 import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastructure";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
 import { ErpCycle } from "@/components/home/erp-cycle";
+import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { NewsletterSubscription } from "@/components/home/newsletter-subscription";
 import { Footer } from "@/components/shared/footer";
 import { ParticleBackground } from "@/components/home/particle-background";
@@ -56,6 +57,8 @@ export default function Home() {
         <ToolchainFlow />
         
         <AgentFlow />
+
+        <MarketplaceHighlight />
 
         <NewsletterSubscription />
       </main>

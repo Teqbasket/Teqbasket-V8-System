@@ -79,6 +79,31 @@
         "role": { "type": "string" }
       },
       "required": ["id", "firstName", "lastName", "email", "role"]
+    },
+    "MarketplaceAsset": {
+      "title": "MarketplaceAsset",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "name", "price", "status"]
+    },
+    "Order": {
+      "title": "Order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerId": { "type": "string" },
+        "productName": { "type": "string" },
+        "amount": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "customerId", "productName", "amount", "status"]
     }
   },
   "auth": {
@@ -132,6 +157,14 @@
     "/settings/{id}": {
        "schema": { "type": "object" },
        "description": "Global mesh configs."
+    },
+    "/marketplace/{id}": {
+      "schema": "#/backend/entities/MarketplaceAsset",
+      "description": "Digital asset repository nodes."
+    },
+    "/orders/{id}": {
+      "schema": "#/backend/entities/Order",
+      "description": "Transaction telemetry nodes."
     }
   }
 }

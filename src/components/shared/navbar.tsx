@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
+import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ShoppingBag } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -28,6 +28,7 @@ const DEFAULT_HEADER = {
   links: [
     { label: "Services", url: "/services" },
     { label: "Portfolio", url: "/portfolio" },
+    { label: "Marketplace", url: "/marketplace" },
     { label: "Pricing", url: "/pricing" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
@@ -43,7 +44,6 @@ export function Navbar() {
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "header") : null, [db]);
   const { data: remoteData } = useDoc(settingsRef);
   
-  // Use a ref to store initial content to avoid hydration mismatch if remoteData is immediately available
   const [content, setContent] = useState(DEFAULT_HEADER);
 
   useEffect(() => {
