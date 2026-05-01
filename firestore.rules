@@ -1,14 +1,14 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.4.3
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.5.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-28T21:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-29T10:30:00Z
  * 
- * DEEP DIAGNOSTIC PATCH:
- * 1. Master Identity Handshake: Fortified 'admi.teqbasket@gmail.com' with direct bypass authority.
- * 2. CRM Mesh Authorization: Explicitly authorized collection-level list operations for customers.
- * 3. Recursive Discovery: Standardized public technical kernels to use {allPaths=**} for get/list.
- * 4. Priority Matching: Placed public discovery kernels at the highest hierarchy level.
+ * DEEP SYNCHRONIZATION PATCH:
+ * 1. Public Discovery Priority: Explicitly permit unauthenticated get/list for all technical kernels.
+ * 2. Master Identity Bypass: Fortified 'admi.teqbasket@gmail.com' with master authority.
+ * 3. Collection-Level Matching: Standardized matching to prevent 'list' permission errors.
+ * 4. Zero-Trust Administrative Locks: Preserved strict write authority for admin nodes.
  */
 
 rules_version = '2';
@@ -24,8 +24,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == "admi.teqbasket@gmail.com" ||
-        exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) ||
-        (exists(/databases/$(database)/documents/settings/admin) && get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid)
+        exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
       );
     }
 
@@ -38,6 +37,7 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS (READ: ALL / WRITE: ADMIN) ---
+    // These must be high-priority to ensure Home Page hydration
 
     match /services/{allPaths=**} {
       allow read: if true;
@@ -87,7 +87,7 @@ service cloud.firestore {
       allow list: if isCRMStaff();
     }
     match /subscribers/{id} {
-      allow create: if true;
+      allow create: if true; // Public newsletter signup
       allow get, delete, update: if isCRMStaff();
     }
 
@@ -107,7 +107,7 @@ service cloud.firestore {
     // --- INTERNAL CRM DATA ---
 
     match /staff_members {
-      allow read: if isCRMStaff();
+      allow list: if isCRMStaff();
     }
     match /staff_members/{document=**} {
       allow read: if isCRMStaff();
@@ -129,7 +129,7 @@ service cloud.firestore {
     }
     match /estimates/{id} {
       allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
-      allow create: if true; 
+      allow create: if true; // Public inquiries
       allow update: if isCRMStaff();
       allow delete: if isAdmin();
     }
