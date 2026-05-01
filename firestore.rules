@@ -1,5 +1,5 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.8.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.9.0
  * 
  * Synchronized with V8 Ecosystem. 
  * Mandate: Authorization Independence & Public Discovery.
@@ -32,29 +32,29 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
-    // Authorized for global read to support unauthenticated registry hydration.
+    // Standard matches to support both list and get operations for unauthenticated registry hydration.
 
-    match /services/{id=**} {
+    match /services/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{id=**} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{id=**} {
+    match /marketplace/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries/{id=**} {
+    match /industries/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{id=**} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }

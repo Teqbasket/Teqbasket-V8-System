@@ -995,17 +995,17 @@
   "firestore": {
     "structure": [
       {
-        "path": "/teamMembers/{teamMemberId}",
+        "path": "/staff_members/{uid}",
         "definition": {
           "entityName": "TeamMember",
           "schema": {
             "$ref": "#/backend/entities/TeamMember"
           },
-          "description": "Stores internal staff members with access to the Admin Dashboard or CRM Panel. The document ID is the TeamMember's externalAuthId, serving as the primary source for Database Access Control (DBAC) roles. Includes denormalized 'role' for authorization independence. Only readable by the authenticated user themselves for their own profile, and listable/manageable by 'Admin' role TeamMembers.",
+          "description": "Stores internal staff members with access to the Admin Dashboard. The document ID is the UID.",
           "params": [
             {
-              "name": "teamMemberId",
-              "description": "The unique identifier of the TeamMember, corresponding to their external authentication ID (request.auth.uid)."
+              "name": "uid",
+              "description": "The unique identifier of the staff member."
             }
           ]
         }
@@ -1017,268 +1017,64 @@
           "schema": {
             "$ref": "#/backend/entities/Customer"
           },
-          "description": "Stores external users of the Digital Product Marketplace or Support System. The document ID is the Customer's externalAuthId. Customers can only read/update their own profile. Accessible for listing/management by TeamMembers.",
+          "description": "Stores external users. Customers can only read/update their own profile.",
           "params": [
             {
               "name": "customerId",
-              "description": "The unique identifier of the Customer, corresponding to their external authentication ID (request.auth.uid)."
+              "description": "The unique identifier of the Customer."
             }
           ]
         }
       },
       {
-        "path": "/serviceCategories/{serviceCategoryId}",
-        "definition": {
-          "entityName": "ServiceCategory",
-          "schema": {
-            "$ref": "#/backend/entities/ServiceCategory"
-          },
-          "description": "Defines categories for IT solutions and services. Publicly readable for catalog browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
-          "params": [
-            {
-              "name": "serviceCategoryId",
-              "description": "The unique identifier for the service category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/services/{serviceId}",
+        "path": "/services/{id}",
         "definition": {
           "entityName": "Service",
           "schema": {
             "$ref": "#/backend/entities/Service"
           },
-          "description": "Details about IT solutions offered. Publicly readable (list and get) only if 'isActive' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isActive' field for public readability.",
+          "description": "Details about IT solutions offered. Publicly readable.",
           "params": [
             {
-              "name": "serviceId",
+              "name": "id",
               "description": "The unique identifier for the service."
             }
           ]
         }
       },
       {
-        "path": "/projectCategories/{projectCategoryId}",
-        "definition": {
-          "entityName": "ProjectCategory",
-          "schema": {
-            "$ref": "#/backend/entities/ProjectCategory"
-          },
-          "description": "Defines categories for the project portfolio. Publicly readable for portfolio browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
-          "params": [
-            {
-              "name": "projectCategoryId",
-              "description": "The unique identifier for the project category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/projects/{projectId}",
+        "path": "/projects/{id}",
         "definition": {
           "entityName": "Project",
           "schema": {
             "$ref": "#/backend/entities/Project"
           },
-          "description": "Details about completed projects/case studies. Publicly readable (list and get) only if 'isFeatured' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isFeatured' field for public readability.",
+          "description": "Details about completed projects. Publicly readable.",
           "params": [
             {
-              "name": "projectId",
+              "name": "id",
               "description": "The unique identifier for the project."
             }
           ]
         }
       },
       {
-        "path": "/digitalProductCategories/{digitalProductCategoryId}",
-        "definition": {
-          "entityName": "DigitalProductCategory",
-          "schema": {
-            "$ref": "#/backend/entities/DigitalProductCategory"
-          },
-          "description": "Defines categories for digital assets in the marketplace. Publicly readable for marketplace browsing. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin').",
-          "params": [
-            {
-              "name": "digitalProductCategoryId",
-              "description": "The unique identifier for the digital product category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/digitalProducts/{digitalProductId}",
+        "path": "/marketplace/{id}",
         "definition": {
           "entityName": "DigitalProduct",
           "schema": {
             "$ref": "#/backend/entities/DigitalProduct"
           },
-          "description": "Details about digital assets for sale. Publicly readable (list and get) only if 'isActive' is true. This ensures Query-Aware Permissions (QAPs) are enforced and supports authorization independence. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'isActive' field for public readability.",
+          "description": "Details about digital assets for sale. Publicly readable.",
           "params": [
             {
-              "name": "digitalProductId",
+              "name": "id",
               "description": "The unique identifier for the digital product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/clients/{clientId}",
-        "definition": {
-          "entityName": "Client",
-          "schema": {
-            "$ref": "#/backend/entities/Client"
-          },
-          "description": "Represents client organizations managed in the CRM. Only accessible (list, get, create, update, delete) by authenticated TeamMembers.",
-          "params": [
-            {
-              "name": "clientId",
-              "description": "The unique identifier for the client."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/clients/{clientId}/clientContacts/{clientContactId}",
-        "definition": {
-          "entityName": "ClientContact",
-          "schema": {
-            "$ref": "#/backend/entities/ClientContact"
-          },
-          "description": "Represents individual contact persons for Client organizations. Nesting ensures structural segregation. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Individual contacts with an 'externalAuthId' may read their own profile, if rules permit.",
-          "params": [
-            {
-              "name": "clientId",
-              "description": "The unique identifier of the parent client."
-            },
-            {
-              "name": "clientContactId",
-              "description": "The unique identifier for the client contact."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/customers/{customerId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": {
-            "$ref": "#/backend/entities/Order"
-          },
-          "description": "Records customer purchases of digital products. Nested under the customer for clear ownership and authorization independence. Customers can only list and get their own orders. Creation is typically handled by a backend service after payment. Updates (e.g., status) by system or TeamMember (Admin).",
-          "params": [
-            {
-              "name": "customerId",
-              "description": "The unique identifier of the customer who placed the order."
-            },
-            {
-              "name": "orderId",
-              "description": "The unique identifier for the order."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/siteSettings/{siteSettingId}",
-        "definition": {
-          "entityName": "SiteSetting",
-          "schema": {
-            "$ref": "#/backend/entities/SiteSetting"
-          },
-          "description": "Stores global website configurations. Read access for certain public-facing settings (e.g., maintenance mode) can be allowed based on a field like 'isPublic' or 'settingKey' directly on the document. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin'). Includes denormalized 'lastModifiedByTeamMemberId' for audit trail, but not for authorization of the document itself.",
-          "params": [
-            {
-              "name": "siteSettingId",
-              "description": "The unique identifier for the site setting (e.g., 'globalConfig')."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/emailTemplates/{emailTemplateId}",
-        "definition": {
-          "entityName": "EmailTemplate",
-          "schema": {
-            "$ref": "#/backend/entities/EmailTemplate"
-          },
-          "description": "Manages reusable email templates. Only accessible (list, get, create, update, delete) by authenticated TeamMembers with appropriate roles (e.g., 'Admin', 'Editor'). Includes denormalized 'lastModifiedByTeamMemberId' for audit trail.",
-          "params": [
-            {
-              "name": "emailTemplateId",
-              "description": "The unique identifier for the email template."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/supportCategories/{supportCategoryId}",
-        "definition": {
-          "entityName": "SupportCategory",
-          "schema": {
-            "$ref": "#/backend/entities/SupportCategory"
-          },
-          "description": "Defines categories for customer support tickets. Primarily for internal TeamMember management. Can be readable by customers when creating a ticket, but the main collection management is TeamMember-only. Manageable (create, update, delete) only by TeamMembers with appropriate roles (e.g., 'Admin', 'Support Manager').",
-          "params": [
-            {
-              "name": "supportCategoryId",
-              "description": "The unique identifier for the support category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/customers/{customerId}/supportTickets/{supportTicketId}",
-        "definition": {
-          "entityName": "SupportTicket",
-          "schema": {
-            "$ref": "#/backend/entities/SupportTicket"
-          },
-          "description": "Represents customer inquiries. Nested under the customer for clear ownership and authorization independence. Customers can only list, get, create, and update their own tickets. Status/assignment updates handled by TeamMembers. Includes denormalized 'customerId' for direct ownership checks.",
-          "params": [
-            {
-              "name": "customerId",
-              "description": "The unique identifier of the customer who submitted the ticket."
-            },
-            {
-              "name": "supportTicketId",
-              "description": "The unique identifier for the support ticket."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/tasks/{taskId}",
-        "definition": {
-          "entityName": "Task",
-          "schema": {
-            "$ref": "#/backend/entities/Task"
-          },
-          "description": "Represents tasks managed within the CRM panel. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Access can be further refined by 'assignedTeamMemberId', 'createdByTeamMemberId', or linked 'clientId'/'projectId' based on specific TeamMember roles, ensuring authorization independence for task-level access.",
-          "params": [
-            {
-              "name": "taskId",
-              "description": "The unique identifier for the task."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/communicationLogs/{communicationLogId}",
-        "definition": {
-          "entityName": "CommunicationLog",
-          "schema": {
-            "$ref": "#/backend/entities/CommunicationLog"
-          },
-          "description": "Records communications between Teqbasket staff and clients/customers. Only accessible (list, get, create, update, delete) by authenticated TeamMembers. Access can be further refined by 'relatedTeamMemberId', 'relatedClientContactId', 'relatedCustomerId', or 'relatedProjectId' based on specific TeamMember roles, ensuring authorization independence for log-level access.",
-          "params": [
-            {
-              "name": "communicationLogId",
-              "description": "The unique identifier for the communication log entry."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to be highly secure, scalable, and debuggable by strictly adhering to the core design principles. The primary goal is to address the reported 'Missing or insufficient permissions: The following request was denied by Firestore Security Rules: method: 'list', path: '/databases/(default)/documents/services'' error while establishing robust authorization patterns.\n\n**Authorization Independence via Denormalization (Mandate A):**\nThis design completely avoids hierarchical authorization dependencies that rely on `get()` operations in security rules. Instead, all authorization context is denormalized directly into the documents where it's needed. For instance:\n*   **Publicly Accessible Data (Services, Projects, Digital Products):** Documents like `Service` and `DigitalProduct` will contain an `isActive` boolean field. `Project` documents will have an `isFeatured` boolean. Public read access for these collections will be granted only if these respective boolean flags are `true` (e.g., `resource.data.isActive == true`). This means a service's public visibility is determined by its own state, not by its parent category's state, eliminating `get()` calls for public reads.\n*   **Customer-Owned Data (Orders, SupportTickets):** Each `Order` and `SupportTicket` document will explicitly store the `customerId` field. Security rules will directly compare `request.auth.uid` with this `customerId` for ownership verification. This ensures that customers can only access their own data without needing to fetch their parent `Customer` document.\n*   **Admin/CRM Data (Clients, Tasks, Settings, etc.):** Access to these collections is controlled by the `TeamMember`'s role. `TeamMember` documents themselves are stored in a top-level collection `/teamMembers/{teamMemberId}`, where `teamMemberId` is `request.auth.uid`. The `role` field within this document (e.g., 'Admin', 'Manager') will be used to grant appropriate permissions. This direct lookup of the user's role is atomic and doesn't rely on `get()` calls to other documents for authorization. For fields like `lastModifiedByTeamMemberId` (on SiteSetting, EmailTemplate) or `assignedTeamMemberId` (on SupportTicket, Task), while they reference a `TeamMember`, access to the main record does not depend on fetching that `TeamMember` record itself for authorization; rather, it's based on the *current* `request.auth.uid`'s role.\n\n**Structural Segregation (Mandate B):**\nCollections are designed such that all documents within a given collection share a homogeneous security posture. This simplifies security rules significantly:\n*   **Public vs. Private:** Publicly visible entities (`Services`, `Projects`, `DigitalProducts`, and their `Categories`) are in top-level collections, allowing rules to easily define public `read` access (with filters) and restricted `write` access for authenticated `TeamMember`s. There are no mixed-security-posture documents within these collections (e.g., public vs. draft services are not mixed). If a service is `isActive: false`, it simply won't be publicly readable.\n*   **Customer-Specific:** All `Order`s and `SupportTicket`s are nested under `/customers/{customerId}`, ensuring that customer data is inherently segregated and tied to the individual customer's UID.\n*   **TeamMember/Admin-Specific:** Collections like `Clients`, `Tasks`, `SiteSettings`, `EmailTemplates`, and `SupportCategories` are exclusively for `TeamMember` management, simplifying rules to check only for `TeamMember` roles.\n\n**Querying for All Publicly Available Services (QAPs):**\nThe error `list /databases/(default)/documents/services` directly points to an attempt to list all documents in the `services` collection without proper authorization. To support the 'Services Catalog & Detail Pages' feature, the `services` collection must be publicly readable for active services. This design enables secure `list` operations by implementing **Query-Aware Permissions (QAPs)**. The security rule for `/services/{serviceId}` will be structured as follows (conceptual):\n```\nmatch /services/{serviceId} {\n  allow read: if resource.data.isActive == true;\n  // For authenticated TeamMembers to manage (create, update, delete)\n  allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/teamMembers/$(request.auth.uid)).data.role == 'Admin';\n}\n```\nThis rule explicitly allows `read` access *only if* the `isActive` field of the `Service` document is `true`. Crucially, for `list` operations, Firestore security rules enforce that any query attempting to `list` documents must **include a filter that matches the security rule's condition**. Therefore, for the client to successfully list services, it **must** query `services.where('isActive', '==', true)`. A `list` query without this explicit filter (as implied by the `auth: null` and denied `list` on `/services`) will be rejected by the rules, ensuring that only actively published services are discoverable by unauthenticated users, addressing the reported error by enforcing secure queries."
+    "reasoning": "Synchronized collection paths and access logic to resolve permission errors encountered during list operations on public registries."
   }
 }
