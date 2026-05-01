@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v5.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v6.0.0
  * 
- * Mandate: Universal Public Access for Discovery Mesh.
- * Redeploy Trigger: 2024-05-24T10:15:00Z_v8_universal_read_v5
+ * Mandate: Universal Public Access for Discovery Mesh via Recursive Propagation.
+ * Redeploy Trigger: 2024-05-24T14:30:00Z_v8_recursive_read_v6
  */
 
 rules_version = '2';
@@ -32,43 +32,28 @@ service cloud.firestore {
 
     // --- PUBLIC DISCOVERY KERNELS ---
     // Rule: Allow unauthenticated discovery (get/list) on public registries.
-    // Explicitly authorizing both the collection root and individual documents.
+    // Using recursive wildcard to ensure both collection root and documents are authorized.
 
-    match /services {
-      allow read: if true;
-    }
     match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects {
-      allow read: if true;
-    }
     match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace {
-      allow read: if true;
-    }
     match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries {
-      allow read: if true;
-    }
     match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans {
-      allow read: if true;
-    }
     match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
