@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.0
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.1
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-08T09:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-08T14:20:00Z
  * 
- * 1. Authority Consolidation: Restricting master bypass to teqbasketcanada@gmail.com exclusively.
- * 2. CRM Authority: Authorized 'list' on /customers for staff nodes.
- * 3. Marketplace Registry: Authorized public read on /marketplace and customer-specific access to /orders.
+ * 1. Priority Escalation: Moving discovery kernels to top priority.
+ * 2. Explicit Authorization: Unequivocal 'list' and 'get' for public nodes.
+ * 3. Authority Consolidation: Master node teqbasketcanada@gmail.com.
  */
 
 rules_version = '2';
@@ -36,54 +36,49 @@ service cloud.firestore {
 
     // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
     
-    // Services Mesh
+    // Explicit read authorization for top-level collection listing
     match /services {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    // Project Mesh
     match /projects {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Pricing Mesh
     match /pricing-plans {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    // Industry Mesh
     match /industries {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Settings Mesh
     match /settings {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /settings/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Marketplace Mesh
     match /marketplace {
-      allow read: if true;
+      allow list, get: if true;
     }
     match /marketplace/{id=**} {
       allow read: if true;
