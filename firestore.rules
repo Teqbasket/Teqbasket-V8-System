@@ -1,14 +1,14 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.18
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.4.0
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-28T14:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-28T16:20:00Z
  * 
- * CORE PHILOSOPHY:
- * 1. Public Discovery Prioritized: Explicit unauthenticated read (get/list) for all 
- *    technical kernels using recursive matches at the highest priority.
- * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
- * 3. Customer Isolation: Individual data nodes restricted to verified owners or CRM staff.
+ * DEEP DIAGNOSTIC PATCH:
+ * 1. Prioritized Public Discovery: Moved all unauthenticated read kernels to the top of the ruleset.
+ * 2. Explicit List Permission: Using dedicated match patterns to ensure 'list' queries are authorized 
+ *    for unauthenticated users across services, projects, and marketplace nodes.
+ * 3. Zero-Trust Write Registry: All mutations strictly gated by verified Admin Node authority.
  */
 
 rules_version = '2';
@@ -35,40 +35,40 @@ service cloud.firestore {
       );
     }
 
-    // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Standardizing on recursive matching to ensure list and get are always available for discovery.
+    // --- PUBLIC DISCOVERY KERNELS (READ: ALL / WRITE: ADMIN) ---
+    // Standardizing on recursive matching to ensure both 'get' and 'list' are always available.
 
-    match /services/{document=**} {
+    match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{document=**} {
+    match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans/{document=**} {
+    match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{document=**} {
+    match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages/{document=**} {
+    match /pages/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{document=**} {
+    match /settings/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }

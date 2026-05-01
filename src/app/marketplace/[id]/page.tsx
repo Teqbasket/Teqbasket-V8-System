@@ -72,20 +72,19 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const handleShareNode = async () => {
     if (!product) return;
     const url = typeof window !== 'undefined' ? window.location.href : '';
-    const shareData = {
-      title: product.name,
-      text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
-      url: url,
-    };
-
+    
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share(shareData);
+        await navigator.share({
+          title: `Teqbasket Asset: ${product.name}`,
+          text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
+          url: url,
+        });
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         toast({
           title: "URL Synchronized",
-          description: "Marketplace link copied to clipboard mesh.",
+          description: "Asset link copied to clipboard mesh.",
         });
       }
     } catch (e) {
@@ -137,7 +136,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     } catch (e) {
       toast({
         title: "Handshake Failed",
-        description: "The V8 mesh rejected the transaction node. Try again.",
+        description: "The V8 mesh rejected the transaction node.",
         variant: "destructive"
       });
     } finally {
@@ -159,7 +158,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
         <h1 className="text-4xl font-editorial uppercase mb-4">Node_Not_Found</h1>
-        <p className="text-muted-foreground max-w-md mb-8">The digital asset registry could not map the requested ID to any active kernel in the V8 mesh.</p>
+        <p className="text-muted-foreground max-w-md mb-8">The digital asset registry could not map the requested ID.</p>
         <Link href="/marketplace">
           <Button variant="outline" className="rounded-full gap-2">
             <ArrowLeft className="w-4 h-4" /> Return to Marketplace
@@ -208,7 +207,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
             
             {/* Main Content Node */}
             <div className="lg:col-span-8 space-y-8 md:space-y-12">
@@ -251,7 +250,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                       dangerouslySetInnerHTML={{ __html: product.longDescriptionHtml || `<p>${product.shortDescription || 'This high-performance kernel is architected for elite scalability.'}</p>` }}
                     />
                     
-                    <div className="grid sm:grid-cols-2 gap-6 md:gap-8 pt-4 md:pt-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 pt-4 md:pt-6">
                       <div className="space-y-3 md:space-y-4">
                          <div className="flex items-center gap-2 md:gap-3 text-accent">
                             <Activity className="w-4 h-4 md:w-5 md:h-5" />
@@ -417,7 +416,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                  <Separator className="bg-white/5" />
 
                  {product.documentationUrl && (
-                   <Link href={product.documentationUrl} target="_blank">
+                   <Link href={product.documentationUrl} target="_blank" className="block w-full">
                      <Button variant="outline" className="w-full h-10 md:h-12 rounded-lg md:rounded-xl border-white/10 gap-2 text-[8px] md:text-[10px] font-bold uppercase tracking-widest hover:bg-white/5">
                         <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4 text-accent" /> Setup Documentation
                      </Button>
