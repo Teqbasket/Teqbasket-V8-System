@@ -1,14 +1,14 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.4.2
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.4.3
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-28T19:15:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-28T21:45:00Z
  * 
  * DEEP DIAGNOSTIC PATCH:
- * 1. Master Identity Handshake: Added explicit email authority for 'admi.teqbasket@gmail.com'.
- * 2. Recursive Discovery: Standardized public technical kernels to use {allPaths=**} for get/list.
- * 3. Subscriber Registry: Fortified collection-level list authority for CRM staff nodes.
- * 4. Priority Matching: Moved unauthenticated read kernels to the top of the matching hierarchy.
+ * 1. Master Identity Handshake: Fortified 'admi.teqbasket@gmail.com' with direct bypass authority.
+ * 2. CRM Mesh Authorization: Explicitly authorized collection-level list operations for customers.
+ * 3. Recursive Discovery: Standardized public technical kernels to use {allPaths=**} for get/list.
+ * 4. Priority Matching: Placed public discovery kernels at the highest hierarchy level.
  */
 
 rules_version = '2';
