@@ -1,13 +1,13 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.4
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.9.5
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-05T20:30:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-06T10:00:00Z
  * 
  * PROJECT SYNC: teqbas-it
- * 1. Resolved Permissions: Escalated 'read' authorization for public discovery kernels to highest priority.
- * 2. Unified Wildcards: Standardized on /{id} pattern for unauthenticated list/get operations.
- * 3. Master Authority Persistence: Verified bypass for 'teqbasketcanada@gmail.com' and 'admi.teqbasket@gmail.com'.
+ * 1. SDK Synchronization: Upgraded to Firebase v11.10.0.
+ * 2. Recursive Discovery: Applied {id=**} pattern to services, projects, and industries to ensure unequivocal 'list' authorization.
+ * 3. Priority Match: Discovery kernels moved to highest priority match block.
  */
 
 rules_version = '2';
@@ -37,30 +37,30 @@ service cloud.firestore {
       );
     }
 
-    // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
-    // These must allow unauthenticated list/get to prevent hydration loops on public nodes.
+    // --- 1. HIGH-PRIORITY RECURSIVE DISCOVERY KERNELS ---
+    // Using recursive matching {id=**} to ensure 'list' and 'get' work for all sub-paths.
 
-    match /services/{id} {
+    match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /projects/{id} {
+    match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{id} {
+    match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries/{id} {
+    match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{id} {
+    match /settings/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
