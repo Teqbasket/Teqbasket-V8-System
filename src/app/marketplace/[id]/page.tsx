@@ -3,7 +3,7 @@
 
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { use, useState } from 'react';
+import { use, useState, useEffect } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -88,7 +88,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         });
       }
     } catch (e) {
-      // Quiet fail for user cancellation
+      // Handled cancellation
     }
   };
 
@@ -174,42 +174,31 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       
       <main className="pt-20 md:pt-32 pb-20 md:pb-24">
         {/* Registry Path Header */}
-        <div className="bg-secondary/20 border-y border-white/5 py-6 md:py-12 mb-8 md:mb-12">
+        <div className="bg-secondary/20 border-y border-white/5 py-8 md:py-12 mb-8 md:mb-12">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                  <div className="max-w-full overflow-hidden">
                     <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-3 md:mb-4">
-                      <Link href="/marketplace" className="hover:text-primary transition-colors">Registry</Link>
-                      <ChevronRight className="w-3 h-3" />
+                      <Link href="/marketplace" className="hover:text-primary transition-colors shrink-0">Registry</Link>
+                      <ChevronRight className="w-3 h-3 shrink-0" />
                       <span className="text-primary/60 truncate">{product.category}</span>
                     </div>
                     <h1 className="text-3xl lg:text-6xl font-headline font-bold tracking-tight mb-2 leading-none uppercase truncate">{product.name}</h1>
-                    <div className="flex flex-wrap items-center gap-4 md:gap-6 mt-4 md:mt-6">
-                       <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-3 md:gap-6 mt-4">
+                       <div className="flex items-center gap-1.5 md:gap-2">
                           <div className="flex items-center gap-0.5 text-yellow-500">
                              {[...Array(5)].map((_, i) => <Star key={i} className={cn("w-3 h-3 md:w-4 md:h-4", i < Math.floor(product.rating || 5) ? "fill-current" : "opacity-30")} />)}
                           </div>
                           <span className="text-[10px] md:text-sm font-bold text-muted-foreground">({product.rating || "5.0"})</span>
                        </div>
-                       <div className="flex items-center gap-2 text-muted-foreground">
+                       <div className="flex items-center gap-1.5 md:gap-2 text-muted-foreground">
                           <ShoppingBag className="w-3.5 h-3.5 md:w-4 md:h-4" />
                           <span className="text-[10px] md:text-sm font-medium">{product.sales || 0} Sales</span>
                        </div>
-                       <div className="flex items-center gap-2 text-muted-foreground">
-                          <RefreshCcw className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                          <span className="text-[10px] md:text-sm font-medium">Node Sync Active</span>
-                       </div>
                     </div>
                  </div>
-                 <div className="flex flex-wrap items-center gap-3 md:gap-4 mt-6 md:mt-0">
-                    {product.demoUrl && (
-                      <Link href={product.demoUrl} target="_blank" className="flex-1 md:flex-none">
-                        <Button variant="outline" size="lg" className="w-full md:w-auto rounded-xl border-white/10 bg-white/5 gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-8">
-                           <Eye className="w-4 h-4" /> Live Preview
-                        </Button>
-                      </Link>
-                    )}
-                    <Button onClick={handleAcquireNode} size="lg" className="flex-1 md:flex-none rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-8 shadow-xl shadow-primary/20">
+                 <div className="flex items-center gap-3 md:gap-4 mt-4 md:mt-0">
+                    <Button onClick={handleAcquireNode} size="lg" className="flex-1 md:flex-none rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-10 shadow-xl shadow-primary/20">
                        <ShoppingBag className="w-4 h-4" /> Acquire Node
                     </Button>
                  </div>
@@ -241,14 +230,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Technical Tabs Mesh */}
-              <Tabs defaultValue="overview" className="space-y-8 md:space-y-12">
-                <TabsList className="bg-secondary/30 w-full justify-start h-12 md:h-14 p-1 rounded-xl md:rounded-2xl border border-white/5 overflow-x-auto no-scrollbar">
-                  <TabsTrigger value="overview" className="gap-2 px-4 md:px-8 rounded-lg md:rounded-xl text-xs"><Info className="w-3.5 h-3.5 md:w-4 md:h-4" /> Overview</TabsTrigger>
-                  <TabsTrigger value="features" className="gap-2 px-4 md:px-8 rounded-lg md:rounded-xl text-xs"><Layers className="w-3.5 h-3.5 md:w-4 md:h-4" /> Features</TabsTrigger>
-                  <TabsTrigger value="changelog" className="gap-2 px-4 md:px-8 rounded-lg md:rounded-xl text-xs"><History className="w-3.5 h-3.5 md:w-4 md:h-4" /> Changelog</TabsTrigger>
-                </TabsList>
+              <Tabs defaultValue="overview" className="space-y-6 md:space-y-12">
+                <div className="w-full overflow-x-auto no-scrollbar">
+                  <TabsList className="bg-secondary/30 w-full justify-start h-12 md:h-14 p-1 rounded-xl md:rounded-2xl border border-white/5 flex-nowrap min-w-max">
+                    <TabsTrigger value="overview" className="gap-2 px-6 md:px-8 rounded-lg md:rounded-xl text-[10px] md:text-xs"><Info className="w-3.5 h-3.5 md:w-4 md:h-4" /> Overview</TabsTrigger>
+                    <TabsTrigger value="features" className="gap-2 px-6 md:px-8 rounded-lg md:rounded-xl text-[10px] md:text-xs"><Layers className="w-3.5 h-3.5 md:w-4 md:h-4" /> Features</TabsTrigger>
+                    <TabsTrigger value="changelog" className="gap-2 px-6 md:px-8 rounded-lg md:rounded-xl text-[10px] md:text-xs"><History className="w-3.5 h-3.5 md:w-4 md:h-4" /> Changelog</TabsTrigger>
+                  </TabsList>
+                </div>
 
-                <TabsContent value="overview" className="space-y-8 md:space-y-12 animate-in fade-in-50 duration-500">
+                <TabsContent value="overview" className="space-y-6 md:space-y-12 animate-in fade-in-50 duration-500 mt-0">
                   <div className="p-6 md:p-12 bg-secondary/10 border border-white/5 rounded-[1.5rem] md:rounded-[2.5rem] space-y-6 md:space-y-8">
                     <div className="flex items-center gap-4 text-primary">
                       <Zap className="w-5 h-5 md:w-6 md:h-6" />
@@ -290,7 +281,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                   </div>
                 </TabsContent>
 
-                <TabsContent value="features" className="space-y-8 animate-in fade-in-50 duration-500">
+                <TabsContent value="features" className="space-y-8 animate-in fade-in-50 duration-500 mt-0">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {(product.features || [
                         "Production-Grade V8 Isolate",
@@ -310,7 +301,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                    </div>
                 </TabsContent>
 
-                <TabsContent value="changelog" className="animate-in fade-in-50 duration-500">
+                <TabsContent value="changelog" className="animate-in fade-in-50 duration-500 mt-0">
                   <div className="p-6 md:p-8 bg-secondary/10 border border-white/5 rounded-[1.5rem] md:rounded-[2.5rem]">
                     <h3 className="text-lg md:text-xl font-headline font-bold mb-4 md:mb-6 flex items-center gap-3 uppercase">
                       <Terminal className="w-4 h-4 md:w-5 md:h-5 text-primary" /> Propagation History

@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.16
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v1.3.17
  * 
- * ARCHITECTURAL PROPAGATION: 2025-05-27T18:45:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-05-27T19:20:00Z
  * 
  * CORE PHILOSOPHY:
  * 1. Public Discovery Prioritized: Explicit unauthenticated read (get/list) for all 
- *    technical kernels using separate collection and document matches for maximum reliability.
+ *    technical kernels using recursive matches at the highest priority.
  * 2. Zero-Trust Write: All mutations require verified Admin Node authorization.
  * 3. Customer Isolation: Individual data nodes restricted to verified owners or CRM staff.
  */
@@ -36,60 +36,38 @@ service cloud.firestore {
     }
 
     // --- PUBLIC TECHNICAL KERNELS (READ: ALL / WRITE: ADMIN) ---
-    // Explicitly authorizing both the collection (list) and document (get) paths
-    // to ensure unauthenticated discovery is never rejected by the mesh.
+    // Standardizing on recursive matching to ensure list and get are always available for discovery.
 
-    match /services {
-      allow read: if true;
-    }
     match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects {
-      allow read: if true;
-    }
     match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace {
-      allow read: if true;
-    }
     match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /pricing-plans {
-      allow read: if true;
-    }
     match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries {
-      allow read: if true;
-    }
     match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pages {
-      allow read: if true;
-    }
     match /pages/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings {
-      allow read: if true;
-    }
     match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
