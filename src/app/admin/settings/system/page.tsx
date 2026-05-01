@@ -106,14 +106,16 @@ export default function SystemSettings() {
     if (!db) return;
     setSeeding(true);
     try {
+      // 1. Seed Services
       const services = [
-        { title: "V8 Cloud Mesh", description: "High-performance serverless architecture.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
-        { title: "AI Neural Kernels", description: "Integrated LLM logic for edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
+        { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", status: "Active", priority: 1, isFeatured: true },
+        { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", status: "Active", priority: 2, isFeatured: true }
       ];
       for (const s of services) {
         await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
       }
 
+      // 2. Seed Projects
       const projects = [
         { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, tags: ["Next.js", "V8", "Stripe"] },
         { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, tags: ["Genkit", "Gemini", "Firebase"] }
@@ -122,7 +124,175 @@ export default function SystemSettings() {
         await addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() });
       }
 
-      toast({ title: "Infrastructure Mesh Seeded" });
+      // 3. Seed 10 Marketplace Products
+      const products = [
+        {
+          name: "V8 Core Engine",
+          price: "$499",
+          category: "Web Templates",
+          shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
+          description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
+          version: "1.0.0",
+          status: "Live",
+          sales: 42,
+          rating: 5.0,
+          imageUrl: "https://picsum.photos/seed/v8core/800/600",
+          developer: "Teqbasket Core",
+          tags: ["Next.js", "V8", "TypeScript"],
+          isFeatured: true
+        },
+        {
+          name: "Quantum Analytics",
+          price: "$299",
+          category: "Data Visualization",
+          shortDescription: "Real-time telemetry dashboard with 3D projection.",
+          description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
+          version: "2.1.4",
+          status: "Live",
+          sales: 128,
+          rating: 4.8,
+          imageUrl: "https://picsum.photos/seed/quantum/800/600",
+          developer: "Teqbasket Core",
+          tags: ["Three.js", "Analytics", "Real-time"],
+          isFeatured: false
+        },
+        {
+          name: "Neural Chatbot Node",
+          price: "$149",
+          category: "AI Models",
+          shortDescription: "Agentic AI pipeline for customer interaction.",
+          description: "A modular AI kernel ready for Gemini integration and automated support orchestration.",
+          version: "1.2.0",
+          status: "Live",
+          sales: 256,
+          rating: 4.9,
+          imageUrl: "https://picsum.photos/seed/neural/800/600",
+          developer: "Teqbasket Labs",
+          tags: ["Genkit", "AI", "LLM"],
+          isFeatured: true
+        },
+        {
+          name: "Zero-Trust Security Mesh",
+          price: "$399",
+          category: "Backend Engines",
+          shortDescription: "Biometric-ready auth kernel with multi-layered encryption.",
+          description: "Fortify your infrastructure with our proprietary zero-trust authentication and authorization node.",
+          version: "3.0.1",
+          status: "Live",
+          sales: 89,
+          rating: 5.0,
+          imageUrl: "https://picsum.photos/seed/security/800/600",
+          developer: "Teqbasket Security",
+          tags: ["Security", "Auth", "Encryption"],
+          isFeatured: true
+        },
+        {
+          name: "Omni-Channel UI Kit",
+          price: "$99",
+          category: "UI Kits",
+          shortDescription: "Adaptive design kernels for web and mobile.",
+          description: "A comprehensive collection of self-assembling UI components for cross-platform synchronization.",
+          version: "1.5.0",
+          status: "Live",
+          sales: 512,
+          rating: 4.7,
+          imageUrl: "https://picsum.photos/seed/omni/800/600",
+          developer: "Teqbasket Design",
+          tags: ["Shadcn", "Tailwind", "Design"],
+          isFeatured: false
+        },
+        {
+          name: "Elastic SaaS Starter",
+          price: "$599",
+          category: "Full Stack Apps",
+          shortDescription: "Complete multi-tenant SaaS kernel with billing.",
+          description: "Launch your next SaaS in minutes with our fully integrated subscription and user management mesh.",
+          version: "2.0.0",
+          status: "Live",
+          sales: 15,
+          rating: 5.0,
+          imageUrl: "https://picsum.photos/seed/saas/800/600",
+          developer: "Teqbasket Core",
+          tags: ["SaaS", "Stripe", "Fullstack"],
+          isFeatured: true
+        },
+        {
+          name: "Native Mobile Bridge",
+          price: "$349",
+          category: "Mobile Starters",
+          shortDescription: "React Native kernel with V8 synchronization.",
+          description: "Synchronize your business logic between web and mobile native shells with absolute state consistency.",
+          version: "1.1.0",
+          status: "Live",
+          sales: 64,
+          rating: 4.6,
+          imageUrl: "https://picsum.photos/seed/mobile/800/600",
+          developer: "Teqbasket Mobile",
+          tags: ["React Native", "iOS", "Android"],
+          isFeatured: false
+        },
+        {
+          name: "Automated ERP Kernel",
+          price: "$899",
+          category: "Backend Engines",
+          shortDescription: "Mission-critical resource planning infrastructure.",
+          description: "A high-performance ERP node for synchronizing financial and logistics datasets at the edge.",
+          version: "4.2.0",
+          status: "Live",
+          sales: 8,
+          rating: 5.0,
+          imageUrl: "https://picsum.photos/seed/erp/800/600",
+          developer: "Teqbasket Core",
+          tags: ["ERP", "Enterprise", "Logic"],
+          isFeatured: true
+        },
+        {
+          name: "Serverless API Proxy",
+          price: "$199",
+          category: "Plugins & Addons",
+          shortDescription: "Edge-optimized API gateway with caching.",
+          description: "Establish high-speed API tunnels with automated rate limiting and global caching logic.",
+          version: "1.0.5",
+          status: "Live",
+          sales: 312,
+          rating: 4.5,
+          imageUrl: "https://picsum.photos/seed/api/800/600",
+          developer: "Teqbasket Labs",
+          tags: ["API", "Serverless", "Edge"],
+          isFeatured: false
+        },
+        {
+          name: "High-Speed CDN Mesh",
+          price: "$249",
+          category: "Plugins & Addons",
+          shortDescription: "Global asset propagation plugin.",
+          description: "Automate the delivery of your digital assets to planetary edge nodes with zero-trust verification.",
+          version: "2.2.1",
+          status: "Live",
+          sales: 145,
+          rating: 4.9,
+          imageUrl: "https://picsum.photos/seed/cdn/800/600",
+          developer: "Teqbasket Core",
+          tags: ["CDN", "Propagation", "Assets"],
+          isFeatured: false
+        }
+      ];
+
+      for (const p of products) {
+        await addDoc(collection(db, 'marketplace'), { 
+          ...p, 
+          features: [
+            "V8 Isolate Compatible",
+            "Zero-Trust Architecture",
+            "Instant Edge Hydration",
+            "Full Source Access"
+          ],
+          changelog: "v" + p.version + " - Initial production mesh deployment.",
+          createdAt: serverTimestamp() 
+        });
+      }
+
+      toast({ title: "Infrastructure Mesh Seeded", description: "Services, Projects, and 10 Marketplace Products initialized." });
     } catch (e) {
       toast({ title: "Seeding Failed", variant: "destructive" });
     } finally {
