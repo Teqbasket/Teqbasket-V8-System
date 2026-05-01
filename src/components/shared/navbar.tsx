@@ -191,9 +191,13 @@ export function Navbar() {
         scrolled ? "py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-8 bg-transparent"
       )}
     >
-      {content.enableCanvas && mounted && (
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
-      )}
+      <canvas 
+        ref={canvasRef} 
+        className={cn(
+          "absolute inset-0 w-full h-full pointer-events-none opacity-40",
+          (!mounted || !content.enableCanvas) && "invisible"
+        )} 
+      />
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
         <Link href="/" className="flex items-center gap-3 group">

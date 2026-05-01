@@ -19,6 +19,8 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const { data: adminSettings } = useDoc(adminSettingsRef);
 
   useEffect(() => {
+    // Only execute redirection logic after settings are loaded on the client.
+    // This prevents hydration mismatches during the initial server-client handshake.
     if (loading || !settings) return;
 
     const isMaintenanceMode = settings.maintenanceMode === true;
@@ -27,7 +29,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     
     // Check if the current user is a registered Admin Node
     const isFoundingAdmin = user && adminSettings && adminSettings.uid === user.uid;
-    const isInternalAdmin = user?.email?.endsWith('@teqbasket.com');
+    const isInternalAdmin = user?.email?.endsWith('@teqbasket.com') || user?.email === 'teqbasketcanada@gmail.com';
     const hasAdminAuthority = isFoundingAdmin || isInternalAdmin;
 
     if (isMaintenanceMode) {
@@ -48,7 +50,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     }
   }, [settings, adminSettings, loading, pathname, user, router]);
 
-  if (loading) return null;
-
+  // CRITICAL: Always return children during hydration to match server-side HTML.
+  // Returning null while loading would cause a hydration mismatch at the root layout.
   return <>{children}</>;
 }
