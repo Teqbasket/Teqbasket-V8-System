@@ -1,10 +1,10 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.4
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.5
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-08T17:00:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-08T18:00:00Z
  * 
- * 1. Robust Discovery: Explicit collection-level authorization for public listing.
+ * 1. Robust Discovery: Unequivocal authorization for public list/get operations.
  * 2. Simplified Mesh: Consolidating public read kernels for zero-latency hydration.
  * 3. Authority Lockdown: teqbasketcanada@gmail.com is the sole master node.
  */
@@ -36,24 +36,62 @@ service cloud.firestore {
 
     // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
     
-    // Explicit read access for all discovery collections (Services, Projects, Pricing, Industries, Settings, Marketplace)
-    match /services { allow read: if true; }
-    match /services/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    // Explicit read access for all discovery registries (Services, Projects, Pricing, Industries, Settings, Marketplace)
+    // We authorize the collection path specifically for 'list' and the document path for 'get'
     
-    match /projects { allow read: if true; }
-    match /projects/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-
-    match /pricing-plans { allow read: if true; }
-    match /pricing-plans/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /services {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /services/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     
-    match /industries { allow read: if true; }
-    match /industries/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /projects {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /projects/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
 
-    match /settings { allow read: if true; }
-    match /settings/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /pricing-plans {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /pricing-plans/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /industries {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /industries/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
 
-    match /marketplace { allow read: if true; }
-    match /marketplace/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /settings {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /settings/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /marketplace {
+      allow list: if true;
+      allow get: if true;
+    }
+    match /marketplace/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
 
     // --- 2. ADMINISTRATIVE & CAMPAIGN DATA ---
 
