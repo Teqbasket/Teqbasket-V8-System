@@ -1,12 +1,12 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.1
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.3.2
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-08T14:20:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-08T15:45:00Z
  * 
- * 1. Priority Escalation: Moving discovery kernels to top priority.
- * 2. Explicit Authorization: Unequivocal 'list' and 'get' for public nodes.
- * 3. Authority Consolidation: Master node teqbasketcanada@gmail.com.
+ * 1. Robust Discovery: Unequivocal authorization for public node listing.
+ * 2. Path Consolidation: Standardizing wildcard patterns for services and projects.
+ * 3. Authority Lockdown: teqbasketcanada@gmail.com is the sole master node.
  */
 
 rules_version = '2';
@@ -36,51 +36,33 @@ service cloud.firestore {
 
     // --- 1. HIGH-PRIORITY PUBLIC DISCOVERY KERNELS ---
     
-    // Explicit read authorization for top-level collection listing
-    match /services {
-      allow list, get: if true;
-    }
-    match /services/{id=**} {
+    // Authorization for unauthenticated discovery of IT offerings and portfolio work
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /projects {
-      allow list, get: if true;
-    }
-    match /projects/{id=**} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans {
-      allow list, get: if true;
-    }
-    match /pricing-plans/{id=**} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    match /industries {
-      allow list, get: if true;
-    }
-    match /industries/{id=**} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings {
-      allow list, get: if true;
-    }
-    match /settings/{id=**} {
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace {
-      allow list, get: if true;
-    }
-    match /marketplace/{id=**} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
