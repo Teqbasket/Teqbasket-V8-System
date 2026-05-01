@@ -1,11 +1,11 @@
 
 /**
- * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.2.1
+ * TEQBASKET SOLUTIONS - SECURITY MESH PROTOCOL v2.2.2
  * 
- * ARCHITECTURAL PROPAGATION: 2025-06-07T14:30:00Z
+ * ARCHITECTURAL PROPAGATION: 2025-06-07T15:10:00Z
  * 
- * 1. Authority Consolidation: Restricted master bypass to teqbasketcanada@gmail.com exclusively.
- * 2. Explicit Collection Authority: Maintaining 'list' operations at the collection root for discovery nodes.
+ * 1. Authority Consolidation: Restricting master bypass to teqbasketcanada@gmail.com exclusively.
+ * 2. CRM Authority: Explicitly authorizing 'list' on /customers for CRM staff nodes.
  */
 
 rules_version = '2';
@@ -114,10 +114,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /customers/{id} {
-      allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
+    match /customers {
       allow list: if isCRMStaff();
       allow create: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
+    }
+
+    match /customers/{id} {
+      allow get: if isCRMStaff() || (isSignedIn() && (resource == null || resource.data.email == request.auth.token.email));
       allow update: if isCRMStaff() || (isSignedIn() && request.resource.data.email == request.auth.token.email);
       allow delete: if isAdmin();
     }
