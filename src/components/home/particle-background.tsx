@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 export function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cacheCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -12,12 +13,11 @@ export function ParticleBackground() {
     if (!ctx) return;
 
     let particles: Particle[] = [];
-    const particleCount = 60; // Reduced for performance
-    const proximity = 120; // Reduced for performance
-    const mouse = { x: 0, y: 0 };
+    const particleCount = 50; 
+    const proximity = 110; 
     let isVisible = true;
 
-    const colors = ["#0CD1F7", "#6366f1", "#BFFF00"];
+    const colors = ["#0CD1F7", "#6366f1", "#1466CC"];
 
     class Particle {
       x: number;
@@ -30,9 +30,9 @@ export function ParticleBackground() {
       constructor(w: number, h: number) {
         this.x = Math.random() * w;
         this.y = Math.random() * h;
-        this.vx = (Math.random() - 0.5) * 0.6;
-        this.vy = (Math.random() - 0.5) * 0.6;
-        this.radius = Math.random() * 1.5 + 0.5;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = (Math.random() - 0.5) * 0.4;
+        this.radius = Math.random() * 1.2 + 0.5;
         this.color = colors[Math.floor(Math.random() * colors.length)];
       }
 
@@ -48,16 +48,22 @@ export function ParticleBackground() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = 0.2;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
     }
 
-    const drawHexGrid = (w: number, h: number) => {
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
-      ctx.lineWidth = 0.5;
+    const preRenderGrid = (w: number, h: number) => {
+      const cache = document.createElement("canvas");
+      cache.width = w;
+      cache.height = h;
+      const cctx = cache.getContext("2d");
+      if (!cctx) return null;
+
+      cctx.beginPath();
+      cctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
+      cctx.lineWidth = 0.5;
       const size = 60;
       const h_spacing = size * Math.sqrt(3);
       const v_spacing = size * 1.5;
@@ -66,20 +72,22 @@ export function ParticleBackground() {
         for (let col = 0; row % 2 === 0 ? col < w / h_spacing + 1 : col < w / h_spacing + 2; col++) {
           const x = col * h_spacing + (row % 2 === 0 ? 0 : h_spacing / 2);
           const y = row * v_spacing;
-          ctx.moveTo(x + size * Math.cos(Math.PI / 6), y + size * Math.sin(Math.PI / 6));
+          cctx.moveTo(x + size * Math.cos(Math.PI / 6), y + size * Math.sin(Math.PI / 6));
           for (let i = 1; i < 6; i++) {
             const angle = (Math.PI / 3) * i + Math.PI / 6;
-            ctx.lineTo(x + size * Math.cos(angle), y + size * Math.sin(angle));
+            cctx.lineTo(x + size * Math.cos(angle), y + size * Math.sin(angle));
           }
-          ctx.closePath();
+          cctx.closePath();
         }
       }
-      ctx.stroke();
+      cctx.stroke();
+      return cache;
     };
 
     const init = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      cacheCanvasRef.current = preRenderGrid(canvas.width, canvas.height);
       particles = [];
       for (let i = 0; i < particleCount; i++) {
         particles.push(new Particle(canvas.width, canvas.height));
@@ -92,7 +100,10 @@ export function ParticleBackground() {
         return;
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawHexGrid(canvas.width, canvas.height);
+      
+      if (cacheCanvasRef.current) {
+        ctx.drawImage(cacheCanvasRef.current, 0, 0);
+      }
 
       for (let i = 0; i < particles.length; i++) {
         particles[i].update(canvas.width, canvas.height);
@@ -105,7 +116,7 @@ export function ParticleBackground() {
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.05 * (1 - dist / proximity)})`;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.04 * (1 - dist / proximity)})`;
             ctx.stroke();
           }
         }
@@ -119,7 +130,6 @@ export function ParticleBackground() {
     const handleResize = () => init();
     window.addEventListener("resize", handleResize);
     
-    // Performance: Pause when tab is not active
     const handleVisibility = () => { isVisible = document.visibilityState === 'visible'; };
     document.addEventListener("visibilitychange", handleVisibility);
 
@@ -129,5 +139,5 @@ export function ParticleBackground() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none bg-background" />;
+  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none bg-[#020305]" />;
 }

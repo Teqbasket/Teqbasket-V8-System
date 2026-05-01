@@ -15,8 +15,8 @@ export function ServicesOverview() {
 
   const servicesQuery = useMemoFirebase(() => {
     if (!db) return null;
-    // Explicitly filtering for isActive == true to satisfy Query-Aware Permissions (QAPs)
-    // in firestore.rules for unauthenticated discovery.
+    // Harmonized with Security Mesh Protocol v4.5.0
+    // Query includes specific filters to satisfy Query-Aware Permissions
     return query(
       collection(db, 'services'), 
       where('isActive', '==', true),

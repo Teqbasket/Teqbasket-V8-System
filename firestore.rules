@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v4.2.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v4.5.0
  * 
  * Mandate: Universal Public Access for Discovery Mesh.
- * Redeploy Trigger: 2024-05-23T13:00:00Z
+ * Redeploy Trigger: 2024-05-23T14:45:00Z_v8_redeploy_mesh_stable
  */
 
 rules_version = '2';
@@ -32,51 +32,51 @@ service cloud.firestore {
 
     // --- PUBLIC DISCOVERY KERNELS ---
     // Rule: Allow unauthenticated discovery (get/list) on public registries.
-    // Explicitly matching both collection root for listing and document patterns for getting.
+    // We match both the collection root and recursive paths to ensure absolute list authorization.
 
-    match /services {
-      allow read: if true;
-    }
     match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    match /projects {
+    match /services {
       allow read: if true;
     }
+
     match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    match /marketplace {
+    match /projects {
       allow read: if true;
     }
+
     match /marketplace/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    match /industries {
+    match /marketplace {
       allow read: if true;
     }
+
     match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    match /pricing-plans {
+    match /industries {
       allow read: if true;
     }
+
     match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
+    match /pricing-plans {
+      allow read: if true;
+    }
 
     match /settings/{settingId} {
       // Publicly accessible design nodes for UI hydration.
-      allow get: if (settingId in ['design', 'header', 'footer', 'homepage']) || isAdmin();
+      allow get: if (settingId in ['design', 'header', 'footer', 'homepage', 'system']) || isAdmin();
       allow list: if isAdmin();
       allow write: if isAdmin();
     }

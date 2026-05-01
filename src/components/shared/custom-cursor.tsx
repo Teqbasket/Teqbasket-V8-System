@@ -16,14 +16,19 @@ export function CustomCursor() {
       mousePos.current = { x: e.clientX, y: e.clientY };
       
       const target = e.target as HTMLElement;
-      const interactive = target.closest("button, a, [data-magnetic]");
-      setIsHovering(!!interactive);
+      const interactive = !!target.closest("button, a, [data-magnetic]");
+      
+      // Optimization: Only trigger React state update if hover status actually changes
+      setIsHovering(prev => {
+        if (prev !== interactive) return interactive;
+        return prev;
+      });
     };
 
     const animate = () => {
       // Smooth interpolation for the ring
-      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.15;
-      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.15;
+      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.2;
+      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.2;
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`;
