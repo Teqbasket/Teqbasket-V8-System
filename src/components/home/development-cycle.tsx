@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -21,6 +20,7 @@ export function DevelopmentCycle() {
   const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
+  const [mounted, setMounted] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -29,6 +29,7 @@ export function DevelopmentCycle() {
   const displaySubtitle = settings?.devCycleSubtitle || "Our circular methodology fuses UI/UX strategy with elite web and mobile engineering, ensuring a seamless data flow across the entire digital lifecycle.";
 
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % STEPS.length);
     }, 4000);
@@ -117,9 +118,12 @@ export function DevelopmentCycle() {
 
              {STEPS.map((step, i) => {
                 const angle = (i / STEPS.length) * Math.PI * 2 - Math.PI / 2;
-                const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-                const isLaptop = typeof window !== 'undefined' && window.innerWidth < 1440;
-                const dist = isMobile ? 38 : isLaptop ? 36 : 38;
+                // Use a fixed value for hydration (server matches client's initial render)
+                // then update once mounted to handle responsive screen widths.
+                const dist = !mounted 
+                  ? 38 
+                  : (window.innerWidth < 768 ? 38 : window.innerWidth < 1440 ? 36 : 38);
+                
                 return (
                   <div 
                     key={step.id}

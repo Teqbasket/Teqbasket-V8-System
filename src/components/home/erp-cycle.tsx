@@ -21,6 +21,7 @@ export function ErpCycle() {
   const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
+  const [mounted, setMounted] = useState(false);
   const [activeModule, setActiveModule] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -29,6 +30,7 @@ export function ErpCycle() {
   const displaySubtitle = settings?.erpSubtitle || "Our high-performance ERP kernels synchronize mission-critical business logic across your entire enterprise infrastructure.";
 
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
       setActiveModule((prev) => (prev + 1) % ERP_MODULES.length);
     }, 4500);
@@ -174,7 +176,10 @@ export function ErpCycle() {
 
           {ERP_MODULES.map((module, i) => {
             const angle = (i / ERP_MODULES.length) * Math.PI * 2 - Math.PI / 2;
-            const dist = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 42;
+            const dist = !mounted 
+              ? 44 
+              : (window.innerWidth < 768 ? 44 : 42);
+
             return (
               <div 
                 key={module.id}

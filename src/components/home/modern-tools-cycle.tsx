@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -26,6 +25,7 @@ export function ModernToolsCycle() {
   const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
+  const [mounted, setMounted] = useState(false);
   const [activeTool, setActiveTool] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -34,6 +34,7 @@ export function ModernToolsCycle() {
   const displaySubtitle = settings?.toolsSubtitle || "We synchronize elite modern technologies into a high-performance ecosystem, ensuring absolute scalability and intelligence at the planetary edge.";
 
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
       setActiveTool((prev) => (prev + 1) % TOOLS.length);
     }, 3500);
@@ -107,6 +108,9 @@ export function ModernToolsCycle() {
           <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
+          <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
+            {displayTitle} <span className="text-primary">{displayAccent}</span>
+          </h2>
           <p className="text-muted-foreground text-sm md:text-base lg:text-xl max-w-2xl mx-auto leading-relaxed font-light">
             {displaySubtitle}
           </p>
@@ -129,7 +133,10 @@ export function ModernToolsCycle() {
 
           {TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 42 : 40;
+            const distance = !mounted 
+              ? 40 
+              : (window.innerWidth < 768 ? 42 : 40);
+            
             return (
               <div 
                 key={tool.id}
