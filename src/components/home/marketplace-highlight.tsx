@@ -21,7 +21,7 @@ export function MarketplaceHighlight() {
     if (!db) return null;
     return query(
       collection(db, 'marketplace'),
-      where('status', '==', 'Live'),
+      where('isActive', '==', true),
       limit(3)
     );
   }, [db]);

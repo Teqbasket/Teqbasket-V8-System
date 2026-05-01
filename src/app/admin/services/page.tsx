@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -43,7 +42,6 @@ export default function AdminServices() {
   const db = useFirestore();
   const { user } = useUser();
   
-  // Explicitly gate queries by user authentication state to prevent permission errors on initial hydration
   const servicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'services') : null, [db, user]);
   const { data: services, loading } = useCollection(servicesQuery);
   
@@ -56,7 +54,7 @@ export default function AdminServices() {
     category: 'Web Development',
     icon: 'Code',
     color: 'text-blue-500',
-    status: 'Active',
+    isActive: true,
     pricing: '',
     priority: 0,
     isFeatured: false
@@ -102,7 +100,7 @@ export default function AdminServices() {
       category: 'Web Development', 
       icon: 'Code', 
       color: 'text-blue-500', 
-      status: 'Active', 
+      isActive: true, 
       pricing: '', 
       priority: 0, 
       isFeatured: false 
@@ -129,21 +127,12 @@ export default function AdminServices() {
       category: service.category || 'Web Development',
       icon: service.icon || 'Code',
       color: service.color || 'text-blue-500',
-      status: service.status || 'Active',
+      isActive: service.isActive ?? true,
       pricing: service.pricing || '',
       priority: service.priority || 0,
       isFeatured: service.isFeatured || false
     });
     setIsAddOpen(true);
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'Active': return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active</Badge>;
-      case 'Draft': return <Badge variant="outline" className="text-muted-foreground">Draft</Badge>;
-      case 'Archived': return <Badge variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20">Archived</Badge>;
-      default: return <Badge variant="outline">{status}</Badge>;
-    }
   };
 
   return (
@@ -188,18 +177,9 @@ export default function AdminServices() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Active">Active</SelectItem>
-                      <SelectItem value="Draft">Draft</SelectItem>
-                      <SelectItem value="Archived">Archived</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="flex items-center justify-between p-3 border rounded-lg bg-background">
+                  <Label className="text-xs">Active Status</Label>
+                  <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
                 </div>
                 <div className="space-y-2">
                   <Label>Pricing Info</Label>
@@ -302,7 +282,9 @@ export default function AdminServices() {
                         </Badge>
                       </div>
                     </TableCell>
-                    <TableCell>{getStatusBadge(service.status)}</TableCell>
+                    <TableCell>
+                       {service.isActive ? <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active Node</Badge> : <Badge variant="outline" className="opacity-50">Draft</Badge>}
+                    </TableCell>
                     <TableCell>
                       <span className="text-xs font-medium text-accent whitespace-nowrap">{service.pricing || 'Inquiry'}</span>
                     </TableCell>

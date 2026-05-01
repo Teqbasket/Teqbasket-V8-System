@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.5.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.6.0
  * 
- * Synchronized with V8 Ecosystem collection names and public discovery requirements.
- * Timestamp: 2024-05-24T12:00:00Z
+ * Synchronized with V8 Ecosystem collection names and query-aware discovery requirements.
+ * Mandate: Authorization Independence & Structural Segregation.
  */
 
 rules_version = '2';
@@ -19,13 +19,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** 
-     * Checks if the user is a registered Staff Member.
-     */
-    function isStaff() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
-    }
-
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
@@ -34,22 +27,28 @@ service cloud.firestore {
       );
     }
 
+    function isStaff() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
+    }
+
     // --- PUBLIC DISCOVERY KERNELS ---
-    // These collections are readable by all visitors to enable the catalog and homepage meshes.
-    // Explicitly allow 'list' and 'get' to satisfy query-aware permissions.
+    // Enforcing Query-Aware Permissions (QAPs) as per backend blueprint.
 
     match /services/{serviceId} {
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if resource.data.isActive == true || isAdmin();
       allow write: if isAdmin();
     }
 
     match /projects/{projectId} {
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if resource.data.isFeatured == true || isAdmin();
       allow write: if isAdmin();
     }
 
     match /marketplace/{assetId} {
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if resource.data.isActive == true || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -66,10 +65,9 @@ service cloud.firestore {
     // --- SETTINGS MESH ---
 
     match /settings/{settingId} {
-      // Design, Header, Footer, and Homepage settings must be public for the UI to hydrate.
-      allow get, list: if settingId in ['design', 'header', 'footer', 'homepage'];
-      // Admin and System settings are restricted to administrative nodes.
-      allow get: if (settingId in ['admin', 'system']) && isAdmin();
+      // Design, Header, Footer, and Homepage settings are public for the UI.
+      // System and Admin settings are restricted to administrative nodes.
+      allow get: if (settingId in ['design', 'header', 'footer', 'homepage']) || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -78,44 +76,40 @@ service cloud.firestore {
     match /customers/{customerId} {
       allow get: if isOwner(customerId) || isStaff();
       allow list: if isStaff();
-      allow create: if true; // Allow signups/lead capture
+      allow create: if true;
       allow update: if isOwner(customerId) || isStaff();
       allow delete: if isStaff();
     }
-
-    match /subscribers/{id} {
-      allow create: if true;
-      allow read, update, delete: if isStaff();
-    }
-
-    // --- TRANSACTIONAL & LOG DATA ---
-
-    match /orders/{id} {
-      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
-      allow create: if isSignedIn();
-      allow update, delete: if isStaff();
-    }
-
-    match /estimates/{id} {
-      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
-      allow create: if true;
-      allow update, delete: if isStaff();
-    }
-
-    match /invoices/{id} {
-      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
-      allow write: if isStaff();
-    }
-
-    // --- INTERNAL STAFF REGISTRY ---
 
     match /staff_members/{uid} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
+    match /orders/{id} {
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+      allow create: if isSignedIn();
+      allow update, delete: if isStaff();
+    }
+    
     match /newsletters/{id} {
       allow read, write: if isStaff();
+    }
+    
+    match /subscribers/{id} {
+      allow create: if true;
+      allow read, update, delete: if isStaff();
+    }
+
+    match /estimates/{id} {
+      allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
+      allow create: if true;
+      allow update, delete: if isStaff();
+    }
+
+    match /invoices/{id} {
+      allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
+      allow write: if isStaff();
     }
   }
 }

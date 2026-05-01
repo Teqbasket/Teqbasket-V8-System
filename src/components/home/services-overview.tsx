@@ -18,7 +18,7 @@ export function ServicesOverview() {
     if (!db) return null;
     return query(
       collection(db, 'services'), 
-      where('status', '==', 'Active'),
+      where('isActive', '==', true),
       orderBy('priority', 'asc'),
       limit(9)
     );
