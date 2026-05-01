@@ -1,26 +1,7 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v2.4.0
  * 
- * CORE PHILOSOPHY:
- * This ruleset implements a robust, role-based and ownership-based security model designed 
- * for a CRM, Marketplace, and Support ecosystem. It prioritizes "Authorization Independence" 
- * by denormalizing security context (like roles and ownership IDs) directly onto documents, 
- * minimizing cross-document lookups (get() calls) for performance and cost-efficiency.
- * 
- * DATA STRUCTURE:
- * - Public Catalog: /services, /projects, /digitalProducts, and their categories are top-level.
- * - Team/Internal: /clients, /tasks, /communicationLogs, /siteSettings are protected for internal staff.
- * - Customer Data: /customers/{id}/orders and /customers/{id}/supportTickets are nested for 
- *   clear ownership and structural segregation.
- * 
- * KEY SECURITY DECISIONS:
- * 1. Public Browsing: Unauthenticated users can list/get Services, Projects, and Digital Products 
- *    ONLY if they are marked as 'isActive' or 'isFeatured'. Queries MUST include the corresponding filter.
- * 2. Team Member Hierarchy: Access to administrative collections is restricted to users with a 
- *    valid entry in the /teamMembers collection. Roles (Admin, Manager, Editor) govern write permissions.
- * 3. Customer Privacy: Customers have exclusive access to their own data tree under /customers/{uid}.
- * 4. Relational Integrity: On creation of nested or linked documents, the rules enforce that the 
- *    internal ID (e.g., customerId) matches the authenticated user or the path parameters.
+ * Synchronized with V8 Ecosystem collection names and public discovery requirements.
  */
 
 rules_version = '2';
@@ -38,176 +19,102 @@ service cloud.firestore {
     }
 
     /** 
-     * Checks if the user is a registered Team Member.
-     * Uses a direct lookup on the teamMembers collection where ID == Auth UID.
+     * Checks if the user is a registered Staff Member.
+     * Maps to the 'staff_members' collection used in the Admin Panel.
      */
-    function isTeamMember() {
-      return isSignedIn() && exists(/databases/$(database)/documents/teamMembers/$(request.auth.uid));
-    }
-
-    function getTeamMemberData() {
-      return get(/databases/$(database)/documents/teamMembers/$(request.auth.uid)).data;
-    }
-
-    function hasRole(role) {
-      return isTeamMember() && getTeamMemberData().role == role;
+    function isStaff() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
     }
 
     function isAdmin() {
-      return hasRole('Admin');
+      return isSignedIn() && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        (exists(/databases/$(database)/documents/staff_members/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/staff_members/$(request.auth.uid)).data.role == 'Founding Admin')
+      );
     }
 
-    // --- COLLECTION RULES ---
+    // --- PUBLIC DISCOVERY KERNELS ---
+    // These collections are readable by all visitors to enable the catalog and homepage meshes.
 
-    /**
-     * @description Internal staff profiles. Owners can read/update self; Admins manage all.
-     * @path /teamMembers/{teamMemberId}
-     * @allow (get) If user is the owner or an Admin.
-     * @deny (list) If user is not an Admin.
-     * @principle Ownership and Role-based access.
-     */
-    match /teamMembers/{teamMemberId} {
-      allow get: if isOwner(teamMemberId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isAdmin() || isOwner(teamMemberId);
-      allow update: if (resource != null && isOwner(teamMemberId)) || isAdmin();
-      allow delete: if resource != null && isAdmin();
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    /**
-     * @description External marketplace users. Owners manage self; TeamMembers manage all.
-     * @path /customers/{customerId}
-     * @allow (create) If signing up as self.
-     * @deny (update) If trying to change another customer's profile.
-     */
+    match /projects/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /marketplace/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /industries/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pricing-plans/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- SETTINGS MESH ---
+
+    match /settings/{settingId} {
+      // Design, Header, Footer, and Homepage settings must be public for the UI to hydrate.
+      allow read: if settingId in ['design', 'header', 'footer', 'homepage'];
+      // Admin and System settings are restricted to administrative nodes.
+      allow read: if (settingId in ['admin', 'system']) && isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // --- CUSTOMER & CRM DATA ---
+
     match /customers/{customerId} {
-      allow get: if isOwner(customerId) || isTeamMember();
-      allow list: if isTeamMember();
-      allow create: if isOwner(customerId) || isTeamMember();
-      allow update: if (resource != null && isOwner(customerId)) || isTeamMember();
-      allow delete: if resource != null && isTeamMember();
+      allow get: if isOwner(customerId) || isStaff();
+      allow list: if isStaff();
+      allow create: if true; // Allow signups/lead capture
+      allow update: if isOwner(customerId) || isStaff();
+      allow delete: if isStaff();
     }
 
-    /**
-     * @description Publicly visible services. Restricted to 'isActive' for public browsing.
-     * @path /services/{serviceId}
-     * @allow (list) If the query filters for isActive == true.
-     * @deny (write) If the user is not an Admin.
-     */
-    match /services/{serviceId} {
-      allow get, list: if resource.data.isActive == true || isTeamMember();
-      allow create: if isAdmin();
-      allow update, delete: if resource != null && isAdmin();
+    match /subscribers/{id} {
+      allow create: if true;
+      allow read, update, delete: if isStaff();
     }
 
-    /**
-     * @description Portfolio projects. Restricted to 'isFeatured' for public browsing.
-     * @path /projects/{projectId}
-     */
-    match /projects/{projectId} {
-      allow get, list: if resource.data.isFeatured == true || isTeamMember();
-      allow create: if isAdmin();
-      allow update, delete: if resource != null && isAdmin();
+    // --- TRANSACTIONAL & LOG DATA ---
+
+    match /orders/{id} {
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+      allow create: if isSignedIn();
+      allow update, delete: if isStaff();
     }
 
-    /**
-     * @description Marketplace digital products. Restricted to 'isActive' for public browsing.
-     * @path /digitalProducts/{digitalProductId}
-     */
-    match /digitalProducts/{digitalProductId} {
-      allow get, list: if resource.data.isActive == true || isTeamMember();
-      allow create: if isAdmin();
-      allow update, delete: if resource != null && isAdmin();
+    match /estimates/{id} {
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+      allow create: if true;
+      allow update, delete: if isStaff();
     }
 
-    /**
-     * @description Categories for services, projects, and products. Publicly readable.
-     * @path /{categoryCollection}/{catId}
-     */
-    match /serviceCategories/{catId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
-    }
-    match /projectCategories/{catId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
-    }
-    match /digitalProductCategories/{catId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+    match /invoices/{id} {
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+      allow write: if isStaff();
     }
 
-    /**
-     * @description Client organizations. Internal TeamMember access only.
-     * @path /clients/{clientId}
-     */
-    match /clients/{clientId} {
-      allow get, list, create: if isTeamMember();
-      allow update, delete: if resource != null && isTeamMember();
+    // --- INTERNAL STAFF REGISTRY ---
+
+    match /staff_members/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
-    /**
-     * @description Nested contacts for clients.
-     * @path /clients/{clientId}/clientContacts/{contactId}
-     */
-    match /clients/{clientId}/clientContacts/{contactId} {
-      allow get, list: if isTeamMember() || (isSignedIn() && resource.data.externalAuthId == request.auth.uid);
-      allow create: if isTeamMember();
-      allow update, delete: if resource != null && isTeamMember();
-    }
-
-    /**
-     * @description Customer purchase history. Nested for ownership.
-     * @path /customers/{customerId}/orders/{orderId}
-     */
-    match /customers/{customerId}/orders/{orderId} {
-      allow get, list: if isOwner(customerId) || isTeamMember();
-      allow create: if isAdmin(); // Usually created via cloud function/system
-      allow update, delete: if resource != null && isAdmin();
-    }
-
-    /**
-     * @description Customer support inquiries.
-     * @path /customers/{customerId}/supportTickets/{ticketId}
-     * @principle Relational integrity enforced on create.
-     */
-    match /customers/{customerId}/supportTickets/{ticketId} {
-      allow get, list: if isOwner(customerId) || isTeamMember();
-      allow create: if isOwner(customerId) && request.resource.data.customerId == customerId;
-      allow update: if resource != null && (isOwner(customerId) || isTeamMember());
-      allow delete: if resource != null && isTeamMember();
-    }
-
-    /**
-     * @description Global site settings. Some public, most team-only.
-     * @path /siteSettings/{siteSettingId}
-     */
-    match /siteSettings/{siteSettingId} {
-      allow get, list: if resource.data.isPublic == true || isTeamMember();
-      allow create, update, delete: if isAdmin();
-    }
-
-    /**
-     * @description Internal administrative collections.
-     */
-    match /emailTemplates/{templateId} {
-      allow get, list, create: if isTeamMember();
-      allow update, delete: if resource != null && isTeamMember();
-    }
-
-    match /supportCategories/{catId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /tasks/{taskId} {
-      allow get, list, create: if isTeamMember();
-      allow update, delete: if resource != null && isTeamMember();
-    }
-
-    match /communicationLogs/{logId} {
-      allow get, list, create: if isTeamMember();
-      allow update, delete: if resource != null && isTeamMember();
+    match /newsletters/{id} {
+      allow read, write: if isStaff();
     }
   }
 }

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo } from 'react';
@@ -12,25 +11,33 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const db = useFirestore();
   const { user } = useUser();
   
+  // Publicly accessible design settings (contains maintenance status)
   const designRef = useMemo(() => db ? doc(db, "settings", "design") : null, [db]);
-  const adminSettingsRef = useMemo(() => db ? doc(db, "settings", "admin") : null, [db]);
   
-  const { data: settings, loading } = useDoc(designRef);
-  const { data: adminSettings } = useDoc(adminSettingsRef);
+  // Admin settings - only accessible if a user is logged in
+  const adminSettingsRef = useMemo(() => {
+    if (!db || !user) return null;
+    return doc(db, "settings", "admin");
+  }, [db, user]);
+  
+  const { data: settings, loading: loadingDesign } = useDoc(designRef);
+  const { data: adminSettings, isLoading: loadingAdmin } = useDoc(adminSettingsRef);
 
   useEffect(() => {
     // Only execute redirection logic after settings are loaded on the client.
-    // This prevents hydration mismatches during the initial server-client handshake.
-    if (loading || !settings) return;
+    if (loadingDesign || !settings) return;
 
     const isMaintenanceMode = settings.maintenanceMode === true;
     const isMaintenancePage = pathname === '/maintenance';
     const isAdminPath = pathname.startsWith('/admin');
     
     // Check if the current user is a registered Admin Node
-    const isFoundingAdmin = user && adminSettings && adminSettings.uid === user.uid;
-    const isInternalAdmin = user?.email?.endsWith('@teqbasket.com') || user?.email === 'teqbasketcanada@gmail.com';
-    const hasAdminAuthority = isFoundingAdmin || isInternalAdmin;
+    // We check both the hardcoded founding email and the dynamic admin settings
+    const isFoundingAdmin = user?.email === 'teqbasketcanada@gmail.com';
+    const isSettingsAdmin = user && adminSettings && adminSettings.uid === user.uid;
+    const isInternalStaff = user?.email?.endsWith('@teqbasket.com');
+    
+    const hasAdminAuthority = isFoundingAdmin || isSettingsAdmin || isInternalStaff;
 
     if (isMaintenanceMode) {
       // Non-admins on public paths are redirected to maintenance
@@ -48,9 +55,8 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
         router.push('/');
       }
     }
-  }, [settings, adminSettings, loading, pathname, user, router]);
+  }, [settings, adminSettings, loadingDesign, pathname, user, router]);
 
   // CRITICAL: Always return children during hydration to match server-side HTML.
-  // Returning null while loading would cause a hydration mismatch at the root layout.
   return <>{children}</>;
 }
