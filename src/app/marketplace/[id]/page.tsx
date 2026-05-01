@@ -88,7 +88,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         });
       }
     } catch (e) {
-      // Fallback for clipboard on failure
       try {
         await navigator.clipboard.writeText(url);
         toast({
@@ -182,7 +181,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <Navbar />
       
       <main className="pt-20 md:pt-32 pb-20 md:pb-24">
-        {/* Registry Path Header */}
         <div className="bg-secondary/20 border-y border-white/5 py-8 md:py-12 mb-8 md:mb-12">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -218,7 +216,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
             
-            {/* Main Content Node */}
             <div className="lg:col-span-8 space-y-8 md:space-y-12">
               <div className="relative aspect-video rounded-[1.5rem] md:rounded-[2.5rem] overflow-hidden border border-white/5 bg-secondary/10 group shadow-2xl">
                 <Image 
@@ -238,7 +235,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
 
-              {/* Technical Tabs Mesh */}
               <Tabs defaultValue="overview" className="space-y-6 md:space-y-12">
                 <div className="w-full overflow-x-auto no-scrollbar">
                   <TabsList className="bg-secondary/30 w-full justify-start h-12 md:h-14 p-1 rounded-xl md:rounded-2xl border border-white/5 flex-nowrap min-w-max">
@@ -322,7 +318,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </TabsContent>
               </Tabs>
 
-              {/* Technical Specifications */}
               <div className="pt-8 md:pt-12 border-t border-white/5 pb-12 md:pb-0">
                 <h3 className="text-lg md:text-xl font-headline font-bold mb-6 md:mb-8 uppercase tracking-widest text-center md:text-left">Technical DNA</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -346,10 +341,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </div>
 
-            {/* Sidebar Registry */}
             <div className="lg:col-span-4 space-y-6 md:space-y-8 sticky top-24 lg:top-32 pb-12 lg:pb-0">
               
-              {/* Acquisition Terminal Card */}
               <div className="bg-[#050608] border border-primary/20 rounded-[1.5rem] md:rounded-[2.5rem] p-6 md:p-8 shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-4 md:p-6 opacity-10 pointer-events-none">
                   <ShoppingBag className="w-12 h-12 md:w-16 md:h-16 text-primary" />
@@ -397,7 +390,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
 
-              {/* Asset Information Table */}
               <div className="p-6 md:p-8 bg-secondary/10 border border-white/5 rounded-[1.5rem] md:rounded-[2.5rem] space-y-6 md:space-y-8">
                  <h4 className="text-[10px] md:text-sm font-bold uppercase tracking-widest text-primary flex items-center gap-2">
                     <Box className="w-3.5 h-3.5 md:w-4 md:h-4" /> Registry Telemetry
@@ -444,7 +436,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                  </div>
               </div>
 
-              {/* Share & Report */}
               <div className="flex gap-3 md:gap-4 pb-8 md:pb-0">
                  <Button 
                    onClick={handleShareNode}
@@ -467,7 +458,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </div>
       </main>
 
-      {/* Acquisition Handshake Dialog */}
       <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
         <DialogContent className="bg-background/95 backdrop-blur-xl border-white/10 max-w-[90vw] md:max-w-md rounded-2xl md:rounded-[2rem]">
           <DialogHeader>
