@@ -71,24 +71,25 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   const handleShareNode = async () => {
     if (!product) return;
+    const url = typeof window !== 'undefined' ? window.location.href : '';
     const shareData = {
       title: product.name,
       text: product.shortDescription || `Check out this V8 technical kernel: ${product.name}`,
-      url: typeof window !== 'undefined' ? window.location.href : '',
+      url: url,
     };
 
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(shareData.url);
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
         toast({
           title: "URL Synchronized",
           description: "Marketplace link copied to clipboard mesh.",
         });
       }
     } catch (e) {
-      // Handled cancellation
+      // Handled cancellation or errors
     }
   };
 
