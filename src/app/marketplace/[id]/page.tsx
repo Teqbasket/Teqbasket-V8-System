@@ -34,7 +34,8 @@ import {
   Info,
   BookOpen,
   History,
-  Activity
+  Activity,
+  ExternalLink
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -205,6 +206,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     <Button onClick={handleAcquireNode} size="lg" className="flex-1 md:flex-none rounded-xl bg-primary hover:bg-accent text-white gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-10 shadow-xl shadow-primary/20">
                        <ShoppingBag className="w-4 h-4" /> Acquire Node
                     </Button>
+                    {product.codecanyonUrl && (
+                      <Link href={product.codecanyonUrl} target="_blank" className="flex-1 md:flex-none">
+                        <Button variant="outline" size="lg" className="w-full md:w-auto rounded-xl border-orange-500/30 bg-orange-500/5 text-orange-400 hover:bg-orange-500 hover:text-white transition-all gap-2 font-bold uppercase text-[9px] md:text-[10px] tracking-widest h-12 md:h-14 px-6 md:px-8">
+                           <ExternalLink className="w-4 h-4" /> Buy on CodeCanyon
+                        </Button>
+                      </Link>
+                    )}
                  </div>
               </div>
            </div>

@@ -89,7 +89,8 @@
         "price": { "type": "string" },
         "category": { "type": "string" },
         "description": { "type": "string" },
-        "status": { "type": "string" }
+        "status": { "type": "string" },
+        "codecanyonUrl": { "type": "string", "format": "uri" }
       },
       "required": ["id", "name", "price", "status"]
     },

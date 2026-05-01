@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, Edit2, ShoppingBag, Star, Tag, Box, User, Globe, Code, FileText, Layout, Zap, Link as LinkIcon, History, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, ShoppingBag, Star, Tag, Box, User, Globe, Code, FileText, Layout, Zap, Link as LinkIcon, History, Loader2, ExternalLink } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -50,6 +50,7 @@ export default function AdminMarketplace() {
     changelog: '',
     demoUrl: '',
     documentationUrl: '',
+    codecanyonUrl: '',
     compatibility: '',
     rating: 5.0,
     sales: 0,
@@ -109,7 +110,7 @@ export default function AdminMarketplace() {
   const resetForm = () => {
     setFormData({ 
       name: '', price: '', category: 'Web Templates', shortDescription: '', longDescriptionHtml: '', 
-      features: '', changelog: '', demoUrl: '', documentationUrl: '', compatibility: '',
+      features: '', changelog: '', demoUrl: '', documentationUrl: '', codecanyonUrl: '', compatibility: '',
       rating: 5.0, sales: 0, imageUrl: '', status: 'Live', version: '1.0.0', tags: '', 
       isFeatured: false, developer: 'Teqbasket Core' 
     });
@@ -139,6 +140,7 @@ export default function AdminMarketplace() {
       changelog: product.changelog || '',
       demoUrl: product.demoUrl || '',
       documentationUrl: product.documentationUrl || '',
+      codecanyonUrl: product.codecanyonUrl || '',
       compatibility: product.compatibility?.join(', ') || '',
       rating: product.rating || 5.0,
       sales: product.sales || 0,
@@ -292,6 +294,13 @@ export default function AdminMarketplace() {
                     <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Documentation Path</Label>
                     <Input value={formData.documentationUrl} onChange={(e) => setFormData({...formData, documentationUrl: e.target.value})} placeholder="https://docs..." className="bg-secondary/20" />
                   </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">CodeCanyon Registry Path</Label>
+                    <div className="relative">
+                      <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input value={formData.codecanyonUrl} onChange={(e) => setFormData({...formData, codecanyonUrl: e.target.value})} placeholder="https://codecanyon.net/item/..." className="bg-secondary/20 pl-10" />
+                    </div>
+                  </div>
                 </TabsContent>
               </Tabs>
 
@@ -329,6 +338,7 @@ export default function AdminMarketplace() {
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm">{product.name}</span>
                         {product.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
+                        {product.codecanyonUrl && <Badge className="bg-orange-500/20 text-orange-400 border-none text-[7px] h-3.5 px-1 font-bold">CC</Badge>}
                       </div>
                       <span className="text-[10px] text-muted-foreground uppercase font-bold font-mono tracking-tighter">v{product.version || "1.0.0"}</span>
                     </div>
