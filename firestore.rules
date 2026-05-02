@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v7.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v8.0.0
  * 
- * Mandate: Universal Public Access for Discovery Mesh via Explicit Propagation.
- * Redeploy Trigger: 2024-05-24T15:45:00Z_v8_explicit_sync_v7
+ * Protocol: Global Discovery Synchronization & Unified Authority Mesh.
+ * Trigger: 2024-05-24T18:30:00Z_v8_final_sync
  */
 
 rules_version = '2';
@@ -31,38 +31,37 @@ service cloud.firestore {
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
-    // Rule: Explicitly allow unauthenticated discovery (get/list) on public registries.
+    // Standardized for unauthenticated list/get operations.
     
-    match /services/{serviceId} {
+    match /services/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{projectId} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{assetId} {
+    match /marketplace/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries/{industryId} {
+    match /industries/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{planId} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{settingId} {
-      // Publicly accessible design nodes for UI hydration.
-      allow get: if (settingId in ['design', 'header', 'footer', 'homepage', 'system']) || isAdmin();
-      allow list: if isAdmin();
-      allow write: if isAdmin();
+    match /settings/{id} {
+      // Allow public get for UI hydration, restrict list/write to admins.
+      allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isAdmin();
+      allow list, write: if isAdmin();
     }
 
     // --- CUSTOMER & CRM DATA ---

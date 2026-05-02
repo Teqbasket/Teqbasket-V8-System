@@ -1,4 +1,3 @@
-
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -24,14 +23,17 @@ import {
   ShieldCheck,
   AlertCircle,
   ShoppingBag,
-  History
+  History,
+  Terminal,
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth, useUser } from "@/firebase";
-import { signOut } from "firebase/auth";
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { signOut, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { doc } from "firebase/firestore";
 
 const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -63,8 +65,13 @@ const AUTHORIZED_ADMINS = ["teqbasketcanada@gmail.com"];
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const auth = useAuth();
+  const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+
+  // Check if current user is a registered staff member
+  const staffMemberRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
+  const { data: staffMember, loading: loadingStaff } = useDoc(staffMemberRef);
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -77,18 +84,56 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
-  const isAdmin = user && AUTHORIZED_ADMINS.includes(user.email || "");
+  const handleSignIn = async () => {
+    if (!auth) return;
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      toast({ title: "Handshake Successful", description: "Identity node verified." });
+    } catch (error: any) {
+      toast({ title: "Handshake Failed", variant: "destructive" });
+    }
+  };
 
-  if (isUserLoading) {
+  const isAdmin = user && (AUTHORIZED_ADMINS.includes(user.email || "") || staffMember);
+
+  if (isUserLoading || (user && loadingStaff)) {
     return (
       <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
-        <Cpu className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.4em]">Verifying_Identity...</p>
+        <div className="relative">
+          <Cpu className="w-16 h-16 text-primary animate-spin" />
+          <div className="absolute inset-0 rounded-full border border-primary/20 animate-ping" />
+        </div>
+        <p className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.4em]">Verifying_Identity_Matrix...</p>
       </div>
     );
   }
 
-  if (!user || !isAdmin) {
+  // UX Fix: If not signed in, show high-tech login portal instead of just "Restricted"
+  if (!user) {
+    return (
+      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-[#050608] relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.05)_0%,transparent_70%)]" />
+        <div className="relative z-10 flex flex-col items-center">
+           <div className="p-6 bg-primary/10 rounded-[2.5rem] border border-primary/20 shadow-2xl mb-8 group hover:border-primary/50 transition-all duration-700">
+             <Terminal className="w-16 h-16 text-primary animate-pulse" />
+           </div>
+           <h1 className="text-4xl md:text-6xl font-editorial tracking-tighter uppercase mb-4">Master <span className="text-primary">Terminal</span></h1>
+           <p className="text-muted-foreground text-sm md:text-lg max-w-sm font-light leading-relaxed mb-10">
+              Identity handshake required to access administrative edge nodes.
+           </p>
+           <Button onClick={handleSignIn} size="lg" className="h-16 px-12 bg-primary hover:bg-accent text-white font-bold rounded-2xl gap-4 shadow-2xl shadow-primary/20 uppercase tracking-[0.2em] transition-all">
+              <ShieldCheck className="w-6 h-6" /> Initialize Handshake
+           </Button>
+           <Link href="/" className="mt-8">
+             <Button variant="link" className="text-muted-foreground hover:text-white uppercase tracking-widest text-[10px]">Return to Public Mesh</Button>
+           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
         <div className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20 shadow-2xl shadow-destructive/10">
@@ -98,14 +143,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-tighter">Terminal Restricted</h1>
           <div className="bg-secondary/20 p-4 rounded-xl border border-white/5 max-w-xs mx-auto">
             <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
-              <AlertCircle className="w-3 h-3" /> Required_Admin_Node:
+              <AlertCircle className="w-3 h-3" /> Active_Identity_Rejected:
             </p>
-            <ul className="text-xs font-mono text-primary space-y-1">
-              {AUTHORIZED_ADMINS.map(email => <li key={email}>{email}</li>)}
-            </ul>
+            <p className="text-xs font-mono text-primary truncate px-2">{user.email}</p>
           </div>
           <p className="text-muted-foreground text-xs md:text-sm max-w-xs mx-auto leading-relaxed font-light">
-            Please sign in with the verified administrative identity to access this mesh layer.
+            Your current identity node does not have sufficient authority to access this mesh layer.
           </p>
         </div>
         <div className="flex gap-4">

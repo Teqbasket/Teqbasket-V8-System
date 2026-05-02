@@ -14,14 +14,11 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   // Publicly accessible design settings (contains maintenance status)
   const designRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
   
-  // Admin settings - strictly only fetch if the user is a known authority node to prevent permission errors
-  const adminSettingsRef = useMemoFirebase(() => {
-    if (!db || !user || user.email !== 'teqbasketcanada@gmail.com') return null;
-    return doc(db, "settings", "admin");
-  }, [db, user]);
+  // Staff member check for admin authority
+  const staffRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
   
   const { data: settings, loading: loadingDesign } = useDoc(designRef);
-  const { data: adminSettings } = useDoc(adminSettingsRef);
+  const { data: staffMember, loading: loadingStaff } = useDoc(staffRef);
 
   useEffect(() => {
     if (loadingDesign || !settings) return;
@@ -30,12 +27,11 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     const isMaintenancePage = pathname === '/maintenance';
     const isAdminPath = pathname.startsWith('/admin');
     
-    // Check if the current user is a registered Admin Node
+    // Check if the current user is a registered Admin Node or in the staff collection
     const isFoundingAdmin = user?.email === 'teqbasketcanada@gmail.com';
-    const isSettingsAdmin = user && adminSettings && adminSettings.uid === user.uid;
-    const isInternalStaff = user?.email?.endsWith('@teqbasket.com');
+    const isInternalStaff = user?.email?.endsWith('@teqbasket.com') || !!staffMember;
     
-    const hasAdminAuthority = isFoundingAdmin || isSettingsAdmin || isInternalStaff;
+    const hasAdminAuthority = isFoundingAdmin || isInternalStaff;
 
     if (isMaintenanceMode) {
       // Non-admins on public paths are redirected to maintenance
@@ -53,7 +49,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
         router.push('/');
       }
     }
-  }, [settings, adminSettings, loadingDesign, pathname, user, router]);
+  }, [settings, staffMember, loadingDesign, pathname, user, router]);
 
   return <>{children}</>;
 }
