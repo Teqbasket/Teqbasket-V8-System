@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v9.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v10.0.0
  * 
- * Protocol: Unified Authority Mesh & Global Registry Synchronization.
- * Trigger: 2024-05-25T10:00:00Z_v9_unified_authority
+ * Protocol: Recursive Authority Mesh & Zero-Recursion Hierarchy.
+ * Trigger: 2024-05-25T11:00:00Z_v10_fix_recursion
  */
 
 rules_version = '2';
@@ -20,13 +20,20 @@ service cloud.firestore {
     }
 
     /**
+     * isAdminNode - Base authority check using the hardcoded founding admin email.
+     * Prevents recursion by not checking Firestore documents for this specific node.
+     */
+    function isAdminNode() {
+      return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
+    }
+
+    /**
      * isStaff - Checks if the current node has authority within the mesh.
      * Grants access if user is the founding admin or exists in the staff registry.
      */
     function isStaff() {
-      return isSignedIn() && (
-        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
+      return isAdminNode() || (
+        isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
@@ -39,32 +46,33 @@ service cloud.firestore {
 
     // --- PUBLIC DISCOVERY KERNELS ---
     
-    match /services/{id} {
+    // Using recursive wildcards to ensure root-level list and document-level get are both authorized.
+    match /services/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{id} {
+    match /projects/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{id} {
+    match /marketplace/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries/{id} {
+    match /industries/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{id} {
+    match /pricing-plans/{id=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /settings/{id} {
+    match /settings/{id=**} {
       // Allow public get for UI hydration (theme, headers), restrict list/write to admins.
       allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isAdmin();
       allow list, write: if isAdmin();
@@ -72,7 +80,7 @@ service cloud.firestore {
 
     // --- CUSTOMER & CRM DATA ---
 
-    match /customers/{customerId} {
+    match /customers/{customerId=**} {
       allow get: if isOwner(customerId) || isStaff();
       allow list: if isStaff();
       allow create: if true;
@@ -81,33 +89,33 @@ service cloud.firestore {
     }
 
     match /staff_members/{uid} {
-      // Required for UI authority checks
+      // Required for UI authority checks. Prevent recursion by using isAdminNode for write.
       allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isAdminNode();
     }
 
-    match /orders/{orderId} {
+    match /orders/{orderId=**} {
       allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
     
-    match /newsletters/{newsletterId} {
+    match /newsletters/{newsletterId=**} {
       allow read, write: if isStaff();
     }
     
-    match /subscribers/{subscriberId} {
+    match /subscribers/{subscriberId=**} {
       allow create: if true;
       allow read, update, delete: if isStaff();
     }
 
-    match /estimates/{estimateId} {
+    match /estimates/{estimateId=**} {
       allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
       allow create: if true;
       allow update, delete: if isStaff();
     }
 
-    match /invoices/{invoiceId} {
+    match /invoices/{invoiceId=**} {
       allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
       allow write: if isStaff();
     }
