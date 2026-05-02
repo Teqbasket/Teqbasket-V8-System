@@ -1,8 +1,9 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v11.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v12.0.0
  * 
- * Protocol: Zero-Recursion Hierarchy & Explicit Registry Authorization.
- * Trigger: 2024-05-25T14:30:00Z_v11_explicit_list_authorization
+ * Protocol: Explicit Node Match & Zero-Recursion Authority.
+ * Resolve: Explicitly authorize 'list' on collection roots to prevent hydration failure.
+ * Timestamp: 2024-05-25T16:45:00Z_v12_explicit_collection_authorization
  */
 
 rules_version = '2';
@@ -20,16 +21,15 @@ service cloud.firestore {
     }
 
     /**
-     * isAdminNode - Base authority check using the hardcoded founding admin email.
-     * Breaking recursion by avoiding document lookups for this specific identity node.
+     * isAdminNode - Primary authority handshake using the founding identity.
+     * Prevents recursion by using a direct string comparison on the token.
      */
     function isAdminNode() {
       return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
 
     /**
-     * isStaff - Checks if the current node has authority within the mesh.
-     * Authorizes access if user is the founding admin or exists in the staff registry.
+     * isStaff - Checks if the current node exists in the staff registry.
      */
     function isStaff() {
       return isAdminNode() || (
@@ -37,98 +37,106 @@ service cloud.firestore {
       );
     }
 
-    function isAdmin() {
-      return isStaff();
-    }
-
     // --- PUBLIC DISCOVERY KERNELS ---
     
-    // Explicitly authorizing read access for public registries to ensure hydration success.
+    // Services Registry
     match /services {
-      allow read: if true;
+      allow list, get: if true;
     }
-    match /services/{serviceId=**} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /services/{id} {
+      allow get: if true;
+      allow write: if isStaff();
     }
 
+    // Projects Registry
     match /projects {
-      allow read: if true;
+      allow list, get: if true;
     }
-    match /projects/{projectId=**} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /projects/{id} {
+      allow get: if true;
+      allow write: if isStaff();
     }
 
+    // Marketplace Registry
     match /marketplace {
-      allow read: if true;
+      allow list, get: if true;
     }
-    match /marketplace/{assetId=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /industries {
-      allow read: if true;
-    }
-    match /industries/{industryId=**} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /marketplace/{id} {
+      allow get: if true;
+      allow write: if isStaff();
     }
 
-    match /pricing-plans {
-      allow read: if true;
-    }
-    match /pricing-plans/{planId=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+    // Industry & Pricing Registries
+    match /industries { allow list, get: if true; }
+    match /industries/{id} { allow get: if true; allow write: if isStaff(); }
 
-    match /settings/{id=**} {
-      // Allow public get for UI hydration (theme, headers, homepage), restrict list/write to admins.
-      allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isAdmin();
-      allow list, write: if isAdmin();
+    match /pricing-plans { allow list, get: if true; }
+    match /pricing-plans/{id} { allow get: if true; allow write: if isStaff(); }
+
+    // Settings Configuration
+    match /settings/{id} {
+      allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isStaff();
+      allow list, write: if isStaff();
     }
 
     // --- CUSTOMER & CRM DATA ---
 
-    match /customers/{customerId=**} {
-      allow get: if isOwner(customerId) || isStaff();
+    // CRM Intelligence
+    match /customers {
       allow list: if isStaff();
       allow create: if true;
+    }
+    match /customers/{customerId} {
+      allow get: if isOwner(customerId) || isStaff();
       allow update: if isOwner(customerId) || isStaff();
       allow delete: if isStaff();
+      allow create: if true;
     }
 
+    // Staff Registry
+    match /staff_members {
+      allow list: if isSignedIn();
+    }
     match /staff_members/{uid} {
-      // Required for authority handshakes. AdminNode is required for initialization/write.
       allow read: if isSignedIn();
       allow write: if isAdminNode();
     }
 
-    match /orders/{orderId=**} {
+    // Order Telemetry
+    match /orders {
+      allow list: if isStaff();
+      allow create: if isSignedIn();
+    }
+    match /orders/{orderId} {
       allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
     
-    match /newsletters/{newsletterId=**} {
-      allow read, write: if isStaff();
-    }
+    // Communication & Marketing
+    match /newsletters { allow list: if isStaff(); }
+    match /newsletters/{id} { allow read, write: if isStaff(); }
     
-    match /subscribers/{subscriberId=**} {
-      allow create: if true;
-      allow read, update, delete: if isStaff();
-    }
+    match /subscribers { allow list: if isStaff(); allow create: if true; }
+    match /subscribers/{id} { allow read, update, delete: if isStaff(); allow create: if true; }
 
-    match /estimates/{estimateId=**} {
-      allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
+    // Architectural Inquiries (Estimates)
+    match /estimates {
+      allow list: if isStaff();
+      allow create: if true;
+    }
+    match /estimates/{estimateId} {
+      allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow create: if true;
       allow update, delete: if isStaff();
     }
 
-    match /invoices/{invoiceId=**} {
-      allow read: if (isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff())) || isAdmin();
+    // Financial Matrix (Invoices)
+    match /invoices {
+      allow list: if isStaff();
+    }
+    match /invoices/{invoiceId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow write: if isStaff();
     }
   }
