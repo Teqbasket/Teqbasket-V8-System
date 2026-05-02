@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v10.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v11.0.0
  * 
- * Protocol: Recursive Authority Mesh & Zero-Recursion Hierarchy.
- * Trigger: 2024-05-25T11:00:00Z_v10_fix_recursion
+ * Protocol: Zero-Recursion Hierarchy & Explicit Registry Authorization.
+ * Trigger: 2024-05-25T14:30:00Z_v11_explicit_list_authorization
  */
 
 rules_version = '2';
@@ -21,7 +21,7 @@ service cloud.firestore {
 
     /**
      * isAdminNode - Base authority check using the hardcoded founding admin email.
-     * Prevents recursion by not checking Firestore documents for this specific node.
+     * Breaking recursion by avoiding document lookups for this specific identity node.
      */
     function isAdminNode() {
       return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
@@ -29,7 +29,7 @@ service cloud.firestore {
 
     /**
      * isStaff - Checks if the current node has authority within the mesh.
-     * Grants access if user is the founding admin or exists in the staff registry.
+     * Authorizes access if user is the founding admin or exists in the staff registry.
      */
     function isStaff() {
       return isAdminNode() || (
@@ -37,43 +37,55 @@ service cloud.firestore {
       );
     }
 
-    /**
-     * isAdmin - High-level authority for critical system overrides.
-     */
     function isAdmin() {
       return isStaff();
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
     
-    // Using recursive wildcards to ensure root-level list and document-level get are both authorized.
-    match /services/{id=**} {
+    // Explicitly authorizing read access for public registries to ensure hydration success.
+    match /services {
+      allow read: if true;
+    }
+    match /services/{serviceId=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /projects/{id=**} {
+    match /projects {
+      allow read: if true;
+    }
+    match /projects/{projectId=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /marketplace/{id=**} {
+    match /marketplace {
+      allow read: if true;
+    }
+    match /marketplace/{assetId=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /industries/{id=**} {
+    match /industries {
+      allow read: if true;
+    }
+    match /industries/{industryId=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /pricing-plans/{id=**} {
+    match /pricing-plans {
+      allow read: if true;
+    }
+    match /pricing-plans/{planId=**} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
     match /settings/{id=**} {
-      // Allow public get for UI hydration (theme, headers), restrict list/write to admins.
+      // Allow public get for UI hydration (theme, headers, homepage), restrict list/write to admins.
       allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isAdmin();
       allow list, write: if isAdmin();
     }
@@ -89,7 +101,7 @@ service cloud.firestore {
     }
 
     match /staff_members/{uid} {
-      // Required for UI authority checks. Prevent recursion by using isAdminNode for write.
+      // Required for authority handshakes. AdminNode is required for initialization/write.
       allow read: if isSignedIn();
       allow write: if isAdminNode();
     }
