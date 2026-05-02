@@ -1,8 +1,8 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v8.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v9.0.0
  * 
- * Protocol: Global Discovery Synchronization & Unified Authority Mesh.
- * Trigger: 2024-05-24T18:30:00Z_v8_final_sync
+ * Protocol: Unified Authority Mesh & Global Registry Synchronization.
+ * Trigger: 2024-05-25T10:00:00Z_v9_unified_authority
  */
 
 rules_version = '2';
@@ -19,19 +19,25 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
+    /**
+     * isStaff - Checks if the current node has authority within the mesh.
+     * Grants access if user is the founding admin or exists in the staff registry.
+     */
+    function isStaff() {
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
-    function isStaff() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
+    /**
+     * isAdmin - High-level authority for critical system overrides.
+     */
+    function isAdmin() {
+      return isStaff();
     }
 
     // --- PUBLIC DISCOVERY KERNELS ---
-    // Standardized for unauthenticated list/get operations.
     
     match /services/{id} {
       allow read: if true;
@@ -59,7 +65,7 @@ service cloud.firestore {
     }
 
     match /settings/{id} {
-      // Allow public get for UI hydration, restrict list/write to admins.
+      // Allow public get for UI hydration (theme, headers), restrict list/write to admins.
       allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isAdmin();
       allow list, write: if isAdmin();
     }
@@ -75,6 +81,7 @@ service cloud.firestore {
     }
 
     match /staff_members/{uid} {
+      // Required for UI authority checks
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
