@@ -196,6 +196,6 @@
         }
       }
     ],
-    "reasoning": "Synchronized Security Rules v5.0.0 to explicitly authorize root-level list operations on public discovery kernels."
+    "reasoning": "Synchronized Security Mesh Protocol v13.0.0 to utilize document wildcard matches, unequivocally authorizing collection-level list operations."
   }
 }
