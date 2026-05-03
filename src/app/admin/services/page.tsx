@@ -72,24 +72,26 @@ export default function AdminServices() {
 
     if (editingService) {
       const docRef = doc(db, 'services', editingService.id);
-      updateDoc(docRef, data).catch(async (e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data
-        }));
-      });
-      toast({ title: "Service Updated" });
+      updateDoc(docRef, data)
+        .then(() => toast({ title: "Service Updated", description: "V8 Registry synchronized." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: data
+          }));
+        });
     } else {
       const colRef = collection(db, 'services');
-      addDoc(colRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data
-        }));
-      });
-      toast({ title: "Service Added" });
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() })
+        .then(() => toast({ title: "Service Published", description: "Node deployed to mesh." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: colRef.path,
+            operation: 'create',
+            requestResourceData: data
+          }));
+        });
     }
 
     setIsAddOpen(false);
@@ -110,13 +112,14 @@ export default function AdminServices() {
   const handleDelete = (id: string) => {
     if (!db) return;
     const docRef = doc(db, 'services', id);
-    deleteDoc(docRef).catch(async (e) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: docRef.path,
-        operation: 'delete'
-      }));
-    });
-    toast({ title: "Service Deleted", variant: "destructive" });
+    deleteDoc(docRef)
+      .then(() => toast({ title: "Service Terminated", variant: "destructive" }))
+      .catch(async (e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete'
+        }));
+      });
   };
 
   const openEdit = (service: any) => {
@@ -147,24 +150,24 @@ export default function AdminServices() {
           if (!open) setEditingService(null);
         }}>
           <DialogTrigger asChild>
-            <Button className="gap-2 w-full md:w-auto">
-              <Plus className="w-4 h-4" /> Add Service
+            <Button className="gap-2 w-full md:w-auto h-12 bg-primary font-bold">
+              <Plus className="w-4 h-4" /> Add Service Node
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh]">
+          <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh] bg-background/95 backdrop-blur-xl border-white/10">
             <DialogHeader>
-              <DialogTitle>{editingService ? 'Edit Service Offering' : 'Add New Service Offering'}</DialogTitle>
+              <DialogTitle>{editingService ? 'Modify Service Node' : 'Initialize New Service Node'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-6 pt-4">
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Service Title</Label>
-                  <Input value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} required placeholder="e.g. Cloud Migration" />
+                  <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Service Title</Label>
+                  <Input value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} required placeholder="e.g. Cloud Migration" className="bg-secondary/20" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Service Category</Label>
+                  <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Service Category</Label>
                   <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-secondary/20">
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -177,62 +180,58 @@ export default function AdminServices() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="flex items-center justify-between p-3 border rounded-lg bg-background">
-                  <Label className="text-xs">Active Status</Label>
+                <div className="flex items-center justify-between p-3 border border-white/5 rounded-lg bg-secondary/10">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Active Node</Label>
                   <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Pricing Info</Label>
-                  <Input value={formData.pricing} onChange={(e) => setFormData({...formData, pricing: e.target.value})} placeholder="e.g. From $99/mo" />
+                  <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Pricing Node</Label>
+                  <Input value={formData.pricing} onChange={(e) => setFormData({...formData, pricing: e.target.value})} placeholder="e.g. From $99/mo" className="bg-secondary/20" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Display Priority</Label>
-                  <Input type="number" value={formData.priority} onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})} />
+                  <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Mesh Priority</Label>
+                  <Input type="number" value={formData.priority} onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})} className="bg-secondary/20" />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Description</Label>
-                <Textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} required rows={3} />
+                <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Registry Description</Label>
+                <Textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} required rows={3} className="bg-secondary/20" />
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Visual Representation</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Visual Representation</Label>
                     <div className="grid grid-cols-3 gap-2">
                       {ICON_OPTIONS.map((opt) => (
                         <button
                           key={opt.value}
                           type="button"
                           onClick={() => setFormData({...formData, icon: opt.value})}
-                          className={`p-3 border rounded-lg flex items-center justify-center transition-all ${formData.icon === opt.value ? 'bg-primary/20 border-primary' : 'bg-background hover:bg-secondary'}`}
+                          className={`p-3 border rounded-lg flex items-center justify-center transition-all ${formData.icon === opt.value ? 'bg-primary/20 border-primary' : 'bg-secondary/20 border-white/5 hover:bg-secondary/40'}`}
                         >
                           <opt.icon className={`w-5 h-5 ${formData.icon === opt.value ? 'text-primary' : 'text-muted-foreground'}`} />
                         </button>
                       ))}
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Tailwind Color Class</Label>
-                    <Input value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} placeholder="text-blue-500" />
-                  </div>
                 </div>
 
                 <div className="flex flex-col gap-6">
-                  <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
+                  <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
                     <div className="space-y-1">
-                      <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Service</Label>
-                      <p className="text-[10px] text-muted-foreground uppercase">Highlight on homepage</p>
+                      <Label className="flex items-center gap-2 text-primary font-bold"><Star className="w-3 h-3 text-accent fill-current" /> Featured Service</Label>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Highlight on public mesh</p>
                     </div>
                     <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
                   </div>
                 </div>
               </div>
 
-              <DialogFooter className="pt-4 border-t">
-                <Button type="submit" className="w-full h-12 text-lg font-bold bg-primary shadow-lg shadow-primary/20">
-                  {editingService ? 'Save Service Updates' : 'Publish New Service'}
+              <DialogFooter className="pt-4 border-t border-white/5">
+                <Button type="submit" className="w-full h-12 text-lg font-bold bg-primary shadow-lg shadow-primary/20 uppercase tracking-widest">
+                  {editingService ? 'Propagate Node Update' : 'Deploy Service Node'}
                 </Button>
               </DialogFooter>
             </form>
@@ -240,29 +239,29 @@ export default function AdminServices() {
         </Dialog>
       </div>
 
-      <Card className="bg-secondary/10 border-border overflow-hidden">
+      <Card className="bg-secondary/10 border-white/5 overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-secondary/50">
-                <TableRow>
-                  <TableHead className="w-[80px]">Icon</TableHead>
-                  <TableHead>Service / Category</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Pricing</TableHead>
-                  <TableHead className="text-center">Priority</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+              <TableHeader className="bg-secondary/30">
+                <TableRow className="border-white/5">
+                  <TableHead className="w-[80px] text-[10px] uppercase font-bold tracking-widest">Node</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest">Capability / Matrix</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest">Mesh Status</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold tracking-widest">Rate</TableHead>
+                  <TableHead className="text-center text-[10px] uppercase font-bold tracking-widest">Priority</TableHead>
+                  <TableHead className="text-right text-[10px] uppercase font-bold tracking-widest">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-12">Loading services...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="text-center py-24"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                 ) : services?.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-12 text-muted-foreground">No service records found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="text-center py-24 text-muted-foreground italic">No service nodes detected in the mesh.</TableCell></TableRow>
                 ) : [...(services || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((service) => (
-                  <TableRow key={service.id} className={service.isFeatured ? "bg-accent/5" : ""}>
+                  <TableRow key={service.id} className={service.isFeatured ? "bg-primary/5 border-white/5" : "border-white/5 hover:bg-white/5 transition-colors group"}>
                     <TableCell>
-                      <div className={`p-3 bg-background rounded-xl border border-border w-fit ${service.color || 'text-primary'}`}>
+                      <div className={`p-3 bg-background rounded-xl border border-white/10 w-fit ${service.color || 'text-primary'}`}>
                         {service.icon === 'Code' && <Code className="w-5 h-5" />}
                         {service.icon === 'Cloud' && <Cloud className="w-5 h-5" />}
                         {service.icon === 'Database' && <Database className="w-5 h-5" />}
@@ -277,26 +276,26 @@ export default function AdminServices() {
                           <span className="font-bold text-sm md:text-base">{service.title}</span>
                           {service.isFeatured && <Star className="w-3 h-3 text-accent fill-current" />}
                         </div>
-                        <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-wider px-2 py-0">
-                          {service.category || 'Uncategorized'}
+                        <Badge variant="secondary" className="w-fit text-[9px] uppercase font-bold tracking-wider px-2 py-0 border-white/5">
+                          {service.category || 'Standard'}
                         </Badge>
                       </div>
                     </TableCell>
                     <TableCell>
-                       {service.isActive ? <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active Node</Badge> : <Badge variant="outline" className="opacity-50">Draft</Badge>}
+                       {service.isActive ? <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active Node</Badge> : <Badge variant="outline" className="opacity-50">Dormant</Badge>}
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs font-medium text-accent whitespace-nowrap">{service.pricing || 'Inquiry'}</span>
+                      <span className="text-xs font-mono font-bold text-accent whitespace-nowrap">{service.pricing || 'Inquiry'}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <Badge variant="secondary" className="font-mono text-[10px]">{service.priority || 0}</Badge>
+                      <Badge variant="secondary" className="font-mono text-[10px] bg-background/50">{service.priority || 0}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 md:gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(service)} className="h-8 w-8 hover:bg-primary/10 hover:text-primary">
+                      <div className="flex justify-end gap-1 md:gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(service)} className="h-9 w-9 hover:bg-white/10">
                           <Edit2 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} className="h-9 w-9 text-destructive hover:bg-destructive/10">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>

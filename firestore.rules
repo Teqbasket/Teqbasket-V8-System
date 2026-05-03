@@ -2,108 +2,112 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- AUTHENTICATION & AUTHORITY KERNELS ---
+    // --- IDENTITY KERNELS ---
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
 
-    // Check if the request node matches a verified administrative identity.
-    function isAdminNode() {
-      return request.auth != null && (
+    function isAdmin() {
+      return isAuthenticated() && (
         request.auth.token.email == "teqbasketcanada@gmail.com" ||
         request.auth.token.email == "admin@teqbasket.com"
       );
     }
 
-    // Check if the request node has staff-level authority.
     function isStaff() {
-      return request.auth != null && (
-        isAdminNode() || 
+      return isAuthenticated() && (
+        isAdmin() || 
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
     // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly allow public listing for registries to prevent hydration crashes on homepage.
+    // Explicitly authorize get and list operations for registries to prevent hydration crashes.
     
     match /services/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /industries/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /pricing-plans/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /settings/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
 
     match /newsletters/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // --- PRIORITY 2: IDENTITY & RELATIONSHIP HANDSHAKING ---
-    
+    // --- PRIORITY 2: RELATIONSHIP MESH ---
+
     match /customers/{id} {
-      allow create, list, get: if true; 
-      allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
-      allow delete: if isAdminNode();
+      allow create: if true;
+      allow list: if isStaff();
+      allow get: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
+      allow update: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
+      allow delete: if isAdmin();
     }
 
     match /subscribers/{id} {
-      allow create, list, get: if true;
-      allow write: if isStaff();
+      allow create: if true;
+      allow read, write: if isStaff();
     }
 
     match /contact_inquiries/{id} {
       allow create: if true;
-      allow get, list, write: if isStaff();
+      allow read, write: if isStaff();
     }
 
     match /staff_members/{id} {
-      allow read: if request.auth != null;
-      allow write: if isAdminNode();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // --- PRIORITY 3: ZERO-TRUST RELATIONSHIP REGISTRIES ---
+    // --- PRIORITY 3: TRANSACTIONAL NODES ---
 
     match /estimates/{id} {
       allow create: if true;
-      allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
+      allow get, list: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
-      allow create: if request.auth != null;
-      allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
+      allow create: if isAuthenticated();
+      allow get, list: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
+      allow get, list: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow create, update, delete: if isStaff();
     }
 
-    // --- PRIORITY 4: MASTER CATCH-ALL (USER REQUESTED) ---
-    // This allows broad access to any document for signed-in users across the entire mesh.
+    // --- PRIORITY 4: MASTER AUTH CATCH-ALL ---
+    // Broad read/write access for any authenticated node across the entire mesh.
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isAuthenticated();
     }
   }
 }
