@@ -110,6 +110,20 @@
         "passcode": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Newsletter": {
+      "title": "Newsletter",
+      "description": "Marketing campaign node.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Sent"] },
+        "sentCount": { "type": "number" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -128,6 +142,7 @@
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "Customer", "description": "CRM identity mesh." },
     "/staff_members/{id}": { "schema": "StaffMember", "description": "Internal administrative authority." },
-    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." }
+    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." },
+    "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." }
   }
 }

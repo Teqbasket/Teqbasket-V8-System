@@ -49,6 +49,10 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    match /newsletters/{id} {
+      allow get, list, write: if isStaff();
+    }
+
     // Communication & Marketing nodes: Public create, restricted read.
     match /contact_inquiries/{id} {
       allow create: if true;
@@ -92,7 +96,7 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
     
-    // Catch-all: Reconfigured to allow all authenticated nodes as requested.
+    // Catch-all: allow all authenticated nodes as requested.
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
