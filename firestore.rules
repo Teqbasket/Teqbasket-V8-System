@@ -20,13 +20,7 @@ service cloud.firestore {
       );
     }
 
-    // --- PRIORITY 1: MASTER CATCH-ALL (USER REQUESTED) ---
-    // This allows broad access to any document for signed-in users across the entire mesh.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-
-    // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
+    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
     // Explicitly allow public listing for registries to prevent hydration crashes on homepage.
     
     match /services/{id} {
@@ -64,7 +58,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // --- PRIORITY 3: IDENTITY & RELATIONSHIP HANDSHAKING ---
+    // --- PRIORITY 2: IDENTITY & RELATIONSHIP HANDSHAKING ---
     
     match /customers/{id} {
       allow create, list, get: if true; 
@@ -87,7 +81,8 @@ service cloud.firestore {
       allow write: if isAdminNode();
     }
 
-    // Zero-trust relationship registries.
+    // --- PRIORITY 3: ZERO-TRUST RELATIONSHIP REGISTRIES ---
+
     match /estimates/{id} {
       allow create: if true;
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
@@ -103,6 +98,12 @@ service cloud.firestore {
     match /invoices/{id} {
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow create, update, delete: if isStaff();
+    }
+
+    // --- PRIORITY 4: MASTER CATCH-ALL (USER REQUESTED) ---
+    // This allows broad access to any document for signed-in users across the entire mesh.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }

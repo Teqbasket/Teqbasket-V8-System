@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp, collection, addDoc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,16 +16,13 @@ import {
   ShieldAlert, 
   HardDrive, 
   CloudLightning,
-  Lock,
   Terminal,
   Zap,
   Save,
   Loader2,
   CreditCard,
   Play,
-  Activity,
   Network,
-  Settings2,
   MonitorCheck
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
@@ -55,8 +52,6 @@ export default function SystemSettings() {
   const designDocRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
 
   const { data: remoteSettings, isLoading: docLoading } = useDoc(settingsDocRef);
-  const { data: designSettings } = useDoc(designDocRef);
-
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -83,7 +78,6 @@ export default function SystemSettings() {
     setSaving(true);
     
     const data = { ...settings, updatedAt: serverTimestamp() };
-    
     const designUpdate = {
       maintenanceMode: settings.maintenanceMode,
       developerOverlay: settings.developerOverlay,
@@ -108,7 +102,6 @@ export default function SystemSettings() {
     if (!db) return;
     setSeeding(true);
     
-    // 1. Seed Services
     const services = [
       { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true },
       { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true },
@@ -122,7 +115,6 @@ export default function SystemSettings() {
       });
     });
 
-    // 2. Seed Projects
     const projects = [
       { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] },
       { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] }
@@ -135,7 +127,6 @@ export default function SystemSettings() {
       });
     });
 
-    // 3. Seed Marketplace Products
     const products = [
       {
         name: "V8 Core Engine",
@@ -172,13 +163,7 @@ export default function SystemSettings() {
     products.forEach(p => {
       const data = { 
         ...p, 
-        isActive: true,
-        features: [
-          "V8 Isolate Compatible",
-          "Zero-Trust Architecture",
-          "Instant Edge Hydration",
-          "Full Source Access"
-        ],
+        features: ["V8 Isolate Compatible", "Zero-Trust Architecture", "Instant Edge Hydration", "Full Source Access"],
         changelog: "v" + p.version + " - Initial production mesh deployment.",
         createdAt: serverTimestamp() 
       };
