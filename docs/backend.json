@@ -124,6 +124,18 @@
         "sentAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "A node in the marketing propagation mesh.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email"]
     }
   },
   "auth": {
@@ -142,7 +154,7 @@
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "Customer", "description": "CRM identity mesh." },
     "/staff_members/{id}": { "schema": "StaffMember", "description": "Internal administrative authority." },
-    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." },
+    "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
     "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." }
   }
 }

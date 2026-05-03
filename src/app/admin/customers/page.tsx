@@ -37,7 +37,6 @@ export default function CRMDashboard() {
   const db = useFirestore();
   const { user } = useUser();
   
-  // Only initiate query if user is authenticated to prevent permission errors on auth mismatch
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
   const { data: customers, loading, error } = useCollection(customersQuery);
   
@@ -79,7 +78,7 @@ export default function CRMDashboard() {
     };
   }, [customers]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
@@ -92,28 +91,36 @@ export default function CRMDashboard() {
       updatedAt: serverTimestamp() 
     };
 
-    try {
-      if (editingCustomer) {
-        const docRef = doc(db, 'customers', editingCustomer.id);
-        await updateDoc(docRef, data);
-        toast({ title: "Node Updated", description: "Registry data synchronized." });
-      } else {
-        await addDoc(customersRef, { ...data, createdAt: serverTimestamp(), portalActivated: false });
-        await sendWelcomeEmail({ customerName: formData.name, customerEmail: formData.email, passcode });
+    if (editingCustomer) {
+      const docRef = doc(db, 'customers', editingCustomer.id);
+      updateDoc(docRef, data)
+      .then(() => toast({ title: "Node Updated", description: "Registry data synchronized." }))
+      .catch(async (e: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'update',
+          requestResourceData: data
+        }));
+      });
+    } else {
+      addDoc(customersRef, { ...data, createdAt: serverTimestamp(), portalActivated: false })
+      .then(() => {
+        sendWelcomeEmail({ customerName: formData.name, customerEmail: formData.email, passcode });
         toast({ title: "Node Deployed", description: "Relationship handshake initialized." });
-      }
-      setIsAddOpen(false);
-      setEditingCustomer(null);
-      setFormData({ name: '', email: '', phone: '', company: '', status: 'Lead', priority: 'Medium', source: 'Website', notes: '' });
-    } catch (e: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: customersRef.path,
-        operation: editingCustomer ? 'update' : 'create',
-        requestResourceData: data
-      }));
-    } finally {
-      setSubmitting(false);
+      })
+      .catch(async (e: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: customersRef.path,
+          operation: 'create',
+          requestResourceData: data
+        }));
+      });
     }
+    
+    setIsAddOpen(false);
+    setEditingCustomer(null);
+    setFormData({ name: '', email: '', phone: '', company: '', status: 'Lead', priority: 'Medium', source: 'Website', notes: '' });
+    setSubmitting(false);
   };
 
   const handleDelete = (id: string) => {

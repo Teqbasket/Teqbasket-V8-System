@@ -90,95 +90,106 @@ export default function SystemSettings() {
       updatedAt: serverTimestamp()
     };
 
-    Promise.all([
-      setDoc(settingsDocRef, data, { merge: true }),
-      setDoc(designDocRef, designUpdate, { merge: true })
-    ])
-    .then(() => toast({ title: "System Configuration Saved" }))
+    setDoc(settingsDocRef, data, { merge: true })
     .catch(e => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data }));
-    })
-    .finally(() => setSaving(false));
+    });
+
+    setDoc(designDocRef, designUpdate, { merge: true })
+    .catch(e => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: designDocRef.path, operation: 'update', requestResourceData: designUpdate }));
+    });
+
+    toast({ title: "System Configuration Propagated" });
+    setSaving(false);
   };
 
   const handleSeedData = async () => {
     if (!db) return;
     setSeeding(true);
-    try {
-      // 1. Seed Services
-      const services = [
-        { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true },
-        { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true },
-        { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false }
-      ];
-      for (const s of services) {
-        await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
+    
+    // 1. Seed Services
+    const services = [
+      { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true },
+      { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true },
+      { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false }
+    ];
+    
+    services.forEach(s => {
+      addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() })
+      .catch(e => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'services', operation: 'create', requestResourceData: s }));
+      });
+    });
+
+    // 2. Seed Projects
+    const projects = [
+      { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] },
+      { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] }
+    ];
+    
+    projects.forEach(p => {
+      addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() })
+      .catch(e => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'projects', operation: 'create', requestResourceData: p }));
+      });
+    });
+
+    // 3. Seed Marketplace Products
+    const products = [
+      {
+        name: "V8 Core Engine",
+        price: "$499",
+        category: "Web Templates",
+        shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
+        description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
+        version: "1.0.0",
+        isActive: true,
+        sales: 42,
+        rating: 5.0,
+        imageUrl: "https://picsum.photos/seed/v8core/800/600",
+        developer: "Teqbasket Core",
+        tags: ["Next.js", "V8", "TypeScript"],
+        isFeatured: true
+      },
+      {
+        name: "Quantum Analytics",
+        price: "$299",
+        category: "Data Visualization",
+        shortDescription: "Real-time telemetry dashboard with 3D projection.",
+        description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
+        version: "2.1.4",
+        isActive: true,
+        sales: 128,
+        rating: 4.8,
+        imageUrl: "https://picsum.photos/seed/quantum/800/600",
+        developer: "Teqbasket Core",
+        tags: ["Three.js", "Analytics", "Real-time"],
+        isFeatured: false
       }
+    ];
 
-      // 2. Seed Projects
-      const projects = [
-        { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] },
-        { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] }
-      ];
-      for (const p of projects) {
-        await addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() });
-      }
+    products.forEach(p => {
+      const data = { 
+        ...p, 
+        isActive: true,
+        features: [
+          "V8 Isolate Compatible",
+          "Zero-Trust Architecture",
+          "Instant Edge Hydration",
+          "Full Source Access"
+        ],
+        changelog: "v" + p.version + " - Initial production mesh deployment.",
+        createdAt: serverTimestamp() 
+      };
+      addDoc(collection(db, 'marketplace'), data)
+      .catch(e => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'marketplace', operation: 'create', requestResourceData: data }));
+      });
+    });
 
-      // 3. Seed Marketplace Products
-      const products = [
-        {
-          name: "V8 Core Engine",
-          price: "$499",
-          category: "Web Templates",
-          shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
-          description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
-          version: "1.0.0",
-          isActive: true,
-          sales: 42,
-          rating: 5.0,
-          imageUrl: "https://picsum.photos/seed/v8core/800/600",
-          developer: "Teqbasket Core",
-          tags: ["Next.js", "V8", "TypeScript"],
-          isFeatured: true
-        },
-        {
-          name: "Quantum Analytics",
-          price: "$299",
-          category: "Data Visualization",
-          shortDescription: "Real-time telemetry dashboard with 3D projection.",
-          description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
-          version: "2.1.4",
-          isActive: true,
-          sales: 128,
-          rating: 4.8,
-          imageUrl: "https://picsum.photos/seed/quantum/800/600",
-          developer: "Teqbasket Core",
-          tags: ["Three.js", "Analytics", "Real-time"],
-          isFeatured: false
-        }
-      ];
-
-      for (const p of products) {
-        await addDoc(collection(db, 'marketplace'), { 
-          ...p, 
-          isActive: true,
-          features: [
-            "V8 Isolate Compatible",
-            "Zero-Trust Architecture",
-            "Instant Edge Hydration",
-            "Full Source Access"
-          ],
-          changelog: "v" + p.version + " - Initial production mesh deployment.",
-          createdAt: serverTimestamp() 
-        });
-      }
-
-      toast({ title: "Infrastructure Mesh Seeded", description: "Technical kernels initialized successfully." });
-    } catch (e) {
-      toast({ title: "Seeding Failed", variant: "destructive" });
-    } finally {
-      setSeeding(false);
-    }
+    toast({ title: "Infrastructure Mesh Seeded", description: "Technical kernels initialized successfully." });
+    setSeeding(false);
   };
 
   if (docLoading) {

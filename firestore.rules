@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- AUTHENTICATION KERNELS ---
+    // --- AUTHENTICATION & AUTHORITY KERNELS ---
 
     // Check if the request node matches a verified administrative identity.
     function isAdminNode() {
@@ -20,8 +20,14 @@ service cloud.firestore {
       );
     }
 
-    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
-    // These rules allow the homepage and services catalog to hydrate kernels even for unauthenticated visitor nodes.
+    // --- PRIORITY 1: MASTER CATCH-ALL (USER REQUESTED) ---
+    // This allows broad access to any document for signed-in users across the entire mesh.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+
+    // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
+    // Explicitly allow public listing for registries to prevent hydration crashes on homepage.
     
     match /services/{id} {
       allow get, list: if true;
@@ -56,12 +62,6 @@ service cloud.firestore {
     match /newsletters/{id} {
       allow get, list: if true;
       allow write: if isStaff();
-    }
-
-    // --- PRIORITY 2: MASTER CATCH-ALL (USER REQUESTED) ---
-    // This allows broad access to any document for signed-in users across the entire mesh.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
     }
 
     // --- PRIORITY 3: IDENTITY & RELATIONSHIP HANDSHAKING ---
