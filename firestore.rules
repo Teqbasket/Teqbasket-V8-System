@@ -4,7 +4,10 @@ service cloud.firestore {
     
     // Global master-key authority node
     function isAdminNode() {
-      return request.auth != null && request.auth.token.email == "teqbasketcanada@gmail.com";
+      return request.auth != null && (
+        request.auth.token.email == "teqbasketcanada@gmail.com" ||
+        request.auth.token.email == "admin@teqbasket.com"
+      );
     }
 
     // Staff authority check
@@ -16,34 +19,36 @@ service cloud.firestore {
     }
 
     // Technical Registries (Discovery Nodes)
-    // Unequivocally authorized for public discovery to ensure homepage hydration and portfolio listing.
-    match /services/{document=**} {
-      allow read: if true;
+    // Explicitly authorized for public discovery to ensure homepage hydration and portfolio listing.
+    // Separating get and list ensures standard collection queries satisfy the permission kernel.
+    
+    match /services/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
-    match /projects/{document=**} {
-      allow read: if true;
+    match /projects/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
-    match /marketplace/{document=**} {
-      allow read: if true;
+    match /marketplace/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
-    match /industries/{document=**} {
-      allow read: if true;
+    match /industries/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
-    match /pricing-plans/{document=**} {
-      allow read: if true;
+    match /pricing-plans/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
-    match /settings/{document=**} {
-      allow read: if true;
+    match /settings/{id} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
