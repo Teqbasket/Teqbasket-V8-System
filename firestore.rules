@@ -92,9 +92,9 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
     
-    // Catch-all for any other nodes: Default to admin authority.
+    // Catch-all: Reconfigured to allow all authenticated nodes as requested.
     match /{document=**} {
-      allow read, write: if isAdminNode();
+      allow read, write: if request.auth != null;
     }
   }
 }
