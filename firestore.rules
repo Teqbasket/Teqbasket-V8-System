@@ -1,9 +1,9 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v16.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v17.0.0
  * 
- * Protocol: Explicit Double-Match Registry Pattern & Zero-Recursion Authority.
- * Resolve: Definitively authorize 'list' and 'get' operations via split match blocks.
- * Timestamp: 2024-05-25T23:15:00Z_v16_final_registry_clearance
+ * Protocol: Recursive Spec-Match Registry & Zero-Trust Authority.
+ * Resolve: Definitively authorize 'list' and 'get' operations using recursive wildcards.
+ * Deployment_Hash: 0xV17_RECURSIVE_PUBLIC_READ_SYNC_2024_05_26
  */
 
 rules_version = '2';
@@ -40,52 +40,31 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- PUBLIC DISCOVERY REGISTRIES (Unequivocal Read Clearance) ---
+    // --- PUBLIC DISCOVERY REGISTRIES (Recursive Read Clearance) ---
     
-    // Split match blocks ensure Firestore query-aware validation is satisfied.
-    
-    // Services Node
-    match /services {
-      allow list: if true;
-    }
-    match /services/{id} {
-      allow get: if true;
+    // Services, Projects, Marketplace, Industries, Pricing
+    match /services/{document=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // Projects Node
-    match /projects {
-      allow list: if true;
-    }
-    match /projects/{id} {
-      allow get: if true;
+    match /projects/{document=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // Marketplace Node
-    match /marketplace {
-      allow list: if true;
-    }
-    match /marketplace/{id} {
-      allow get: if true;
+    match /marketplace/{document=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // Industries Node
-    match /industries {
-      allow list: if true;
-    }
-    match /industries/{id} {
-      allow get: if true;
+    match /industries/{document=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // Pricing Node
-    match /pricing-plans {
-      allow list: if true;
-    }
-    match /pricing-plans/{id} {
-      allow get: if true;
+    match /pricing-plans/{document=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
@@ -97,61 +76,43 @@ service cloud.firestore {
 
     // --- CUSTOMER & CRM DATA MESH ---
 
-    match /customers {
-      allow list: if isStaff();
-    }
     match /customers/{customerId} {
       allow get, update: if isOwner(customerId) || isStaff();
-      allow delete: if isStaff();
+      allow list, delete: if isStaff();
       allow create: if true;
     }
 
-    match /staff_members {
-      allow list: if isSignedIn();
-    }
     match /staff_members/{uid} {
-      allow read, get: if isSignedIn();
+      allow read: if isSignedIn();
       allow write: if isAdminNode();
     }
 
-    match /orders {
-      allow list: if isStaff();
-      allow create: if isSignedIn();
-    }
     match /orders/{orderId} {
-      allow read, get: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
-      allow update, delete: if isStaff();
+      allow create: if isSignedIn();
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+      allow list, update, delete: if isStaff();
     }
     
-    match /newsletters {
-      allow list, read: if isStaff();
-    }
     match /newsletters/{id} {
+      allow read: if isStaff();
       allow write: if isStaff();
     }
     
-    match /subscribers {
-      allow list: if isStaff();
-      allow create: if true;
-    }
     match /subscribers/{id} {
+      allow create: if true;
       allow read, update, delete: if isStaff();
     }
 
-    match /estimates {
-      allow list: if isStaff() || isSignedIn();
-      allow create: if true;
-    }
     match /estimates/{estimateId} {
+      allow create: if true;
       allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff() || isSignedIn();
       allow update, delete: if isStaff();
     }
 
-    match /invoices {
-      allow list: if isStaff() || isSignedIn();
-    }
     match /invoices/{invoiceId} {
-      allow read, get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff() || isSignedIn();
       allow write: if isStaff();
     }
   }
