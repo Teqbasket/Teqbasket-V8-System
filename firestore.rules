@@ -4,8 +4,9 @@ service cloud.firestore {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 25.0.0
+     * Version: 26.0.0
      * Status: STABLE_PROPAGATION
+     * Deployment_Hash: 0x8F2C4A9E1
      */
 
     function isSignedIn() {
@@ -17,7 +18,10 @@ service cloud.firestore {
     }
 
     function isAdminNode() {
-      return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
+      return isSignedIn() && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        request.auth.token.email.endsWith('@teqbasket.com')
+      );
     }
 
     function isStaff() {
@@ -26,33 +30,34 @@ service cloud.firestore {
 
     // --- Public Discovery Registries ---
     // Authorized for unauthenticated hydration to support global SEO and visitor engagement.
+    // Utilizes recursive wildcarding to ensure 'get' and 'list' operations are unequivocally cleared.
 
-    match /services/{id} {
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{id} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{id} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{id} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{id} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{id} {
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }

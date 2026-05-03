@@ -10,7 +10,10 @@
         "category": { "type": "string" },
         "icon": { "type": "string" },
         "isActive": { "type": "boolean" },
-        "priority": { "type": "number" }
+        "priority": { "type": "number" },
+        "isFeatured": { "type": "boolean" },
+        "pricing": { "type": "string" },
+        "color": { "type": "string" }
       }
     },
     "Project": {
@@ -19,9 +22,16 @@
       "type": "object",
       "properties": {
         "title": { "type": "string" },
+        "description": { "type": "string" },
         "status": { "type": "string" },
         "progress": { "type": "number" },
-        "customerId": { "type": "string" }
+        "customerId": { "type": "string" },
+        "category": { "type": "string" },
+        "client": { "type": "string" },
+        "completionDate": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "isFeatured": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
       }
     },
     "MarketplaceAsset": {
@@ -31,7 +41,15 @@
       "properties": {
         "name": { "type": "string" },
         "price": { "type": "string" },
-        "isActive": { "type": "boolean" }
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "version": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "sales": { "type": "number" },
+        "rating": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
       }
     },
     "StaffMember": {
@@ -41,7 +59,17 @@
       "properties": {
         "firstName": { "type": "string" },
         "lastName": { "type": "string" },
-        "role": { "type": "string" }
+        "role": { "type": "string" },
+        "email": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      }
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global website configuration node.",
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -64,6 +92,30 @@
     "/staff_members/{id}": {
       "schema": "StaffMember",
       "description": "Internal identity mesh for administrative access."
+    },
+    "/settings/{id}": {
+      "schema": "Settings",
+      "description": "Global configuration registry (header, footer, design, system)."
+    },
+    "/estimates/{id}": {
+      "schema": "object",
+      "description": "Project cost projections and inquiries."
+    },
+    "/orders/{id}": {
+      "schema": "object",
+      "description": "Marketplace transaction logs."
+    },
+    "/invoices/{id}": {
+      "schema": "object",
+      "description": "Financial liability nodes."
+    },
+    "/customers/{id}": {
+      "schema": "object",
+      "description": "CRM relationship nodes."
+    },
+    "/subscribers/{id}": {
+      "schema": "object",
+      "description": "Marketing propagation nodes."
     }
   }
 }
