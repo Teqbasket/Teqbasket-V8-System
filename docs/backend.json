@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Service": {
@@ -75,6 +76,22 @@
       },
       "required": ["name", "email", "message"]
     },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "A technical assistance node within the portal.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["New", "Open", "InProgress", "Resolved", "Closed"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "subject", "message", "status"]
+    },
     "Settings": {
       "title": "Settings",
       "description": "Global UI and system configuration nodes.",
@@ -149,6 +166,7 @@
     "/pricing-plans/{id}": { "schema": "object", "description": "Subscription tier definitions." },
     "/settings/{id}": { "schema": "Settings", "description": "System config (header, footer, design, contact)." },
     "/contact_inquiries/{id}": { "schema": "ContactInquiry", "description": "Public communication nodes." },
+    "/support_tickets/{id}": { "schema": "SupportTicket", "description": "Internal support nodes." },
     "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },

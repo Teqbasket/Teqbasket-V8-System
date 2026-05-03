@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -22,8 +23,12 @@ service cloud.firestore {
       );
     }
 
+    function isOwner(customerId) {
+      return isAuthenticated() && request.auth.uid == customerId;
+    }
+
     // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize get and list operations for registries to prevent hydration crashes.
+    // Explicitly authorize get and list operations for all visitors.
     
     match /services/{id} {
       allow read: if true;
@@ -60,13 +65,20 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // --- PRIORITY 2: RELATIONSHIP MESH ---
+    // --- PRIORITY 2: RELATIONSHIP & SUPPORT MESH ---
 
     match /customers/{id} {
       allow create: if true;
       allow list: if isStaff();
       allow get: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
       allow update: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
+      allow delete: if isAdmin();
+    }
+
+    match /support_tickets/{id} {
+      allow create: if isAuthenticated();
+      allow read: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow update: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['message', 'subject', 'updatedAt']));
       allow delete: if isAdmin();
     }
 

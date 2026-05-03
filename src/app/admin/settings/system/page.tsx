@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -85,12 +86,12 @@ export default function SystemSettings() {
     };
 
     setDoc(settingsDocRef, data, { merge: true })
-    .catch(e => {
+    .catch(async (e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: settingsDocRef.path, operation: 'update', requestResourceData: data }));
     });
 
     setDoc(designDocRef, designUpdate, { merge: true })
-    .catch(e => {
+    .catch(async (e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: designDocRef.path, operation: 'update', requestResourceData: designUpdate }));
     });
 
@@ -110,7 +111,7 @@ export default function SystemSettings() {
     
     services.forEach(s => {
       addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() })
-      .catch(e => {
+      .catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'services', operation: 'create', requestResourceData: s }));
       });
     });
@@ -122,7 +123,7 @@ export default function SystemSettings() {
     
     projects.forEach(p => {
       addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() })
-      .catch(e => {
+      .catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'projects', operation: 'create', requestResourceData: p }));
       });
     });
@@ -168,7 +169,7 @@ export default function SystemSettings() {
         createdAt: serverTimestamp() 
       };
       addDoc(collection(db, 'marketplace'), data)
-      .catch(e => {
+      .catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'marketplace', operation: 'create', requestResourceData: data }));
       });
     });
