@@ -18,7 +18,7 @@ service cloud.firestore {
       );
     }
     
-    // Technical registries: Open for public discovery, restricted write.
+    // Technical registries: Open for public discovery (get and list), restricted write.
     match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
@@ -49,7 +49,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // Communication & Marketing nodes.
+    // Communication & Marketing nodes: Public create, restricted read.
     match /contact_inquiries/{id} {
       allow create: if true;
       allow read, write: if isStaff();
@@ -67,14 +67,14 @@ service cloud.firestore {
     }
 
     match /customers/{id} {
-      // Allow public creation and verification (passcode check)
+      // Allow public creation (registration) and verification (passcode check)
       allow create, list, get: if true; 
       // Allow self-update or staff update
       allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
       allow delete: if isAdminNode();
     }
 
-    // Relationship & Financial nodes.
+    // Relationship & Financial nodes: Owner-based zero-trust or staff access.
     match /estimates/{id} {
       allow create: if true;
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
@@ -92,7 +92,7 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
     
-    // Catch-all for any other nodes.
+    // Catch-all for any other nodes: Default to admin authority.
     match /{document=**} {
       allow read, write: if isAdminNode();
     }
