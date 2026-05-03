@@ -19,7 +19,6 @@ service cloud.firestore {
     }
     
     // Technical registries: Open for public discovery (get and list), restricted write.
-    // Explicit list/get authorization is required for homepage and catalog hydration.
     match /services/{id} {
       allow get, list: if true;
       allow write: if isStaff();
@@ -72,9 +71,7 @@ service cloud.firestore {
     }
 
     match /customers/{id} {
-      // Allow public creation (registration) and verification (passcode check)
       allow create, list, get: if true; 
-      // Allow self-update or staff update
       allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
       allow delete: if isAdminNode();
     }
