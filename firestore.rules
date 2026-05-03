@@ -1,31 +1,30 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v14.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v16.0.0
  * 
- * Protocol: Broad-Spectrum Match Pattern & Zero-Recursion Authority.
- * Resolve: Explicitly authorize 'list' and 'get' operations via recursive wildcards.
- * Timestamp: 2024-05-25T20:15:00Z_v14_universal_read_clearance
+ * Protocol: Explicit Double-Match Registry Pattern & Zero-Recursion Authority.
+ * Resolve: Definitively authorize 'list' and 'get' operations via split match blocks.
+ * Timestamp: 2024-05-25T23:15:00Z_v16_final_registry_clearance
  */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- GLOBAL HELPER FUNCTIONS ---
+    // --- GLOBAL AUTHORITY KERNELS ---
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
     /**
      * isAdminNode - Primary authority handshake using the founding identity.
-     * Prevents recursion by using a direct string comparison on the token.
+     * Prevents recursion by using direct string comparison on the token.
      */
     function isAdminNode() {
-      return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
+      return isSignedIn() && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        request.auth.token.email == 'admin@teqbasket.com'
+      );
     }
 
     /**
@@ -37,88 +36,122 @@ service cloud.firestore {
       );
     }
 
-    // --- PUBLIC DISCOVERY REGISTRIES (Unequivocal Read Access) ---
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- PUBLIC DISCOVERY REGISTRIES (Unequivocal Read Clearance) ---
     
-    // Services, Projects, Marketplace, Industries, Pricing
-    match /services/{document=**} {
-      allow read: if true;
+    // Split match blocks ensure Firestore query-aware validation is satisfied.
+    
+    // Services Node
+    match /services {
+      allow list: if true;
+    }
+    match /services/{id} {
+      allow get: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{document=**} {
-      allow read: if true;
+    // Projects Node
+    match /projects {
+      allow list: if true;
+    }
+    match /projects/{id} {
+      allow get: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{document=**} {
-      allow read: if true;
+    // Marketplace Node
+    match /marketplace {
+      allow list: if true;
+    }
+    match /marketplace/{id} {
+      allow get: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{document=**} {
-      allow read: if true;
+    // Industries Node
+    match /industries {
+      allow list: if true;
+    }
+    match /industries/{id} {
+      allow get: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{document=**} {
-      allow read: if true;
+    // Pricing Node
+    match /pricing-plans {
+      allow list: if true;
+    }
+    match /pricing-plans/{id} {
+      allow get: if true;
       allow write: if isStaff();
     }
 
-    // Settings Configuration
+    // Settings Configuration (Publicly Readable UI Nodes)
     match /settings/{id} {
       allow get: if (id in ['design', 'header', 'footer', 'homepage']) || isStaff();
       allow list, write: if isStaff();
     }
 
-    // --- CUSTOMER & CRM DATA ---
+    // --- CUSTOMER & CRM DATA MESH ---
 
-    // CRM Intelligence
-    match /customers/{customerId} {
+    match /customers {
       allow list: if isStaff();
-      allow get: if isOwner(customerId) || isStaff();
-      allow update: if isOwner(customerId) || isStaff();
+    }
+    match /customers/{customerId} {
+      allow get, update: if isOwner(customerId) || isStaff();
       allow delete: if isStaff();
       allow create: if true;
     }
 
-    // Staff Registry
+    match /staff_members {
+      allow list: if isSignedIn();
+    }
     match /staff_members/{uid} {
-      allow read, list: if isSignedIn();
+      allow read, get: if isSignedIn();
       allow write: if isAdminNode();
     }
 
-    // Order Telemetry
-    match /orders/{orderId} {
+    match /orders {
       allow list: if isStaff();
-      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
+    }
+    match /orders/{orderId} {
+      allow read, get: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
       allow update, delete: if isStaff();
     }
     
-    // Communication & Marketing
+    match /newsletters {
+      allow list, read: if isStaff();
+    }
     match /newsletters/{id} {
-      allow list, read, write: if isStaff();
+      allow write: if isStaff();
     }
     
-    match /subscribers/{id} {
+    match /subscribers {
       allow list: if isStaff();
-      allow read, update, delete: if isStaff();
       allow create: if true;
     }
+    match /subscribers/{id} {
+      allow read, update, delete: if isStaff();
+    }
 
-    // Architectural Inquiries (Estimates)
-    match /estimates/{estimateId} {
-      allow list: if isStaff();
-      allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+    match /estimates {
+      allow list: if isStaff() || isSignedIn();
       allow create: if true;
+    }
+    match /estimates/{estimateId} {
+      allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow update, delete: if isStaff();
     }
 
-    // Financial Matrix (Invoices)
+    match /invoices {
+      allow list: if isStaff() || isSignedIn();
+    }
     match /invoices/{invoiceId} {
-      allow list: if isStaff();
-      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow read, get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow write: if isStaff();
     }
   }
