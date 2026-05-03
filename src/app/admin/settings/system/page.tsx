@@ -116,8 +116,8 @@ export default function SystemSettings() {
 
       // 2. Seed Projects
       const projects = [
-        { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, tags: ["Next.js", "V8", "Stripe"] },
-        { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, tags: ["Genkit", "Gemini", "Firebase"] }
+        { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] },
+        { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] }
       ];
       for (const p of projects) {
         await addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() });

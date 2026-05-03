@@ -17,8 +17,15 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
+
+    // --- PRIORITY 1: Master Catch-All for Authenticated Nodes ---
+    // This allows broad access to any document for signed-in users.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
     
-    // Technical registries: Open for public discovery (get and list), restricted write.
+    // --- PRIORITY 2: Public Technical Registries ---
+    // These rules allow discovery even for unauthenticated visitor nodes.
     match /services/{id} {
       allow get, list: if true;
       allow write: if isStaff();
@@ -53,10 +60,12 @@ service cloud.firestore {
       allow get, list, write: if isStaff();
     }
 
-    // Communication & Marketing nodes: Public create, restricted read.
-    match /contact_inquiries/{id} {
-      allow create: if true;
-      allow get, list, write: if isStaff();
+    // --- PRIORITY 3: Identity & Relationship Handshaking ---
+    // Public create access for registration and lead capture.
+    match /customers/{id} {
+      allow create, list, get: if true; 
+      allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
+      allow delete: if isAdminNode();
     }
 
     match /subscribers/{id} {
@@ -64,19 +73,17 @@ service cloud.firestore {
       allow get, list, write: if isStaff();
     }
 
-    // Identity nodes.
+    match /contact_inquiries/{id} {
+      allow create: if true;
+      allow get, list, write: if isStaff();
+    }
+
     match /staff_members/{id} {
       allow read: if request.auth != null;
       allow write: if isAdminNode();
     }
 
-    match /customers/{id} {
-      allow create, list, get: if true; 
-      allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
-      allow delete: if isAdminNode();
-    }
-
-    // Relationship & Financial nodes: Owner-based zero-trust or staff access.
+    // Zero-trust relationship registries.
     match /estimates/{id} {
       allow create: if true;
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
@@ -92,11 +99,6 @@ service cloud.firestore {
     match /invoices/{id} {
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow create, update, delete: if isStaff();
-    }
-    
-    // Catch-all: allow all authenticated nodes as requested by the user.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
     }
   }
 }
