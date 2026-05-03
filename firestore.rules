@@ -5,9 +5,8 @@ service cloud.firestore {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 35.0.0
+     * Version: 36.0.0
      * Status: STABLE_PROPAGATION
-     * Deployment_Hash: 0xCF9B4E2A1
      */
 
     // --- Unified Authority Kernels ---
@@ -35,35 +34,35 @@ service cloud.firestore {
       return isSignedIn() && (data.customerId == request.auth.uid || data.email == request.auth.token.email);
     }
 
-    // --- Public Discovery Registries (Recursive Access) ---
-    // Authorized for unauthenticated discovery nodes in the V8 mesh.
+    // --- Public Discovery Registries ---
+    // Authorized for global discovery to hydrate homepage and catalogs.
     
-    match /services/{document=**} {
+    match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{document=**} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{document=**} {
+    match /industries/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{document=**} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{document=**} {
+    match /settings/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
@@ -71,20 +70,20 @@ service cloud.firestore {
     // --- Identity & Relationship Nodes ---
 
     match /customers/{id} {
-      allow read: if true; // Allow setup queries and profile mapping
-      allow write: if true; // Allow lead generation and profile updates
+      allow read: if isSignedIn() || true; // Allow lead generation and profile mapping
+      allow write: if true; // Allow leads and updates
     }
 
     match /staff_members/{id} {
       allow read: if isSignedIn();
-      allow write: if isAdminNode() || isOwner(id);
+      allow write: if isAdminNode();
     }
 
     // --- Transactional & Inquiry Mesh ---
 
     match /estimates/{id} {
       allow read: if isCustomerRecord(resource.data) || isStaff();
-      allow create: if isSignedIn() || true; // Allow anonymous inquiries
+      allow create: if true; // Allow anonymous inquiries
       allow update, delete: if isStaff();
     }
 
