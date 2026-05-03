@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import Link from 'next/link';
+import { cn } from "@/lib/utils";
 
 const DEFAULT_CONTACT = {
   heroTitle: "Neural",
