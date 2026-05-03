@@ -3,10 +3,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Core Authority Kernels
+    // Master bypass for the founding administrative node.
     function isAdminNode() {
       return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
 
+    // Internal staff authority mesh.
     function isStaff() {
       return request.auth != null && (
         isAdminNode() || 
@@ -16,6 +18,7 @@ service cloud.firestore {
 
     // Public Discovery Registries
     // Authority: Global Read / Staff Write
+    // Authorized for public hydration of the V8 Ecosystem catalogs.
     match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
@@ -54,7 +57,7 @@ service cloud.firestore {
 
     match /customers/{id} {
       // Users can read their own node; Staff can read all.
-      allow read: if request.auth != null && (request.auth.uid == id || isStaff() || request.auth.uid == resource.data.authUid);
+      allow read: if request.auth != null && (request.auth.uid == id || isStaff());
       allow create: if true; // Allow initial handshake/registration
       allow update: if request.auth != null && (request.auth.uid == id || isStaff());
       allow delete: if isAdminNode();
@@ -63,19 +66,19 @@ service cloud.firestore {
     // Relationship Data Nodes
     // Authority: Owner Read / Staff Management
     match /estimates/{id} {
-      allow read, list: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
       allow create: if request.auth != null;
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
-      allow read, list: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
       allow create: if request.auth != null;
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow read, list: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
       allow create, update, delete: if isStaff();
     }
 
