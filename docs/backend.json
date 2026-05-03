@@ -92,6 +92,8 @@
         "email": { "type": "string" },
         "company": { "type": "string" },
         "status": { "type": "string" },
+        "portalActivated": { "type": "boolean" },
+        "passcode": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     }
