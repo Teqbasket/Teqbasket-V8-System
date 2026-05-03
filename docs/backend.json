@@ -186,16 +186,16 @@
         }
       },
       {
-        "path": "/services/{document=**}",
+        "path": "/services/{serviceId}",
         "definition": {
           "entityName": "Service",
           "schema": {
             "$ref": "#/backend/entities/Service"
           },
-          "description": "Details about IT solutions offered. Publicly readable via recursive wildcard."
+          "description": "Details about IT solutions offered. Publicly readable."
         }
       }
     ],
-    "reasoning": "Synchronized Security Mesh Protocol v21.0.0 to utilize recursive wildcard matches ({document=**}), unequivocally authorizing collection-level list operations for unauthenticated discovery nodes."
+    "reasoning": "Synchronized Security Mesh Protocol v22.0.0 to utilize explicit document wildcards and unconditional read authorization for public registries, resolving permission errors on the discovery path."
   }
 }

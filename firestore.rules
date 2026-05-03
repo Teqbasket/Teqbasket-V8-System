@@ -1,9 +1,9 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v21.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v22.0.0
  * 
  * Protocol: Absolute Public Discovery Access.
- * Resolve: Finalize unauthenticated read clearance for all public registries using recursive wildcards.
- * Deployment_Hash: 0xV21_UNIFIED_RECURSIVE_CLEARANCE_2024_05_27
+ * Resolve: Explicitly authorize unauthenticated read access for discovery registries.
+ * Deployment_Hash: 0xV22_EXPLICIT_READ_CLEARENCE_2024_05_28
  */
 
 rules_version = '2';
@@ -41,28 +41,28 @@ service cloud.firestore {
 
     // --- PUBLIC REGISTRIES (Unauthenticated Discovery) ---
     
-    // Using recursive wildcards to unequivocally allow listing collection roots
-    match /services/{document=**} {
+    // Explicit authorization for public discovery nodes
+    match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{document=**} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{document=**} {
+    match /industries/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{document=**} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
