@@ -22,35 +22,35 @@ service cloud.firestore {
 
     // Technical Registries (Discovery Nodes)
     // Unequivocally authorized for public discovery to ensure homepage hydration and registry listing.
-    // Explicitly separating get and list ensures all standard collection queries satisfy the permission kernel.
+    // Explicitly separating registries to ensure collection-level list operations succeed.
     
-    match /services/{document=**} {
-      allow get, list: if true;
+    match /services/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
     
-    match /projects/{document=**} {
-      allow get, list: if true;
+    match /projects/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
     
-    match /marketplace/{document=**} {
-      allow get, list: if true;
+    match /marketplace/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
     
-    match /industries/{document=**} {
-      allow get, list: if true;
+    match /industries/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
     
-    match /pricing-plans/{document=**} {
-      allow get, list: if true;
+    match /pricing-plans/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
     
-    match /settings/{document=**} {
-      allow get, list: if true;
+    match /settings/{id} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
@@ -87,11 +87,11 @@ service cloud.firestore {
     }
 
     // Marketing & Propagation Tunnels
-    match /newsletters/{document=**} {
+    match /newsletters/{id} {
       allow read, write: if isStaff();
     }
 
-    match /subscribers/{document=**} {
+    match /subscribers/{id} {
       allow create: if true;
       allow read, write: if isStaff();
     }
