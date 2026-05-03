@@ -1,9 +1,9 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v13.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v14.0.0
  * 
- * Protocol: Unified Document Wildcard & Zero-Recursion Authority.
- * Resolve: Utilize document wildcards to explicitly authorize 'list' and 'get' operations.
- * Timestamp: 2024-05-25T18:30:00Z_v13_unified_read_handshake
+ * Protocol: Broad-Spectrum Match Pattern & Zero-Recursion Authority.
+ * Resolve: Explicitly authorize 'list' and 'get' operations via recursive wildcards.
+ * Timestamp: 2024-05-25T20:15:00Z_v14_universal_read_clearance
  */
 
 rules_version = '2';
@@ -37,33 +37,30 @@ service cloud.firestore {
       );
     }
 
-    // --- PUBLIC DISCOVERY KERNELS ---
+    // --- PUBLIC DISCOVERY REGISTRIES (Unequivocal Read Access) ---
     
-    // Services Registry
-    match /services/{id} {
+    // Services, Projects, Marketplace, Industries, Pricing
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    // Projects Registry
-    match /projects/{id} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    // Marketplace Registry
-    match /marketplace/{id} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    // Industry & Pricing Registries
-    match /industries/{id} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{id} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
@@ -101,8 +98,7 @@ service cloud.firestore {
     
     // Communication & Marketing
     match /newsletters/{id} {
-      allow list: if isStaff();
-      allow read, write: if isStaff();
+      allow list, read, write: if isStaff();
     }
     
     match /subscribers/{id} {
