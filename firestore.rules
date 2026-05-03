@@ -20,44 +20,44 @@ service cloud.firestore {
     
     // Technical registries: Open for public discovery (get and list), restricted write.
     match /services/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /industries/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /pricing-plans/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /settings/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
     // Communication & Marketing nodes: Public create, restricted read.
     match /contact_inquiries/{id} {
       allow create: if true;
-      allow read, write: if isStaff();
+      allow get, list, write: if isStaff();
     }
 
     match /subscribers/{id} {
       allow create: if true;
-      allow read, write: if isStaff();
+      allow get, list, write: if isStaff();
     }
 
     // Identity nodes.
