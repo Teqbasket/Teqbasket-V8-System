@@ -5,7 +5,7 @@ service cloud.firestore {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 36.0.0
+     * Version: 38.0.0
      * Status: STABLE_PROPAGATION
      */
 
@@ -34,36 +34,36 @@ service cloud.firestore {
       return isSignedIn() && (data.customerId == request.auth.uid || data.email == request.auth.token.email);
     }
 
-    // --- Public Discovery Registries ---
-    // Authorized for global discovery to hydrate homepage and catalogs.
+    // --- Public Discovery Registries (Recursive Handshake) ---
+    // Authorized for global discovery to hydrate homepage and technical catalogs.
     
-    match /services/{id} {
-      allow read: if true;
+    match /services/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{id} {
-      allow read: if true;
+    match /projects/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{id} {
-      allow read: if true;
+    match /marketplace/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{id} {
-      allow read: if true;
+    match /industries/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{id} {
-      allow read: if true;
+    match /pricing-plans/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{id} {
-      allow read: if true;
+    match /settings/{document=**} {
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
@@ -71,7 +71,7 @@ service cloud.firestore {
 
     match /customers/{id} {
       allow read: if isSignedIn() || true; // Allow lead generation and profile mapping
-      allow write: if true; // Allow leads and updates
+      allow write: if true; // Allow leads and portal activation updates
     }
 
     match /staff_members/{id} {
