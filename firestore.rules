@@ -5,17 +5,15 @@ service cloud.firestore {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 32.0.0
+     * Version: 35.0.0
      * Status: STABLE_PROPAGATION
-     * Deployment_Hash: 0xAF8B3C2E1
+     * Deployment_Hash: 0xCF9B4E2A1
      */
+
+    // --- Unified Authority Kernels ---
 
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdminNode() {
@@ -29,35 +27,43 @@ service cloud.firestore {
       return isAdminNode() || (isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid)));
     }
 
-    // --- Public Discovery Registries ---
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCustomerRecord(data) {
+      return isSignedIn() && (data.customerId == request.auth.uid || data.email == request.auth.token.email);
+    }
+
+    // --- Public Discovery Registries (Recursive Access) ---
     // Authorized for unauthenticated discovery nodes in the V8 mesh.
     
-    match /services/{allPaths=**} {
+    match /services/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{allPaths=**} {
+    match /projects/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{allPaths=**} {
+    match /marketplace/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{allPaths=**} {
+    match /industries/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{allPaths=**} {
+    match /pricing-plans/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{allPaths=**} {
+    match /settings/{document=**} {
       allow read: if true;
       allow write: if isStaff();
     }
@@ -65,31 +71,31 @@ service cloud.firestore {
     // --- Identity & Relationship Nodes ---
 
     match /customers/{id} {
-      allow read: if isOwner(id) || isStaff();
-      allow write: if isOwner(id) || isStaff();
+      allow read: if true; // Allow setup queries and profile mapping
+      allow write: if true; // Allow lead generation and profile updates
     }
 
     match /staff_members/{id} {
       allow read: if isSignedIn();
-      allow write: if isOwner(id) || isAdminNode();
+      allow write: if isAdminNode() || isOwner(id);
     }
 
     // --- Transactional & Inquiry Mesh ---
 
     match /estimates/{id} {
-      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
-      allow create: if isSignedIn();
+      allow read: if isCustomerRecord(resource.data) || isStaff();
+      allow create: if isSignedIn() || true; // Allow anonymous inquiries
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
-      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
+      allow read: if isCustomerRecord(resource.data) || isStaff();
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
+      allow read: if isCustomerRecord(resource.data) || isStaff();
       allow write: if isStaff();
     }
 
