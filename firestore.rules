@@ -1,9 +1,8 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Global master-key authority node
-    // Grants absolute authority to the founding admin node
     function isAdminNode() {
       return request.auth != null && (
         request.auth.token.email == "teqbasketcanada@gmail.com" ||
@@ -11,18 +10,12 @@ service cloud.firestore {
       );
     }
 
-    // Staff authority check
-    // Evaluates internal identity nodes for administrative clearance
     function isStaff() {
       return request.auth != null && (
         isAdminNode() || 
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
-
-    // Technical Registries (Discovery Nodes)
-    // Unequivocally authorized for public discovery to ensure homepage hydration and registry listing.
-    // Explicitly separating registries to ensure collection-level list operations succeed.
     
     match /services/{id} {
       allow read: if true;
@@ -54,21 +47,22 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // Identity Mesh Nodes (Registration & Handshake)
+    match /contact_inquiries/{id} {
+      allow create: if true;
+      allow read, write: if isStaff();
+    }
+
     match /staff_members/{id} {
       allow read: if request.auth != null;
       allow write: if isAdminNode();
     }
 
     match /customers/{id} {
-      // Allow public creation for registration and public list/get for passcode verification
       allow create, list, get: if true; 
       allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
       allow delete: if isAdminNode();
     }
 
-    // Private Relationship Nodes (Portals)
-    // Protected by Zero-Trust owner verification
     match /estimates/{id} {
       allow create: if true;
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
@@ -84,11 +78,6 @@ service cloud.firestore {
     match /invoices/{id} {
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow create, update, delete: if isStaff();
-    }
-
-    // Marketing & Propagation Tunnels
-    match /newsletters/{id} {
-      allow read, write: if isStaff();
     }
 
     match /subscribers/{id} {

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -25,7 +26,8 @@ import {
   ShoppingBag,
   History,
   Terminal,
-  Loader2
+  Loader2,
+  Contact
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -54,6 +56,7 @@ const adminNav = [
 const configNav = [
   { name: "Header Editor", href: "/admin/settings/header", icon: Layout },
   { name: "Homepage Editor", href: "/admin/settings/homepage", icon: Home },
+  { name: "Contact Editor", href: "/admin/settings/contact", icon: Contact },
   { name: "Footer Editor", href: "/admin/settings/footer", icon: PanelsTopLeft },
   { name: "Site Design", href: "/admin/settings/design", icon: Globe },
   { name: "Email Templates", href: "/admin/settings/email", icon: Mail },
@@ -69,7 +72,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  // Check if current user is a registered staff member
   const staffMemberRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
   const { data: staffMember, loading: loadingStaff } = useDoc(staffMemberRef);
 
@@ -109,7 +111,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // UX Fix: If not signed in, show high-tech login portal instead of just "Restricted"
   if (!user) {
     return (
       <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-[#050608] relative overflow-hidden">

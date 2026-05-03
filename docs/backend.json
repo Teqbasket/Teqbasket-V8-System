@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Service": {
@@ -61,6 +62,20 @@
       },
       "required": ["name", "isActive"]
     },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "A communication node received from the public mesh.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["New", "Read", "Archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "message"]
+    },
     "Settings": {
       "title": "Settings",
       "description": "Global UI and system configuration nodes.",
@@ -107,7 +122,8 @@
     "/marketplace/{id}": { "schema": "MarketplaceAsset", "description": "Digital asset registry." },
     "/industries/{id}": { "schema": "object", "description": "Vertical-specific kernels." },
     "/pricing-plans/{id}": { "schema": "object", "description": "Subscription tier definitions." },
-    "/settings/{id}": { "schema": "Settings", "description": "System config (header, footer, design)." },
+    "/settings/{id}": { "schema": "Settings", "description": "System config (header, footer, design, contact)." },
+    "/contact_inquiries/{id}": { "schema": "ContactInquiry", "description": "Public communication nodes." },
     "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
