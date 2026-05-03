@@ -2,11 +2,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Internal authority kernels
+    // Global master-key authority node
     function isAdminNode() {
       return request.auth != null && request.auth.token.email == "teqbasketcanada@gmail.com";
     }
 
+    // Staff authority check
     function isStaff() {
       return request.auth != null && (
         isAdminNode() || 
@@ -14,20 +15,23 @@ service cloud.firestore {
       );
     }
 
-    // Public Discovery Registries
-    // Authorized for unauthenticated hydration of the V8 Ecosystem catalogs.
+    // Public Technical Registries (Discovery Nodes)
+    // List operations are allowed if the query filters for active nodes, matching the UI logic.
     match /services/{id} {
-      allow read: if true;
+      allow list: if resource.data.isActive == true || isStaff();
+      allow get: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow read: if true;
+      allow list: if resource.data.isActive == true || isStaff();
+      allow get: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow read: if true;
+      allow list: if resource.data.isActive == true || isStaff();
+      allow get: if true;
       allow write: if isStaff();
     }
     
@@ -46,7 +50,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // Internal Identity Mesh
+    // Identity Mesh Nodes
     match /staff_members/{id} {
       allow read: if request.auth != null;
       allow write: if isAdminNode();
@@ -59,25 +63,29 @@ service cloud.firestore {
       allow delete: if isAdminNode();
     }
 
-    // Relationship Data Nodes
+    // Private Relationship Nodes (Portals)
+    // List operations strictly match the customerId filter in the client queries.
     match /estimates/{id} {
-      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if request.auth != null;
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
-      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
       allow create: if request.auth != null;
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
+      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
       allow create, update, delete: if isStaff();
     }
 
-    // Marketing & Subscriber Propagation
+    // Marketing & Propagation Tunnels
     match /newsletters/{id} {
       allow read, write: if isStaff();
     }
