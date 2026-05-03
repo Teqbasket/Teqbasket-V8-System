@@ -3,7 +3,7 @@
   "entities": {
     "Service": {
       "title": "Service",
-      "description": "An IT solution offered by Teqbasket.",
+      "description": "An IT solution offering in the Teqbasket registry.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -14,13 +14,14 @@
         "priority": { "type": "number" },
         "isFeatured": { "type": "boolean" },
         "pricing": { "type": "string" },
-        "color": { "type": "string" }
+        "color": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "isActive"]
     },
     "Project": {
       "title": "Project",
-      "description": "A case study or active client project.",
+      "description": "A case study or active client development node.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -35,13 +36,14 @@
         "isFeatured": { "type": "boolean" },
         "isActive": { "type": "boolean" },
         "priority": { "type": "number" },
-        "tags": { "type": "array", "items": { "type": "string" } }
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "isActive"]
     },
     "MarketplaceAsset": {
       "title": "MarketplaceAsset",
-      "description": "A digital asset for sale.",
+      "description": "A production-grade kernel available in the store.",
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -54,28 +56,43 @@
         "sales": { "type": "number" },
         "rating": { "type": "number" },
         "imageUrl": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } }
+        "developer": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "isActive"]
     },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global UI and system configuration nodes.",
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "StaffMember": {
       "title": "StaffMember",
-      "description": "An internal staff user node.",
+      "description": "Internal identity node with administrative authority.",
       "type": "object",
       "properties": {
         "firstName": { "type": "string" },
         "lastName": { "type": "string" },
         "role": { "type": "string" },
         "email": { "type": "string" },
-        "isActive": { "type": "boolean" }
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "role"]
     },
-    "Settings": {
-      "title": "Settings",
-      "description": "Global website configuration node.",
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM relationship node.",
       "type": "object",
       "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "company": { "type": "string" },
+        "status": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     }
@@ -84,45 +101,17 @@
     "providers": ["google.com"]
   },
   "firestore": {
-    "/services/{id}": {
-      "schema": "Service",
-      "description": "Public registry of technical capabilities."
-    },
-    "/projects/{id}": {
-      "schema": "Project",
-      "description": "Public portfolio and private project tracking."
-    },
-    "/marketplace/{id}": {
-      "schema": "MarketplaceAsset",
-      "description": "Registry of digital assets and kernels."
-    },
-    "/staff_members/{id}": {
-      "schema": "StaffMember",
-      "description": "Internal identity mesh for administrative access."
-    },
-    "/settings/{id}": {
-      "schema": "Settings",
-      "description": "Global configuration registry (header, footer, design, system)."
-    },
-    "/estimates/{id}": {
-      "schema": "object",
-      "description": "Project cost projections and inquiries."
-    },
-    "/orders/{id}": {
-      "schema": "object",
-      "description": "Marketplace transaction logs."
-    },
-    "/invoices/{id}": {
-      "schema": "object",
-      "description": "Financial liability nodes."
-    },
-    "/customers/{id}": {
-      "schema": "object",
-      "description": "CRM relationship nodes."
-    },
-    "/subscribers/{id}": {
-      "schema": "object",
-      "description": "Marketing propagation nodes."
-    }
+    "/services/{id}": { "schema": "Service", "description": "Public registry of capabilities." },
+    "/projects/{id}": { "schema": "Project", "description": "Public portfolio and private progress." },
+    "/marketplace/{id}": { "schema": "MarketplaceAsset", "description": "Digital asset registry." },
+    "/industries/{id}": { "schema": "object", "description": "Vertical-specific kernels." },
+    "/pricing-plans/{id}": { "schema": "object", "description": "Subscription tier definitions." },
+    "/settings/{id}": { "schema": "Settings", "description": "System config (header, footer, design)." },
+    "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
+    "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
+    "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
+    "/customers/{id}": { "schema": "Customer", "description": "CRM identity mesh." },
+    "/staff_members/{id}": { "schema": "StaffMember", "description": "Internal administrative authority." },
+    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." }
   }
 }

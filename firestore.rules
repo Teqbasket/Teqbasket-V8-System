@@ -5,9 +5,9 @@ service cloud.firestore {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 30.0.0
+     * Version: 32.0.0
      * Status: STABLE_PROPAGATION
-     * Deployment_Hash: 0xCF7A2B1D9
+     * Deployment_Hash: 0xAF8B3C2E1
      */
 
     function isSignedIn() {
@@ -30,45 +30,39 @@ service cloud.firestore {
     }
 
     // --- Public Discovery Registries ---
-    // Using atomic get/list rules for maximum evaluation fidelity.
+    // Authorized for unauthenticated discovery nodes in the V8 mesh.
     
-    match /services/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /services/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /projects/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /marketplace/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /industries/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /pricing-plans/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{id} {
-      allow get: if true;
-      allow list: if true;
+    match /settings/{allPaths=**} {
+      allow read: if true;
       allow write: if isStaff();
     }
 
-    // --- Relationship & Identity Nodes ---
+    // --- Identity & Relationship Nodes ---
 
     match /customers/{id} {
       allow read: if isOwner(id) || isStaff();
@@ -99,7 +93,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // --- CRM & Propagation Marketing ---
+    // --- Marketing & Propagation Nodes ---
 
     match /newsletters/{id} {
       allow read, write: if isStaff();
