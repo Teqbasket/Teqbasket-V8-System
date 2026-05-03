@@ -2,13 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Core Authority Kernels
-    // Master bypass for the founding administrative node.
+    // Internal authority kernels
     function isAdminNode() {
-      return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
+      return request.auth != null && request.auth.token.email == "teqbasketcanada@gmail.com";
     }
 
-    // Internal staff authority mesh.
     function isStaff() {
       return request.auth != null && (
         isAdminNode() || 
@@ -17,8 +15,7 @@ service cloud.firestore {
     }
 
     // Public Discovery Registries
-    // Authority: Global Read / Staff Write
-    // Authorized for public hydration of the V8 Ecosystem catalogs.
+    // Authorized for unauthenticated hydration of the V8 Ecosystem catalogs.
     match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
@@ -56,15 +53,13 @@ service cloud.firestore {
     }
 
     match /customers/{id} {
-      // Users can read their own node; Staff can read all.
       allow read: if request.auth != null && (request.auth.uid == id || isStaff());
-      allow create: if true; // Allow initial handshake/registration
+      allow create: if true; 
       allow update: if request.auth != null && (request.auth.uid == id || isStaff());
       allow delete: if isAdminNode();
     }
 
     // Relationship Data Nodes
-    // Authority: Owner Read / Staff Management
     match /estimates/{id} {
       allow read: if request.auth != null && (request.auth.uid == resource.data.customerId || isStaff());
       allow create: if request.auth != null;
@@ -82,13 +77,13 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
 
-    // Marketing Propagation Nodes
+    // Marketing & Subscriber Propagation
     match /newsletters/{id} {
       allow read, write: if isStaff();
     }
 
     match /subscribers/{id} {
-      allow create: if true; // Public signup
+      allow create: if true;
       allow read, write: if isStaff();
     }
   }
