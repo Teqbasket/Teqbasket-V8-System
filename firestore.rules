@@ -20,15 +20,8 @@ service cloud.firestore {
       );
     }
 
-    // --- PRIORITY 1: MASTER CATCH-ALL (USER REQUESTED) ---
-    // This allows broad access to any document for signed-in users.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-    
-    // --- PRIORITY 2: PUBLIC TECHNICAL REGISTRIES ---
-    // These rules allow discovery even for unauthenticated visitor nodes.
-    // They act as redundant clearance for the technical kernels.
+    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
+    // These rules allow the homepage and services catalog to hydrate kernels even for unauthenticated visitor nodes.
     
     match /services/{id} {
       allow get, list: if true;
@@ -61,11 +54,17 @@ service cloud.firestore {
     }
 
     match /newsletters/{id} {
-      allow get, list, write: if isStaff();
+      allow get, list: if true;
+      allow write: if isStaff();
+    }
+
+    // --- PRIORITY 2: MASTER CATCH-ALL (USER REQUESTED) ---
+    // This allows broad access to any document for signed-in users across the entire mesh.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
 
     // --- PRIORITY 3: IDENTITY & RELATIONSHIP HANDSHAKING ---
-    // Public create access for registration and lead capture.
     
     match /customers/{id} {
       allow create, list, get: if true; 

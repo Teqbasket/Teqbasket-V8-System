@@ -108,7 +108,8 @@ export default function SystemSettings() {
       // 1. Seed Services
       const services = [
         { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true },
-        { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true }
+        { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true },
+        { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false }
       ];
       for (const s of services) {
         await addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() });
@@ -154,27 +155,13 @@ export default function SystemSettings() {
           developer: "Teqbasket Core",
           tags: ["Three.js", "Analytics", "Real-time"],
           isFeatured: false
-        },
-        {
-          name: "Neural Chatbot Node",
-          price: "$149",
-          category: "AI Models",
-          shortDescription: "Agentic AI pipeline for customer interaction.",
-          description: "A modular AI kernel ready for Gemini integration and automated support orchestration.",
-          version: "1.2.0",
-          isActive: true,
-          sales: 256,
-          rating: 4.9,
-          imageUrl: "https://picsum.photos/seed/neural/800/600",
-          developer: "Teqbasket Labs",
-          tags: ["Genkit", "AI", "LLM"],
-          isFeatured: true
         }
       ];
 
       for (const p of products) {
         await addDoc(collection(db, 'marketplace'), { 
           ...p, 
+          isActive: true,
           features: [
             "V8 Isolate Compatible",
             "Zero-Trust Architecture",
