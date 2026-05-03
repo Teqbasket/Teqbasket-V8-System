@@ -1,9 +1,9 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v17.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v18.0.0
  * 
  * Protocol: Recursive Spec-Match Registry & Zero-Trust Authority.
- * Resolve: Definitively authorize 'list' and 'get' operations using recursive wildcards.
- * Deployment_Hash: 0xV17_RECURSIVE_PUBLIC_READ_SYNC_2024_05_26
+ * Resolve: Definitively authorize 'list' and 'get' operations for public registries.
+ * Deployment_Hash: 0xV18_PUBLIC_READ_HANDSHAKE_FIX_2024_05_26
  */
 
 rules_version = '2';
@@ -40,9 +40,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- PUBLIC DISCOVERY REGISTRIES (Recursive Read Clearance) ---
+    // --- PUBLIC DISCOVERY REGISTRIES (Public Read Clearance) ---
     
     // Services, Projects, Marketplace, Industries, Pricing
+    // Explicitly allow read (list/get) for all nodes to support unauthenticated discovery.
     match /services/{document=**} {
       allow read: if true;
       allow write: if isStaff();
