@@ -1,12 +1,13 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
     /**
      * TEQBASKET V8 SECURITY KERNEL
-     * Version: 26.0.0
+     * Version: 28.0.0
      * Status: STABLE_PROPAGATION
-     * Deployment_Hash: 0x8F2C4A9E1
+     * Deployment_Hash: 0x9A4B2C1E5
      */
 
     function isSignedIn() {
@@ -29,35 +30,34 @@ service cloud.firestore {
     }
 
     // --- Public Discovery Registries ---
-    // Authorized for unauthenticated hydration to support global SEO and visitor engagement.
-    // Utilizes recursive wildcarding to ensure 'get' and 'list' operations are unequivocally cleared.
-
-    match /services/{document=**} {
+    // Explicit authorization for unauthenticated listing and retrieval.
+    
+    match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{document=**} {
+    match /projects/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{document=**} {
+    match /industries/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{document=**} {
+    match /pricing-plans/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /settings/{document=**} {
+    match /settings/{id} {
       allow read: if true;
       allow write: if isStaff();
     }
@@ -66,31 +66,32 @@ service cloud.firestore {
     // Strict path-based ownership or administrative override.
 
     match /customers/{id} {
-      allow read, write: if isOwner(id) || isStaff();
+      allow read: if isOwner(id) || isStaff();
+      allow write: if isOwner(id) || isStaff();
     }
 
     match /staff_members/{id} {
       allow read: if isSignedIn();
-      allow write: if isOwner(id) || isStaff();
+      allow write: if isOwner(id) || isAdminNode();
     }
 
     // --- Transactional & Inquiry Mesh ---
     // Authorized based on customerId mapping or staff authority.
 
     match /estimates/{id} {
-      allow read: if (isSignedIn() && resource.data.customerId == request.auth.uid) || isStaff();
+      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
-      allow read: if (isSignedIn() && resource.data.customerId == request.auth.uid) || isStaff();
+      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
       allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow read: if (isSignedIn() && resource.data.customerId == request.auth.uid) || isStaff();
+      allow read: if (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid)) || isStaff();
       allow write: if isStaff();
     }
 

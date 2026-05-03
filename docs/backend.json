@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Service": {
@@ -14,7 +15,8 @@
         "isFeatured": { "type": "boolean" },
         "pricing": { "type": "string" },
         "color": { "type": "string" }
-      }
+      },
+      "required": ["title", "isActive"]
     },
     "Project": {
       "title": "Project",
@@ -31,8 +33,11 @@
         "completionDate": { "type": "string" },
         "imageUrl": { "type": "string" },
         "isFeatured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "priority": { "type": "number" },
         "tags": { "type": "array", "items": { "type": "string" } }
-      }
+      },
+      "required": ["title", "isActive"]
     },
     "MarketplaceAsset": {
       "title": "MarketplaceAsset",
@@ -50,7 +55,8 @@
         "rating": { "type": "number" },
         "imageUrl": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } }
-      }
+      },
+      "required": ["name", "isActive"]
     },
     "StaffMember": {
       "title": "StaffMember",
@@ -62,7 +68,8 @@
         "role": { "type": "string" },
         "email": { "type": "string" },
         "isActive": { "type": "boolean" }
-      }
+      },
+      "required": ["email", "role"]
     },
     "Settings": {
       "title": "Settings",
