@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown, Loader2, Zap } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -43,7 +43,7 @@ export default function AdminServices() {
   const { user } = useUser();
   
   const servicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'services') : null, [db, user]);
-  const { data: services, loading } = useCollection(servicesQuery);
+  const { data: services, isLoading: loading } = useCollection(servicesQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
@@ -64,7 +64,6 @@ export default function AdminServices() {
     e.preventDefault();
     if (!db) return;
 
-    const servicesRef = collection(db, 'services');
     const data = { 
       ...formData, 
       priority: Number(formData.priority),
@@ -82,9 +81,10 @@ export default function AdminServices() {
       });
       toast({ title: "Service Updated" });
     } else {
-      addDoc(servicesRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
+      const colRef = collection(db, 'services');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: servicesRef.path,
+          path: colRef.path,
           operation: 'create',
           requestResourceData: data
         }));

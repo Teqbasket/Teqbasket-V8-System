@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -36,7 +35,7 @@ export default function AdminMarketplace() {
   const { user } = useUser();
   
   const marketplaceQuery = useMemoFirebase(() => (db && user) ? collection(db, 'marketplace') : null, [db, user]);
-  const { data: products, loading } = useCollection(marketplaceQuery);
+  const { data: products, isLoading: loading } = useCollection(marketplaceQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
 
@@ -59,6 +58,7 @@ export default function AdminMarketplace() {
     version: '1.0.0',
     tags: '',
     isFeatured: false,
+    isActive: true,
     developer: 'Teqbasket Core'
   });
 
@@ -66,7 +66,6 @@ export default function AdminMarketplace() {
     e.preventDefault();
     if (!db) return;
 
-    const marketplaceRef = collection(db, 'marketplace');
     const tagsArray = formData.tags.split(',').map(t => t.trim()).filter(t => t !== '');
     const featuresArray = formData.features.split('\n').map(f => f.trim()).filter(f => f !== '');
     const compatibilityArray = formData.compatibility.split(',').map(c => c.trim()).filter(c => c !== '');
@@ -92,9 +91,10 @@ export default function AdminMarketplace() {
       });
       toast({ title: "Asset Updated" });
     } else {
-      addDoc(marketplaceRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
+      const colRef = collection(db, 'marketplace');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: marketplaceRef.path,
+          path: colRef.path,
           operation: 'create',
           requestResourceData: data
         }));
@@ -112,7 +112,7 @@ export default function AdminMarketplace() {
       name: '', price: '', category: 'Web Templates', shortDescription: '', longDescriptionHtml: '', 
       features: '', changelog: '', demoUrl: '', documentationUrl: '', codecanyonUrl: '', compatibility: '',
       rating: 5.0, sales: 0, imageUrl: '', status: 'Live', version: '1.0.0', tags: '', 
-      isFeatured: false, developer: 'Teqbasket Core' 
+      isFeatured: false, isActive: true, developer: 'Teqbasket Core' 
     });
   };
 
@@ -149,6 +149,7 @@ export default function AdminMarketplace() {
       version: product.version || '1.0.0',
       tags: product.tags?.join(', ') || '',
       isFeatured: product.isFeatured || false,
+      isActive: product.isActive ?? true,
       developer: product.developer || 'Teqbasket Core'
     });
     setIsAddOpen(true);
@@ -262,7 +263,7 @@ export default function AdminMarketplace() {
                       <Input value={formData.compatibility} onChange={(e) => setFormData({...formData, compatibility: e.target.value})} placeholder="Chrome, Safari, iOS" className="bg-secondary/20" />
                     </div>
                   </div>
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid md:grid-cols-3 gap-6">
                     <div className="space-y-2">
                       <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Developer Node</Label>
                       <Input value={formData.developer} onChange={(e) => setFormData({...formData, developer: e.target.value})} className="bg-secondary/20" />
@@ -270,6 +271,12 @@ export default function AdminMarketplace() {
                     <div className="space-y-2">
                       <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Initial Registry Sales</Label>
                       <Input type="number" value={formData.sales} onChange={(e) => setFormData({...formData, sales: Number(e.target.value)})} className="bg-secondary/20" />
+                    </div>
+                    <div className="flex items-center justify-between p-4 bg-secondary/20 border border-white/5 rounded-xl mt-4">
+                      <div className="space-y-1">
+                        <Label className="flex items-center gap-2"><Zap className="w-3 h-3 text-primary" /> Active</Label>
+                      </div>
+                      <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
                     </div>
                   </div>
                   <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
@@ -350,7 +357,7 @@ export default function AdminMarketplace() {
                   <TableCell>
                     <div className="flex flex-col gap-1 text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
                        <span className="flex items-center gap-1.5"><History className="w-3 h-3" /> {product.sales || 0} sales</span>
-                       <span className="flex items-center gap-1.5"><Globe className="w-3 h-3" /> {product.status}</span>
+                       <span className="flex items-center gap-1.5"><Globe className="w-3 h-3" /> {product.isActive ? 'Active' : 'Dormant'}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">

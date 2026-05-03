@@ -54,7 +54,7 @@ export default function SystemSettings() {
   const settingsDocRef = useMemoFirebase(() => db ? doc(db, "settings", "system") : null, [db]);
   const designDocRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
 
-  const { data: remoteSettings, loading: docLoading } = useDoc(settingsDocRef);
+  const { data: remoteSettings, isLoading: docLoading } = useDoc(settingsDocRef);
   const { data: designSettings } = useDoc(designDocRef);
 
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);

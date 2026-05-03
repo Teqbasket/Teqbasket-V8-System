@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -24,7 +23,7 @@ export default function AdminPricing() {
   const { user } = useUser();
   
   const pricingQuery = useMemoFirebase(() => (db && user) ? collection(db, 'pricing-plans') : null, [db, user]);
-  const { data: plans, loading } = useCollection(pricingQuery);
+  const { data: plans, isLoading: loading } = useCollection(pricingQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -45,12 +44,11 @@ export default function AdminPricing() {
     priority: 0
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
     setSubmitting(true);
-    const plansRef = collection(db, 'pricing-plans');
     const featuresArray = formData.features.split('\n').map(f => f.trim()).filter(f => f !== '');
     const data = { 
       ...formData, 
@@ -63,31 +61,43 @@ export default function AdminPricing() {
       updatedAt: serverTimestamp() 
     };
 
-    try {
-      if (editingPlan) {
-        const docRef = doc(db, 'pricing-plans', editingPlan.id);
-        await updateDoc(docRef, data);
-        toast({ title: "Pricing Plan Updated", description: "V8 Propagation synchronized." });
-      } else {
-        await addDoc(plansRef, { ...data, createdAt: serverTimestamp() });
-        toast({ title: "Pricing Plan Created", description: "New tier published to the mesh." });
-      }
-      setIsAddOpen(false);
-      setEditingPlan(null);
-      setFormData({ 
-        name: '', description: '', monthlyPrice: 0, yearlyPrice: 0, 
-        features: '', stripeMonthlyPriceId: '', stripeYearlyPriceId: '', 
-        trialDays: 14, maxUsers: 5, supportTier: 'Standard',
-        isPopular: false, status: 'Active', priority: 0 
-      });
-    } catch (e: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'pricing-plans',
-        operation: editingPlan ? 'update' : 'create',
-        requestResourceData: data
-      }));
-    } finally {
-      setSubmitting(false);
+    if (editingPlan) {
+      const docRef = doc(db, 'pricing-plans', editingPlan.id);
+      updateDoc(docRef, data)
+        .then(() => toast({ title: "Pricing Plan Updated", description: "V8 Propagation synchronized." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setSubmitting(false);
+          setIsAddOpen(false);
+          setEditingPlan(null);
+        });
+    } else {
+      const colRef = collection(db, 'pricing-plans');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() })
+        .then(() => toast({ title: "Pricing Plan Created", description: "New tier published to the mesh." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: colRef.path,
+            operation: 'create',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setSubmitting(false);
+          setIsAddOpen(false);
+          setFormData({ 
+            name: '', description: '', monthlyPrice: 0, yearlyPrice: 0, 
+            features: '', stripeMonthlyPriceId: '', stripeYearlyPriceId: '', 
+            trialDays: 14, maxUsers: 5, supportTier: 'Standard',
+            isPopular: false, status: 'Active', priority: 0 
+          });
+        });
     }
   };
 

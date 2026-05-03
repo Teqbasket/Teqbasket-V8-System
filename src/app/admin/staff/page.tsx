@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -37,7 +36,7 @@ export default function StaffManagement() {
   const { user } = useUser();
   
   const staffQuery = useMemoFirebase(() => (db && user) ? collection(db, 'staff_members') : null, [db, user]);
-  const { data: staff, loading } = useCollection(staffQuery);
+  const { data: staff, isLoading: loading } = useCollection(staffQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
@@ -58,30 +57,42 @@ export default function StaffManagement() {
     s.email?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
     const data = { ...formData, updatedAt: serverTimestamp() };
 
-    try {
-      if (editingStaff) {
-        const docRef = doc(db, 'staff_members', editingStaff.id);
-        await updateDoc(docRef, data);
-        toast({ title: "Profile Propagated", description: "Node data synchronized." });
-      } else {
-        await addDoc(collection(db, 'staff_members'), { ...data, createdAt: serverTimestamp() });
-        toast({ title: "Node Initialized", description: "Identity registered in registry." });
-      }
-      setIsAddOpen(false);
-      setEditingStaff(null);
-      setFormData({ firstName: '', lastName: '', email: '', phoneNumber: '', role: 'V8 Engineer', isActive: true, profileImageUrl: '' });
-    } catch (e: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'staff_members',
-        operation: editingStaff ? 'update' : 'create',
-        requestResourceData: data
-      }));
+    if (editingStaff) {
+      const docRef = doc(db, 'staff_members', editingStaff.id);
+      updateDoc(docRef, data)
+        .then(() => toast({ title: "Profile Propagated", description: "Node data synchronized." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setIsAddOpen(false);
+          setEditingStaff(null);
+        });
+    } else {
+      const colRef = collection(db, 'staff_members');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() })
+        .then(() => toast({ title: "Node Initialized", description: "Identity registered in registry." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: colRef.path,
+            operation: 'create',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setIsAddOpen(false);
+          setFormData({ firstName: '', lastName: '', email: '', phoneNumber: '', role: 'V8 Engineer', isActive: true, profileImageUrl: '' });
+        });
     }
   };
 

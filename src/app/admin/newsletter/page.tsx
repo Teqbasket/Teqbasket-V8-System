@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -40,8 +39,8 @@ export default function NewsletterDashboard() {
   const campaignsQuery = useMemoFirebase(() => (db && user) ? query(collection(db, 'newsletters'), orderBy('createdAt', 'desc')) : null, [db, user]);
   const subscribersQuery = useMemoFirebase(() => (db && user) ? query(collection(db, 'subscribers'), orderBy('joinedAt', 'desc')) : null, [db, user]);
 
-  const { data: campaigns, loading: loadingCampaigns } = useCollection(campaignsQuery);
-  const { data: subscribers, loading: loadingSubscribers } = useCollection(subscribersQuery);
+  const { data: campaigns, isLoading: loadingCampaigns } = useCollection(campaignsQuery);
+  const { data: subscribers } = useCollection(subscribersQuery);
   
   const [isCampaignOpen, setIsCampaignOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<any>(null);
@@ -60,7 +59,7 @@ export default function NewsletterDashboard() {
     s.name?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
-  const handleCampaignSubmit = async (e: React.FormEvent) => {
+  const handleCampaignSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
@@ -70,56 +69,58 @@ export default function NewsletterDashboard() {
       updatedAt: serverTimestamp() 
     };
 
-    try {
-      if (editingCampaign) {
-        const docRef = doc(db, 'newsletters', editingCampaign.id);
-        await updateDoc(docRef, data);
-        toast({ title: "Campaign Updated", description: "V8 Propagation node synchronized." });
-      } else {
-        await addDoc(collection(db, 'newsletters'), { 
-          ...data, 
-          createdAt: serverTimestamp(),
-          sentCount: 0 
+    if (editingCampaign) {
+      const docRef = doc(db, 'newsletters', editingCampaign.id);
+      updateDoc(docRef, data)
+        .then(() => toast({ title: "Campaign Updated", description: "V8 Propagation node synchronized." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setSubmitting(false);
+          setIsCampaignOpen(false);
+          setEditingCampaign(null);
         });
-        toast({ title: "Campaign Initialized", description: "Ready for mesh propagation." });
-      }
-      setIsCampaignOpen(false);
-      setEditingCampaign(null);
-      setFormData({ title: '', subject: '', content: '', status: 'Draft' });
-    } catch (e: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'newsletters',
-        operation: editingCampaign ? 'update' : 'create',
-        requestResourceData: data
-      }));
-    } finally {
-      setSubmitting(false);
+    } else {
+      const colRef = collection(db, 'newsletters');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp(), sentCount: 0 })
+        .then(() => toast({ title: "Campaign Initialized", description: "Ready for mesh propagation." }))
+        .catch(async (e: any) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: colRef.path,
+            operation: 'create',
+            requestResourceData: data
+          }));
+        })
+        .finally(() => {
+          setSubmitting(false);
+          setIsCampaignOpen(false);
+          setFormData({ title: '', subject: '', content: '', status: 'Draft' });
+        });
     }
   };
 
-  const handleSendCampaign = async (campaign: any) => {
+  const handleSendCampaign = (campaign: any) => {
     if (!db || campaign.status === 'Sent') return;
 
     setSubmitting(true);
     const subscriberCount = subscribers?.length || 0;
+    const updateData = {
+      status: 'Sent',
+      sentAt: serverTimestamp(),
+      sentCount: subscriberCount,
+      updatedAt: serverTimestamp()
+    };
     
-    try {
-      const docRef = doc(db, 'newsletters', campaign.id);
-      await updateDoc(docRef, {
-        status: 'Sent',
-        sentAt: serverTimestamp(),
-        sentCount: subscriberCount,
-        updatedAt: serverTimestamp()
-      });
-      toast({ 
-        title: "Propagation Complete", 
-        description: `Successfully broadcasted to ${subscriberCount} nodes in the global mesh.` 
-      });
-    } catch (e) {
-      toast({ title: "Propagation Failed", variant: "destructive" });
-    } finally {
-      setSubmitting(false);
-    }
+    const docRef = doc(db, 'newsletters', campaign.id);
+    updateDoc(docRef, updateData)
+      .then(() => toast({ title: "Propagation Complete", description: `Successfully broadcasted to ${subscriberCount} nodes.` }))
+      .catch((e) => toast({ title: "Propagation Failed", variant: "destructive" }))
+      .finally(() => setSubmitting(false));
   };
 
   const handleDeleteCampaign = (id: string) => {
@@ -308,9 +309,7 @@ export default function NewsletterDashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loadingSubscribers ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-20"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : filteredSubscribers.length === 0 ? (
+                  {!filteredSubscribers || filteredSubscribers.length === 0 ? (
                     <TableRow><TableCell colSpan={5} className="text-center py-24 text-muted-foreground italic">No subscriber nodes found in this mesh layer.</TableCell></TableRow>
                   ) : filteredSubscribers.map((sub) => (
                     <TableRow key={sub.id} className="border-white/5 hover:bg-white/5 transition-colors">

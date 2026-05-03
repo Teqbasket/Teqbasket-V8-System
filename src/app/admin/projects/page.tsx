@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -37,7 +36,7 @@ export default function AdminProjects() {
   const { user } = useUser();
   
   const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
-  const { data: projects, loading } = useCollection(projectsQuery);
+  const { data: projects, isLoading: loading } = useCollection(projectsQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
@@ -53,6 +52,7 @@ export default function AdminProjects() {
     client: '',
     completionDate: '',
     isFeatured: false,
+    isActive: true,
     priority: 0
   });
 
@@ -60,7 +60,6 @@ export default function AdminProjects() {
     e.preventDefault();
     if (!db) return;
 
-    const projectsRef = collection(db, 'projects');
     const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag !== '');
     const data = { 
       ...formData, 
@@ -71,23 +70,26 @@ export default function AdminProjects() {
 
     if (editingProject) {
       const docRef = doc(db, 'projects', editingProject.id);
-      updateDoc(docRef, data).catch(async (e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data
-        }));
-      });
-      toast({ title: "Project Updated" });
+      updateDoc(docRef, data)
+        .then(() => toast({ title: "Project Updated" }))
+        .catch(async (e) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: data
+          }));
+        });
     } else {
-      addDoc(projectsRef, { ...data, createdAt: serverTimestamp() }).catch(async (e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: projectsRef.path,
-          operation: 'create',
-          requestResourceData: data
-        }));
-      });
-      toast({ title: "Project Added" });
+      const colRef = collection(db, 'projects');
+      addDoc(colRef, { ...data, createdAt: serverTimestamp() })
+        .then(() => toast({ title: "Project Added" }))
+        .catch(async (e) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: colRef.path,
+            operation: 'create',
+            requestResourceData: data
+          }));
+        });
     }
 
     setIsAddOpen(false);
@@ -103,6 +105,7 @@ export default function AdminProjects() {
       client: '', 
       completionDate: '', 
       isFeatured: false, 
+      isActive: true,
       priority: 0 
     });
   };
@@ -132,6 +135,7 @@ export default function AdminProjects() {
       client: project.client || '',
       completionDate: project.completionDate || '',
       isFeatured: project.isFeatured || false,
+      isActive: project.isActive ?? true,
       priority: project.priority || 0
     });
     setIsAddOpen(true);
@@ -238,12 +242,21 @@ export default function AdminProjects() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
-                <div className="space-y-1">
-                  <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Project</Label>
-                  <p className="text-[10px] text-muted-foreground uppercase">Promote to homepage showcase</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
+                  <div className="space-y-1">
+                    <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured</Label>
+                    <p className="text-[8px] text-muted-foreground uppercase">Homepage Showcase</p>
+                  </div>
+                  <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
                 </div>
-                <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
+                <div className="flex items-center justify-between p-4 bg-secondary/20 border border-border rounded-xl">
+                  <div className="space-y-1">
+                    <Label className="flex items-center gap-2"><Zap className="w-3 h-3 text-primary" /> Active</Label>
+                    <p className="text-[8px] text-muted-foreground uppercase">Visible in Mesh</p>
+                  </div>
+                  <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
+                </div>
               </div>
 
               <DialogFooter className="pt-4 border-t">
@@ -264,7 +277,7 @@ export default function AdminProjects() {
                 <TableHead>Project / Client</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Completion</TableHead>
+                <TableHead>Registry</TableHead>
                 <TableHead className="text-center">Priority</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -273,7 +286,7 @@ export default function AdminProjects() {
               {loading ? (
                 <TableRow><TableCell colSpan={6} className="text-center py-20"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
               ) : !projects || projects.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-24 text-muted-foreground italic">No projects found in the registry. Use "Add Project" to initialize the portfolio.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-24 text-muted-foreground italic">No projects found in the registry.</TableCell></TableRow>
               ) : [...projects].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((project) => (
                 <TableRow key={project.id} className={project.isFeatured ? "bg-accent/5" : ""}>
                   <TableCell>
@@ -292,19 +305,11 @@ export default function AdminProjects() {
                       <Badge variant="outline" className="w-fit text-[9px] uppercase font-bold px-2 py-0 border-primary/30 text-primary">
                         {project.category || 'Standard'}
                       </Badge>
-                      <div className="flex flex-wrap gap-1">
-                        {project.tags?.slice(0, 2).map((tag: string, i: number) => (
-                          <span key={i} className="text-[9px] bg-primary/10 text-primary px-1.5 rounded-sm border border-primary/20">{tag}</span>
-                        ))}
-                      </div>
                     </div>
                   </TableCell>
                   <TableCell>{getStatusBadge(project.status)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Calendar className="w-3 h-3" />
-                      {project.completionDate || "N/A"}
-                    </div>
+                    {project.isActive ? <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Active_Node</Badge> : <Badge variant="outline" className="opacity-50">Dormant</Badge>}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary" className="font-mono text-[10px]">{project.priority || 0}</Badge>
