@@ -15,23 +15,20 @@ service cloud.firestore {
       );
     }
 
-    // Public Technical Registries (Discovery Nodes)
-    // List operations are allowed if the query filters for active nodes, matching the UI logic.
+    // Technical Registries (Discovery Nodes)
+    // Unequivocally authorized for public discovery to ensure homepage hydration.
     match /services/{id} {
-      allow list: if resource.data.isActive == true || isStaff();
-      allow get: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow list: if resource.data.isActive == true || isStaff();
-      allow get: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow list: if resource.data.isActive == true || isStaff();
-      allow get: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
@@ -50,38 +47,38 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // Identity Mesh Nodes
+    // Identity Mesh Nodes (Registration & Handshake)
     match /staff_members/{id} {
       allow read: if request.auth != null;
       allow write: if isAdminNode();
     }
 
     match /customers/{id} {
-      allow read: if request.auth != null && (request.auth.uid == id || isStaff());
+      // Allow public creation for registration and public list/get for passcode verification
       allow create: if true; 
-      allow update: if request.auth != null && (request.auth.uid == id || isStaff());
+      allow list, get: if true; 
+      allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['portalActivated', 'status', 'passcode']));
       allow delete: if isAdminNode();
     }
 
     // Private Relationship Nodes (Portals)
-    // List operations strictly match the customerId filter in the client queries.
     match /estimates/{id} {
-      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
-      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
-      allow create: if request.auth != null;
+      allow create: if true;
+      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow update, delete: if isStaff();
     }
 
     match /orders/{id} {
+      allow create: if request.auth != null;
       allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
       allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
-      allow create: if request.auth != null;
       allow update, delete: if isStaff();
     }
 
     match /invoices/{id} {
-      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
-      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isStaff());
+      allow list: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow create, update, delete: if isStaff();
     }
 
