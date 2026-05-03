@@ -2,6 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // --- AUTHENTICATION KERNELS ---
+
     // Check if the request node matches a verified administrative identity.
     function isAdminNode() {
       return request.auth != null && (
@@ -18,14 +20,16 @@ service cloud.firestore {
       );
     }
 
-    // --- PRIORITY 1: Master Catch-All for Authenticated Nodes ---
+    // --- PRIORITY 1: MASTER CATCH-ALL (USER REQUESTED) ---
     // This allows broad access to any document for signed-in users.
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
     
-    // --- PRIORITY 2: Public Technical Registries ---
+    // --- PRIORITY 2: PUBLIC TECHNICAL REGISTRIES ---
     // These rules allow discovery even for unauthenticated visitor nodes.
+    // They act as redundant clearance for the technical kernels.
+    
     match /services/{id} {
       allow get, list: if true;
       allow write: if isStaff();
@@ -60,8 +64,9 @@ service cloud.firestore {
       allow get, list, write: if isStaff();
     }
 
-    // --- PRIORITY 3: Identity & Relationship Handshaking ---
+    // --- PRIORITY 3: IDENTITY & RELATIONSHIP HANDSHAKING ---
     // Public create access for registration and lead capture.
+    
     match /customers/{id} {
       allow create, list, get: if true; 
       allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
@@ -69,8 +74,8 @@ service cloud.firestore {
     }
 
     match /subscribers/{id} {
-      allow create: if true;
-      allow get, list, write: if isStaff();
+      allow create, list, get: if true;
+      allow write: if isStaff();
     }
 
     match /contact_inquiries/{id} {
