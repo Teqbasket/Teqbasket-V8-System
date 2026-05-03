@@ -1,24 +1,23 @@
 /**
- * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v18.0.0
+ * TEQBASKET SOLUTIONS - FIRESTORE SECURITY RULES v19.0.0
  * 
- * Protocol: Recursive Spec-Match Registry & Zero-Trust Authority.
- * Resolve: Definitively authorize 'list' and 'get' operations for public registries.
- * Deployment_Hash: 0xV18_PUBLIC_READ_HANDSHAKE_FIX_2024_05_26
+ * Protocol: Absolute Public Discovery Access.
+ * Resolve: Finalize unauthenticated read clearance for services registry.
+ * Deployment_Hash: 0xV19_UNIFIED_READ_CLEARANCE_2024_05_27
  */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- GLOBAL AUTHORITY KERNELS ---
+    // --- AUTHORITY KERNELS ---
 
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * isAdminNode - Primary authority handshake using the founding identity.
-     * Prevents recursion by using direct string comparison on the token.
+     * isAdminNode - Primary authority check using the founding identity.
      */
     function isAdminNode() {
       return isSignedIn() && (
@@ -28,7 +27,7 @@ service cloud.firestore {
     }
 
     /**
-     * isStaff - Checks if the current node exists in the staff registry.
+     * isStaff - Checks if the current node exists in the staff registry or has admin authority.
      */
     function isStaff() {
       return isAdminNode() || (
@@ -40,31 +39,29 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- PUBLIC DISCOVERY REGISTRIES (Public Read Clearance) ---
+    // --- PUBLIC REGISTRIES (Unauthenticated Discovery) ---
     
-    // Services, Projects, Marketplace, Industries, Pricing
-    // Explicitly allow read (list/get) for all nodes to support unauthenticated discovery.
-    match /services/{document=**} {
+    match /services/{serviceId} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /projects/{document=**} {
+    match /projects/{projectId} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /marketplace/{document=**} {
+    match /marketplace/{productId} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /industries/{document=**} {
+    match /industries/{industryId} {
       allow read: if true;
       allow write: if isStaff();
     }
 
-    match /pricing-plans/{document=**} {
+    match /pricing-plans/{planId} {
       allow read: if true;
       allow write: if isStaff();
     }
@@ -75,7 +72,7 @@ service cloud.firestore {
       allow list, write: if isStaff();
     }
 
-    // --- CUSTOMER & CRM DATA MESH ---
+    // --- SECURE DATA MESH ---
 
     match /customers/{customerId} {
       allow get, update: if isOwner(customerId) || isStaff();
