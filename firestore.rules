@@ -1,8 +1,8 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // Check if the request node matches a verified administrative identity.
     function isAdminNode() {
       return request.auth != null && (
         request.auth.token.email == "teqbasketcanada@gmail.com" ||
@@ -10,6 +10,7 @@ service cloud.firestore {
       );
     }
 
+    // Check if the request node has staff-level authority.
     function isStaff() {
       return request.auth != null && (
         isAdminNode() || 
@@ -17,6 +18,7 @@ service cloud.firestore {
       );
     }
     
+    // Technical registries: Open for public discovery, restricted write.
     match /services/{id} {
       allow read: if true;
       allow write: if isStaff();
@@ -47,22 +49,32 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // Communication & Marketing nodes.
     match /contact_inquiries/{id} {
       allow create: if true;
       allow read, write: if isStaff();
     }
 
+    match /subscribers/{id} {
+      allow create: if true;
+      allow read, write: if isStaff();
+    }
+
+    // Identity nodes.
     match /staff_members/{id} {
       allow read: if request.auth != null;
       allow write: if isAdminNode();
     }
 
     match /customers/{id} {
+      // Allow public creation and verification (passcode check)
       allow create, list, get: if true; 
+      // Allow self-update or staff update
       allow update: if (request.auth != null && (request.auth.uid == id || request.auth.token.email == resource.data.email)) || isStaff();
       allow delete: if isAdminNode();
     }
 
+    // Relationship & Financial nodes.
     match /estimates/{id} {
       allow create: if true;
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
@@ -79,10 +91,10 @@ service cloud.firestore {
       allow list, get: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email || isStaff());
       allow create, update, delete: if isStaff();
     }
-
-    match /subscribers/{id} {
-      allow create: if true;
-      allow read, write: if isStaff();
+    
+    // Catch-all for any other nodes.
+    match /{document=**} {
+      allow read, write: if isAdminNode();
     }
   }
 }
