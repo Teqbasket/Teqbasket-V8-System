@@ -3,12 +3,14 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 /**
  * @fileOverview Portfolio Detail Server Component
  * Satisfies "output: export" requirement by providing generateStaticParams.
+ * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
 export function generateStaticParams() {
-  // Return an empty array for static builds to satisfy Next.js requirement.
-  // Dynamic behavior is handled via Client Side Rendering on static hosts.
-  return [];
+  return [
+    { id: 'global-ecommerce-hub' },
+    { id: 'ai-support-neural-node' }
+  ];
 }
 
 export default async function PortfolioDetailPage(props: { params: Promise<{ id: string }> }) {

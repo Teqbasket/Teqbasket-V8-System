@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, setDoc, serverTimestamp, collection, addDoc } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp, collection } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -103,74 +103,81 @@ export default function SystemSettings() {
     setSeeding(true);
     
     const services = [
-      { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true },
-      { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true },
-      { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false }
+      { id: 'v8-cloud-mesh', data: { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true } },
+      { id: 'ai-neural-kernels', data: { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true } },
+      { id: 'mobile-core', data: { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false } }
     ];
     
     services.forEach(s => {
-      addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp(), isActive: true })
+      setDoc(doc(db, 'services', s.id), { ...s.data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
       .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'services', operation: 'create', requestResourceData: s }));
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `services/${s.id}`, operation: 'write', requestResourceData: s.data }));
       });
     });
 
     const projects = [
-      { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] },
-      { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] }
+      { id: 'global-ecommerce-hub', data: { title: "Global E-commerce Hub", description: "A high-performance retail mesh with real-time inventory synchronization.", category: "E-commerce", status: "Completed", progress: 100, priority: 1, isFeatured: true, isActive: true, tags: ["Next.js", "V8", "Stripe"] } },
+      { id: 'ai-support-neural-node', data: { title: "AI Support Neural Node", description: "Automated customer support using agentic LLM pipelines.", category: "Artificial Intelligence", status: "Ongoing", progress: 75, priority: 2, isFeatured: true, isActive: true, tags: ["Genkit", "Gemini", "Firebase"] } }
     ];
     
     projects.forEach(p => {
-      addDoc(collection(db, 'projects'), { ...p, isActive: true, createdAt: serverTimestamp() })
+      setDoc(doc(db, 'projects', p.id), { ...p.data, isActive: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
       .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'projects', operation: 'create', requestResourceData: p }));
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `projects/${p.id}`, operation: 'write', requestResourceData: p.data }));
       });
     });
 
     const products = [
       {
-        name: "V8 Core Engine",
-        price: "$499",
-        category: "Web Templates",
-        shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
-        description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
-        version: "1.0.0",
-        isActive: true,
-        sales: 42,
-        rating: 5.0,
-        imageUrl: "https://picsum.photos/seed/v8core/800/600",
-        developer: "Teqbasket Core",
-        tags: ["Next.js", "V8", "TypeScript"],
-        isFeatured: true
+        id: 'v8-core-engine',
+        data: {
+          name: "V8 Core Engine",
+          price: "$499",
+          category: "Web Templates",
+          shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
+          description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
+          version: "1.0.0",
+          isActive: true,
+          sales: 42,
+          rating: 5.0,
+          imageUrl: "https://picsum.photos/seed/v8core/800/600",
+          developer: "Teqbasket Core",
+          tags: ["Next.js", "V8", "TypeScript"],
+          isFeatured: true
+        }
       },
       {
-        name: "Quantum Analytics",
-        price: "$299",
-        category: "Data Visualization",
-        shortDescription: "Real-time telemetry dashboard with 3D projection.",
-        description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
-        version: "2.1.4",
-        isActive: true,
-        sales: 128,
-        rating: 4.8,
-        imageUrl: "https://picsum.photos/seed/quantum/800/600",
-        developer: "Teqbasket Core",
-        tags: ["Three.js", "Analytics", "Real-time"],
-        isFeatured: false
+        id: 'quantum-analytics',
+        data: {
+          name: "Quantum Analytics",
+          price: "$299",
+          category: "Data Visualization",
+          shortDescription: "Real-time telemetry dashboard with 3D projection.",
+          description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
+          version: "2.1.4",
+          isActive: true,
+          sales: 128,
+          rating: 4.8,
+          imageUrl: "https://picsum.photos/seed/quantum/800/600",
+          developer: "Teqbasket Core",
+          tags: ["Three.js", "Analytics", "Real-time"],
+          isFeatured: false
+        }
       }
     ];
 
     products.forEach(p => {
-      const data = { 
-        ...p, 
+      const finalData = { 
+        ...p.data, 
         features: ["V8 Isolate Compatible", "Zero-Trust Architecture", "Instant Edge Hydration", "Full Source Access"],
-        changelog: "v" + p.version + " - Initial production mesh deployment.",
+        changelog: "v" + p.data.version + " - Initial production mesh deployment.",
         isActive: true,
-        createdAt: serverTimestamp() 
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
       };
-      addDoc(collection(db, 'marketplace'), data)
+      setDoc(doc(db, 'marketplace', p.id), finalData)
       .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'marketplace', operation: 'create', requestResourceData: data }));
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `marketplace/${p.id}`, operation: 'write', requestResourceData: finalData }));
       });
     });
 

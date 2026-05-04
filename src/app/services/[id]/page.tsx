@@ -3,12 +3,15 @@ import ServiceDetailClient from "./service-detail-client";
 /**
  * @fileOverview Service Detail Server Component
  * Satisfies "output: export" requirement by providing generateStaticParams.
+ * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
 export function generateStaticParams() {
-  // Return an empty array for static builds to satisfy Next.js requirement.
-  // Dynamic behavior is handled via Client Side Rendering on static hosts.
-  return [];
+  return [
+    { id: 'v8-cloud-mesh' },
+    { id: 'ai-neural-kernels' },
+    { id: 'mobile-core' }
+  ];
 }
 
 export default async function ServiceDetailPage(props: { params: Promise<{ id: string }> }) {
