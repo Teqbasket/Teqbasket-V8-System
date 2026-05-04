@@ -16,13 +16,7 @@ service cloud.firestore {
       );
     }
 
-    // --- PRIORITY 1: MASTER AUTHORITY BYPASS ---
-    // Absolute recursive bypass for founding administrator nodes.
-    match /{document=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
+    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
     // Explicitly authorize read (get/list) for all visitors to ensure zero-latency hydration.
     
     match /services/{id} {
@@ -51,6 +45,12 @@ service cloud.firestore {
 
     match /newsletters/{id} {
       allow read: if true;
+    }
+
+    // --- PRIORITY 2: MASTER AUTHORITY BYPASS ---
+    // Absolute recursive bypass for founding administrator nodes.
+    match /{document=**} {
+      allow read, write: if isAdmin();
     }
 
     // --- PRIORITY 3: RELATIONSHIP & SUPPORT MESH ---
