@@ -2,47 +2,38 @@
 
 A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed Firebase Mesh.
 
-## 🚀 Propagation Protocol (Standard Deployment)
+## 🚀 Propagation Protocol (Firebase App Hosting)
 
-This platform is architected for **Firebase App Hosting**. Follow these steps for the most efficient edge deployment:
+This platform is architected for **Firebase App Hosting**, the optimized environment for Next.js Server Components and SSR.
 
-1. **Repository**: Push code to a private GitHub repository.
-2. **Firebase Provisioning**: Enable Auth (Google) and Firestore (Production Mode) in the [Firebase Console](https://console.firebase.com/).
-3. **App Hosting Connection**: In the Console, go to **Build > App Hosting** and connect your repo.
-4. **Environment Variables**: Add your Firebase Config keys and `GEMINI_API_KEY` to the App Hosting dashboard.
-5. **Finalization**: The platform is now live. Administrative access is managed via the /admin terminal for verified nodes.
+### 1. Repository Preparation
+- Push your code to a private GitHub repository.
+
+### 2. Firebase Provisioning
+- Go to the [Firebase Console](https://console.firebase.com/).
+- **Authentication**: Enable Google Sign-In.
+- **Firestore**: Enable Production Mode.
+- **App Hosting**: Click "Get Started" in the build menu and connect your GitHub repository.
+
+### 3. Environment Synchronization
+In the App Hosting dashboard, add the following Environment Variables to the "Secrets" or "Environment Variables" tab:
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `GEMINI_API_KEY` (Required for TEQ Assistant)
+
+### 4. Finalization
+App Hosting will automatically detect the Next.js build settings. Once the build is complete, your platform will be live at the generated `.web.app` or `.firebaseapp.com` domain.
 
 ---
 
-## 🛠️ cPanel Deployment Protocol (Alternative)
+## 🛠️ cPanel Deployment Protocol (Legacy Alternative)
 
-If you are installing this on a server managed via **cPanel File Manager**, follow these precise technical steps:
-
-### 1. Local Build Preparation
-Before uploading, you must generate the production build on your local machine:
-```bash
-npm run build
-```
-This creates the `.next` folder containing the optimized production application.
-
-### 2. File Ingestion (cPanel File Manager)
-1. **Compress**: Zip the following files/folders: `.next`, `public`, `package.json`, `next.config.ts`, `tailwind.config.ts`, and `tsconfig.json`. (Do NOT include `node_modules`).
-2. **Upload**: Use cPanel **File Manager** to upload the zip to your application directory (usually a folder outside of `public_html`).
-3. **Extract**: Use the "Extract" function in File Manager.
-
-### 3. Node.js Configuration
-1. Go to cPanel **"Setup Node.js App"**.
-2. **Create Application**:
-   - **Node.js version**: Select 18.x or 20.x.
-   - **Application mode**: Production.
-   - **Application root**: The folder where you extracted the files.
-   - **Application URL**: Your primary domain or subdomain.
-   - **Application startup file**: `node_modules/next/dist/bin/next` (or use a custom `server.js` if your host requires it).
-3. **Environment Variables**: Use the "Add Variable" button to input your `NEXT_PUBLIC_FIREBASE_...` keys and `GEMINI_API_KEY`.
-4. **Run Install**: Click **"Run NPM Install"** within the Node.js selector interface to populate the server-side `node_modules`.
-
-### 4. Port & Proxy
-Ensure your Node.js application is running. Most cPanel Node selectors automatically handle the reverse proxy from the domain to the internal Node port.
+If using **cPanel Node.js Selector**:
+1. Run `npm run build` locally.
+2. Compress `.next`, `public`, `package.json`, `next.config.ts`, and `tailwind.config.ts`.
+3. Upload to cPanel and initialize the Node.js application pointing to the Next.js startup node.
 
 ---
 
