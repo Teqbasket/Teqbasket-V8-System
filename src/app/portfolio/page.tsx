@@ -50,7 +50,7 @@ export default function PortfolioPage() {
     );
   }, [db]);
 
-  const { data: projects, isLoading: loading } = useCollection(projectsQuery);
+  const { data: projects, isLoading } = useCollection(projectsQuery);
   const projectPlaceholder = PlaceHolderImages.find(img => img.id === "project-ecommerce");
 
   const filteredProjects = useMemo(() => {
@@ -115,7 +115,7 @@ export default function PortfolioPage() {
              </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <div className="flex flex-col items-center justify-center py-24 md:py-40 gap-6">
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Synchronizing Case_Study_Nodes...</p>

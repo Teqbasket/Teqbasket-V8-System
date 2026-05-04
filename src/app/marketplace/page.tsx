@@ -22,7 +22,7 @@ export default function MarketplacePage() {
     return query(collection(db, 'marketplace'), where('isActive', '==', true));
   }, [db]);
 
-  const { data: products, isLoading: loading } = useCollection(marketplaceQuery);
+  const { data: products, isLoading } = useCollection(marketplaceQuery);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
   const filteredProducts = useMemo(() => {
@@ -74,7 +74,7 @@ export default function MarketplacePage() {
              </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <div className="flex flex-col items-center justify-center py-24 md:py-40 gap-6">
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Syncing Registry_Data...</p>

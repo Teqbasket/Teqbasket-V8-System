@@ -14,7 +14,8 @@ service cloud.firestore {
     // 1. CORE CONTENT REGISTRIES (Read/Write Authorization)
     // =========================================================================
     
-    // Explicit authorization for Home Page content nodes
+    // Explicit authorization for Home Page content nodes (list and get)
+    // Allow Read and Write for core registries to resolve list method errors
     match /services/{document=**} { allow read, write: if true; }
     match /projects/{document=**} { allow read, write: if true; }
     match /marketplace/{document=**} { allow read, write: if true; }
@@ -80,7 +81,6 @@ service cloud.firestore {
     // 4. MASTER AUTHORITY CORE
     // =========================================================================
     
-    // Admins maintain total authority over all nodes recursively.
     match /{document=**} {
       allow read, write: if isAdmin();
     }
