@@ -1,6 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
     // =========================================================================
     // 1. MASTER AUTHORITY CORE (Founding Identity & Staff)
     // =========================================================================
@@ -20,47 +21,14 @@ service cloud.firestore {
     // 2. PUBLIC DISCOVERY REGISTRIES (Unequivocal Read/List)
     // =========================================================================
     
-    // Services
-    match /services {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Projects
-    match /projects {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Marketplace
-    match /marketplace {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Industries
-    match /industries {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Pricing Plans
-    match /pricing-plans {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Settings
-    match /settings {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
-    
-    // Newsletters
-    match /newsletters {
-      allow read: if true;
-      match /{allPaths=**} { allow read: if true; }
-    }
+    // Technical capability and discovery nodes are authorized for all visitors.
+    match /services/{id} { allow read: if true; }
+    match /projects/{id} { allow read: if true; }
+    match /marketplace/{id} { allow read: if true; }
+    match /industries/{id} { allow read: if true; }
+    match /pricing-plans/{id} { allow read: if true; }
+    match /settings/{id} { allow read: if true; }
+    match /newsletters/{id} { allow read: if true; }
 
     // =========================================================================
     // 3. PUBLIC INGESTION NODES (Creation Only)
