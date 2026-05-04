@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
+import { AnimatedLogo } from "./animated-logo";
 
 const DEFAULT_HEADER = {
   logoTitle: "TEQBASKET",
@@ -38,7 +38,7 @@ export function Navbar() {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { user, loading: userLoading } = useUser();
+  const { user, isUserLoading: userLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
 
@@ -201,8 +201,8 @@ export function Navbar() {
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
         <Link href="/" className="flex items-center gap-2 md:gap-3 group shrink-0">
-          <div className="p-1.5 md:p-2 bg-primary rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
-            <Cpu className="w-5 h-5 md:w-6 md:h-6 text-white" />
+          <div className="p-1 md:p-1.5 bg-primary/10 rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/10 border border-primary/20">
+            <AnimatedLogo size="sm" />
           </div>
           <span className="font-headline font-bold text-base md:text-xl lg:text-2xl tracking-tighter uppercase whitespace-nowrap">
             {content.logoTitle}<span className="text-accent">{content.logoAccent}</span>

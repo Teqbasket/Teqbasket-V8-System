@@ -1,15 +1,15 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Cpu, Github, Twitter, Linkedin, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
+import { Github, Twitter, Linkedin, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
 import { CanvasServiceIcon } from "../home/canvas-icons";
+import { AnimatedLogo } from "./animated-logo";
 
 const DEFAULT_FOOTER = {
-  companyName: "TEQBASKET",
+  companyName: "TEQBASKET SOLUTIONS",
   companyDescription: "Elevating businesses through innovative technology, custom development, and strategic cloud solutions.",
   address: "123 Tech Avenue, Silicon Valley, CA",
   phone: "+1 (555) 000-1234",
@@ -151,8 +151,8 @@ export function Footer() {
           
           <div className="lg:col-span-5 flex flex-col gap-6 md:gap-10">
             <Link href="/" className="flex items-center gap-3 group w-fit">
-              <div className="p-2 md:p-2.5 bg-primary rounded-xl group-hover:scale-110 transition-all duration-500 shadow-xl shadow-primary/20">
-                <Cpu className="w-6 h-6 md:w-7 md:h-7 text-white" />
+              <div className="p-1 md:p-1.5 bg-primary/10 rounded-xl group-hover:scale-110 transition-all duration-500 shadow-xl shadow-primary/20 border border-primary/20">
+                <AnimatedLogo size="md" />
               </div>
               <span className="font-headline font-bold text-xl md:text-2xl tracking-tighter uppercase">
                 {content.companyName?.split(' ')[0]}<span className="text-accent">{content.companyName?.split(' ').slice(1).join('')}</span>
