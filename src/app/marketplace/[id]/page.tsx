@@ -8,7 +8,7 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // These IDs must match the IDs used in the seeder (src/app/admin/settings/system/page.tsx)
+  // These IDs match the fixed technical IDs initialized in the System Seeder.
   return [
     { id: 'v8-core-engine' },
     { id: 'quantum-analytics' }

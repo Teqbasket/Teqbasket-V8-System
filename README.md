@@ -4,28 +4,24 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 
 ## 🚀 Propagation Protocol (Firebase Hosting)
 
-Follow these steps to connect and deploy your application to the global mesh.
+If you encounter `npm error enoent` while building, ensure you are in the project root directory.
 
-### 1. Initialization
-Ensure Hosting is enabled in the [Firebase Console](https://console.firebase.google.com/project/teqbas-it/hosting).
+### 1. Root Handshake
+The terminal must be located in the folder containing `package.json`. If you are in the workspace root, enter the project node:
+```bash
+cd teqbasket-v8-ecosystem
+```
 
 ### 2. Build Generation
-Generate the static V8 kernel by running:
+Generate the static V8 kernel. This pre-renders all technical discovery nodes:
 ```bash
 npm run build
 ```
-This creates the production-ready `out` directory.
 
 ### 3. Mesh Propagation
-Deploy the kernel to the Firebase CDN:
+Deploy the kernel to the Firebase Global Mesh:
 ```bash
 npm run deploy
-```
-
-### 4. Direct Terminal Access (Manual)
-If you need to deploy hosting without rebuilding:
-```bash
-firebase deploy --only hosting
 ```
 
 ---

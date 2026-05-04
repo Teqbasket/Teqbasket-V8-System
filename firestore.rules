@@ -3,25 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // =========================================================================
-    // 1. MASTER AUTHORITY CORE (Absolute Priority)
+    // 1. PUBLIC DISCOVERY REGISTRIES (Absolute Priority)
     // =========================================================================
-    function isAdmin() {
-      return request.auth != null && (
-        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
-      );
-    }
-
-    // Admins have absolute authority across the entire mesh.
-    match /{document=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // =========================================================================
-    // 2. PUBLIC DISCOVERY REGISTRIES (Unequivocal Discovery)
-    // =========================================================================
-    // Explicitly allow read (get and list) for all discovery nodes using recursive wildcards.
-    
+    // Allow zero-latency list and get access to all public nodes.
     match /services/{id=**} { allow read: if true; }
     match /projects/{id=**} { allow read: if true; }
     match /marketplace/{id=**} { allow read: if true; }
@@ -30,47 +14,57 @@ service cloud.firestore {
     match /settings/{id=**} { allow read: if true; }
     match /newsletters/{id=**} { allow read: if true; }
     
-    // Public Ingestion Points (Creation Only)
+    // Public Ingestion Nodes
     match /subscribers/{id} { allow create: if true; }
     match /contact_inquiries/{id} { allow create: if true; }
 
     // =========================================================================
-    // 3. SECURE IDENTITY NODES (Authenticated & Owner Locked)
+    // 2. MASTER AUTHORITY CORE
+    // =========================================================================
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
+      );
+    }
+
+    // Admins maintain total authority over all nodes.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. SECURE IDENTITY NODES (Owner Locked)
     // =========================================================================
     
-    // Estimates & Inquiries
     match /estimates/{id} {
       allow create: if true;
-      allow read, list: if request.auth != null && (
+      allow read: if request.auth != null && (
         resource == null || resource.data.customerId == request.auth.uid
       );
     }
     
-    // Support Tickets
     match /support_tickets/{id} {
       allow create: if request.auth != null;
-      allow read, list: if request.auth != null && (
+      allow read: if request.auth != null && (
         resource == null || resource.data.customerId == request.auth.uid
       );
     }
     
-    // Transactions & Marketplace Logs
     match /orders/{id} {
-      allow read, list: if request.auth != null && (
+      allow read: if request.auth != null && (
         resource == null || resource.data.customerId == request.auth.uid
       );
     }
     
-    // Invoices
     match /invoices/{id} {
-      allow read, list: if request.auth != null && (
+      allow read: if request.auth != null && (
         resource == null || 
         resource.data.customerId == request.auth.uid || 
         resource.data.customerEmail == request.auth.token.email
       );
     }
     
-    // CRM Customers
     match /customers/{id} {
       allow read, write: if request.auth != null && (
         resource == null || 
@@ -79,7 +73,6 @@ service cloud.firestore {
       );
     }
 
-    // Staff Registry Access
     match /staff_members/{uid} {
       allow read: if request.auth != null && (isAdmin() || request.auth.uid == uid);
     }
