@@ -11,6 +11,7 @@ service cloud.firestore {
       );
     }
 
+    // Admins have total read/write authority across the entire mesh.
     match /{document=**} {
       allow read, write: if isAdmin();
     }
@@ -18,15 +19,16 @@ service cloud.firestore {
     // =========================================================================
     // 2. PUBLIC DISCOVERY REGISTRIES (All Nodes Allowed)
     // =========================================================================
-    // Explicitly authorize both 'get' and 'list' operations for planetary edge hydration.
+    // We authorize both 'get' and 'list' operations unequivocally for discovery.
+    // Using {allPaths=**} ensures collection listing is explicitly covered for unauthenticated users.
     
-    match /services/{id=**} { allow read: if true; }
-    match /projects/{id=**} { allow read: if true; }
-    match /marketplace/{id=**} { allow read: if true; }
-    match /industries/{id=**} { allow read: if true; }
-    match /pricing-plans/{id=**} { allow read: if true; }
-    match /settings/{id=**} { allow read: if true; }
-    match /newsletters/{id=**} { allow read: if true; }
+    match /services/{allPaths=**} { allow read: if true; }
+    match /projects/{allPaths=**} { allow read: if true; }
+    match /marketplace/{allPaths=**} { allow read: if true; }
+    match /industries/{allPaths=**} { allow read: if true; }
+    match /pricing-plans/{allPaths=**} { allow read: if true; }
+    match /settings/{allPaths=**} { allow read: if true; }
+    match /newsletters/{allPaths=**} { allow read: if true; }
 
     // =========================================================================
     // 3. PUBLIC INGESTION NODES (Creation Only)
