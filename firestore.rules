@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -16,8 +15,14 @@ service cloud.firestore {
       );
     }
 
+    // --- MASTER AUTHORITY BYPASS ---
+    // Absolute recursive bypass for Founding Admin node.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
     // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize read (get/list) for all visitors to ensure zero-latency hydration.
+    // Explicitly authorize read (get/list) for all visitors unequivocally.
     
     match /services/{id} {
       allow read: if true;
@@ -47,13 +52,7 @@ service cloud.firestore {
       allow read: if true;
     }
 
-    // --- PRIORITY 2: MASTER AUTHORITY BYPASS ---
-    // Absolute recursive bypass for founding administrator nodes.
-    match /{document=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // --- PRIORITY 3: RELATIONSHIP & SUPPORT MESH ---
+    // --- PRIORITY 2: RELATIONSHIP & SUPPORT MESH ---
 
     match /customers/{id} {
       allow create: if true;
@@ -84,7 +83,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- PRIORITY 4: TRANSACTIONAL NODES ---
+    // --- PRIORITY 3: TRANSACTIONAL NODES ---
 
     match /estimates/{id} {
       allow create: if true;
