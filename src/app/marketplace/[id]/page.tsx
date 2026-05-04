@@ -16,7 +16,6 @@ export async function generateStaticParams() {
 }
 
 export default async function MarketplaceDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const { id } = resolvedParams;
+  const { id } = await params;
   return <MarketplaceDetailClient id={id} />;
 }

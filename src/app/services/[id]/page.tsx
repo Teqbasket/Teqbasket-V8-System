@@ -17,7 +17,6 @@ export async function generateStaticParams() {
 }
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const { id } = resolvedParams;
+  const { id } = await params;
   return <ServiceDetailClient id={id} />;
 }
