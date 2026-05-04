@@ -2,9 +2,9 @@
 
 A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed Firebase Mesh.
 
-## 🚀 Propagation Protocol (Static Deployment)
+## 🚀 Propagation Protocol
 
-This platform is configured for **Static Export**, making it compatible with Hostinger, Firebase Hosting, or any static provider.
+This platform is configured for **Static Export** and **Firebase Hosting**.
 
 ### 1. Build Generation
 To generate the static assets, run:
@@ -13,11 +13,17 @@ npm run build
 ```
 This will create an `out` folder in the root directory.
 
-### 2. Deployment
-- **Hostinger**: Upload the contents of the `out` folder to your public_html directory.
-- **Firebase Hosting**: Run `firebase deploy` (ensure your `firebase.json` points to the `out` folder as public).
+### 2. Deployment to Firebase
+To build and deploy to Firebase Hosting in one step:
+```bash
+npm run deploy
+```
 
-### 3. Environment Synchronization
+### 3. Alternative (Manual)
+- **Hostinger**: Upload the contents of the `out` folder to your public_html directory.
+- **Firebase Hosting**: Run `firebase deploy` (ensure your `firebase.json` points to the `out` folder).
+
+### 4. Environment Synchronization
 Ensure the following variables are configured in your build environment (or `.env.local`):
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
