@@ -23,11 +23,17 @@ service cloud.firestore {
       );
     }
 
-    function isOwner(customerId) {
-      return isAuthenticated() && request.auth.uid == customerId;
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
+    // --- PRIORITY 1: MASTER AUTHORITY ---
+    // Zero-trust bypass for founding administrator nodes across the entire mesh.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
     // Explicitly authorize get and list operations for all visitors.
     
     match /services/{id} {
@@ -65,7 +71,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // --- PRIORITY 2: RELATIONSHIP & SUPPORT MESH ---
+    // --- PRIORITY 3: RELATIONSHIP & SUPPORT MESH ---
 
     match /customers/{id} {
       allow create: if true;
@@ -78,7 +84,7 @@ service cloud.firestore {
     match /support_tickets/{id} {
       allow create: if isAuthenticated();
       allow read: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
-      allow update: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['message', 'subject', 'updatedAt']));
+      allow update: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
       allow delete: if isAdmin();
     }
 
@@ -97,7 +103,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- PRIORITY 3: TRANSACTIONAL NODES ---
+    // --- PRIORITY 4: TRANSACTIONAL NODES ---
 
     match /estimates/{id} {
       allow create: if true;
@@ -116,8 +122,7 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
 
-    // --- PRIORITY 4: MASTER AUTH CATCH-ALL ---
-    // Broad read/write access for any authenticated node across the entire mesh.
+    // --- AUTHENTICATED CATCH-ALL ---
     match /{document=**} {
       allow read, write: if isAuthenticated();
     }
