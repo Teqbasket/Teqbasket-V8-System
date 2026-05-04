@@ -6,11 +6,13 @@ import PortfolioDetailClient from "./portfolio-detail-client";
  * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  return [
-    { id: 'global-ecommerce-hub' },
-    { id: 'ai-support-neural-node' }
-  ];
+  const ids = ['global-ecommerce-hub', 'ai-support-neural-node'];
+  return ids.map((id) => ({
+    id: id,
+  }));
 }
 
 export default async function PortfolioDetailPage({ params }: { params: Promise<{ id: string }> }) {

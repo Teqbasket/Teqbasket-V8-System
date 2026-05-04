@@ -6,11 +6,13 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
  * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  return [
-    { id: 'v8-core-engine' },
-    { id: 'quantum-analytics' }
-  ];
+  const ids = ['v8-core-engine', 'quantum-analytics'];
+  return ids.map((id) => ({
+    id: id,
+  }));
 }
 
 export default async function MarketplaceDetailPage({ params }: { params: Promise<{ id: string }> }) {

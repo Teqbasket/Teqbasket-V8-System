@@ -6,12 +6,13 @@ import ServiceDetailClient from "./service-detail-client";
  * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  return [
-    { id: 'v8-cloud-mesh' },
-    { id: 'ai-neural-kernels' },
-    { id: 'mobile-core' }
-  ];
+  const ids = ['v8-cloud-mesh', 'ai-neural-kernels', 'mobile-core'];
+  return ids.map((id) => ({
+    id: id,
+  }));
 }
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
