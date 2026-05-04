@@ -4,7 +4,7 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 
 ## 🚀 Propagation Protocol (Deployment)
 
-If you encounter `npm error enoent` while building, it means you are not in the correct directory. Use this protocol to resolve:
+If you encounter `npm error enoent` while building, it means you are in the home directory (`/home/teqbasketcanada/`) instead of the project directory. Use this protocol to resolve:
 
 ### 1. Localization & Verification
 Identify the project node in your current terminal session:
@@ -12,9 +12,10 @@ Identify the project node in your current terminal session:
 # Find the project directory
 find . -maxdepth 2 -name package.json
 ```
-Once the directory is found (e.g., `./teqbasket-v8-ecosystem`), enter it:
+
+If the command returns `./teqbasket-v8-ecosystem/package.json`, enter the directory:
 ```bash
-cd <directory_name>
+cd teqbasket-v8-ecosystem
 ```
 
 ### 2. Build Generation
@@ -33,7 +34,7 @@ npm run deploy
 
 ## 🔒 Security Kernels
 
-- **Zero-Trust Rules**: Managed in `firestore.rules`. Updated to explicitly authorize collection listing.
+- **Zero-Trust Rules**: Managed in `firestore.rules`.
 - **Identity Mesh**: Handled via Google OAuth integration.
 - **Master Admin Node**: teqbasketcanada@gmail.com.
 

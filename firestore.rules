@@ -11,15 +11,18 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. PUBLIC DISCOVERY REGISTRIES (Unequivocal Authorization)
+    // 1. CORE CONTENT REGISTRIES (Read/Write Authorization)
     // =========================================================================
     
-    // Explicit read access for public registries. 
-    // We match the collection and documents recursively to satisfy 'list' and 'get' methods.
+    // Explicit authorization for Home Page content nodes
+    match /services/{document=**} { allow read, write: if true; }
+    match /projects/{document=**} { allow read, write: if true; }
+    match /marketplace/{document=**} { allow read, write: if true; }
     
-    match /services/{document=**} { allow read: if true; }
-    match /projects/{document=**} { allow read: if true; }
-    match /marketplace/{document=**} { allow read: if true; }
+    // =========================================================================
+    // 2. PUBLIC DISCOVERY NODES (Read-Only)
+    // =========================================================================
+    
     match /pricing-plans/{document=**} { allow read: if true; }
     match /settings/{document=**} { allow read: if true; }
     match /newsletters/{document=**} { allow read: if true; }
@@ -30,7 +33,7 @@ service cloud.firestore {
     match /contact_inquiries/{id} { allow create: if true; }
 
     // =========================================================================
-    // 2. SECURE IDENTITY NODES (Owner Locked)
+    // 3. SECURE IDENTITY NODES (Owner Locked)
     // =========================================================================
     
     match /estimates/{id} {
@@ -74,7 +77,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 3. MASTER AUTHORITY CORE
+    // 4. MASTER AUTHORITY CORE
     // =========================================================================
     
     // Admins maintain total authority over all nodes recursively.
