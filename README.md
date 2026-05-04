@@ -6,11 +6,12 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 
 If you encounter `npm error enoent` while building, ensure you are in the project root directory.
 
-### 1. Root Handshake
-The terminal must be located in the folder containing `package.json`. If you are in the workspace root, enter the project node:
+### 1. Verification
+Check if you see `package.json` in your current directory:
 ```bash
-cd teqbasket-v8-ecosystem
+ls package.json
 ```
+If this works, proceed. Do **NOT** use `cd` into a subfolder unless specifically instructed.
 
 ### 2. Build Generation
 Generate the static V8 kernel. This pre-renders all technical discovery nodes:
