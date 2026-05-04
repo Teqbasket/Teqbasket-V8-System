@@ -11,7 +11,11 @@ Check if you see `package.json` in your current directory:
 ```bash
 ls package.json
 ```
-If this works, proceed. Do **NOT** use `cd` into a subfolder unless specifically instructed.
+If you see an error, find the project folder:
+```bash
+find . -maxdepth 2 -name package.json
+```
+Then `cd` into that directory (e.g., `cd teqbasket-v8-ecosystem`).
 
 ### 2. Build Generation
 Generate the static V8 kernel. This pre-renders all technical discovery nodes:
