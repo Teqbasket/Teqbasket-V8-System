@@ -3,21 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // =========================================================================
-    // 1. PUBLIC DISCOVERY REGISTRIES (Unequivocal Read/List)
+    // 1. MASTER AUTHORITY CORE (Founding Identity & Staff)
     // =========================================================================
-    
-    // These nodes are authorized for all visitors to ensure home page hydration.
-    match /services/{id} { allow read: if true; }
-    match /projects/{id} { allow read: if true; }
-    match /marketplace/{id} { allow read: if true; }
-    match /industries/{id} { allow read: if true; }
-    match /pricing-plans/{id} { allow read: if true; }
-    match /settings/{id} { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
-
-    // =========================================================================
-    // 2. MASTER AUTHORITY CORE (Founding Identity & Staff)
-    // =========================================================================
+    // This kernel has absolute priority over all other rules.
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
@@ -29,6 +17,20 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if isAdmin();
     }
+
+    // =========================================================================
+    // 2. PUBLIC DISCOVERY REGISTRIES (Unequivocal Read/List)
+    // =========================================================================
+    // These nodes are authorized for all visitors (auth: null) to ensure zero-latency hydration.
+    // Explicitly using the {id=**} pattern to cover both collection listing and document retrieval.
+    
+    match /services/{id=**} { allow read: if true; }
+    match /projects/{id=**} { allow read: if true; }
+    match /marketplace/{id=**} { allow read: if true; }
+    match /industries/{id=**} { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
 
     // =========================================================================
     // 3. PUBLIC INGESTION NODES (Creation Only)
