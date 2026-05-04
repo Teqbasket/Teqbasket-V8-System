@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // MASTER ADMIN AUTHORITY NODE (Propagated v4000.0.0)
+    // MASTER ADMIN AUTHORITY NODE (Propagated v4500.0.0)
     // Absolute master bypass for the founding identity and authorized staff.
     function isAdmin() {
       return request.auth != null && (
@@ -11,14 +11,27 @@ service cloud.firestore {
     }
 
     // PUBLIC DISCOVERY REGISTRIES (HIGHEST PRIORITY)
-    // Unequivocally authorized for 'get' and 'list' operations across the mesh.
-    match /services/{id=**} { allow read: if true; }
-    match /projects/{id=**} { allow read: if true; }
-    match /marketplace/{id=**} { allow read: if true; }
-    match /industries/{id=**} { allow read: if true; }
-    match /pricing-plans/{id=**} { allow read: if true; }
-    match /settings/{id=**} { allow read: if true; }
-    match /newsletters/{id=**} { allow read: if true; }
+    // Explicitly authorized for 'get' and 'list' operations across the mesh.
+    match /services/{id} { allow read: if true; }
+    match /services { allow list: if true; }
+    
+    match /projects/{id} { allow read: if true; }
+    match /projects { allow list: if true; }
+    
+    match /marketplace/{id} { allow read: if true; }
+    match /marketplace { allow list: if true; }
+    
+    match /industries/{id} { allow read: if true; }
+    match /industries { allow list: if true; }
+    
+    match /pricing-plans/{id} { allow read: if true; }
+    match /pricing-plans { allow list: if true; }
+    
+    match /settings/{id} { allow read: if true; }
+    match /settings { allow list: if true; }
+    
+    match /newsletters/{id} { allow read: if true; }
+    match /newsletters { allow list: if true; }
 
     // PUBLIC ENGAGEMENT NODES
     match /subscribers/{id} { allow create: if true; }
@@ -27,17 +40,17 @@ service cloud.firestore {
     // SECURE HANDSHAKE PROTOCOLS (QUERY-AWARE)
     match /estimates/{id} {
       allow create: if true;
-      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
+      allow read, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     match /support_tickets/{id} {
       allow create: if request.auth != null;
-      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
+      allow read, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     match /orders/{id} {
-      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
+      allow read, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     match /invoices/{id} {
-      allow read: if request.auth != null && (
+      allow read, list: if request.auth != null && (
         resource == null || 
         resource.data.customerId == request.auth.uid || 
         resource.data.customerEmail == request.auth.token.email
