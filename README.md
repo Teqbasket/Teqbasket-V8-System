@@ -4,21 +4,18 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 
 ## 🚀 Propagation Protocol (Firebase Hosting)
 
-If you encounter `npm error enoent` while building, ensure you are in the project root directory.
+If you encounter `npm error enoent` while building, it means you are not in the correct directory. Use this protocol to resolve:
 
-### 1. Verification
-Check if you see `package.json` in your current directory:
+### 1. Localization & Verification
+Identify the project node in your current terminal session:
 ```bash
-ls package.json
-```
-If you see an error, find the project folder:
-```bash
+# Find the project directory
 find . -maxdepth 2 -name package.json
 ```
-Then `cd` into that directory (e.g., `cd teqbasket-v8-ecosystem`).
+Once found, `cd` into that directory (e.g., `cd teqbasket-v8-ecosystem`).
 
 ### 2. Build Generation
-Generate the static V8 kernel. This pre-renders all technical discovery nodes:
+Generate the static V8 kernel. This pre-renders all technical discovery nodes for the planetary edge:
 ```bash
 npm run build
 ```
