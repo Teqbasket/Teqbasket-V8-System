@@ -26,31 +26,31 @@ service cloud.firestore {
     // Explicitly authorize read (get/list) for all visitors to ensure zero-latency hydration.
     
     match /services/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
     
     match /projects/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
     
     match /marketplace/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
     
     match /industries/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
     
     match /pricing-plans/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
     
     match /settings/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
 
     match /newsletters/{id} {
-      allow read, list: if true;
+      allow read: if true;
     }
 
     // --- PRIORITY 3: RELATIONSHIP & SUPPORT MESH ---
@@ -62,19 +62,21 @@ service cloud.firestore {
 
     match /support_tickets/{id} {
       allow create: if isAuthenticated();
-      // Query-aware list permission for personal ticket history
+      // Allow listing own tickets - filter must be satisfied by query
       allow list, get: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid); 
       allow write: if isAdmin();
     }
 
     match /subscribers/{id} {
       allow create: if true;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /contact_inquiries/{id} {
       allow create: if true;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /staff_members/{id} {
