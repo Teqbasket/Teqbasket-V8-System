@@ -2,34 +2,31 @@
 
 A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed Firebase Mesh.
 
-## 🚀 Propagation Protocol
+## 🚀 Propagation Protocol (Firebase Hosting)
 
-This platform is configured for **Static Export** and **Firebase Hosting**.
+Follow these steps to connect and deploy your application to the global mesh.
 
-### 1. Build Generation
-To generate the static assets, run:
+### 1. Initialization
+Ensure Hosting is enabled in the [Firebase Console](https://console.firebase.google.com/project/teqbas-it/hosting).
+
+### 2. Build Generation
+Generate the static V8 kernel by running:
 ```bash
 npm run build
 ```
-This will create an `out` folder in the root directory.
+This creates the production-ready `out` directory.
 
-### 2. Deployment to Firebase
-To build and deploy to Firebase Hosting in one step:
+### 3. Mesh Propagation
+Deploy the kernel to the Firebase CDN:
 ```bash
 npm run deploy
 ```
 
-### 3. Alternative (Manual)
-- **Hostinger**: Upload the contents of the `out` folder to your public_html directory.
-- **Firebase Hosting**: Run `firebase deploy` (ensure your `firebase.json` points to the `out` folder).
-
-### 4. Environment Synchronization
-Ensure the following variables are configured in your build environment (or `.env.local`):
-- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-- `NEXT_PUBLIC_FIREBASE_API_KEY`
-- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `NEXT_PUBLIC_FIREBASE_APP_ID`
-- `GEMINI_API_KEY` (Required for AI assistant)
+### 4. Direct Terminal Access (Manual)
+If you need to deploy hosting without rebuilding:
+```bash
+firebase deploy --only hosting
+```
 
 ---
 
