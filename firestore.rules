@@ -1,36 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 1. PUBLIC DISCOVERY REGISTRIES (Highest Priority)
-    // Authorized for all planetary edge nodes to ensure instant hydration.
-    // Explicitly allowing the collection listing (services) and document retrieval (services/{id}).
-    
-    match /services { allow read: if true; }
-    match /services/{id} { allow read: if true; }
-    
-    match /projects { allow read: if true; }
-    match /projects/{id} { allow read: if true; }
-    
-    match /marketplace { allow read: if true; }
-    match /marketplace/{id} { allow read: if true; }
-    
-    match /industries { allow read: if true; }
-    match /industries/{id} { allow read: if true; }
-    
-    match /pricing-plans { allow read: if true; }
-    match /pricing-plans/{id} { allow read: if true; }
-    
-    match /settings { allow read: if true; }
-    match /settings/{id} { allow read: if true; }
-    
-    match /newsletters { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
-
-    // 2. PUBLIC INGESTION NODES
-    match /subscribers/{id} { allow create: if true; }
-    match /contact_inquiries/{id} { allow create: if true; }
-
-    // 3. MASTER AUTHORITY CORE
+    // =========================================================================
+    // 1. MASTER AUTHORITY CORE (Founding Identity & Staff)
+    // =========================================================================
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
@@ -38,40 +11,71 @@ service cloud.firestore {
       );
     }
 
-    // 4. SECURE PORTAL NODES (IDENTITY-LOCKED)
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 2. PUBLIC DISCOVERY REGISTRIES (All Nodes Allowed)
+    // =========================================================================
+    // Explicitly authorize both 'get' and 'list' operations for planetary edge hydration.
+    
+    match /services/{id=**} { allow read: if true; }
+    match /projects/{id=**} { allow read: if true; }
+    match /marketplace/{id=**} { allow read: if true; }
+    match /industries/{id=**} { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
+
+    // =========================================================================
+    // 3. PUBLIC INGESTION NODES (Creation Only)
+    // =========================================================================
+    match /subscribers/{id} { allow create: if true; }
+    match /contact_inquiries/{id} { allow create: if true; }
+
+    // =========================================================================
+    // 4. SECURE IDENTITY NODES (Authenticated & Owner Locked)
+    // =========================================================================
+    
+    // Estimates & Inquiries
     match /estimates/{id} {
       allow create: if true;
-      allow read: if isAdmin() || (request.auth != null && (resource == null || resource.data.customerId == request.auth.uid));
+      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
+    
+    // Support Tickets
     match /support_tickets/{id} {
       allow create: if request.auth != null;
-      allow read: if isAdmin() || (request.auth != null && (resource == null || resource.data.customerId == request.auth.uid));
+      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
+    
+    // Transactions & Marketplace Logs
     match /orders/{id} {
-      allow read: if isAdmin() || (request.auth != null && (resource == null || resource.data.customerId == request.auth.uid));
+      allow read: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
+    
+    // Invoices
     match /invoices/{id} {
-      allow read: if isAdmin() || (request.auth != null && (
+      allow read: if request.auth != null && (
         resource == null || 
         resource.data.customerId == request.auth.uid || 
         resource.data.customerEmail == request.auth.token.email
-      ));
+      );
     }
+    
+    // CRM Customers
     match /customers/{id} {
-      allow read, write: if isAdmin() || (request.auth != null && (
+      allow read, write: if request.auth != null && (
         resource == null || 
         resource.data.email == request.auth.token.email || 
         resource.data.uid == request.auth.uid
-      ));
-    }
-    match /staff_members/{uid} {
-      allow read: if request.auth != null && (isAdmin() || request.auth.uid == uid);
-      allow write: if isAdmin();
+      );
     }
 
-    // 5. GLOBAL RECURSIVE OVERRIDE
-    match /{document=**} {
-      allow read, write: if isAdmin();
+    // Staff Registry Access
+    match /staff_members/{uid} {
+      allow read: if request.auth != null && (isAdmin() || request.auth.uid == uid);
     }
   }
 }
