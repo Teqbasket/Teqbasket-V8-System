@@ -12,7 +12,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, ExternalLink, Tag, Briefcase, Calendar, Star, LayoutGrid, Loader2, Zap } from "lucide-react";
+import { 
+  Plus, 
+  Trash2, 
+  Edit2, 
+  ExternalLink, 
+  Tag, 
+  Briefcase, 
+  Calendar, 
+  Star, 
+  LayoutGrid, 
+  Loader2, 
+  Zap 
+} from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';

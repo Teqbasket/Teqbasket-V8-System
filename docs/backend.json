@@ -61,6 +61,24 @@
       },
       "required": ["name", "isActive"]
     },
+    "PricingPlan": {
+      "title": "PricingPlan",
+      "description": "A subscription tier in the V8 mesh.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "monthlyPrice": { "type": "number" },
+        "yearlyPrice": { "type": "number" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "trialDays": { "type": "number" },
+        "maxUsers": { "type": "number" },
+        "supportTier": { "type": "string" },
+        "isPopular": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "priority": { "type": "number" }
+      }
+    },
     "ContactInquiry": {
       "title": "ContactInquiry",
       "description": "A communication node received from the public mesh.",
@@ -90,46 +108,6 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["customerId", "subject", "message", "status"]
-    },
-    "Estimate": {
-      "title": "Estimate",
-      "description": "A project cost inquiry kernel.",
-      "type": "object",
-      "properties": {
-        "customerId": { "type": "string" },
-        "customerName": { "type": "string" },
-        "category": { "type": "string" },
-        "complexity": { "type": "string" },
-        "timeline": { "type": "string" },
-        "estimatedCost": { "type": "string" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Newsletter": {
-      "title": "Newsletter",
-      "description": "A technical communication broadcast node.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "subject": { "type": "string" },
-        "content": { "type": "string" },
-        "status": { "type": "string" },
-        "sentCount": { "type": "number" },
-        "sentAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Subscriber": {
-      "title": "Subscriber",
-      "description": "A node in the marketing mesh.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "status": { "type": "string" },
-        "joinedAt": { "type": "string", "format": "date-time" }
-      }
     }
   },
   "auth": {
@@ -139,16 +117,16 @@
     "/services/{id}": { "schema": "Service", "description": "Public registry of capabilities." },
     "/projects/{id}": { "schema": "Project", "description": "Public portfolio and private progress." },
     "/marketplace/{id}": { "schema": "MarketplaceAsset", "description": "Digital asset registry." },
+    "/pricing-plans/{id}": { "schema": "PricingPlan", "description": "Subscription tiers." },
     "/settings/{id}": { "schema": "object", "description": "System config nodes." },
     "/contact_inquiries/{id}": { "schema": "ContactInquiry", "description": "Public communication nodes." },
     "/support_tickets/{id}": { "schema": "SupportTicket", "description": "Internal support nodes." },
-    "/estimates/{id}": { "schema": "Estimate", "description": "Project cost inquiries." },
-    "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." },
-    "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
+    "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
+    "/newsletters/{id}": { "schema": "object", "description": "Propagated communication campaigns." },
+    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
-    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." },
-    "/pricing-plans/{id}": { "schema": "object", "description": "Subscription tiers." }
+    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." }
   }
 }
