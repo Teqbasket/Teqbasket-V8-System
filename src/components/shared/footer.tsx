@@ -150,13 +150,8 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 md:gap-16 mb-16 md:mb-24">
           
           <div className="lg:col-span-5 flex flex-col gap-6 md:gap-10">
-            <Link href="/" className="flex items-center gap-3 group w-fit">
-              <div className="p-1 md:p-1.5 bg-primary/10 rounded-xl group-hover:scale-110 transition-all duration-500 shadow-xl shadow-primary/20 border border-primary/20">
-                <AnimatedLogo size="md" />
-              </div>
-              <span className="font-headline font-bold text-xl md:text-2xl tracking-tighter uppercase">
-                {content.companyName?.split(' ')[0]}<span className="text-accent">{content.companyName?.split(' ').slice(1).join('')}</span>
-              </span>
+            <Link href="/" className="w-fit">
+              <AnimatedLogo size="md" />
             </Link>
             
             <p className="text-muted-foreground text-sm md:text-lg leading-relaxed max-w-md font-light">

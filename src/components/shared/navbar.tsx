@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Cpu, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -200,13 +200,8 @@ export function Navbar() {
       />
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
-        <Link href="/" className="flex items-center gap-2 md:gap-3 group shrink-0">
-          <div className="p-1 md:p-1.5 bg-primary/10 rounded-xl group-hover:scale-110 transition-transform shadow-lg shadow-primary/10 border border-primary/20">
-            <AnimatedLogo size="sm" />
-          </div>
-          <span className="font-headline font-bold text-base md:text-xl lg:text-2xl tracking-tighter uppercase whitespace-nowrap">
-            {content.logoTitle}<span className="text-accent">{content.logoAccent}</span>
-          </span>
+        <Link href="/" className="shrink-0">
+          <AnimatedLogo size="sm" className="scale-90 md:scale-100 origin-left" />
         </Link>
 
         <div className="hidden md:flex items-center gap-3 lg:gap-6 xl:gap-10 2xl:gap-12">

@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface AnimatedLogoProps {
   className?: string;
   size?: "sm" | "md" | "lg";
+  showText?: boolean;
 }
 
-export function AnimatedLogo({ className, size = "md" }: AnimatedLogoProps) {
+const GLYPHS = "0123456789ABCDEF<>[]{}+=-*#%$@!";
+
+export function AnimatedLogo({ className, size = "md", showText = true }: AnimatedLogoProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [primaryText, setPrimaryText] = useState("TEQBASKET");
+  const [accentText, setAccentText] = useState("SOLUTIONS");
+  const [isHovered, setIsHovering] = useState(false);
 
   const dimensions = {
     sm: 32,
@@ -17,6 +23,44 @@ export function AnimatedLogo({ className, size = "md" }: AnimatedLogoProps) {
     lg: 64,
   }[size];
 
+  const textSize = {
+    sm: "text-base",
+    md: "text-2xl",
+    lg: "text-4xl",
+  }[size];
+
+  // Letter Decoding Effect
+  useEffect(() => {
+    const targetPrimary = "TEQBASKET";
+    const targetAccent = "SOLUTIONS";
+    let iterations = 0;
+    
+    const interval = setInterval(() => {
+      setPrimaryText(prev => 
+        targetPrimary.split("").map((char, index) => {
+          if (index < iterations) return targetPrimary[index];
+          return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }).join("")
+      );
+
+      setAccentText(prev => 
+        targetAccent.split("").map((char, index) => {
+          if (index < iterations) return targetAccent[index];
+          return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }).join("")
+      );
+
+      if (iterations >= Math.max(targetPrimary.length, targetAccent.length)) {
+        clearInterval(interval);
+      }
+      
+      iterations += 1/3;
+    }, 40);
+
+    return () => clearInterval(interval);
+  }, [isHovered]);
+
+  // Canvas Icon Animation
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -38,11 +82,9 @@ export function AnimatedLogo({ className, size = "md" }: AnimatedLogoProps) {
       const cy = dimensions / 2;
       const time = frame * 0.02;
 
-      // Pulse scaling
       const pulse = Math.sin(time * 2) * 2;
       const baseRadius = (dimensions * 0.35) + pulse;
 
-      // Draw Outer Hexagon
       ctx.beginPath();
       ctx.lineWidth = dimensions * 0.05;
       ctx.strokeStyle = "rgba(20, 102, 204, 0.4)";
@@ -56,27 +98,23 @@ export function AnimatedLogo({ className, size = "md" }: AnimatedLogoProps) {
       ctx.closePath();
       ctx.stroke();
 
-      // Draw Inner V8 Kernel
       ctx.beginPath();
       ctx.lineWidth = dimensions * 0.08;
       ctx.strokeStyle = "#1466CC";
       ctx.shadowBlur = 10;
       ctx.shadowColor = "#1466CC";
       
-      // Stylized "V"
       const vSize = dimensions * 0.2;
       ctx.moveTo(cx - vSize, cy - vSize * 0.5);
       ctx.lineTo(cx, cy + vSize);
       ctx.lineTo(cx + vSize, cy - vSize * 0.5);
       ctx.stroke();
 
-      // Pulsing "8" or core
       ctx.beginPath();
       ctx.arc(cx, cy - vSize * 0.2, dimensions * 0.08, 0, Math.PI * 2);
       ctx.fillStyle = "#0CD1F7";
       ctx.fill();
       
-      // Draw Neural Pathways (Circuits)
       ctx.lineWidth = 1;
       ctx.strokeStyle = "rgba(12, 209, 247, 0.3)";
       ctx.setLineDash([4, 8]);
@@ -98,10 +136,29 @@ export function AnimatedLogo({ className, size = "md" }: AnimatedLogoProps) {
   }, [dimensions]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: dimensions, height: dimensions }}
-      className={cn("shrink-0", className)}
-    />
+    <div 
+      className={cn("flex items-center gap-3 group cursor-pointer", className)}
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
+    >
+      <div className="p-1 md:p-1.5 bg-primary/10 rounded-xl group-hover:scale-110 transition-all duration-500 shadow-xl border border-primary/20">
+        <canvas
+          ref={canvasRef}
+          style={{ width: dimensions, height: dimensions }}
+          className="shrink-0"
+        />
+      </div>
+      
+      {showText && (
+        <div className={cn("font-headline font-bold tracking-tighter uppercase flex flex-col sm:flex-row sm:gap-2 leading-none", textSize)}>
+          <span className="text-white transition-all duration-500 group-hover:text-primary">
+            {primaryText}
+          </span>
+          <span className="text-accent transition-all duration-500 group-hover:text-white">
+            {accentText}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

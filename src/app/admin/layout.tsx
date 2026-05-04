@@ -113,7 +113,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!user) {
     return (
-      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-[#050608] relative overflow-hidden">
+      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p(6) bg-[#050608] relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.05)_0%,transparent_70%)]" />
         <div className="relative z-10 flex flex-col items-center">
            <div className="p-1.5 bg-primary/10 rounded-2xl border border-primary/20 shadow-2xl mb-8 group hover:border-primary/50 transition-all duration-700">
@@ -169,13 +169,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background overflow-hidden">
-        <Sidebar className="border-r border-border" style={{ "--sidebar-width": "15rem" } as React.CSSProperties}>
+        <Sidebar className="border-r border-border" style={{ "--sidebar-width": "16rem" } as React.CSSProperties}>
           <SidebarHeader className="p-4">
-            <Link href="/" className="flex items-center gap-2 px-2">
-              <div className="p-1 bg-primary/10 rounded-md border border-primary/20">
-                <AnimatedLogo size="sm" />
-              </div>
-              <span className="font-headline font-bold text-base md:text-lg tracking-tight">Admin<span className="text-accent">Panel</span></span>
+            <Link href="/" className="px-2">
+              <AnimatedLogo size="sm" />
             </Link>
           </SidebarHeader>
           
@@ -236,10 +233,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-30">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="p-2 -ml-2" />
-              <div className="p-1 bg-primary/10 rounded-md border border-primary/20">
-                <AnimatedLogo size="sm" />
-              </div>
-              <span className="font-headline font-bold text-sm">Admin<span className="text-accent">Panel</span></span>
+              <AnimatedLogo size="sm" />
             </div>
             <div className="w-8 h-8 rounded-full bg-secondary border border-border flex items-center justify-center">
               <Users className="w-4 h-4 text-muted-foreground" />
