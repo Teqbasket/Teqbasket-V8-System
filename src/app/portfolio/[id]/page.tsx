@@ -3,16 +3,16 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 /**
  * @fileOverview Portfolio Detail Server Component
  * Satisfies "output: export" requirement by providing generateStaticParams.
- * Uses known seeded IDs to ensure pre-rendered availability.
  */
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  const ids = ['global-ecommerce-hub', 'ai-support-neural-node'];
-  return ids.map((id) => ({
-    id: id,
-  }));
+  // These IDs must match the IDs used in the seeder (src/app/admin/settings/system/page.tsx)
+  return [
+    { id: 'global-ecommerce-hub' },
+    { id: 'ai-support-neural-node' }
+  ];
 }
 
 export default async function PortfolioDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -20,26 +20,15 @@ service cloud.firestore {
     // =========================================================================
     // 2. PUBLIC DISCOVERY REGISTRIES (Unequivocal Discovery)
     // =========================================================================
-    // Explicitly allow list and get for all discovery nodes.
-    // We use a flat match for the collection and document to ensure clarity.
+    // Explicitly allow read (get and list) for all discovery nodes using recursive wildcards.
     
-    match /services/{id} { allow read: if true; }
-    match /services { allow list: if true; }
-    
-    match /projects/{id} { allow read: if true; }
-    match /projects { allow list: if true; }
-    
-    match /marketplace/{id} { allow read: if true; }
-    match /marketplace { allow list: if true; }
-    
-    match /industries/{id} { allow read: if true; }
-    match /industries { allow list: if true; }
-    
-    match /pricing-plans/{id} { allow read: if true; }
-    match /pricing-plans { allow list: if true; }
-    
-    match /settings/{id} { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
+    match /services/{id=**} { allow read: if true; }
+    match /projects/{id=**} { allow read: if true; }
+    match /marketplace/{id=**} { allow read: if true; }
+    match /industries/{id=**} { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
     
     // Public Ingestion Points (Creation Only)
     match /subscribers/{id} { allow create: if true; }
