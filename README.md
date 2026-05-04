@@ -4,7 +4,7 @@ A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed
 
 ## 🚀 Propagation Protocol (Firebase App Hosting)
 
-This platform is architected for **Firebase App Hosting**, the optimized environment for Next.js Server Components and SSR.
+This platform is architected for **Firebase App Hosting**, the optimized environment for Next.js 15 Server Components and SSR.
 
 ### 1. Repository Preparation
 - Push your code to a private GitHub repository.
@@ -16,7 +16,7 @@ This platform is architected for **Firebase App Hosting**, the optimized environ
 - **App Hosting**: Click "Get Started" in the build menu and connect your GitHub repository.
 
 ### 3. Environment Synchronization
-In the App Hosting dashboard, add the following Environment Variables to the "Secrets" or "Environment Variables" tab:
+In the App Hosting dashboard, add the following Environment Variables as **Secrets** or **Environment Variables**:
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
 - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`

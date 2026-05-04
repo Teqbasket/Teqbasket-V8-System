@@ -17,15 +17,14 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      return isAuthenticated() && (
-        isAdmin() || 
+      return isAdmin() || (
+        isAuthenticated() && 
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
     // --- PRIORITY 1: MASTER AUTHORITY ---
     // Absolute recursive bypass for founding administrator nodes.
-    // This definitively resolves 'list' path errors for the admin account.
     match /{document=**} {
       allow read, write: if isAdmin();
     }
@@ -100,7 +99,6 @@ service cloud.firestore {
 
     match /estimates/{id} {
       allow create: if true;
-      // Explicitly allow list operations for the owner node
       allow read: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow write: if isStaff();
     }
@@ -114,11 +112,6 @@ service cloud.firestore {
     match /invoices/{id} {
       allow read: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow write: if isStaff();
-    }
-
-    // --- CATCH-ALL HANDSHAKE ---
-    match /{document=**} {
-      allow read, write: if isAuthenticated();
     }
   }
 }
