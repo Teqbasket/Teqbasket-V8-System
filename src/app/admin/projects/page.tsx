@@ -84,7 +84,7 @@ export default function AdminProjects() {
       const docRef = doc(db, 'projects', editingProject.id);
       updateDoc(docRef, data)
         .then(() => toast({ title: "Project Updated" }))
-        .catch(async (e) => {
+        .catch(async (e: any) => {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: docRef.path,
             operation: 'update',
@@ -95,7 +95,7 @@ export default function AdminProjects() {
       const colRef = collection(db, 'projects');
       addDoc(colRef, { ...data, createdAt: serverTimestamp() })
         .then(() => toast({ title: "Project Added" }))
-        .catch(async (e) => {
+        .catch(async (e: any) => {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: colRef.path,
             operation: 'create',

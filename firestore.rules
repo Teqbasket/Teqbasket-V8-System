@@ -1,8 +1,36 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 1. MASTER IDENTITY CORE
-    // Absolute master bypass for the founding identity and authorized staff.
+    // 1. PUBLIC DISCOVERY REGISTRIES (Highest Priority)
+    // Authorized for all planetary edge nodes to ensure instant hydration.
+    // Explicitly allowing the collection listing (services) and document retrieval (services/{id}).
+    
+    match /services { allow read: if true; }
+    match /services/{id} { allow read: if true; }
+    
+    match /projects { allow read: if true; }
+    match /projects/{id} { allow read: if true; }
+    
+    match /marketplace { allow read: if true; }
+    match /marketplace/{id} { allow read: if true; }
+    
+    match /industries { allow read: if true; }
+    match /industries/{id} { allow read: if true; }
+    
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id} { allow read: if true; }
+    
+    match /settings { allow read: if true; }
+    match /settings/{id} { allow read: if true; }
+    
+    match /newsletters { allow read: if true; }
+    match /newsletters/{id} { allow read: if true; }
+
+    // 2. PUBLIC INGESTION NODES
+    match /subscribers/{id} { allow create: if true; }
+    match /contact_inquiries/{id} { allow create: if true; }
+
+    // 3. MASTER AUTHORITY CORE
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
@@ -10,22 +38,7 @@ service cloud.firestore {
       );
     }
 
-    // 2. PUBLIC MESH REGISTRIES
-    // Unequivocally authorized for discovery across all planetary edge nodes.
-    match /services/{id} { allow read: if true; }
-    match /projects/{id} { allow read: if true; }
-    match /marketplace/{id} { allow read: if true; }
-    match /industries/{id} { allow read: if true; }
-    match /pricing-plans/{id} { allow read: if true; }
-    match /settings/{id} { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
-
-    // 3. PUBLIC INGESTION NODES
-    match /subscribers/{id} { allow create: if true; }
-    match /contact_inquiries/{id} { allow create: if true; }
-    
     // 4. SECURE PORTAL NODES (IDENTITY-LOCKED)
-    // Synchronized for Query-Aware authorization.
     match /estimates/{id} {
       allow create: if true;
       allow read: if isAdmin() || (request.auth != null && (resource == null || resource.data.customerId == request.auth.uid));
@@ -56,7 +69,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 5. RECURSIVE OVERRIDE (MASTER TERMINAL AUTHORITY)
+    // 5. GLOBAL RECURSIVE OVERRIDE
     match /{document=**} {
       allow read, write: if isAdmin();
     }
