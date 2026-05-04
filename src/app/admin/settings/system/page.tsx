@@ -110,7 +110,7 @@ export default function SystemSettings() {
     ];
     
     services.forEach(s => {
-      addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() })
+      addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp(), isActive: true })
       .catch(async (e: any) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'services', operation: 'create', requestResourceData: s }));
       });
