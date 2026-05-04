@@ -148,6 +148,7 @@
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
-    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." }
+    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." },
+    "/pricing-plans/{id}": { "schema": "object", "description": "Subscription tiers." }
   }
 }

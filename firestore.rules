@@ -1,105 +1,66 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // --- IDENTITY KERNELS ---
-    
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
+    // Master Admin Authority Node
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.email == "teqbasketcanada@gmail.com" ||
-        request.auth.token.email == "admin@teqbasket.com"
-      );
+      return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
 
-    // --- MASTER AUTHORITY BYPASS ---
-    // Absolute recursive bypass for Founding Admin node.
+    // Master Bypass for Administrative Authority
     match /{document=**} {
       allow read, write: if isAdmin();
     }
 
-    // --- PRIORITY 1: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize read (get/list) for all visitors unequivocally.
-    
+    // Public Discovery Registries
+    // These paths are unequivocally authorized for get and list operations
     match /services/{id} {
       allow read: if true;
     }
-    
     match /projects/{id} {
       allow read: if true;
     }
-    
     match /marketplace/{id} {
       allow read: if true;
     }
-    
     match /industries/{id} {
       allow read: if true;
     }
-    
     match /pricing-plans/{id} {
       allow read: if true;
     }
-    
     match /settings/{id} {
       allow read: if true;
     }
 
-    match /newsletters/{id} {
-      allow read: if true;
-    }
-
-    // --- PRIORITY 2: RELATIONSHIP & SUPPORT MESH ---
-
-    match /customers/{id} {
-      allow create: if true;
-      allow read, write: if isAdmin() || (isAuthenticated() && request.auth.uid == id);
-    }
-
-    match /support_tickets/{id} {
-      allow create: if isAuthenticated();
-      // Allow listing own tickets - filter must be satisfied by query
-      allow list, get: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid); 
-      allow write: if isAdmin();
-    }
-
+    // Public Engagement Nodes
     match /subscribers/{id} {
       allow create: if true;
-      allow read: if isAdmin();
-      allow write: if isAdmin();
     }
-
     match /contact_inquiries/{id} {
       allow create: if true;
-      allow read: if isAdmin();
-      allow write: if isAdmin();
     }
-
-    match /staff_members/{id} {
-      allow read: if isAuthenticated();
-      allow write: if isAdmin();
-    }
-
-    // --- PRIORITY 3: TRANSACTIONAL NODES ---
-
     match /estimates/{id} {
       allow create: if true;
-      allow list, get: if isAdmin() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow write: if isAdmin();
+      allow read: if request.auth != null && resource.data.customerId == request.auth.uid;
     }
 
+    // Secure Portal Handshake Protocols (Query-Aware)
+    match /support_tickets/{id} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null && resource.data.customerId == request.auth.uid;
+    }
     match /orders/{id} {
-      allow create: if isAuthenticated();
-      allow list, get: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid);
-      allow write: if isAdmin();
+      allow read: if request.auth != null && resource.data.customerId == request.auth.uid;
     }
-
     match /invoices/{id} {
-      allow list, get: if isAdmin() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow write: if isAdmin();
+      allow read: if request.auth != null && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email);
+    }
+    match /customers/{id} {
+      allow read: if request.auth != null && (resource.data.email == request.auth.token.email || resource.data.uid == request.auth.uid);
+      allow write: if request.auth != null && (resource.data.email == request.auth.token.email || resource.data.uid == request.auth.uid);
+    }
+    match /staff_members/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
     }
   }
 }
