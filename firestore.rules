@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- MASTER IDENTITY KERNELS ---
+    // --- IDENTITY KERNELS ---
     
     function isAuthenticated() {
       return request.auth != null;
@@ -16,13 +16,6 @@ service cloud.firestore {
       );
     }
 
-    function isStaff() {
-      return isAdmin() || (
-        isAuthenticated() && 
-        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
-      );
-    }
-
     // --- PRIORITY 1: MASTER AUTHORITY BYPASS ---
     // Absolute recursive bypass for founding administrator nodes.
     match /{document=**} {
@@ -30,66 +23,58 @@ service cloud.firestore {
     }
 
     // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize read and list for all visitors to ensure zero-latency hydration.
+    // Explicitly authorize read (get/list) for all visitors to ensure zero-latency hydration.
     
     match /services/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
     
     match /projects/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
     
     match /marketplace/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
     
     match /industries/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
     
     match /pricing-plans/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
     
     match /settings/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
 
     match /newsletters/{id} {
       allow read, list: if true;
-      allow write: if isStaff();
     }
 
     // --- PRIORITY 3: RELATIONSHIP & SUPPORT MESH ---
 
     match /customers/{id} {
       allow create: if true;
-      allow read, write: if isStaff() || (isAuthenticated() && request.auth.uid == id);
+      allow read, write: if isAdmin() || (isAuthenticated() && request.auth.uid == id);
     }
 
     match /support_tickets/{id} {
       allow create: if isAuthenticated();
       // Query-aware list permission for personal ticket history
-      allow list: if isAuthenticated() && (isStaff() || resource.data.customerId == request.auth.uid); 
-      allow get: if isAuthenticated() && (isStaff() || resource.data.customerId == request.auth.uid);
-      allow write: if isStaff();
+      allow list, get: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid); 
+      allow write: if isAdmin();
     }
 
     match /subscribers/{id} {
       allow create: if true;
-      allow read, write: if isStaff();
+      allow read, write: if isAdmin();
     }
 
     match /contact_inquiries/{id} {
       allow create: if true;
-      allow read, write: if isStaff();
+      allow read, write: if isAdmin();
     }
 
     match /staff_members/{id} {
@@ -101,21 +86,19 @@ service cloud.firestore {
 
     match /estimates/{id} {
       allow create: if true;
-      allow list: if isAuthenticated() && (isStaff() || resource.data.customerId == request.auth.uid);
-      allow get: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow write: if isStaff();
+      allow list, get: if isAdmin() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
+      allow write: if isAdmin();
     }
 
     match /orders/{id} {
       allow create: if isAuthenticated();
-      allow list: if isAuthenticated() && (isStaff() || resource.data.customerId == request.auth.uid);
-      allow get: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
-      allow write: if isStaff();
+      allow list, get: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     match /invoices/{id} {
-      allow list, get: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow write: if isStaff();
+      allow list, get: if isAdmin() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
+      allow write: if isAdmin();
     }
   }
 }

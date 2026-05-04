@@ -106,6 +106,31 @@
         "status": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Newsletter": {
+      "title": "Newsletter",
+      "description": "A technical communication broadcast node.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string" },
+        "sentCount": { "type": "number" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "A node in the marketing mesh.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "status": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -119,11 +144,11 @@
     "/contact_inquiries/{id}": { "schema": "ContactInquiry", "description": "Public communication nodes." },
     "/support_tickets/{id}": { "schema": "SupportTicket", "description": "Internal support nodes." },
     "/estimates/{id}": { "schema": "Estimate", "description": "Project cost inquiries." },
+    "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." },
+    "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
-    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." },
-    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." },
-    "/newsletters/{id}": { "schema": "object", "description": "Propagated communication campaigns." }
+    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." }
   }
 }
