@@ -111,7 +111,7 @@ export default function SystemSettings() {
     
     services.forEach(s => {
       addDoc(collection(db, 'services'), { ...s, createdAt: serverTimestamp() })
-      .catch(async (e) => {
+      .catch(async (e: any) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'services', operation: 'create', requestResourceData: s }));
       });
     });
@@ -122,8 +122,8 @@ export default function SystemSettings() {
     ];
     
     projects.forEach(p => {
-      addDoc(collection(db, 'projects'), { ...p, createdAt: serverTimestamp() })
-      .catch(async (e) => {
+      addDoc(collection(db, 'projects'), { ...p, isActive: true, createdAt: serverTimestamp() })
+      .catch(async (e: any) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'projects', operation: 'create', requestResourceData: p }));
       });
     });
@@ -170,7 +170,7 @@ export default function SystemSettings() {
         createdAt: serverTimestamp() 
       };
       addDoc(collection(db, 'marketplace'), data)
-      .catch(async (e) => {
+      .catch(async (e: any) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'marketplace', operation: 'create', requestResourceData: data }));
       });
     });

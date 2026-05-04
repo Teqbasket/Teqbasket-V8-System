@@ -24,46 +24,46 @@ service cloud.firestore {
     }
 
     // --- PRIORITY 1: MASTER AUTHORITY ---
-    // Zero-trust bypass for founding administrator nodes across the entire mesh.
+    // Absolute bypass for founding administrator nodes across the entire ecosystem.
     match /{document=**} {
       allow read, write: if isAdmin();
     }
 
     // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize get and list operations for all visitors to prevent hydration failures.
+    // Explicitly authorize read (get/list) for all visitors to prevent hydration failures.
     
     match /services/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /industries/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /pricing-plans/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
     
     match /settings/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
 
     match /newsletters/{id} {
-      allow get, list: if true;
+      allow read: if true;
       allow write: if isStaff();
     }
 
@@ -71,17 +71,12 @@ service cloud.firestore {
 
     match /customers/{id} {
       allow create: if true;
-      allow list: if isStaff();
-      allow get: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
-      allow update: if isStaff() || (isAuthenticated() && (request.auth.uid == id || request.auth.token.email == resource.data.email));
-      allow delete: if isAdmin();
+      allow read, write: if isStaff() || (isAuthenticated() && request.auth.uid == id);
     }
 
     match /support_tickets/{id} {
       allow create: if isAuthenticated();
-      allow get, list: if isStaff() || (isAuthenticated() && (request.auth.uid == resource.data.customerId || request.auth.uid == id));
-      allow update: if isStaff() || (isAuthenticated() && (request.auth.uid == resource.data.customerId || request.auth.uid == id));
-      allow delete: if isAdmin();
+      allow read, write: if isStaff() || (isAuthenticated() && (request.auth.uid == resource.data.customerId || request.auth.uid == id));
     }
 
     match /subscribers/{id} {
@@ -103,22 +98,22 @@ service cloud.firestore {
 
     match /estimates/{id} {
       allow create: if true;
-      allow get, list: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow update, delete: if isStaff();
+      allow read: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
+      allow write: if isStaff();
     }
 
     match /orders/{id} {
       allow create: if isAuthenticated();
-      allow get, list: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
-      allow update, delete: if isStaff();
+      allow read: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow write: if isStaff();
     }
 
     match /invoices/{id} {
-      allow get, list: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow create, update, delete: if isStaff();
+      allow read: if isStaff() || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
+      allow write: if isStaff();
     }
 
-    // --- AUTHENTICATED CATCH-ALL ---
+    // --- CATCH-ALL HANDSHAKE ---
     match /{document=**} {
       allow read, write: if isAuthenticated();
     }
