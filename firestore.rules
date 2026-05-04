@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // MASTER ADMIN AUTHORITY NODE (Propagated v3500.0.0)
+    // MASTER ADMIN AUTHORITY NODE (Propagated v4000.0.0)
     // Absolute master bypass for the founding identity and authorized staff.
     function isAdmin() {
       return request.auth != null && (
@@ -10,20 +10,15 @@ service cloud.firestore {
       );
     }
 
-    // Master priority bypass for all read/write operations
-    match /{document=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // PUBLIC DISCOVERY REGISTRIES
+    // PUBLIC DISCOVERY REGISTRIES (HIGHEST PRIORITY)
     // Unequivocally authorized for 'get' and 'list' operations across the mesh.
-    match /services/{id} { allow read: if true; }
-    match /projects/{id} { allow read: if true; }
-    match /marketplace/{id} { allow read: if true; }
-    match /industries/{id} { allow read: if true; }
-    match /pricing-plans/{id} { allow read: if true; }
-    match /settings/{id} { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
+    match /services/{id=**} { allow read: if true; }
+    match /projects/{id=**} { allow read: if true; }
+    match /marketplace/{id=**} { allow read: if true; }
+    match /industries/{id=**} { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
 
     // PUBLIC ENGAGEMENT NODES
     match /subscribers/{id} { allow create: if true; }
@@ -57,6 +52,11 @@ service cloud.firestore {
     }
     match /staff_members/{uid} {
       allow read: if request.auth != null && (isAdmin() || request.auth.uid == uid);
+    }
+
+    // MASTER OVERRIDE (Recursive)
+    match /{document=**} {
+      allow read, write: if isAdmin();
     }
   }
 }

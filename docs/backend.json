@@ -152,7 +152,7 @@
     "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." },
     "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
-    "/invoices/{id} : { "schema": "object", "description": "Financial liability nodes." },
+    "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
     "/staff_members/{uid}": { "schema": "object", "description": "Internal administrative authority." }
   }
