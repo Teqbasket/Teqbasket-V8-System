@@ -23,10 +23,6 @@ service cloud.firestore {
       );
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
     // --- PRIORITY 1: MASTER AUTHORITY ---
     // Zero-trust bypass for founding administrator nodes across the entire mesh.
     match /{document=**} {
@@ -34,40 +30,40 @@ service cloud.firestore {
     }
 
     // --- PRIORITY 2: PUBLIC TECHNICAL DISCOVERY ---
-    // Explicitly authorize get and list operations for all visitors.
+    // Explicitly authorize get and list operations for all visitors to prevent hydration failures.
     
     match /services/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /projects/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /marketplace/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /industries/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /pricing-plans/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
     
     match /settings/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
     match /newsletters/{id} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isStaff();
     }
 
@@ -83,8 +79,8 @@ service cloud.firestore {
 
     match /support_tickets/{id} {
       allow create: if isAuthenticated();
-      allow read: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
-      allow update: if isStaff() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow get, list: if isStaff() || (isAuthenticated() && (request.auth.uid == resource.data.customerId || request.auth.uid == id));
+      allow update: if isStaff() || (isAuthenticated() && (request.auth.uid == resource.data.customerId || request.auth.uid == id));
       allow delete: if isAdmin();
     }
 

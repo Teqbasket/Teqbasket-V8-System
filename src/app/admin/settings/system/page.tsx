@@ -166,6 +166,7 @@ export default function SystemSettings() {
         ...p, 
         features: ["V8 Isolate Compatible", "Zero-Trust Architecture", "Instant Edge Hydration", "Full Source Access"],
         changelog: "v" + p.version + " - Initial production mesh deployment.",
+        isActive: true,
         createdAt: serverTimestamp() 
       };
       addDoc(collection(db, 'marketplace'), data)
