@@ -8,7 +8,7 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder to ensure build parity.
+  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
   return [
     { id: 'global-ecommerce-hub' },
     { id: 'ai-support-neural-node' }
