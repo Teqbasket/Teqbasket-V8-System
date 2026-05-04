@@ -50,7 +50,7 @@ export default function PortfolioPage() {
     );
   }, [db]);
 
-  const { data: projects, loading } = useCollection(projectsQuery);
+  const { data: projects, isLoading: loading } = useCollection(projectsQuery);
   const projectPlaceholder = PlaceHolderImages.find(img => img.id === "project-ecommerce");
 
   const filteredProjects = useMemo(() => {
@@ -69,7 +69,6 @@ export default function PortfolioPage() {
       
       <main className="pt-28 md:pt-40 lg:pt-36 xl:pt-48 pb-20 md:pb-32">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          {/* Header Node */}
           <div className="relative mb-12 md:mb-20 lg:mb-16 xl:mb-32 text-center lg:text-left">
              <div className="absolute -top-24 -left-24 w-64 md:w-96 lg:w-[30rem] h-64 md:h-96 lg:h-[30rem] bg-primary/10 blur-[100px] md:blur-[150px] lg:blur-[200px] rounded-full pointer-events-none" />
              
@@ -192,7 +191,6 @@ export default function PortfolioPage() {
             </div>
           )}
           
-          {/* Partnership CTA */}
           <div className="mt-20 md:mt-32 xl:mt-56 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[6rem] bg-[#050608] border border-white/5 p-8 md:p-20 xl:p-32 group text-center">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
             

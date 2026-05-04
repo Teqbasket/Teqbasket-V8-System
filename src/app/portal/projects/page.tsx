@@ -27,7 +27,7 @@ export default function PortalProjects() {
     return query(collection(db, 'projects'), where('customerId', '==', user.uid));
   }, [db, user]);
 
-  const { data: projects, loading } = useCollection(projectsQuery);
+  const { data: projects, isLoading: loading } = useCollection(projectsQuery);
 
   const activeProjects = projects?.filter(p => p.status !== 'Completed') || [];
   const completedProjects = projects?.filter(p => p.status === 'Completed') || [];

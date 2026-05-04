@@ -17,7 +17,7 @@ export default function PortalOrders() {
     return query(collection(db, 'orders'), where('customerId', '==', user.uid));
   }, [db, user]);
 
-  const { data: orders, loading } = useCollection(ordersQuery);
+  const { data: orders, isLoading: loading } = useCollection(ordersQuery);
 
   return (
     <div className="p-8">

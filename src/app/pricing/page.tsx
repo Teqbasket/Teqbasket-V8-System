@@ -16,7 +16,7 @@ import { toast } from "@/hooks/use-toast";
 export default function PricingPage() {
   const db = useFirestore();
   const pricingQuery = useMemoFirebase(() => db ? collection(db, 'pricing-plans') : null, [db]);
-  const { data: plans, loading } = useCollection(pricingQuery);
+  const { data: plans, isLoading: loading } = useCollection(pricingQuery);
   
   const [isYearly, setIsYearly] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);

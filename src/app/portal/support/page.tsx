@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -42,7 +41,7 @@ export default function PortalSupport() {
     );
   }, [db, user]);
 
-  const { data: tickets, loading } = useCollection(ticketsQuery);
+  const { data: tickets, isLoading: loading } = useCollection(ticketsQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);

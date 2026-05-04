@@ -22,7 +22,7 @@ export default function PortalEstimates() {
     );
   }, [db, user]);
 
-  const { data: estimates, loading } = useCollection(estimatesQuery);
+  const { data: estimates, isLoading: loading } = useCollection(estimatesQuery);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

@@ -17,7 +17,7 @@ export default function PortalInvoices() {
     return query(collection(db, 'invoices'), where('customerId', '==', user.uid));
   }, [db, user]);
 
-  const { data: invoices, loading } = useCollection(invoicesQuery);
+  const { data: invoices, isLoading: loading } = useCollection(invoicesQuery);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

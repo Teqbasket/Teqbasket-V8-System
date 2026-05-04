@@ -19,11 +19,10 @@ export default function MarketplacePage() {
   
   const marketplaceQuery = useMemoFirebase(() => {
     if (!db) return null;
-    // Harmonized with security rules and seeding logic to use isActive
     return query(collection(db, 'marketplace'), where('isActive', '==', true));
   }, [db]);
 
-  const { data: products, loading } = useCollection(marketplaceQuery);
+  const { data: products, isLoading: loading } = useCollection(marketplaceQuery);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
   const filteredProducts = useMemo(() => {
@@ -40,7 +39,6 @@ export default function MarketplacePage() {
       
       <main className="pt-28 md:pt-40 lg:pt-36 xl:pt-48 pb-20 md:pb-32">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          {/* Header Node */}
           <div className="relative mb-12 md:mb-20 lg:mb-16 xl:mb-32 text-center lg:text-left">
              <div className="absolute -top-24 -left-24 w-64 md:w-96 lg:w-[30rem] h-64 md:h-96 lg:h-[30rem] bg-accent/10 blur-[100px] md:blur-[150px] lg:blur-[200px] rounded-full pointer-events-none" />
              
@@ -160,7 +158,6 @@ export default function MarketplacePage() {
             </div>
           )}
           
-          {/* Contributor Section */}
           <div className="mt-20 md:mt-32 xl:mt-56 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[7rem] bg-secondary/10 border border-white/5 p-8 md:p-16 xl:p-32 group">
             <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[80px] md:blur-[100px] xl:blur-[200px] rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none" />
             
