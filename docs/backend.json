@@ -108,6 +108,33 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["customerId", "subject", "message", "status"]
+    },
+    "Newsletter": {
+      "title": "Newsletter",
+      "description": "A technical propagation campaign.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Sent"] },
+        "sentCount": { "type": "number" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "A planetary identity node in the communication mesh.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status"]
     }
   },
   "auth": {
@@ -122,11 +149,11 @@
     "/contact_inquiries/{id}": { "schema": "ContactInquiry", "description": "Public communication nodes." },
     "/support_tickets/{id}": { "schema": "SupportTicket", "description": "Internal support nodes." },
     "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
-    "/newsletters/{id}": { "schema": "object", "description": "Propagated communication campaigns." },
-    "/subscribers/{id}": { "schema": "object", "description": "Marketing propagation nodes." },
+    "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." },
+    "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
     "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
-    "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
+    "/invoices/{id} : { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
-    "/staff_members/{id}": { "schema": "object", "description": "Internal administrative authority." }
+    "/staff_members/{uid}": { "schema": "object", "description": "Internal administrative authority." }
   }
 }
