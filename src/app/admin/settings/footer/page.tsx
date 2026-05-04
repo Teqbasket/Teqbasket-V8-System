@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -35,7 +34,7 @@ const DEFAULT_FOOTER = {
 export default function FooterEditor() {
   const db = useFirestore();
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "footer") : null, [db]);
-  const { data: remoteData, loading } = useDoc(settingsRef);
+  const { data: remoteData, isLoading: loading } = useDoc(settingsRef);
   
   const [content, setContent] = useState(DEFAULT_FOOTER);
   const [saving, setSaving] = useState(false);

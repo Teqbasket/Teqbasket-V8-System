@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -30,7 +29,7 @@ export default function OrderRegistry() {
   const ordersQuery = useMemoFirebase(() => 
     (db && user) ? query(collection(db, 'orders'), orderBy('createdAt', 'desc')) : null, 
   [db, user]);
-  const { data: orders, loading } = useCollection(ordersQuery);
+  const { data: orders, isLoading: loading } = useCollection(ordersQuery);
   
   const [searchTerm, setSearchTerm] = useState("");
 

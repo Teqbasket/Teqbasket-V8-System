@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -19,7 +18,7 @@ export default function PortalDashboard() {
     return query(collection(db, 'projects'), where('customerId', '==', user.uid), limit(3));
   }, [db, user]);
 
-  const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
+  const { data: projects, isLoading: loadingProjects } = useCollection(projectsQuery);
 
   const activeProjects = projects?.filter(p => p.status !== 'Completed') || [];
 

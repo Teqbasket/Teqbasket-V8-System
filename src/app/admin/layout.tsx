@@ -1,4 +1,3 @@
-
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -73,7 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
 
   const staffMemberRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
-  const { data: staffMember, loading: loadingStaff } = useDoc(staffMemberRef);
+  const { data: staffMember, isLoading: loadingStaff } = useDoc(staffMemberRef);
 
   const handleLogout = async () => {
     if (!auth) return;

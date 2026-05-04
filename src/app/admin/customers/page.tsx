@@ -38,7 +38,7 @@ export default function CRMDashboard() {
   const { user } = useUser();
   
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
-  const { data: customers, loading, error } = useCollection(customersQuery);
+  const { data: customers, isLoading: loading, error } = useCollection(customersQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
@@ -236,7 +236,7 @@ export default function CRMDashboard() {
           { label: "Dormant", value: stats.inactive, icon: Trash2, color: "text-muted-foreground" }
         ].map((stat, i) => (
           <Card key={i} className="bg-secondary/10 border-white/5 relative overflow-hidden group">
-            <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-10 transition-opacity" />
             <CardContent className="p-4 md:p-6 relative z-10">
               <div className="flex justify-between items-start mb-4">
                 <div className={`p-2 bg-background rounded-xl border border-white/5 ${stat.color}`}>

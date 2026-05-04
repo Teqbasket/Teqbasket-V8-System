@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -31,7 +30,7 @@ const DEFAULT_HEADER = {
 export default function HeaderEditor() {
   const db = useFirestore();
   const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "header") : null, [db]);
-  const { data: remoteData, loading } = useDoc(settingsRef);
+  const { data: remoteData, isLoading: loading } = useDoc(settingsRef);
   
   const [content, setContent] = useState(DEFAULT_HEADER);
   const [saving, setSaving] = useState(false);
@@ -87,7 +86,7 @@ export default function HeaderEditor() {
   }
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="p-8 max-w-5xl mx-auto space-y-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold">Header & Navigation</h1>

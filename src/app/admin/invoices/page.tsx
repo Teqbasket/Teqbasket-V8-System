@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -36,7 +35,7 @@ export default function AdminInvoices() {
   const invoicesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'invoices') : null, [db, user]);
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
   
-  const { data: invoices, loading: loadingInvoices } = useCollection(invoicesQuery);
+  const { data: invoices, isLoading: loadingInvoices } = useCollection(invoicesQuery);
   const { data: customers } = useCollection(customersQuery);
   
   const [isAddOpen, setIsAddOpen] = useState(false);

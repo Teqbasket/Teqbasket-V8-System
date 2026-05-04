@@ -8,7 +8,8 @@ import ServiceDetailClient from "./service-detail-client";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // These IDs match the fixed technical IDs initialized in the System Seeder.
+  // These IDs exactly match the dynamic segment [id] expected by the router.
+  // They also synchronize with the fixed technical IDs from the system seeder.
   return [
     { id: 'v8-cloud-mesh' },
     { id: 'ai-neural-kernels' },

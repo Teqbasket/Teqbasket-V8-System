@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -29,7 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { FirestorePermissionError } from '@/firebase/error-emitter';
 
 const DEFAULT_SETTINGS = {
   primaryColor: "216 82% 44%",
@@ -66,7 +65,7 @@ export default function DesignSettings() {
     return db ? doc(db, "settings", "design") : null;
   }, [db]);
 
-  const { data: remoteSettings, loading } = useDoc(settingsDocRef);
+  const { data: remoteSettings, isLoading: loading } = useDoc(settingsDocRef);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 

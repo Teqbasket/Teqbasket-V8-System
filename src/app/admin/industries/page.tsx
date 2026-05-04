@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -29,7 +28,7 @@ export default function AdminIndustries() {
   const { user } = useUser();
   
   const industriesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'industries') : null, [db, user]);
-  const { data: industries, loading } = useCollection(industriesQuery);
+  const { data: industries, isLoading: loading } = useCollection(industriesQuery);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingIndustry, setEditingIndustry] = useState<any>(null);
 

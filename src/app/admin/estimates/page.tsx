@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -31,7 +30,7 @@ export default function AdminEstimates() {
   const estimatesQuery = useMemoFirebase(() => 
     (db && user) ? query(collection(db, 'estimates'), orderBy('createdAt', 'desc')) : null, 
   [db, user]);
-  const { data: estimates, loading } = useCollection(estimatesQuery);
+  const { data: estimates, isLoading: loading } = useCollection(estimatesQuery);
   
   const [filter, setFilter] = useState('all');
 

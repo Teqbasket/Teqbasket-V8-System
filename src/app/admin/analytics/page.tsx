@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
@@ -43,9 +42,9 @@ export default function AdminAnalytics() {
   const projectsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'projects') : null, [db, user]);
   const customersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'customers') : null, [db, user]);
 
-  const { data: services, loading: loadingServices } = useCollection(servicesQuery);
-  const { data: projects, loading: loadingProjects } = useCollection(projectsQuery);
-  const { data: customers, loading: loadingCustomers } = useCollection(customersQuery);
+  const { data: services, isLoading: loadingServices } = useCollection(servicesQuery);
+  const { data: projects, isLoading: loadingProjects } = useCollection(projectsQuery);
+  const { data: customers, isLoading: loadingCustomers } = useCollection(customersQuery);
 
   useEffect(() => {
     const canvas = canvasRef.current;
