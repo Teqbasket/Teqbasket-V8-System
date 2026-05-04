@@ -8,8 +8,7 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // These IDs exactly match the dynamic segment [id] expected by the router.
-  // They also synchronize with the fixed technical IDs from the system seeder.
+  // Synchronized with technical IDs from the system seeder to ensure build parity.
   return [
     { id: 'global-ecommerce-hub' },
     { id: 'ai-support-neural-node' }
@@ -17,6 +16,7 @@ export async function generateStaticParams() {
 }
 
 export default async function PortfolioDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const resolvedParams = await params;
+  const { id } = resolvedParams;
   return <PortfolioDetailClient id={id} />;
 }
