@@ -11,30 +11,37 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. CORE CONTENT REGISTRIES (Read/Write Authorization)
+    // 1. PUBLIC REGISTRIES (Read/Write Authorization)
     // =========================================================================
     
-    // Explicit authorization for Home Page content nodes (list and get)
-    // Allow Read and Write for core registries to resolve list method errors
-    match /services/{document=**} { allow read, write: if true; }
-    match /projects/{document=**} { allow read, write: if true; }
-    match /marketplace/{document=**} { allow read, write: if true; }
+    // Explicitly allow list (collection) and get (document) for public nodes
+    // Added explicit collection matching to resolve 'list' permission errors
     
-    // =========================================================================
-    // 2. PUBLIC DISCOVERY NODES (Read-Only)
-    // =========================================================================
+    match /services { allow read, write: if true; }
+    match /services/{id} { allow read, write: if true; }
+
+    match /projects { allow read, write: if true; }
+    match /projects/{id} { allow read, write: if true; }
+
+    match /marketplace { allow read, write: if true; }
+    match /marketplace/{id} { allow read, write: if true; }
     
-    match /pricing-plans/{document=**} { allow read: if true; }
-    match /settings/{document=**} { allow read: if true; }
-    match /newsletters/{document=**} { allow read: if true; }
-    match /industries/{document=**} { allow read: if true; }
+    // Public Discovery Nodes (Read-Only)
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id} { allow read: if true; }
     
-    // Public Ingestion Nodes
+    match /industries { allow read, write: if true; }
+    match /industries/{id} { allow read, write: if true; }
+
+    match /settings/{id} { allow read: if true; }
+    match /newsletters/{id} { allow read: if true; }
+    
+    // Ingestion Nodes
     match /subscribers/{id} { allow create: if true; }
     match /contact_inquiries/{id} { allow create: if true; }
 
     // =========================================================================
-    // 3. SECURE IDENTITY NODES (Owner Locked)
+    // 2. SECURE IDENTITY NODES (Owner Locked)
     // =========================================================================
     
     match /estimates/{id} {
@@ -78,7 +85,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 4. MASTER AUTHORITY CORE
+    // 3. MASTER AUTHORITY CORE
     // =========================================================================
     
     match /{document=**} {

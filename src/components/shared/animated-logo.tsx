@@ -85,6 +85,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
       const pulse = Math.sin(time * 2) * 2;
       const baseRadius = (dimensions * 0.35) + pulse;
 
+      // Pulse Hexagon Outer
       ctx.beginPath();
       ctx.lineWidth = dimensions * 0.05;
       ctx.strokeStyle = "rgba(20, 102, 204, 0.4)";
@@ -98,6 +99,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
       ctx.closePath();
       ctx.stroke();
 
+      // V8 Core
       ctx.beginPath();
       ctx.lineWidth = dimensions * 0.08;
       ctx.strokeStyle = "#1466CC";
@@ -115,6 +117,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
       ctx.fillStyle = "#0CD1F7";
       ctx.fill();
       
+      // Data signals
       ctx.lineWidth = 1;
       ctx.strokeStyle = "rgba(12, 209, 247, 0.3)";
       ctx.setLineDash([4, 8]);
