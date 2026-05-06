@@ -5,7 +5,7 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
  * Synchronized with the technical seeder nodes.
  */
 
-export const dynamicParams = true;
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
