@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -18,7 +17,6 @@ import {
   Calendar as CalendarIcon, 
   Zap, 
   Loader2, 
-  CheckCircle2, 
   Terminal, 
   Cpu, 
   ShieldCheck,
@@ -27,9 +25,7 @@ import {
   Layers,
   Fingerprint,
   Radio,
-  Search,
-  ChevronRight,
-  ArrowRight
+  ChevronRight
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
@@ -60,10 +56,10 @@ const DEFAULT_SETTINGS = {
 };
 
 const PROTOCOL_STEPS = [
-  { id: "01", label: "Architectural Triage", desc: "Our TEQ Assistant analyzes your inquiry node and project constraints.", icon: Layers },
-  { id: "02", label: "Lead Assignment", desc: "A lead architect is mapped to your temporal coordinate for initial review.", icon: Cpu },
-  { id: "03", label: "Handshake Propagation", desc: "You receive a detailed session brief and meeting link via neural inbox.", icon: Radio },
-  { id: "04", label: "Discovery Session", desc: "We synchronize on your high-performance ecosystem roadmap via secure link.", icon: ShieldCheck },
+  { id: "01", label: "Architectural Triage", desc: "Analyzing inquiry nodes.", icon: Layers },
+  { id: "02", label: "Lead Assignment", desc: "Mapping a lead architect.", icon: Cpu },
+  { id: "03", label: "Handshake Propagation", desc: "Dispatching secure session brief.", icon: Radio },
+  { id: "04", label: "Discovery Session", desc: "Synchronizing the roadmap.", icon: ShieldCheck },
 ];
 
 export default function ConsultationPage() {
@@ -86,7 +82,6 @@ export default function ConsultationPage() {
   const { data: remoteSettings } = useDoc(settingsRef);
   const settings = remoteSettings || DEFAULT_SETTINGS;
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const cycleCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -98,65 +93,6 @@ export default function ConsultationPage() {
     }, 3000);
     return () => clearInterval(interval);
   }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let frame = 0;
-    const packets: { x: number; y: number; progress: number; speed: number; lane: number }[] = [];
-
-    const draw = () => {
-      frame++;
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
-      ctx.lineWidth = 1;
-      const step = 40;
-      for (let x = (frame * 0.1) % step; x < w; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
-      ctx.setLineDash([10, 20]);
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (frame % 40 === 0) {
-        packets.push({
-          x: 0, y: h / 2, progress: 0,
-          speed: 0.005 + Math.random() * 0.01,
-          lane: Math.floor(Math.random() * 3) - 1
-        });
-      }
-
-      packets.forEach((p, idx) => {
-        p.progress += p.speed;
-        p.x = w * p.progress;
-        const drift = Math.sin(p.progress * 10) * 10 * p.lane;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y + drift, 2, 0, Math.PI * 2);
-        ctx.fillStyle = "#1466CC";
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "#1466CC";
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        if (p.progress >= 1) packets.splice(idx, 1);
-      });
-      requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
-  }, [mounted]);
 
   // Cycle Diagram Canvas Logic
   useEffect(() => {
@@ -173,7 +109,7 @@ export default function ConsultationPage() {
       canvas.height = canvas.offsetHeight;
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const radius = Math.min(cx, cy) * 0.7;
+      const radius = Math.min(cx, cy) * 0.75;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -186,12 +122,12 @@ export default function ConsultationPage() {
       // Rotating Scanline
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(frame * 0.01);
+      ctx.rotate(frame * 0.015);
       const grad = ctx.createLinearGradient(0, 0, radius, 0);
       grad.addColorStop(0, "transparent");
       grad.addColorStop(1, "rgba(12, 209, 247, 0.2)");
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(radius, 0); ctx.stroke();
       ctx.restore();
 
@@ -202,7 +138,7 @@ export default function ConsultationPage() {
         const px = cx + Math.cos(angle) * radius;
         const py = cy + Math.sin(angle) * radius;
         ctx.beginPath();
-        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.arc(px, py, 1.5, 0, Math.PI * 2);
         ctx.fillStyle = i === activeCycleStep ? "#0CD1F7" : "rgba(255,255,255,0.3)";
         ctx.shadowBlur = i === activeCycleStep ? 10 : 0;
         ctx.shadowColor = "#0CD1F7";
@@ -270,7 +206,7 @@ export default function ConsultationPage() {
             <p className="text-sm md:text-xl text-muted-foreground leading-relaxed max-w-3xl mx-auto font-light">{settings.heroSubtitle}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start mb-32">
+          <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start mb-24 md:mb-32">
             <div className="lg:col-span-7 space-y-8">
                <Card className="bg-secondary/10 border-white/5 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
@@ -435,38 +371,37 @@ export default function ConsultationPage() {
             </div>
           </form>
 
-          {/* WHAT HAPPENS NEXT? CIRCULAR CYCLE DIAGRAM */}
-          <section className="relative py-24 md:py-32 overflow-hidden rounded-[3rem] md:rounded-[5rem] bg-[#050608] border border-white/5">
+          {/* WHAT HAPPENS NEXT? CIRCULAR CYCLE DIAGRAM - COMPACT VERSION */}
+          <section className="relative py-16 md:py-20 overflow-hidden rounded-[2rem] md:rounded-[3rem] bg-[#050608] border border-white/5">
             <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-              <div className="text-center mb-16 md:mb-24">
-                <div className="flex items-center justify-center gap-3 text-accent mb-6">
-                  <Zap className="w-6 h-6 animate-pulse" />
-                  <span className="font-bold uppercase tracking-[0.4em] text-[10px]">Lifecycle Handshake Protocol</span>
+              <div className="text-center mb-10 md:mb-14">
+                <div className="flex items-center justify-center gap-2 text-accent mb-4">
+                  <Zap className="w-4 h-4 animate-pulse" />
+                  <span className="font-bold uppercase tracking-[0.4em] text-[8px]">Lifecycle Handshake Protocol</span>
                 </div>
-                <h2 className="text-4xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase leading-[0.85]">
+                <h2 className="text-3xl md:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase leading-[0.85]">
                   What Happens <span className="text-primary">Next?</span>
                 </h2>
-                <p className="text-muted-foreground text-sm md:text-xl font-light leading-relaxed max-w-2xl mx-auto mt-6">
+                <p className="text-muted-foreground text-xs md:text-base font-light leading-relaxed max-w-xl mx-auto mt-4">
                   Initializing your discovery session triggers a multi-stage propagation process across our architectural mesh.
                 </p>
               </div>
 
-              <div className="relative aspect-square max-w-[320px] sm:max-w-[500px] md:max-w-[700px] lg:max-w-[800px] mx-auto flex items-center justify-center mb-20 lg:mb-32">
+              <div className="relative aspect-square max-w-[280px] sm:max-w-[400px] md:max-w-[500px] lg:max-w-[550px] mx-auto flex items-center justify-center mb-12 lg:mb-20">
                 <canvas ref={cycleCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-80" />
                 
                 {/* Central Core */}
-                <div className="relative z-20 w-32 h-32 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 bg-background border border-primary/20 rounded-full flex flex-col items-center justify-center text-center p-6 md:p-12 shadow-[0_0_80px_rgba(20, 102, 204, 0.2)] group">
-                   <div className="p-3 sm:p-5 bg-primary/10 rounded-2xl mb-2 sm:mb-4 group-hover:scale-110 transition-transform">
-                      <Cpu className="w-8 h-8 md:w-14 lg:w-16 text-primary animate-spin" style={{ animationDuration: '8s' }} />
+                <div className="relative z-20 w-24 h-24 sm:w-32 md:w-40 lg:w-44 bg-background border border-primary/20 rounded-full flex flex-col items-center justify-center text-center p-4 md:p-8 shadow-[0_0_50px_rgba(20, 102, 204, 0.15)] group">
+                   <div className="p-2 sm:p-3 bg-primary/10 rounded-xl mb-1 sm:mb-2 group-hover:scale-110 transition-transform">
+                      <Cpu className="w-6 h-6 md:w-10 lg:w-12 text-primary animate-spin" style={{ animationDuration: '8s' }} />
                    </div>
-                   <h3 className="font-headline font-bold text-[10px] sm:text-lg md:text-2xl uppercase tracking-tighter">V8<span className="text-primary">MESH</span></h3>
-                   <span className="text-[6px] sm:text-[9px] font-mono font-bold text-green-500 uppercase tracking-widest mt-1">MASTER_SYNODE</span>
+                   <h3 className="font-headline font-bold text-[8px] sm:text-sm md:text-lg lg:text-xl uppercase tracking-tighter leading-none">V8<span className="text-primary">MESH</span></h3>
                 </div>
 
                 {/* Satellite Steps */}
                 {PROTOCOL_STEPS.map((step, i) => {
                   const angle = (i / PROTOCOL_STEPS.length) * Math.PI * 2 - Math.PI / 2;
-                  const dist = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 42;
+                  const dist = 42; 
                   const isActive = activeCycleStep === i;
 
                   return (
@@ -474,7 +409,7 @@ export default function ConsultationPage() {
                       key={step.id}
                       className={cn(
                         "absolute z-30 transition-all duration-1000 flex flex-col items-center",
-                        isActive ? "scale-110 md:scale-125" : "opacity-30 grayscale-[0.4]"
+                        isActive ? "scale-105 md:scale-110" : "opacity-20 grayscale"
                       )}
                       style={{
                         left: `${50 + Math.cos(angle) * dist}%`,
@@ -483,31 +418,31 @@ export default function ConsultationPage() {
                       }}
                     >
                       <div className={cn(
-                        "p-4 sm:p-6 md:p-8 lg:p-10 bg-secondary/30 backdrop-blur-3xl border rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl transition-all duration-700",
+                        "p-2.5 sm:p-4 md:p-5 lg:p-6 bg-secondary/30 backdrop-blur-3xl border rounded-xl md:rounded-2xl shadow-2xl transition-all duration-700",
                         isActive ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                       )}>
-                        <step.icon className={cn("w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10", isActive ? "text-primary" : "text-white/20")} />
+                        <step.icon className={cn("w-4 h-4 sm:w-6 md:w-7 lg:w-8", isActive ? "text-primary" : "text-white/20")} />
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                  {PROTOCOL_STEPS.map((step, i) => (
                     <div 
                       key={step.id}
                       className={cn(
-                        "p-8 bg-secondary/10 border transition-all duration-500 rounded-[2rem] relative overflow-hidden",
-                        activeCycleStep === i ? "border-primary bg-primary/[0.03] -translate-y-2 shadow-2xl" : "border-white/5 opacity-50"
+                        "p-5 md:p-6 bg-secondary/10 border transition-all duration-500 rounded-2xl relative overflow-hidden",
+                        activeCycleStep === i ? "border-primary bg-primary/[0.03] -translate-y-1 shadow-xl" : "border-white/5 opacity-50"
                       )}
                     >
-                       <div className="flex items-center justify-between mb-6">
-                          <Badge variant="outline" className={cn("text-[9px] font-mono", activeCycleStep === i ? "border-primary text-primary" : "border-white/10")}>NODE_{step.id}</Badge>
-                          {activeCycleStep === i && <Zap className="w-4 h-4 text-primary animate-pulse" />}
+                       <div className="flex items-center justify-between mb-3">
+                          <Badge variant="outline" className={cn("text-[8px] font-mono", activeCycleStep === i ? "border-primary text-primary" : "border-white/10")}>STEP_{step.id}</Badge>
+                          {activeCycleStep === i && <Zap className="w-3 h-3 text-primary animate-pulse" />}
                        </div>
-                       <h4 className="text-xl font-headline font-bold uppercase tracking-tight mb-3">{step.label}</h4>
-                       <p className="text-xs text-muted-foreground leading-relaxed font-light">{step.desc}</p>
+                       <h4 className="text-sm md:text-lg font-headline font-bold uppercase tracking-tight mb-1">{step.label}</h4>
+                       <p className="text-[10px] md:text-xs text-muted-foreground leading-relaxed font-light">{step.desc}</p>
                     </div>
                  ))}
               </div>
