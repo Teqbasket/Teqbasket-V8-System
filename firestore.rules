@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. PUBLIC REGISTRIES (Unequivocal Discovery Handshake)
+    // 1. PUBLIC REGISTRIES (Read/Write Authorization)
     // =========================================================================
     
     // Explicitly allow list (collection) and get (document) for public nodes
@@ -33,10 +33,7 @@ service cloud.firestore {
     match /industries { allow read, write: if true; }
     match /industries/{id=**} { allow read, write: if true; }
 
-    match /settings { allow read: if true; }
     match /settings/{id=**} { allow read: if true; }
-
-    match /newsletters { allow read: if true; }
     match /newsletters/{id=**} { allow read: if true; }
     
     // Ingestion Nodes

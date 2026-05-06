@@ -5,18 +5,21 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
+// Synchronized with technical IDs from the system seeder
 const projects = [
   {
-    title: "Global Commerce Hub",
+    id: "global-ecommerce-hub",
+    title: "Global E-commerce Hub",
     category: "E-Commerce",
     image: "project-ecommerce",
-    tags: ["React", "Stripe", "Next.js"],
+    tags: ["Next.js", "Stripe", "V8"],
   },
   {
-    title: "Fintech Dashboard",
-    category: "Finance",
+    id: "ai-support-neural-node",
+    title: "AI Support Neural Node",
+    category: "Artificial Intelligence",
     image: "project-fintech",
-    tags: ["Data Viz", "Security", "AI"],
+    tags: ["Genkit", "Gemini", "Firebase"],
   },
 ];
 
@@ -56,7 +59,7 @@ export function PortfolioTeaser() {
                       <p className="text-accent font-medium text-sm mb-1">{project.category}</p>
                       <h3 className="text-3xl font-bold">{project.title}</h3>
                     </div>
-                    <Link href={`/portfolio/${project.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                    <Link href={`/portfolio/${project.id}`}>
                       <Button variant="default" size="icon" className="rounded-full bg-primary hover:bg-accent transition-colors">
                         <ExternalLink className="w-5 h-5" />
                       </Button>
