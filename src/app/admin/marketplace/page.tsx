@@ -13,7 +13,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, Edit2, ShoppingBag, Star, Tag, Box, User, Globe, Code, FileText, Layout, Zap, Link as LinkIcon, History, Loader2, ExternalLink } from "lucide-react";
+import { 
+  Plus, 
+  Trash2, 
+  Edit2, 
+  ShoppingBag, 
+  Star, 
+  Tag, 
+  Box, 
+  User, 
+  Globe, 
+  Code, 
+  FileText, 
+  Layout, 
+  Zap, 
+  Link as LinkIcon, 
+  History, 
+  Loader2, 
+  ExternalLink,
+  AlertTriangle,
+  Info
+} from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -166,159 +186,167 @@ export default function AdminMarketplace() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Marketplace Inventory</h1>
           <p className="text-muted-foreground">Manage production-ready kernels and extended asset telemetry.</p>
         </div>
-        <Dialog open={isAddOpen} onOpenChange={(open) => {
-          setIsAddOpen(open);
-          if (!open) setEditingProduct(null);
-        }}>
-          <DialogTrigger asChild>
-            <Button className="gap-2 h-12 shadow-lg shadow-primary/20">
-              <Plus className="w-5 h-5" /> Initialize Asset
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-4xl overflow-y-auto max-h-[90vh] bg-background/95 backdrop-blur-xl border-white/10">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">{editingProduct ? 'Modify Asset Node' : 'Register New Asset'}</DialogTitle>
-            </DialogHeader>
-            
-            <form onSubmit={handleSubmit} className="space-y-8 py-4">
-              <Tabs defaultValue="basic" className="space-y-6">
-                <TabsList className="bg-secondary/30 grid grid-cols-4 h-12 p-1">
-                  <TabsTrigger value="basic" className="gap-2"><Layout className="w-4 h-4" /> Basic</TabsTrigger>
-                  <TabsTrigger value="content" className="gap-2"><FileText className="w-4 h-4" /> Content</TabsTrigger>
-                  <TabsTrigger value="technical" className="gap-2"><Code className="w-4 h-4" /> Technical</TabsTrigger>
-                  <TabsTrigger value="links" className="gap-2"><LinkIcon className="w-4 h-4" /> Links</TabsTrigger>
-                </TabsList>
+        <div className="flex gap-4">
+          <div className="hidden lg:flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-xl max-w-xs">
+            <AlertTriangle className="w-5 h-5 text-primary shrink-0" />
+            <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">
+              Static Build: New assets require a deployment sync to be reachable at the edge.
+            </p>
+          </div>
+          <Dialog open={isAddOpen} onOpenChange={(open) => {
+            setIsAddOpen(open);
+            if (!open) setEditingProduct(null);
+          }}>
+            <DialogTrigger asChild>
+              <Button className="gap-2 h-12 shadow-lg shadow-primary/20">
+                <Plus className="w-5 h-5" /> Initialize Asset
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl overflow-y-auto max-h-[90vh] bg-background/95 backdrop-blur-xl border-white/10">
+              <DialogHeader>
+                <DialogTitle className="text-2xl">{editingProduct ? 'Modify Asset Node' : 'Register New Asset'}</DialogTitle>
+              </DialogHeader>
+              
+              <form onSubmit={handleSubmit} className="space-y-8 py-4">
+                <Tabs defaultValue="basic" className="space-y-6">
+                  <TabsList className="bg-secondary/30 grid grid-cols-4 h-12 p-1">
+                    <TabsTrigger value="basic" className="gap-2"><Layout className="w-4 h-4" /> Basic</TabsTrigger>
+                    <TabsTrigger value="content" className="gap-2"><FileText className="w-4 h-4" /> Content</TabsTrigger>
+                    <TabsTrigger value="technical" className="gap-2"><Code className="w-4 h-4" /> Technical</TabsTrigger>
+                    <TabsTrigger value="links" className="gap-2"><LinkIcon className="w-4 h-4" /> Links</TabsTrigger>
+                  </TabsList>
 
-                <TabsContent value="basic" className="space-y-6 animate-in fade-in-50 duration-500">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Asset Identity</Label>
-                      <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. V8 Cloud Mesh" className="bg-secondary/20" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Category Node</Label>
-                      <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
-                        <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {MARKETPLACE_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Price Point</Label>
-                      <Input value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} required placeholder="$149" className="bg-secondary/20" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Version Node</Label>
-                      <Input value={formData.version} onChange={(e) => setFormData({...formData, version: e.target.value})} placeholder="1.0.0" className="bg-secondary/20" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Propagation Status</Label>
-                      <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
-                        <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Live">Live</SelectItem>
-                          <SelectItem value="Draft">Draft</SelectItem>
-                          <SelectItem value="Archived">Archived</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Short Description (Marketing)</Label>
-                    <Input value={formData.shortDescription} onChange={(e) => setFormData({...formData, shortDescription: e.target.value})} placeholder="One-line pitch..." className="bg-secondary/20" />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="content" className="space-y-6 animate-in fade-in-50 duration-500">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Deep Overview (HTML Supported)</Label>
-                    <Textarea value={formData.longDescriptionHtml} onChange={(e) => setFormData({...formData, longDescriptionHtml: e.target.value})} rows={6} className="bg-secondary/20 font-mono text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Core Features (One per line)</Label>
-                    <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} rows={4} placeholder="V8 Runtime Optimized&#10;Zero-Trust Ready" className="bg-secondary/20" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Technical Changelog</Label>
-                    <Textarea value={formData.changelog} onChange={(e) => setFormData({...formData, changelog: e.target.value})} rows={4} placeholder="v1.0.1 - Minor mesh optimization..." className="bg-secondary/20" />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="technical" className="space-y-6 animate-in fade-in-50 duration-500">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Tags (CSV)</Label>
-                      <Input value={formData.tags} onChange={(e) => setFormData({...formData, tags: e.target.value})} placeholder="React, Next.js, V8" className="bg-secondary/20" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Compatibility (CSV)</Label>
-                      <Input value={formData.compatibility} onChange={(e) => setFormData({...formData, compatibility: e.target.value})} placeholder="Chrome, Safari, iOS" className="bg-secondary/20" />
-                    </div>
-                  </div>
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Developer Node</Label>
-                      <Input value={formData.developer} onChange={(e) => setFormData({...formData, developer: e.target.value})} className="bg-secondary/20" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Initial Registry Sales</Label>
-                      <Input type="number" value={formData.sales} onChange={(e) => setFormData({...formData, sales: Number(e.target.value)})} className="bg-secondary/20" />
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-secondary/20 border border-white/5 rounded-xl mt-4">
-                      <div className="space-y-1">
-                        <Label className="flex items-center gap-2"><Zap className="w-3 h-3 text-primary" /> Active</Label>
+                  <TabsContent value="basic" className="space-y-6 animate-in fade-in-50 duration-500">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Asset Identity</Label>
+                        <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required placeholder="e.g. V8 Cloud Mesh" className="bg-secondary/20" />
                       </div>
-                      <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Category Node</Label>
+                        <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
+                          <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {MARKETPLACE_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
-                    <div className="space-y-1">
-                      <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Asset</Label>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Promote to global showcase</p>
+                    <div className="grid md:grid-cols-3 gap-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Price Point</Label>
+                        <Input value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} required placeholder="$149" className="bg-secondary/20" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Version Node</Label>
+                        <Input value={formData.version} onChange={(e) => setFormData({...formData, version: e.target.value})} placeholder="1.0.0" className="bg-secondary/20" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Propagation Status</Label>
+                        <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
+                          <SelectTrigger className="bg-secondary/20"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Live">Live</SelectItem>
+                            <SelectItem value="Draft">Draft</SelectItem>
+                            <SelectItem value="Archived">Archived</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
-                  </div>
-                </TabsContent>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Short Description (Marketing)</Label>
+                      <Input value={formData.shortDescription} onChange={(e) => setFormData({...formData, shortDescription: e.target.value})} placeholder="One-line pitch..." className="bg-secondary/20" />
+                    </div>
+                  </TabsContent>
 
-                <TabsContent value="links" className="space-y-6 animate-in fade-in-50 duration-500">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Main Preview Image URL</Label>
-                    <Input value={formData.imageUrl} onChange={(e) => setFormData({...formData, imageUrl: e.target.value})} placeholder="https://..." className="bg-secondary/20" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Live Demo URL</Label>
-                    <Input value={formData.demoUrl} onChange={(e) => setFormData({...formData, demoUrl: e.target.value})} placeholder="https://demo..." className="bg-secondary/20" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Documentation Path</Label>
-                    <Input value={formData.documentationUrl} onChange={(e) => setFormData({...formData, documentationUrl: e.target.value})} placeholder="https://docs..." className="bg-secondary/20" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">CodeCanyon Registry Path</Label>
-                    <div className="relative">
-                      <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input value={formData.codecanyonUrl} onChange={(e) => setFormData({...formData, codecanyonUrl: e.target.value})} placeholder="https://codecanyon.net/item/..." className="bg-secondary/20 pl-10" />
+                  <TabsContent value="content" className="space-y-6 animate-in fade-in-50 duration-500">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Deep Overview (HTML Supported)</Label>
+                      <Textarea value={formData.longDescriptionHtml} onChange={(e) => setFormData({...formData, longDescriptionHtml: e.target.value})} rows={6} className="bg-secondary/20 font-mono text-xs" />
                     </div>
-                  </div>
-                </TabsContent>
-              </Tabs>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Core Features (One per line)</Label>
+                      <Textarea value={formData.features} onChange={(e) => setFormData({...formData, features: e.target.value})} rows={4} placeholder="V8 Runtime Optimized&#10;Zero-Trust Ready" className="bg-secondary/20" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Technical Changelog</Label>
+                      <Textarea value={formData.changelog} onChange={(e) => setFormData({...formData, changelog: e.target.value})} rows={4} placeholder="v1.0.1 - Minor mesh optimization..." className="bg-secondary/20" />
+                    </div>
+                  </TabsContent>
 
-              <DialogFooter className="pt-6 border-t border-white/5">
-                <Button type="submit" className="w-full h-14 text-lg font-bold uppercase tracking-widest shadow-xl shadow-primary/20">
-                  <Zap className="w-5 h-5 mr-2" /> {editingProduct ? 'Propagate Updates' : 'Deploy to Marketplace'}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                  <TabsContent value="technical" className="space-y-6 animate-in fade-in-50 duration-500">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Tags (CSV)</Label>
+                        <Input value={formData.tags} onChange={(e) => setFormData({...formData, tags: e.target.value})} placeholder="React, Next.js, V8" className="bg-secondary/20" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Compatibility (CSV)</Label>
+                        <Input value={formData.compatibility} onChange={(e) => setFormData({...formData, compatibility: e.target.value})} placeholder="Chrome, Safari, iOS" className="bg-secondary/20" />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-3 gap-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Developer Node</Label>
+                        <Input value={formData.developer} onChange={(e) => setFormData({...formData, developer: e.target.value})} className="bg-secondary/20" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Initial Registry Sales</Label>
+                        <Input type="number" value={formData.sales} onChange={(e) => setFormData({...formData, sales: Number(e.target.value)})} className="bg-secondary/20" />
+                      </div>
+                      <div className="flex items-center justify-between p-4 bg-secondary/20 border border-white/5 rounded-xl mt-4">
+                        <div className="space-y-1">
+                          <Label className="flex items-center gap-2"><Zap className="w-3 h-3 text-primary" /> Active</Label>
+                        </div>
+                        <Switch checked={formData.isActive} onCheckedChange={(val) => setFormData({...formData, isActive: val})} />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                      <div className="space-y-1">
+                        <Label className="flex items-center gap-2"><Star className="w-3 h-3 text-accent" /> Featured Asset</Label>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Promote to global showcase</p>
+                      </div>
+                      <Switch checked={formData.isFeatured} onCheckedChange={(val) => setFormData({...formData, isFeatured: val})} />
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="links" className="space-y-6 animate-in fade-in-50 duration-500">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Main Preview Image URL</Label>
+                      <Input value={formData.imageUrl} onChange={(e) => setFormData({...formData, imageUrl: e.target.value})} placeholder="https://..." className="bg-secondary/20" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Live Demo URL</Label>
+                      <Input value={formData.demoUrl} onChange={(e) => setFormData({...formData, demoUrl: e.target.value})} placeholder="https://demo..." className="bg-secondary/20" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Documentation Path</Label>
+                      <Input value={formData.documentationUrl} onChange={(e) => setFormData({...formData, documentationUrl: e.target.value})} placeholder="https://docs..." className="bg-secondary/20" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">CodeCanyon Registry Path</Label>
+                      <div className="relative">
+                        <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input value={formData.codecanyonUrl} onChange={(e) => setFormData({...formData, codecanyonUrl: e.target.value})} placeholder="https://codecanyon.net/item/..." className="bg-secondary/20 pl-10" />
+                      </div>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+
+                <DialogFooter className="pt-6 border-t border-white/5">
+                  <Button type="submit" className="w-full h-14 text-lg font-bold uppercase tracking-widest shadow-xl shadow-primary/20">
+                    <Zap className="w-5 h-5 mr-2" /> {editingProduct ? 'Propagate Updates' : 'Deploy to Marketplace'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <Card className="bg-secondary/10 border-white/5 overflow-hidden">
@@ -372,6 +400,18 @@ export default function AdminMarketplace() {
           </Table>
         </CardContent>
       </Card>
+
+      <div className="p-6 bg-secondary/5 border border-white/5 rounded-2xl flex items-start gap-4">
+         <div className="p-2 bg-primary/10 rounded-lg">
+            <Info className="w-5 h-5 text-primary" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-sm font-bold uppercase tracking-tight">Static Generation Note</p>
+            <p className="text-xs text-muted-foreground leading-relaxed font-light">
+              This platform uses an elite V8 Static Export architecture. Newly initialized assets or capability nodes will not be accessible via their unique ID URLs until a system build and mesh propagation (deployment) has been completed.
+            </p>
+         </div>
+      </div>
     </div>
   );
 }

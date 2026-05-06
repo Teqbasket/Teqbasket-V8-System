@@ -2,7 +2,7 @@
 
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,8 @@ import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 import {
   Dialog,
   DialogContent,
@@ -51,6 +53,37 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from '@/components/ui/separator';
 
+const FALLBACK_PRODUCTS = [
+  {
+    id: 'v8-core-engine',
+    name: "V8 Core Engine",
+    price: "$499",
+    category: "Web Templates",
+    shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates. Features zero-latency hydration.",
+    description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
+    version: "1.0.0",
+    developer: "Teqbasket Core",
+    rating: 5.0,
+    sales: 42,
+    isFeatured: true,
+    isActive: true
+  },
+  {
+    id: 'quantum-analytics',
+    name: "Quantum Analytics",
+    price: "$299",
+    category: "Data Visualization",
+    shortDescription: "Real-time telemetry dashboard with 3D projection.",
+    description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
+    version: "2.1.4",
+    developer: "Teqbasket Core",
+    rating: 4.8,
+    sales: 128,
+    isFeatured: false,
+    isActive: true
+  }
+];
+
 export default function MarketplaceDetailClient({ id }: { id: string }) {
   const db = useFirestore();
   const { user } = useUser();
@@ -60,7 +93,13 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     return doc(db, 'marketplace', id);
   }, [db, id]);
 
-  const { data: product, isLoading, error } = useDoc(productRef);
+  const { data: remoteProduct, isLoading } = useDoc(productRef);
+  
+  const product = useMemo(() => {
+    if (remoteProduct) return remoteProduct;
+    return FALLBACK_PRODUCTS.find(p => p.id === id);
+  }, [remoteProduct, id]);
+
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
@@ -116,7 +155,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     setIsCheckoutOpen(true);
   };
 
-  const confirmPurchase = async () => {
+  const confirmPurchase = () => {
     if (!db || !user || !product) return;
     
     setIsPurchasing(true);
@@ -130,22 +169,25 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
       createdAt: serverTimestamp()
     };
 
-    try {
-      await addDoc(collection(db, 'orders'), orderData);
-      toast({
-        title: "Propagation Successful",
-        description: "Asset node has been mapped to your dashboard repository.",
+    const ordersRef = collection(db, 'orders');
+    addDoc(ordersRef, orderData)
+      .then(() => {
+        toast({
+          title: "Propagation Successful",
+          description: "Asset node has been mapped to your dashboard repository.",
+        });
+        setIsCheckoutOpen(false);
+      })
+      .catch(async (error) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: ordersRef.path,
+          operation: 'create',
+          requestResourceData: orderData
+        }));
+      })
+      .finally(() => {
+        setIsPurchasing(false);
       });
-      setIsCheckoutOpen(false);
-    } catch (e) {
-      toast({
-        title: "Handshake Failed",
-        description: "The V8 mesh rejected the transaction node.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsPurchasing(false);
-    }
   };
 
   if (isLoading) {
@@ -157,7 +199,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     );
   }
 
-  if (error || !product) {
+  if (!product) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
@@ -260,7 +302,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
                     </div>
                     <div 
                       className="text-muted-foreground text-sm md:text-xl lg:text-2xl leading-relaxed font-light prose prose-invert max-w-none relative z-10"
-                      dangerouslySetInnerHTML={{ __html: product.longDescriptionHtml || `<p>${product.shortDescription || 'This high-performance technical kernel is architected for elite scalability and zero-trust security integration.'}</p>` }}
+                      dangerouslySetInnerHTML={{ __html: product.longDescriptionHtml || `<p>${product.description || product.shortDescription || 'This high-performance technical kernel is architected for elite scalability and zero-trust security integration.'}</p>` }}
                     />
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-12 pt-6 md:pt-10 border-t border-white/5 relative z-10">
@@ -322,7 +364,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
                       <Terminal className="w-5 h-5 lg:w-8 lg:h-8 text-primary" /> Propagation_History
                     </h3>
                     <pre className="text-[10px] md:text-sm lg:text-base text-muted-foreground font-mono leading-relaxed bg-black/40 p-6 lg:p-10 rounded-xl md:rounded-2xl border border-white/5 whitespace-pre-wrap shadow-inner">
-                      {product.changelog || `v1.0.0 - Initial node deployment in the V8 mesh.\n- Established zero-trust auth tunnel.\n- Initialized high-speed hydration path.\n- Unified technical kernel across all planetary regions.`}
+                      {product.changelog || `v${product.version || '1.0.0'} - Initial node deployment in the V8 mesh.\n- Established zero-trust auth tunnel.\n- Initialized high-speed hydration path.\n- Unified technical kernel across all planetary regions.`}
                     </pre>
                   </div>
                 </TabsContent>
@@ -391,7 +433,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
 
                   <Button 
                     onClick={handleAcquireNode}
-                    className="w-full h-16 lg:h-24 bg-primary hover:bg-accent text-white font-bold rounded-xl lg:rounded-[2rem] text-base lg:text-2xl gap-4 shadow-[0_0_50px_rgba(20,102,204,0.3)] transition-all active:scale-95 uppercase tracking-[0.2em]"
+                    className="w-full h-16 lg:h-24 bg-primary hover:bg-accent text-white font-bold rounded-xl lg:rounded-[2rem] text-base lg:text-2xl gap-4 shadow-[0_0_50px_rgba(20, 102, 204, 0.3)] transition-all active:scale-95 uppercase tracking-[0.2em]"
                   >
                     <Download className="w-6 h-6 lg:w-8 lg:h-8" />
                     Acquire Node
