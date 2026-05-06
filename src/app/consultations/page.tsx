@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
@@ -28,7 +28,8 @@ import {
   Fingerprint,
   Radio,
   Search,
-  ChevronRight
+  ChevronRight,
+  ArrowRight
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
@@ -57,6 +58,13 @@ const DEFAULT_SETTINGS = {
   policyDesc: "All discovery nodes are strictly confidential. We provide a zero-cost 30-minute technical roadmap as a prerequisite for V8 mesh engagement. Security protocols verified."
 };
 
+const PROTOCOL_STEPS = [
+  { id: "01", label: "Architectural Triage", desc: "Our TEQ Assistant analyzes your inquiry node and project constraints.", icon: Layers },
+  { id: "02", label: "Lead Assignment", desc: "A lead architect is mapped to your temporal coordinate for initial review.", icon: Cpu },
+  { id: "03", label: "Handshake Propagation", desc: "You receive a detailed session brief and meeting link via neural inbox.", icon: Radio },
+  { id: "04", label: "Discovery Session", desc: "We synchronize on your high-performance ecosystem roadmap via secure link.", icon: ShieldCheck },
+];
+
 export default function ConsultationsPage() {
   const db = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -76,10 +84,82 @@ export default function ConsultationsPage() {
   const { data: remoteSettings } = useDoc(settingsRef);
   const settings = remoteSettings || DEFAULT_SETTINGS;
 
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
     setMounted(true);
     setToday(startOfDay(new Date()));
   }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let frame = 0;
+    const packets: { x: number; y: number; progress: number; speed: number; lane: number }[] = [];
+
+    const draw = () => {
+      frame++;
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw Grid
+      ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = (frame * 0.2) % step; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      // Draw Path
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.setLineDash([10, 20]);
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Spawn Packets
+      if (frame % 40 === 0) {
+        packets.push({
+          x: 0,
+          y: h / 2,
+          progress: 0,
+          speed: 0.005 + Math.random() * 0.01,
+          lane: Math.floor(Math.random() * 3) - 1
+        });
+      }
+
+      // Draw Packets
+      packets.forEach((p, idx) => {
+        p.progress += p.speed;
+        p.x = w * p.progress;
+        const drift = Math.sin(p.progress * 10) * 10 * p.lane;
+        
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + drift, 2, 0, Math.PI * 2);
+        ctx.fillStyle = "#1466CC";
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#1466CC";
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (p.progress >= 1) packets.splice(idx, 1);
+      });
+
+      requestAnimationFrame(draw);
+    };
+
+    const anim = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(anim);
+  }, [mounted]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +180,6 @@ export default function ConsultationsPage() {
 
     addDoc(consultationRef, data)
       .then(() => {
-        // Dispatch Email Propagation via Genkit Flow
         sendConsultationEmails({
           clientName: formData.name,
           clientEmail: formData.email,
@@ -149,9 +228,8 @@ export default function ConsultationsPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+          <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start mb-32">
             
-            {/* Left Node: Temporal Matrix */}
             <div className="lg:col-span-7 space-y-8">
                <Card className="bg-secondary/10 border-white/5 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
@@ -196,7 +274,7 @@ export default function ConsultationsPage() {
                                       className="rounded-md border-none font-mono"
                                       disabled={(date) => date < today || date.getDay() === 0 || date.getDay() === 6}
                                       classNames={{
-                                        day_selected: "bg-primary text-white font-bold shadow-[0_0_20px_rgba(20,102,204,0.4)]",
+                                        day_selected: "bg-primary text-white font-bold shadow-[0_0_20px_rgba(20, 102, 204, 0.4)]",
                                         day_today: "bg-white/5 text-primary border border-primary/20",
                                         head_cell: "text-muted-foreground uppercase font-bold text-[10px] tracking-widest",
                                         day: "text-xs hover:bg-primary/20 transition-colors h-10 w-10 p-0 rounded-lg",
@@ -210,11 +288,6 @@ export default function ConsultationsPage() {
                                     <span className="text-[10px] font-mono uppercase tracking-[0.4em] text-muted-foreground animate-pulse">Syncing_Nodes...</span>
                                   </div>
                                 )}
-                             </div>
-                             
-                             <div className="mt-3 flex justify-between items-center px-1">
-                                <span className="text-[7px] font-mono text-muted-foreground uppercase tracking-widest">Earth_Sync: 14ms</span>
-                                <span className="text-[7px] font-mono text-primary uppercase tracking-widest font-bold">Node_Registry: Active</span>
                              </div>
                           </div>
                        </div>
@@ -249,15 +322,6 @@ export default function ConsultationsPage() {
                                    <div className="h-full bg-primary animate-pulse" style={{ width: '84%' }} />
                                 </div>
                              </div>
-                             <div className="space-y-3">
-                                <div className="flex justify-between text-[9px] uppercase font-bold text-muted-foreground">
-                                   <span>Mesh Load</span>
-                                   <span className="text-white font-mono">14% CAP</span>
-                                </div>
-                                <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                                   <div className="h-full bg-accent" style={{ width: '14%' }} />
-                                </div>
-                             </div>
                           </div>
 
                           {date && timeSlot && (
@@ -274,9 +338,6 @@ export default function ConsultationsPage() {
                </Card>
 
                <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2rem] flex items-start gap-6 shadow-xl relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 p-4 opacity-5">
-                     <Terminal className="w-12 h-12 text-primary" />
-                  </div>
                   <Terminal className="w-6 h-6 text-primary shrink-0 mt-1" />
                   <div className="space-y-1">
                     <p className="text-sm font-bold uppercase tracking-tight">{settings.policyTitle}</p>
@@ -287,11 +348,9 @@ export default function ConsultationsPage() {
                </div>
             </div>
 
-            {/* Right Node: Identity Registry */}
-            <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-32">
+            <div className="lg:col-span-5 space-y-8">
                <Card className="bg-[#050608] border border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-[size:40px_40px] pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(20,102,204,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(20,102,204,0.05) 1px,transparent 1px)' }} />
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
                   
                   <div className="relative z-10 space-y-10 md:space-y-12">
                      <div className="space-y-3">
@@ -300,13 +359,8 @@ export default function ConsultationsPage() {
                               <Fingerprint className="w-5 h-5 text-primary" />
                               <span className="text-[8px] font-mono text-primary font-bold uppercase tracking-widest">NODE_INGESTION_V8</span>
                            </div>
-                           <div className="flex items-center gap-1">
-                              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                              <span className="text-[8px] font-mono text-green-500 font-bold uppercase tracking-widest">MASTER_SYNC</span>
-                           </div>
                         </div>
                         <h3 className="text-3xl md:text-5xl font-headline font-bold uppercase tracking-tight leading-none text-white">Identity <span className="text-primary">Registry</span></h3>
-                        <p className="text-[10px] md:text-xs uppercase font-bold tracking-widest text-muted-foreground opacity-60 leading-relaxed max-w-xs">Establishing unique identity nodes for secure architectural synchronization.</p>
                      </div>
 
                      <div className="space-y-8">
@@ -320,7 +374,7 @@ export default function ConsultationsPage() {
                              value={formData.name}
                              onChange={e => setFormData({...formData, name: e.target.value})}
                              required
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl text-lg font-headline tracking-tight"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6"
                            />
                         </div>
 
@@ -335,7 +389,7 @@ export default function ConsultationsPage() {
                              value={formData.email}
                              onChange={e => setFormData({...formData, email: e.target.value})}
                              required
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-mono text-sm"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6"
                            />
                         </div>
 
@@ -348,7 +402,7 @@ export default function ConsultationsPage() {
                              placeholder="Organization / Entity Node"
                              value={formData.company}
                              onChange={e => setFormData({...formData, company: e.target.value})}
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-medium"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6"
                            />
                         </div>
 
@@ -358,7 +412,7 @@ export default function ConsultationsPage() {
                               How Can We Help You?
                            </Label>
                            <Select value={formData.topic} onValueChange={val => setFormData({...formData, topic: val})}>
-                              <SelectTrigger className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl">
+                              <SelectTrigger className="h-14 bg-background/50 border-white/10 rounded-2xl px-6">
                                  <SelectValue placeholder="Select Inquiry Type" />
                               </SelectTrigger>
                               <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10">
@@ -378,37 +432,68 @@ export default function ConsultationsPage() {
                              placeholder="Briefly describe the architectural challenges..."
                              value={formData.objective}
                              onChange={e => setFormData({...formData, objective: e.target.value})}
-                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl leading-relaxed text-sm"
+                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32"
                            />
                         </div>
                      </div>
 
-                     <div className="pt-6 relative group/btn">
-                        <div className="absolute -inset-1 bg-primary/20 blur-xl opacity-0 group-hover/btn:opacity-100 transition-opacity rounded-[3rem]" />
-                        <Button 
-                          type="submit" 
-                          disabled={submitting || !date || !timeSlot}
-                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20, 102, 204, 0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
-                        >
-                          <div className="absolute inset-0 holographic-shimmer opacity-20 pointer-events-none" />
-                          {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
-                          {submitting ? 'Propagating...' : 'Authorize Schedule'}
-                        </Button>
-                     </div>
-
-                     <div className="p-6 bg-secondary/10 border border-white/5 rounded-2xl space-y-4">
-                        <div className="flex items-center justify-between text-[8px] font-mono uppercase tracking-[0.3em] text-muted-foreground font-bold">
-                           <span className="flex items-center gap-2"><Radio className="w-3 h-3 text-primary animate-pulse" /> Handshake_Status</span>
-                           <span className="text-primary">READY_FOR_SYNC</span>
-                        </div>
-                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                           <div className="h-full bg-primary/40 w-full animate-pulse" />
-                        </div>
-                     </div>
+                     <Button 
+                       type="submit" 
+                       disabled={submitting || !date || !timeSlot}
+                       className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20, 102, 204, 0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
+                     >
+                       {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
+                       {submitting ? 'Propagating...' : 'Authorize Schedule'}
+                     </Button>
                   </div>
                </Card>
             </div>
           </form>
+
+          {/* What happens next? Section */}
+          <section className="relative py-20 border-t border-white/5 overflow-hidden rounded-[3rem] bg-secondary/5">
+            <div className="absolute inset-0 pointer-events-none">
+              <canvas ref={canvasRef} className="w-full h-full opacity-30" />
+            </div>
+
+            <div className="relative z-10 grid lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-4 space-y-6">
+                <div className="flex items-center gap-3 text-accent">
+                  <Zap className="w-6 h-6 animate-pulse" />
+                  <span className="font-bold uppercase tracking-[0.4em] text-[10px]">Lifecycle Protocol</span>
+                </div>
+                <h2 className="text-4xl md:text-6xl font-editorial tracking-tighter uppercase leading-none">
+                  What Happens <span className="text-primary">Next?</span>
+                </h2>
+                <p className="text-muted-foreground text-lg font-light leading-relaxed">
+                  Initializing your discovery session triggers a multi-stage propagation process across our architectural mesh.
+                </p>
+                <div className="pt-6">
+                  <Badge variant="outline" className="border-primary/20 text-primary py-2 px-4 rounded-xl font-mono text-[10px] tracking-widest">
+                    SYSTEM_READY_FOR_SYNC
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="lg:col-span-8 grid md:grid-cols-2 gap-6 lg:gap-8">
+                {PROTOCOL_STEPS.map((step, index) => (
+                  <div key={step.id} className="p-8 bg-background/50 border border-white/5 rounded-[2rem] hover:border-primary/40 transition-all duration-500 group shadow-xl">
+                    <div className="flex items-start justify-between mb-6">
+                      <div className="p-4 bg-primary/10 rounded-2xl border border-primary/20 group-hover:scale-110 transition-transform">
+                        <step.icon className="w-6 h-6 text-primary" />
+                      </div>
+                      <span className="text-[10px] font-mono font-bold text-muted-foreground/40 group-hover:text-primary transition-colors">NODE_{step.id}</span>
+                    </div>
+                    <h3 className="text-xl font-headline font-bold uppercase tracking-tight mb-3 text-white group-hover:text-primary transition-colors">{step.label}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed font-light">
+                      {step.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
         </div>
       </main>
 
