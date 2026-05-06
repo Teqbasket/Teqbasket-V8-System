@@ -2,7 +2,7 @@
 
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,31 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Separator } from '@/components/ui/separator';
 
+const FALLBACK_PROJECTS = [
+  {
+    id: 'global-ecommerce-hub',
+    title: "Global E-commerce Hub",
+    description: "A high-performance retail mesh with real-time inventory synchronization across planetary edge nodes. We engineered a custom V8 runtime for the frontend hydration, resulting in a 40% performance gain compared to terrestrial web engines.\n\nThe architecture utilizes a distributed database mesh for zero-latency global inventory updates, ensuring absolute state consistency during high-concurrency liquidation events.",
+    category: "E-commerce",
+    client: "Global Retail Node",
+    status: "Completed",
+    completionDate: "2024-05-14",
+    isActive: true,
+    tags: ["Next.js", "V8", "Stripe", "Firebase"]
+  },
+  {
+    id: 'ai-support-neural-node',
+    title: "AI Support Neural Node",
+    description: "Automated customer support using agentic LLM pipelines for instant query resolution. This project involved constructing a specialized neural handshake between user inquiries and architectural kernels.\n\nThe system self-optimizes based on node feedback, reducing manual triage requirements by 85% while maintaining a 99.4% resolution accuracy in technical support clusters.",
+    category: "Artificial Intelligence",
+    client: "Fintech Core",
+    status: "Ongoing",
+    completionDate: "2024-06-02",
+    isActive: true,
+    tags: ["Genkit", "Gemini", "Typescript", "V8"]
+  }
+];
+
 export default function PortfolioDetailClient({ id }: { id: string }) {
   const db = useFirestore();
   
@@ -40,7 +65,13 @@ export default function PortfolioDetailClient({ id }: { id: string }) {
     return doc(db, 'projects', id);
   }, [db, id]);
 
-  const { data: project, isLoading, error } = useDoc(projectRef);
+  const { data: remoteProject, isLoading } = useDoc(projectRef);
+
+  const project = useMemo(() => {
+    if (remoteProject) return remoteProject;
+    return FALLBACK_PROJECTS.find(p => p.id === id);
+  }, [remoteProject, id]);
+
   const projectPlaceholder = PlaceHolderImages.find(img => img.id === "project-ecommerce");
 
   const handleShareNode = async () => {
@@ -71,7 +102,7 @@ export default function PortfolioDetailClient({ id }: { id: string }) {
     );
   }
 
-  if (error || !project) {
+  if (!project) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />

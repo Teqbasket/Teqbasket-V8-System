@@ -2,7 +2,7 @@
 
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,39 @@ import { toast } from "@/hooks/use-toast";
 import { CanvasServiceIcon } from "@/components/home/canvas-icons";
 import { Separator } from '@/components/ui/separator';
 
+const FALLBACK_SERVICES = [
+  {
+    id: 'v8-cloud-mesh',
+    title: "V8 Cloud Mesh",
+    description: "High-performance serverless architecture for enterprise scaling at the edge. Our mesh provides absolutely minimal latency by distributing V8 isolates across 140+ planetary regions, ensuring your data is always proximate to the consumer node.",
+    icon: "Cloud",
+    color: "text-blue-500",
+    category: "Cloud Solutions",
+    isActive: true,
+    pricing: "From $1,500"
+  },
+  {
+    id: 'ai-neural-kernels',
+    title: "AI Neural Kernels",
+    description: "Integrated LLM logic for automated edge nodes and agentic flows. We architect specialized AI pipelines that inject intelligence directly into your runtime mesh, enabling autonomous decision-making and high-speed data synthesis.",
+    icon: "Code",
+    color: "text-accent",
+    category: "AI & Data Science",
+    isActive: true,
+    pricing: "From $2,400"
+  },
+  {
+    id: 'mobile-core',
+    title: "Mobile Core",
+    description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync. By sharing business logic between web and mobile via V8 runtimes, we ensure absolute consistency and high-fidelity performance across all device nodes.",
+    icon: "Smartphone",
+    color: "text-green-500",
+    category: "Mobile Development",
+    isActive: true,
+    pricing: "From $3,200"
+  }
+];
+
 export default function ServiceDetailClient({ id }: { id: string }) {
   const db = useFirestore();
   
@@ -35,7 +68,12 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     return doc(db, 'services', id);
   }, [db, id]);
 
-  const { data: service, isLoading, error } = useDoc(serviceRef);
+  const { data: remoteService, isLoading } = useDoc(serviceRef);
+
+  const service = useMemo(() => {
+    if (remoteService) return remoteService;
+    return FALLBACK_SERVICES.find(s => s.id === id);
+  }, [remoteService, id]);
 
   const handleShareNode = async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -65,7 +103,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     );
   }
 
-  if (error || !service) {
+  if (!service) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
