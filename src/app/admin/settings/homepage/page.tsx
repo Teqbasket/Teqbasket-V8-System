@@ -81,7 +81,7 @@ const DEFAULT_HOMEPAGE = {
 
   infraTitle: "Planetary",
   infraAccent: "Scale",
-  infraSubtitle: "A high-performance mesh of self-assembling UI kernels and adaptive layouts, built on high-concurrency V8 runtimes for global reach.",
+  infraSubtitle: "A high-performance mesh of self-assembling UI kernels and adaptive layouts, built on high-concurrency V8 runtimes for planetary scale.",
 
   devCycleTitle: "Development",
   devCycleAccent: "Continuum",
@@ -208,7 +208,7 @@ export default function HomepageEditor() {
           desc="The primary high-impact section at the fold." 
           icon={<Home className="w-5 h-5" />}
         >
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Dynamic Badge</Label>
               <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} />
@@ -226,6 +226,16 @@ export default function HomepageEditor() {
             <div className="space-y-2">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hero Mission Statement</Label>
               <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-white/5">
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary Button Label</Label>
+                <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Secondary Button Label</Label>
+                <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
+              </div>
             </div>
           </div>
         </SectionEditor>
