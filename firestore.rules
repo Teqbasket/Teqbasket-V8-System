@@ -15,26 +15,26 @@ service cloud.firestore {
     // =========================================================================
     
     // Explicitly allow list (collection) and get (document) for public nodes
-    // Added explicit collection matching to resolve 'list' permission errors
+    // Using two-tier matching to ensure 'list' method is authorized for queries
     
     match /services { allow read, write: if true; }
-    match /services/{id} { allow read, write: if true; }
+    match /services/{id=**} { allow read, write: if true; }
 
     match /projects { allow read, write: if true; }
-    match /projects/{id} { allow read, write: if true; }
+    match /projects/{id=**} { allow read, write: if true; }
 
     match /marketplace { allow read, write: if true; }
-    match /marketplace/{id} { allow read, write: if true; }
+    match /marketplace/{id=**} { allow read, write: if true; }
     
     // Public Discovery Nodes (Read-Only)
     match /pricing-plans { allow read: if true; }
-    match /pricing-plans/{id} { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
     
     match /industries { allow read, write: if true; }
-    match /industries/{id} { allow read, write: if true; }
+    match /industries/{id=**} { allow read, write: if true; }
 
-    match /settings/{id} { allow read: if true; }
-    match /newsletters/{id} { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
     
     // Ingestion Nodes
     match /subscribers/{id} { allow create: if true; }

@@ -34,7 +34,7 @@ npm run deploy
 
 ## 🔒 Security Kernels
 
-- **Zero-Trust Rules**: Managed in `firestore.rules`.
+- **Zero-Trust Rules**: Managed in `firestore.rules`. Fixed 'list' permission issues for public registries.
 - **Identity Mesh**: Handled via Google OAuth integration.
 - **Master Admin Node**: teqbasketcanada@gmail.com.
 
