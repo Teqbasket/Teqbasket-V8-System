@@ -9,6 +9,7 @@ export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
+  // and the FALLBACK_PRODUCTS in the marketplace grid.
   return [
     { id: 'v8-core-engine' },
     { id: 'quantum-analytics' }

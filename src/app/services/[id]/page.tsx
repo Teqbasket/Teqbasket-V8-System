@@ -9,6 +9,7 @@ export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
+  // and the FALLBACK_SERVICES in the catalog.
   return [
     { id: 'v8-cloud-mesh' },
     { id: 'ai-neural-kernels' },
