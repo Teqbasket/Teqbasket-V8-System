@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "Service": {
@@ -116,6 +115,7 @@
         "timeSlot": { "type": "string" },
         "topic": { "type": "string" },
         "objective": { "type": "string" },
+        "internalNotes": { "type": "string" },
         "status": { "type": "string", "enum": ["Scheduled", "Completed", "Cancelled"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
