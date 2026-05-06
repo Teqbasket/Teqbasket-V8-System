@@ -170,24 +170,27 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     };
 
     const ordersRef = collection(db, 'orders');
+    
+    // Initiate non-blocking mutation
     addDoc(ordersRef, orderData)
-      .then(() => {
-        toast({
-          title: "Propagation Successful",
-          description: "Asset node has been mapped to your dashboard repository.",
-        });
-        setIsCheckoutOpen(false);
-      })
       .catch(async (error) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: ordersRef.path,
           operation: 'create',
           requestResourceData: orderData
         }));
-      })
-      .finally(() => {
-        setIsPurchasing(false);
       });
+
+    // Optimistic completion
+    toast({
+      title: "Acquisition Initialized",
+      description: "Asset node is being propagated to your repository.",
+    });
+    
+    setTimeout(() => {
+      setIsCheckoutOpen(false);
+      setIsPurchasing(false);
+    }, 1000);
   };
 
   if (isLoading) {
@@ -484,7 +487,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
                     <h4 className="text-[9px] lg:text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Mesh Compatibility</h4>
                     <div className="flex flex-wrap gap-2 lg:gap-3">
                        {(product.compatibility || product.tags || ["Next.js", "V8", "Firebase", "Stripe"]).map((tag: string) => (
-                         <Badge key={tag} variant="outline" className="bg-white/5 border-white/10 text-[7px] lg:text-xs hover:bg-primary/20 transition-colors cursor-default px-3 py-1">
+                         <Badge key={tag} variant="outline" className="bg-white/5 border-white/10 text-[7px] lg:text-xs px-3 py-1 hover:bg-primary/20 transition-colors cursor-default">
                            {tag}
                          </Badge>
                        ))}

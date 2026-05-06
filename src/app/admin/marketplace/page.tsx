@@ -195,7 +195,7 @@ export default function AdminMarketplace() {
           <div className="hidden lg:flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-xl max-w-xs">
             <AlertTriangle className="w-5 h-5 text-primary shrink-0" />
             <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">
-              Static Build: New assets require a deployment sync to be reachable at the edge.
+              Static Build Note: Newly initialized asset IDs require a system build to be reachable at the edge.
             </p>
           </div>
           <Dialog open={isAddOpen} onOpenChange={(open) => {
