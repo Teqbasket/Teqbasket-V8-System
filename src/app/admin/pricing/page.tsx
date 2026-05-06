@@ -312,7 +312,7 @@ export default function AdminPricing() {
                         <Edit2 className="w-4 h-4" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(plan.id)} className="h-9 w-9 text-destructive hover:bg-destructive/10">
-                        <Trash2 <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   </TableCell>
