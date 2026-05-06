@@ -188,21 +188,21 @@ export default function MarketplacePage() {
             </div>
           )}
           
-          <div className="mt-20 md:mt-32 xl:mt-56 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[7rem] bg-secondary/10 border border-white/5 p-8 md:p-16 xl:p-32 group">
-            <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[80px] md:blur-[100px] xl:blur-[200px] rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none" />
+          <div className="mt-20 md:mt-32 xl:mt-40 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[4rem] bg-secondary/10 border border-white/5 p-8 md:p-16 xl:p-24 group">
+            <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[80px] md:blur-[100px] xl:blur-[150px] rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none" />
             
             <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto">
-              <div className="w-16 h-16 md:w-20 xl:w-32 md:h-20 xl:h-32 bg-background border border-primary/20 rounded-2xl md:rounded-[1.5rem] xl:rounded-[3rem] flex items-center justify-center mb-8 md:mb-10 xl:mb-14 group-hover:scale-110 transition-transform duration-700 shadow-[0_0_50px_rgba(20, 102, 204, 0.15)]">
-                <Cpu className="w-8 h-8 md:w-10 xl:w-16 md:h-10 xl:h-16 text-primary" />
+              <div className="w-16 h-16 md:w-20 xl:w-24 md:h-20 xl:h-24 bg-background border border-primary/20 rounded-2xl md:rounded-[1.5rem] xl:rounded-[2.5rem] flex items-center justify-center mb-8 md:mb-10 xl:mb-12 group-hover:scale-110 transition-transform duration-700 shadow-[0_0_50px_rgba(20, 102, 204, 0.15)]">
+                <Cpu className="w-8 h-8 md:w-10 xl:w-12 md:h-10 xl:h-12 text-primary" />
               </div>
-              <h2 className="text-3xl md:text-6xl xl:text-[10rem] font-editorial uppercase leading-none tracking-tight mb-6 md:mb-8 xl:mb-12">
+              <h2 className="text-3xl md:text-6xl xl:text-[6rem] font-editorial uppercase leading-none tracking-tight mb-6 md:mb-8 xl:mb-10">
                 Join the <br />
                 <span className="text-primary">Global Mesh</span>
               </h2>
-              <p className="text-sm md:text-lg xl:text-2xl text-muted-foreground mb-10 md:mb-12 xl:mb-16 leading-relaxed font-light px-4 lg:px-12">
+              <p className="text-sm md:text-lg xl:text-xl text-muted-foreground mb-10 md:mb-12 xl:mb-14 leading-relaxed font-light px-4 lg:px-12">
                 Join our elite network of engineers. List your kernels, UI systems, and backend engines for the world's most powerful enterprise technical teams.
               </p>
-              <Button size="lg" className="h-12 md:h-16 xl:h-20 px-8 md:px-12 xl:px-16 rounded-full font-bold text-[10px] md:text-lg xl:text-2xl bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-[0.2em]">
+              <Button size="lg" className="h-12 md:h-16 xl:h-14 px-8 md:px-12 xl:px-10 rounded-full font-bold text-[10px] md:text-lg xl:text-base bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-[0.2em]">
                 Initialize Contributor Handshake
               </Button>
             </div>
