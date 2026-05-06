@@ -8,7 +8,7 @@ import ServiceDetailClient from "./service-detail-client";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder
+  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
   return [
     { id: 'v8-cloud-mesh' },
     { id: 'ai-neural-kernels' },

@@ -5,8 +5,10 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
  * Satisfies "output: export" requirement by providing exact generateStaticParams.
  */
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder
+  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
   return [
     { id: 'v8-core-engine' },
     { id: 'quantum-analytics' }
