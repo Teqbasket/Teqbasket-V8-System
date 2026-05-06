@@ -26,7 +26,8 @@ import {
   History,
   Terminal,
   Loader2,
-  Contact
+  Contact,
+  CalendarCheck
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -41,6 +42,7 @@ const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
+  { name: "Discovery Nodes", href: "/admin/consultations", icon: CalendarCheck },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
   { name: "Order Logs", href: "/admin/orders", icon: History },
   { name: "Newsletter", href: "/admin/newsletter", icon: Megaphone },
@@ -99,7 +101,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const isAdmin = user && (AUTHORIZED_ADMINS.includes(user.email || "") || staffMember);
 
-  // Faster transition from loading to content
   if (isUserLoading || (user && loadingStaff)) {
     return (
       <div className="h-svh w-full bg-[#050608] flex flex-col items-center justify-center gap-6">

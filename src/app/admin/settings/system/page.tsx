@@ -127,6 +127,18 @@ export default function SystemSettings() {
       });
     });
 
+    const consultations = [
+      { id: 'sample-discovery-1', data: { name: "John Doe", email: "john@tech-corp.com", company: "TechCorp", date: "2024-11-20", timeSlot: "10:00 AM", topic: "V8 Mesh Migration", status: "Scheduled" } },
+      { id: 'sample-discovery-2', data: { name: "Jane Smith", email: "jane@startup-v8.io", company: "NextGen", date: "2024-11-21", timeSlot: "02:00 PM", topic: "Agentic AI Integration", status: "Scheduled" } }
+    ];
+
+    consultations.forEach(c => {
+      setDoc(doc(db, 'consultations', c.id), { ...c.data, createdAt: serverTimestamp() })
+      .catch(async (e: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `consultations/${c.id}`, operation: 'write', requestResourceData: c.data }));
+      });
+    });
+
     const industries = [
       { id: 'fintech-node', data: { name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1, status: "Active", telemetry: "14ms Latency", throughput: "8.4 GB/s" } },
       { id: 'healthtech-node', data: { name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2, status: "Active", telemetry: "Zero-Trust", throughput: "4.2 GB/s" } },
@@ -236,7 +248,7 @@ export default function SystemSettings() {
             Seed Data Mesh
           </Button>
           <Button onClick={handleSave} disabled={saving} className="bg-primary gap-2 min-w-[140px] font-bold shadow-xl shadow-primary/20 uppercase tracking-widest">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
             Propagate
           </Button>
         </div>
