@@ -114,7 +114,6 @@ export function IndustrySolutions() {
       const w = window.innerWidth;
       if (w < 640) return 120;
       if (w < 1024) return 180;
-      if (w < 1440) return 180;
       return 200;
     };
 
@@ -208,11 +207,11 @@ export function IndustrySolutions() {
   }, [hoveredNode]);
 
   return (
-    <section ref={containerRef} className="py-16 md:py-20 lg:py-24 bg-[#020408] relative overflow-hidden border-t border-white/5">
+    <section ref={containerRef} className="py-16 md:py-24 bg-[#020408] relative overflow-hidden border-t border-white/5">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.01] pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-10 md:mb-14 lg:mb-16 text-center md:text-left">
+        <div className="mb-10 md:mb-16 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-4">
             <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
               <Network className="w-5 h-5 sm:w-6" />
@@ -244,7 +243,7 @@ export function IndustrySolutions() {
                   
                   {/* Floating Telemetry */}
                   <div className="absolute top-6 left-6 lg:top-8 lg:left-8 flex flex-col gap-4 max-w-[90%] animate-in fade-in slide-in-from-left-4 duration-1000">
-                    <div className="p-5 sm:p-6 lg:p-8 bg-background/70 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2rem] shadow-2xl relative overflow-hidden group/overlay">
+                    <div className="p-5 sm:p-8 bg-background/70 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2rem] shadow-2xl relative overflow-hidden group/overlay">
                        <span className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-2 opacity-50">node_id: {activeIndustry?.id}</span>
                        <h3 className="text-xl sm:text-3xl lg:text-4xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-4 truncate">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
                        <div className="flex flex-wrap gap-3">
@@ -341,7 +340,7 @@ export function IndustrySolutions() {
              { label: "Propagation", value: "99.4%", icon: Activity, color: "text-accent" },
              { label: "Latency", value: "14ms", icon: Globe, color: "text-indigo-400" }
            ].map((feat, i) => (
-             <div key={i} className="p-6 sm:p-8 lg:p-10 bg-secondary/10 border border-white/5 rounded-[1.5rem] lg:rounded-[2rem] text-center space-y-3 hover:border-white/20 transition-all shadow-2xl group">
+             <div key={i} className="p-6 sm:p-10 bg-secondary/10 border border-white/5 rounded-[1.5rem] lg:rounded-[2rem] text-center space-y-3 hover:border-white/20 transition-all shadow-2xl group">
                 <div className={cn("p-3 sm:p-4 bg-background border border-white/5 rounded-xl w-fit mx-auto transition-all group-hover:scale-110 group-hover:rotate-3 shadow-xl", feat.color)}>
                    <feat.icon className="w-5 h-5 sm:w-7 sm:h-7" />
                 </div>

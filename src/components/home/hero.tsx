@@ -29,8 +29,8 @@ export function Hero() {
   return (
     <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-36 xl:pt-44 lg:pb-32 xl:pb-40 overflow-hidden min-h-[85vh] md:min-h-[95vh] flex items-center">
       {/* Floating Animated Orbs */}
-      <div className="absolute top-1/4 -left-20 w-[200px] h-[200px] md:w-[400px] md:h-[400px] lg:w-[500px] lg:h-[500px] bg-primary/10 blur-[80px] md:blur-[120px] lg:blur-[180px] rounded-full animate-pulse pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-[180px] h-[180px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px] bg-accent/5 blur-[60px] md:blur-[100px] lg:blur-[140px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '10s' }} />
+      <div className="absolute top-1/4 -left-20 w-[200px] h-[200px] md:w-[400px] md:h-[400px] lg:w-[500px] lg:h-[500px] bg-primary/10 blur-[180px] rounded-full animate-pulse pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-20 w-[180px] h-[180px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px] bg-accent/5 blur-[140px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '10s' }} />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-10 md:gap-16 lg:gap-8 xl:gap-20 items-center relative z-10">
         <div className="flex flex-col items-start gap-5 md:gap-8 lg:gap-6 xl:gap-8">
@@ -87,19 +87,19 @@ export function Hero() {
           </div>
         </div>
         
-        {/* Visual Terminal - Responsive Visibility */}
+        {/* Visual Terminal */}
         <div className="relative lg:block hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.8s' }}>
-          <div className="absolute inset-0 bg-primary/20 blur-[100px] xl:blur-[150px] rounded-full" />
+          <div className="absolute inset-0 bg-primary/20 blur-[150px] rounded-full" />
           
-          <div className="relative glass-morphism p-1 rounded-[1.5rem] xl:rounded-[2.5rem] border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
-            <div className="bg-background/80 backdrop-blur-2xl p-6 xl:p-12 2xl:p-14 rounded-[1.3rem] xl:rounded-[2.3rem] border border-white/5">
+          <div className="relative glass-morphism p-1 rounded-[2.5rem] border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+            <div className="bg-background/80 backdrop-blur-2xl p-6 xl:p-12 2xl:p-14 rounded-[2.3rem] border border-white/5">
               <div className="flex items-center justify-between mb-6 xl:mb-10 2xl:mb-12">
                 <div className="flex gap-1.5 xl:gap-2">
                   <div className="w-2.5 h-2.5 xl:w-3.5 xl:h-3.5 rounded-full bg-red-500/40" />
                   <div className="w-2.5 h-2.5 xl:w-3.5 xl:h-3.5 rounded-full bg-yellow-500/40" />
                   <div className="w-2.5 h-2.5 xl:w-3.5 xl:h-3.5 rounded-full bg-green-500/40" />
                 </div>
-                <div className="text-[7px] xl:text-[9px] 2xl:text-[10px] text-muted-foreground font-mono uppercase tracking-[0.2em] xl:tracking-[0.3em] font-bold">teq_v8_architecture.sh</div>
+                <div className="text-[7px] xl:text-[10px] text-muted-foreground font-mono uppercase tracking-[0.3em] font-bold">teq_v8_architecture.sh</div>
               </div>
               <pre className="font-mono text-[10px] xl:text-sm 2xl:text-base text-primary/80 overflow-hidden leading-relaxed">
                 <code className="block animate-pulse">
@@ -123,13 +123,13 @@ Mesh.execute('teqbasket');`}
             </div>
           </div>
           
-          <div className="absolute -bottom-6 -right-6 xl:-bottom-10 xl:-right-12 glass-morphism p-5 xl:p-8 2xl:p-10 rounded-2xl xl:rounded-3xl flex items-center gap-3 xl:gap-5 shadow-2xl border-accent/20 animate-bounce" style={{ animationDuration: '8s' }}>
-            <div className="p-2.5 xl:p-4 bg-accent/20 rounded-xl xl:rounded-2xl">
-              <Shield className="w-5 h-5 xl:w-8 2xl:w-10 text-accent" />
+          <div className="absolute -bottom-6 -right-6 xl:-bottom-10 xl:-right-12 glass-morphism p-5 xl:p-10 rounded-3xl flex items-center gap-3 xl:gap-5 shadow-2xl border-accent/20 animate-bounce" style={{ animationDuration: '8s' }}>
+            <div className="p-2.5 xl:p-4 bg-accent/20 rounded-2xl">
+              <Shield className="w-5 h-5 xl:w-10 text-accent" />
             </div>
             <div>
-              <p className="text-[7px] xl:text-[10px] 2xl:text-[11px] font-bold text-muted-foreground uppercase tracking-[0.1em] xl:tracking-[0.2em]">Audit Status</p>
-              <p className="text-sm xl:text-xl 2xl:text-2xl font-bold font-headline">100% SECURE</p>
+              <p className="text-[7px] xl:text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Audit Status</p>
+              <p className="text-sm xl:text-2xl font-bold font-headline">100% SECURE</p>
             </div>
           </div>
         </div>

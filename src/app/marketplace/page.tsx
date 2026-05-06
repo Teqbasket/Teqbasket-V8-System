@@ -63,7 +63,7 @@ export default function MarketplacePage() {
     });
   }, [products, searchTerm]);
 
-  // Expanded limit for 3-column layout (multiples of 3)
+  // Optimized limit for 3-column layout
   const gridProducts = filteredProducts.slice(0, 12);
 
   return (
