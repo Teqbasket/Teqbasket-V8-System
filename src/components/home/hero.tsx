@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Shield, Zap } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 export function Hero() {
   const db = useFirestore();
@@ -16,12 +17,15 @@ export function Hero() {
 
   const displayContent = {
     badge: content?.heroBadge || "V8 Runtimes for Enterprise",
-    title: content?.heroTitle || "Architect",
-    accent: content?.heroTitleAccent || "Digital Flow",
+    title: content?.heroTitle || "We manage your IT,",
+    accent: content?.heroTitleAccent || "so you can manage your business.",
     subtitle: content?.heroSubtitle || "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
     primaryBtn: content?.heroPrimaryBtn || "Deploy Services",
     secondaryBtn: content?.heroSecondaryBtn || "View Mesh"
   };
+
+  const titleWords = displayContent.title.split(' ');
+  const accentWords = displayContent.accent.split(' ');
 
   return (
     <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-36 xl:pt-44 lg:pb-32 xl:pb-40 overflow-hidden min-h-[85vh] md:min-h-[95vh] flex items-center">
@@ -30,22 +34,46 @@ export function Hero() {
       <div className="absolute bottom-1/4 -right-20 w-[180px] h-[180px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px] bg-accent/5 blur-[60px] md:blur-[100px] lg:blur-[140px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '10s' }} />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 grid lg:grid-cols-2 gap-10 md:gap-16 lg:gap-8 xl:gap-20 items-center relative z-10">
-        <div className="flex flex-col items-start gap-5 md:gap-8 lg:gap-6 xl:gap-8 animate-fade-in-up">
-          <Badge variant="outline" className="border-accent/30 text-accent px-4 md:px-5 py-1.5 md:py-2 rounded-full bg-accent/5 backdrop-blur-sm text-[8px] md:text-[10px] xl:text-xs tracking-widest font-bold">
-            <Zap className="w-3 h-3 md:w-3.5 md:h-3.5 mr-2 fill-current" />
-            {displayContent.badge}
-          </Badge>
+        <div className="flex flex-col items-start gap-5 md:gap-8 lg:gap-6 xl:gap-8">
+          <div className="animate-fade-in-up">
+            <Badge variant="outline" className="border-accent/30 text-accent px-4 md:px-5 py-1.5 md:py-2 rounded-full bg-accent/5 backdrop-blur-sm text-[8px] md:text-[10px] xl:text-xs tracking-widest font-bold">
+              <Zap className="w-3 h-3 md:w-3.5 md:h-3.5 mr-2 fill-current" />
+              {displayContent.badge}
+            </Badge>
+          </div>
           
-          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-5xl xl:text-7xl 2xl:text-[9rem] font-editorial leading-[0.95] md:leading-[0.9] lg:leading-[1] xl:leading-[0.85] tracking-tighter uppercase">
-            {displayContent.title} <br />
-            <span className="gradient-text">{displayContent.accent}</span>
+          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-5xl xl:text-7xl 2xl:text-[7.5rem] font-editorial leading-[1.1] md:leading-[0.9] lg:leading-[1] xl:leading-[0.9] tracking-tighter uppercase">
+            <div className="flex flex-wrap gap-x-[0.2em] gap-y-0">
+              {titleWords.map((word, i) => (
+                <span 
+                  key={i} 
+                  className="inline-block animate-fade-in-up opacity-0" 
+                  style={{ animationDelay: `${i * 0.1}s` }}
+                >
+                  {word}
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-[0.2em] gap-y-0 gradient-text">
+              {accentWords.map((word, i) => (
+                <span 
+                  key={i} 
+                  className="inline-block animate-fade-in-up opacity-0" 
+                  style={{ animationDelay: `${(titleWords.length + i) * 0.1}s` }}
+                >
+                  {word}
+                </span>
+              ))}
+            </div>
           </h1>
           
-          <p className="text-sm md:text-lg lg:text-base xl:text-lg 2xl:text-xl text-muted-foreground max-w-xl leading-relaxed font-light lg:pr-4 xl:pr-10">
-            {displayContent.subtitle}
-          </p>
+          <div className="animate-fade-in-up opacity-0" style={{ animationDelay: `${(titleWords.length + accentWords.length) * 0.1 + 0.2}s` }}>
+            <p className="text-sm md:text-lg lg:text-base xl:text-lg 2xl:text-xl text-muted-foreground max-w-xl leading-relaxed font-light lg:pr-4 xl:pr-10">
+              {displayContent.subtitle}
+            </p>
+          </div>
           
-          <div className="flex flex-col sm:flex-row gap-4 lg:gap-4 xl:gap-5 mt-4 md:mt-6 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-4 lg:gap-4 xl:gap-5 mt-4 md:mt-6 w-full sm:w-auto animate-fade-in-up opacity-0" style={{ animationDelay: `${(titleWords.length + accentWords.length) * 0.1 + 0.4}s` }}>
             <Link href="/services" className="w-full sm:w-auto">
               <Button size="lg" className="w-full bg-primary text-white h-12 md:h-16 lg:h-14 xl:h-16 px-6 md:px-12 xl:px-10 rounded-full shadow-2xl shadow-primary/30 hover:scale-105 transition-all text-xs md:text-lg xl:text-lg font-bold group">
                 {displayContent.primaryBtn}
@@ -61,7 +89,7 @@ export function Hero() {
         </div>
         
         {/* Visual Terminal - Responsive Visibility */}
-        <div className="relative lg:block hidden animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+        <div className="relative lg:block hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.8s' }}>
           <div className="absolute inset-0 bg-primary/20 blur-[100px] xl:blur-[150px] rounded-full" />
           
           <div className="relative glass-morphism p-1 rounded-[1.5rem] xl:rounded-[2.5rem] border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
