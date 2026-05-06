@@ -112,10 +112,10 @@ export function IndustrySolutions() {
     const getRadius = () => {
       if (typeof window === 'undefined') return 160;
       const w = window.innerWidth;
-      if (w < 640) return 100;
-      if (w < 1024) return 130;
+      if (w < 640) return 90;
+      if (w < 1024) return 120;
       if (w < 1440) return 140;
-      return 160;
+      return 150;
     };
 
     let currentRadius = getRadius();
@@ -177,12 +177,6 @@ export function IndustrySolutions() {
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
       }
 
-      // Draw Orbiting Lines
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(20, 102, 204, 0.1)";
-      ctx.arc(cx, cy, currentRadius + 15, 0, Math.PI * 2);
-      ctx.stroke();
-
       const projected = dots.map(dot => {
         let x1 = dot.x * Math.cos(rotY) - dot.z * Math.sin(rotY);
         let z1 = dot.x * Math.sin(rotY) + dot.z * Math.cos(rotY);
@@ -237,8 +231,8 @@ export function IndustrySolutions() {
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-4xl">
-            <div className="flex items-center gap-3 text-primary mb-3">
+          <div className="max-w-4xl text-center md:text-left">
+            <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-3">
               <div className="p-1.5 bg-primary/10 rounded-lg border border-primary/20">
                 <Network className="w-4 h-4" />
               </div>
@@ -248,7 +242,7 @@ export function IndustrySolutions() {
               {displayTitle} <br className="hidden sm:block" />
               <span className="text-primary">{displayAccent}</span>
             </h2>
-            <p className="text-xs md:text-sm xl:text-base text-muted-foreground leading-relaxed font-light max-w-xl">
+            <p className="text-[10px] md:text-sm xl:text-base text-muted-foreground leading-relaxed font-light max-w-xl mx-auto md:mx-0">
               {displaySubtitle}
             </p>
           </div>
@@ -284,8 +278,8 @@ export function IndustrySolutions() {
                     <div className="p-3 md:p-5 bg-background/60 backdrop-blur-3xl border border-white/10 rounded-xl shadow-2xl relative overflow-hidden group/overlay">
                        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/overlay:opacity-100 transition-opacity" />
                        <span className="text-[6px] md:text-[7px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-1">node_id: {activeIndustry?.id}</span>
-                       <h3 className="text-base md:text-xl lg:text-2xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-2">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
-                       <div className="flex gap-2">
+                       <h3 className="text-sm md:text-xl lg:text-2xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-2">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
+                       <div className="flex flex-wrap gap-2">
                           <div className="px-2 py-1 bg-background/40 backdrop-blur-md border border-white/5 rounded-lg flex items-center gap-2">
                              <Activity className="w-3 h-3 text-accent" />
                              <span className="text-[8px] font-mono font-bold uppercase tracking-widest">{activeIndustry?.telemetry || "OPTIMAL_FLOW"}</span>
@@ -315,7 +309,7 @@ export function IndustrySolutions() {
           </div>
           
           {/* Industry Registry List */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-2 lg:max-h-[450px] xl:max-h-[550px] overflow-y-auto pr-1 custom-scrollbar">
+          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-2 max-h-[350px] lg:max-h-[450px] xl:max-h-[550px] overflow-y-auto pr-1 custom-scrollbar">
             {industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               const isHovered = hoveredNode === ind.id;
@@ -325,8 +319,9 @@ export function IndustrySolutions() {
                   key={ind.id} 
                   onMouseEnter={() => setHoveredNode(ind.id)}
                   onMouseLeave={() => setHoveredNode(null)}
+                  onClick={() => setHoveredNode(ind.id)}
                   className={cn(
-                    "group p-4 md:p-5 bg-secondary/10 border transition-all duration-500 flex flex-col justify-center relative overflow-hidden rounded-xl",
+                    "group p-4 md:p-5 bg-secondary/10 border transition-all duration-500 flex flex-col justify-center relative overflow-hidden rounded-xl cursor-pointer",
                     isHovered ? "border-primary bg-primary/[0.05] lg:-translate-x-1 shadow-[0_0_30px_rgba(20, 102, 204, 0.08)]" : "border-white/5"
                   )}
                 >
@@ -343,14 +338,14 @@ export function IndustrySolutions() {
                          <Icon className={cn("w-3.5 h-3.5 md:w-4.5 md:h-4.5", isHovered ? "text-primary" : "text-muted-foreground")} />
                        </div>
                        <div className="flex flex-col">
-                         <span className="text-[5px] md:text-[7px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60">node: {String(i+1).padStart(2, '0')}</span>
+                         <span className="text-[8px] md:text-[7px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60">node: {String(i+1).padStart(2, '0')}</span>
                          <h4 className="text-sm md:text-lg font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase">{ind.name}</h4>
                        </div>
                     </div>
                   </div>
 
                   <p className={cn(
-                    "text-[9px] md:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-1 mb-2",
+                    "text-[10px] md:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-1 mb-2",
                     isHovered ? "text-foreground" : "text-muted-foreground"
                   )}>
                     {ind.challenge}
@@ -359,9 +354,9 @@ export function IndustrySolutions() {
                   <div className="mt-auto pt-2 border-t border-white/5 flex items-center justify-between">
                      <div className="flex items-center gap-1.5">
                         <div className={cn("w-1 h-1 rounded-full animate-pulse shadow-lg", isHovered ? "bg-primary shadow-primary/50" : "bg-green-500 shadow-green-500/50")} />
-                        <span className="text-[6px] md:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">handshake_{isHovered ? 'active' : 'stable'}</span>
+                        <span className="text-[8px] md:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">handshake_{isHovered ? 'active' : 'stable'}</span>
                      </div>
-                     <button className="flex items-center gap-1 text-primary font-bold text-[6px] md:text-[8px] uppercase tracking-widest group-hover:gap-2 transition-all">
+                     <button className="flex items-center gap-1 text-primary font-bold text-[8px] md:text-[8px] uppercase tracking-widest group-hover:gap-2 transition-all">
                         Analyze <ArrowRight className="w-2 h-2 md:w-3 md:h-3" />
                      </button>
                   </div>
@@ -383,8 +378,8 @@ export function IndustrySolutions() {
                 <div className={cn("p-2 md:p-3 bg-background border border-white/5 rounded-lg w-fit mx-auto transition-transform group-hover:scale-110", feat.color)}>
                    <feat.icon className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
-                <p className="text-[6px] md:text-[8px] font-bold text-muted-foreground uppercase tracking-widest">{feat.label}</p>
-                <p className="text-base md:text-xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
+                <p className="text-[8px] md:text-[8px] font-bold text-muted-foreground uppercase tracking-widest">{feat.label}</p>
+                <p className="text-sm md:text-xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
              </div>
            ))}
         </div>
