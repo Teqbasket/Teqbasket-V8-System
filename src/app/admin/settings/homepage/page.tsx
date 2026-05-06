@@ -27,7 +27,8 @@ import {
   Briefcase,
   MousePointer2,
   Database,
-  Smartphone
+  Smartphone,
+  HelpCircle
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -41,6 +42,10 @@ const DEFAULT_HOMEPAGE = {
   heroPrimaryBtn: "Deploy Services",
   heroSecondaryBtn: "View Mesh",
   
+  helpTitle: "How Can We",
+  helpAccent: "Help You?",
+  helpSubtitle: "Select a protocol to initialize your journey through the high-performance V8 ecosystem.",
+
   bentoTitle: "Core",
   bentoAccent: "Ecosystem",
   bentoSubtitle: "A modular approach to high-performance technology infrastructure, built on distributed V8 isolates and zero-trust kernels.",
@@ -167,6 +172,7 @@ export default function HomepageEditor() {
         <ScrollArea className="w-full whitespace-nowrap bg-secondary/30 rounded-xl p-1 border border-white/5">
           <TabsList className="bg-transparent h-12 inline-flex">
             <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
+            <TabsTrigger value="help" className="gap-2 h-full"><HelpCircle className="w-4 h-4" /> Help Mesh</TabsTrigger>
             <TabsTrigger value="industry" className="gap-2 h-full"><Briefcase className="w-4 h-4" /> Industry Mesh</TabsTrigger>
             <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
             <TabsTrigger value="erp" className="gap-2 h-full"><Layers className="w-4 h-4" /> ERP Mesh</TabsTrigger>
@@ -183,7 +189,6 @@ export default function HomepageEditor() {
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
 
-        {/* Tab Contents */}
         <SectionEditor 
           value="hero" 
           title="Architectural Hero" 
@@ -209,17 +214,19 @@ export default function HomepageEditor() {
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hero Mission Statement</Label>
               <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
             </div>
-            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-white/5">
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary CTA Label</Label>
-                <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Secondary CTA Label</Label>
-                <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
-              </div>
-            </div>
           </div>
+        </SectionEditor>
+
+        <SectionEditor 
+          value="help" 
+          title="Help & Discovery" 
+          desc="The entry-point matrix for user protocols." 
+          icon={<HelpCircle className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="helpTitle" accentField="helpAccent" subtitleField="helpSubtitle"
+            content={content} setContent={setContent} 
+          />
         </SectionEditor>
 
         <SectionEditor 

@@ -13,6 +13,7 @@ import { CollaborativeMesh } from "@/components/home/collaborative-mesh";
 import { NeuralInfrastructure } from "@/components/home/neural-infrastructure";
 import { PlanetaryInfrastructure } from "@/components/home/planetary-infrastructure";
 import { IndustrySolutions } from "@/components/home/industry-solutions";
+import { HowCanWeHelp } from "@/components/home/how-can-we-help";
 import { ErpCycle } from "@/components/home/erp-cycle";
 import { MarketplaceHighlight } from "@/components/home/marketplace-highlight";
 import { NewsletterSubscription } from "@/components/home/newsletter-subscription";
@@ -33,6 +34,8 @@ export default function Home() {
         <TechMarquee />
         
         <IndustrySolutions />
+
+        <HowCanWeHelp />
 
         <BentoGrid />
 
