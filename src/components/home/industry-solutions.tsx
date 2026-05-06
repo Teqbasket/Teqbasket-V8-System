@@ -112,8 +112,8 @@ export function IndustrySolutions() {
     const getRadius = () => {
       if (typeof window === 'undefined') return 200;
       const w = window.innerWidth;
-      if (w < 640) return 120;
-      if (w < 1024) return 180;
+      if (w < 640) return 150;
+      if (w < 1024) return 200;
       if (w < 1440) return 220;
       return 250;
     };
@@ -131,7 +131,7 @@ export function IndustrySolutions() {
           z: currentRadius * Math.cos(phi),
           phi,
           theta,
-          size: Math.random() * 1.5 + 0.8
+          size: Math.random() * 1.8 + 1.0
         });
       }
     };
@@ -196,7 +196,7 @@ export function IndustrySolutions() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         const baseColor = hoveredNode ? "12, 209, 247" : "20, 102, 204";
-        ctx.fillStyle = `rgba(${baseColor}, ${opacity * 0.6})`;
+        ctx.fillStyle = `rgba(${baseColor}, ${opacity * 0.7})`;
         ctx.shadowBlur = p.z > 0 ? 15 : 0;
         ctx.shadowColor = `rgba(${baseColor}, 0.6)`;
         ctx.fill();
@@ -238,7 +238,7 @@ export function IndustrySolutions() {
               </div>
               <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Propagating Industry Mesh v8.4</span>
             </div>
-            <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-[7rem] font-editorial tracking-tighter uppercase mb-6 leading-[0.9] md:leading-[0.85] lg:leading-none">
+            <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-[0.9] md:leading-[0.85] lg:leading-none">
               {displayTitle} <br className="hidden sm:block" />
               <span className="text-primary">{displayAccent}</span>
             </h2>
@@ -275,18 +275,18 @@ export function IndustrySolutions() {
                   
                   {/* Neural Overlay */}
                   <div className="absolute top-6 left-6 lg:top-12 lg:left-12 flex flex-col gap-6 max-w-[90%]">
-                    <div className="p-6 md:p-8 lg:p-10 bg-background/60 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2.5rem] shadow-2xl relative overflow-hidden group/overlay">
+                    <div className="p-4 sm:p-8 lg:p-10 bg-background/60 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2.5rem] shadow-2xl relative overflow-hidden group/overlay">
                        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/overlay:opacity-100 transition-opacity" />
                        <span className="text-[8px] md:text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-2">node_id: {activeIndustry?.id}</span>
-                       <h3 className="text-2xl md:text-4xl lg:text-5xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-4">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
-                       <div className="flex flex-wrap gap-3">
-                          <div className="px-4 py-2 bg-background/40 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-3">
-                             <Activity className="w-4 h-4 md:w-5 md:h-5 text-accent" />
-                             <span className="text-[10px] md:text-sm font-mono font-bold uppercase tracking-widest">{activeIndustry?.telemetry || "OPTIMAL_FLOW"}</span>
+                       <h3 className="text-xl sm:text-4xl lg:text-5xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-4 truncate">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
+                       <div className="flex flex-wrap gap-2 sm:gap-3">
+                          <div className="px-3 py-1 sm:px-4 sm:py-2 bg-background/40 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-2 sm:gap-3">
+                             <Activity className="w-3 h-3 sm:w-5 sm:h-5 text-accent" />
+                             <span className="text-[8px] sm:text-sm font-mono font-bold uppercase tracking-widest">{activeIndustry?.telemetry || "OPTIMAL_FLOW"}</span>
                           </div>
-                          <div className="px-4 py-2 bg-background/40 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-3">
-                             <ShieldCheck className="w-4 h-4 md:w-5 md:h-5 text-green-500" />
-                             <span className="text-[10px] md:text-sm font-mono font-bold uppercase tracking-widest">{activeIndustry?.throughput || "SECURE_MESH"}</span>
+                          <div className="px-3 py-1 sm:px-4 sm:py-2 bg-background/40 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-2 sm:gap-3">
+                             <ShieldCheck className="w-3 h-3 sm:w-5 sm:h-5 text-green-500" />
+                             <span className="text-[8px] sm:text-sm font-mono font-bold uppercase tracking-widest">{activeIndustry?.throughput || "SECURE_MESH"}</span>
                           </div>
                        </div>
                     </div>
@@ -308,8 +308,8 @@ export function IndustrySolutions() {
              )}
           </div>
           
-          {/* Industry Registry List */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-3 max-h-[450px] lg:max-h-[700px] overflow-y-auto pr-2 custom-scrollbar">
+          {/* Industry Registry List - 2 Column on Mobile */}
+          <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-2 lg:flex lg:flex-col gap-3 max-h-[500px] lg:max-h-[700px] overflow-y-auto pr-2 custom-scrollbar">
             {industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               const isHovered = hoveredNode === ind.id;
@@ -321,43 +321,43 @@ export function IndustrySolutions() {
                   onMouseLeave={() => setHoveredNode(null)}
                   onClick={() => setHoveredNode(ind.id)}
                   className={cn(
-                    "group p-6 md:p-8 bg-secondary/10 border transition-all duration-500 flex flex-col justify-center relative overflow-hidden rounded-2xl lg:rounded-3xl cursor-pointer",
+                    "group p-4 sm:p-6 md:p-8 bg-secondary/10 border transition-all duration-500 flex flex-col justify-center relative overflow-hidden rounded-xl sm:rounded-2xl lg:rounded-3xl cursor-pointer",
                     isHovered ? "border-primary bg-primary/[0.08] lg:-translate-x-2 shadow-[0_0_50px_rgba(20, 102, 204, 0.12)]" : "border-white/5"
                   )}
                 >
-                  <div className="absolute top-0 right-0 p-6 opacity-[0.03] group-hover:opacity-10 transition-opacity">
-                    <Icon className="w-16 h-16 text-primary" />
+                  <div className="absolute top-0 right-0 p-4 sm:p-6 opacity-[0.03] group-hover:opacity-10 transition-opacity">
+                    <Icon className="w-8 h-8 sm:w-16 sm:h-16 text-primary" />
                   </div>
                   
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-4">
+                  <div className="flex items-start justify-between mb-2 sm:mb-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                        <div className={cn(
-                        "p-3 md:p-4 bg-background border rounded-xl transition-all duration-700",
-                        isHovered ? "border-primary scale-115 shadow-xl shadow-primary/20 rotate-3" : "border-white/10"
+                        "p-2 sm:p-4 bg-background border rounded-lg sm:rounded-xl transition-all duration-700",
+                        isHovered ? "border-primary scale-110 shadow-xl shadow-primary/20 rotate-3" : "border-white/10"
                        )}>
-                         <Icon className={cn("w-5 h-5 md:w-7 md:h-7", isHovered ? "text-primary" : "text-muted-foreground")} />
+                         <Icon className={cn("w-4 h-4 sm:w-7 sm:h-7", isHovered ? "text-primary" : "text-muted-foreground")} />
                        </div>
                        <div className="flex flex-col">
-                         <span className="text-[10px] md:text-[11px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60">node: {String(i+1).padStart(2, '0')}</span>
-                         <h4 className="text-lg md:text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase">{ind.name}</h4>
+                         <span className="text-[7px] sm:text-[11px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60">node: {String(i+1).padStart(2, '0')}</span>
+                         <h4 className="text-sm sm:text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate max-w-[80px] sm:max-w-none">{ind.name}</h4>
                        </div>
                     </div>
                   </div>
 
                   <p className={cn(
-                    "text-xs md:text-base leading-relaxed font-light transition-colors duration-500 line-clamp-2 mb-4",
+                    "text-[8px] sm:text-base leading-relaxed font-light transition-colors duration-500 line-clamp-2 mb-2 sm:mb-4",
                     isHovered ? "text-foreground" : "text-muted-foreground"
                   )}>
                     {ind.challenge}
                   </p>
 
-                  <div className="mt-auto pt-4 border-t border-white/5 flex items-center justify-between">
-                     <div className="flex items-center gap-2">
-                        <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse shadow-lg", isHovered ? "bg-primary shadow-primary/50" : "bg-green-500 shadow-green-500/50")} />
-                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold">handshake_{isHovered ? 'active' : 'stable'}</span>
+                  <div className="mt-auto pt-2 sm:pt-4 border-t border-white/5 flex items-center justify-between">
+                     <div className="flex items-center gap-1.5 sm:gap-2">
+                        <div className={cn("w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full animate-pulse shadow-lg", isHovered ? "bg-primary shadow-primary/50" : "bg-green-500 shadow-green-500/50")} />
+                        <span className="text-[6px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold hidden sm:inline">handshake_{isHovered ? 'active' : 'stable'}</span>
                      </div>
-                     <button className="flex items-center gap-2 text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
-                        Analyze Node <ArrowRight className="w-3 h-3 md:w-4 h-4" />
+                     <button className="flex items-center gap-1 sm:gap-2 text-primary font-bold text-[7px] sm:text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
+                        <span className="hidden sm:inline">Analyze Node</span> <ArrowRight className="w-2.5 h-2.5 sm:w-4 sm:h-4" />
                      </button>
                   </div>
                 </div>
@@ -374,12 +374,12 @@ export function IndustrySolutions() {
              { label: "Data Propagation", value: "99.4%", icon: Activity, color: "text-accent" },
              { label: "Global Handshake", value: "14ms", icon: Globe, color: "text-indigo-400" }
            ].map((feat, i) => (
-             <div key={i} className="p-8 md:p-10 bg-secondary/10 border border-white/5 rounded-2xl md:rounded-[2.5rem] text-center space-y-4 hover:border-white/20 transition-all shadow-2xl group">
-                <div className={cn("p-4 md:p-6 bg-background border border-white/5 rounded-2xl w-fit mx-auto transition-transform group-hover:scale-110", feat.color)}>
-                   <feat.icon className="w-6 h-6 md:w-10 md:h-10" />
+             <div key={i} className="p-6 sm:p-10 bg-secondary/10 border border-white/5 rounded-2xl md:rounded-[2.5rem] text-center space-y-3 sm:space-y-4 hover:border-white/20 transition-all shadow-2xl group">
+                <div className={cn("p-3 sm:p-6 bg-background border border-white/5 rounded-2xl w-fit mx-auto transition-transform group-hover:scale-110", feat.color)}>
+                   <feat.icon className="w-5 h-5 sm:w-10 sm:h-10" />
                 </div>
-                <p className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-widest">{feat.label}</p>
-                <p className="text-xl md:text-4xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
+                <p className="text-[7px] sm:text-xs font-bold text-muted-foreground uppercase tracking-widest">{feat.label}</p>
+                <p className="text-lg sm:text-4xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
              </div>
            ))}
         </div>
