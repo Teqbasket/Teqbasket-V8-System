@@ -2,10 +2,9 @@ import ServiceDetailClient from "./service-detail-client";
 
 /**
  * @fileOverview Service Detail Server Component
- * Satisfies "output: export" requirement by providing exact generateStaticParams.
+ * Satisfies "output: export" requirement by providing generateStaticParams.
+ * Synchronized with the capability seeder nodes.
  */
-
-export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // Synchronized with technical IDs from the system seeder

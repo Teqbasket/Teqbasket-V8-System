@@ -2,10 +2,9 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
 
 /**
  * @fileOverview Marketplace Detail Server Component
- * Satisfies "output: export" requirement by providing exact generateStaticParams.
+ * Satisfies "output: export" requirement by providing generateStaticParams.
+ * Synchronized with the technical seeder nodes.
  */
-
-export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
