@@ -219,42 +219,30 @@ export function IndustrySolutions() {
   }, [hoveredNode]);
 
   return (
-    <section ref={containerRef} className="py-16 md:py-20 lg:py-32 bg-[#020408] relative overflow-hidden border-t border-white/5">
+    <section ref={containerRef} className="py-16 md:py-24 lg:py-32 bg-[#020408] relative overflow-hidden border-t border-white/5">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.01] pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-10 md:mb-16 lg:mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8 lg:gap-12">
-          <div className="max-w-5xl text-center md:text-left">
-            <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-5 sm:mb-6">
-              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
-                <Network className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Industry_Propagation_Mesh_v8.4</span>
+        <div className="mb-12 md:mb-16 lg:mb-20 text-center md:text-left">
+          <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-5 sm:mb-6">
+            <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
+              <Network className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-[0.9] md:leading-[0.85] lg:leading-none">
-              {displayTitle} <br className="hidden sm:block" />
-              <span className="text-primary">{displayAccent}</span>
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-lg xl:text-xl text-muted-foreground leading-relaxed font-light max-w-2xl mx-auto md:mx-0">
-              {displaySubtitle}
-            </p>
+            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Industry_Propagation_Mesh_v8.4</span>
           </div>
-          <div className="hidden md:block bg-secondary/10 border border-white/5 p-6 lg:p-8 rounded-[2rem] backdrop-blur-3xl shadow-2xl relative overflow-hidden group min-w-[260px]">
-             <div className="absolute top-0 right-0 p-5 opacity-10 group-hover:scale-110 transition-transform">
-               <Zap className="w-10 h-10 text-primary" />
-             </div>
-             <div className="flex items-center gap-3 mb-2">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Registry_Online</span>
-             </div>
-             <p className="text-3xl lg:text-4xl font-headline font-bold text-white uppercase">{industries.length}<span className="text-primary">_ACTIVE</span></p>
-          </div>
+          <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-[0.9] md:leading-[0.85] lg:leading-none">
+            {displayTitle} <br className="hidden sm:block" />
+            <span className="text-primary">{displayAccent}</span>
+          </h2>
+          <p className="text-xs sm:text-sm lg:text-lg xl:text-xl text-muted-foreground leading-relaxed font-light max-w-2xl mx-auto md:mx-0">
+            {displaySubtitle}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-stretch">
           
           {/* Main Visual Node */}
-          <div className="lg:col-span-7 relative rounded-[1.5rem] md:rounded-[2.5rem] lg:rounded-[3rem] border border-white/5 bg-background/50 overflow-hidden group shadow-2xl min-h-[400px] sm:min-h-[500px] lg:min-h-[600px]">
+          <div className="lg:col-span-6 relative rounded-[1.5rem] md:rounded-[2.5rem] lg:rounded-[3rem] border border-white/5 bg-background/50 overflow-hidden group shadow-2xl min-h-[450px] sm:min-h-[550px] lg:min-h-[600px]">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
              
              {isLoading && industries.length === 0 ? (
@@ -267,8 +255,8 @@ export function IndustrySolutions() {
                   <canvas ref={canvasRef} className="w-full h-full opacity-95 transition-opacity duration-1000" />
                   
                   {/* Neural Overlay */}
-                  <div className="absolute top-6 left-6 lg:top-10 lg:left-10 flex flex-col gap-6 max-w-[90%]">
-                    <div className="p-5 sm:p-6 lg:p-10 bg-background/60 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2rem] shadow-2xl relative overflow-hidden group/overlay">
+                  <div className="absolute top-6 left-6 lg:top-8 lg:left-8 flex flex-col gap-6 max-w-[90%]">
+                    <div className="p-5 sm:p-6 lg:p-8 bg-background/60 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2rem] shadow-2xl relative overflow-hidden group/overlay">
                        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/overlay:opacity-100 transition-opacity" />
                        <span className="text-[8px] md:text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-2 opacity-60">node_id: {activeIndustry?.id}</span>
                        <h3 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-4 truncate">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
@@ -286,7 +274,7 @@ export function IndustrySolutions() {
                   </div>
 
                   {/* Terminal Log */}
-                  <div className="absolute bottom-6 right-6 lg:bottom-10 lg:right-10 hidden md:block">
+                  <div className="absolute bottom-6 right-6 lg:bottom-8 lg:right-8 hidden md:block">
                      <div className="p-5 lg:p-6 bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl font-mono text-[9px] text-primary/60 max-w-[280px] shadow-2xl space-y-1.5">
                         <p className="text-white/40 mb-2">&gt; MESH_CALIBRATION_ACTIVE</p>
                         <p className="animate-pulse">&gt; mapping_{activeIndustry?.name?.toLowerCase()}... success</p>
@@ -301,8 +289,8 @@ export function IndustrySolutions() {
              )}
           </div>
           
-          {/* Industry Registry List */}
-          <div className="lg:col-span-5 grid grid-cols-2 lg:flex lg:flex-col gap-4 lg:gap-3.5 max-h-[450px] lg:max-h-[600px] overflow-y-auto pr-3 custom-scrollbar">
+          {/* Industry Registry List - High Density 2-Column Mesh */}
+          <div className="lg:col-span-6 grid grid-cols-2 gap-4 lg:gap-5 max-h-[450px] lg:max-h-[600px] overflow-y-auto pr-3 custom-scrollbar">
             {industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               const isHovered = hoveredNode === ind.id;
@@ -314,41 +302,43 @@ export function IndustrySolutions() {
                   onMouseLeave={() => setHoveredNode(null)}
                   onClick={() => setHoveredNode(ind.id)}
                   className={cn(
-                    "group p-4 sm:p-6 bg-secondary/10 border transition-all duration-500 flex flex-col justify-center relative overflow-hidden rounded-xl lg:rounded-[2rem] cursor-pointer min-h-[120px] lg:min-h-0",
-                    isHovered ? "border-primary bg-primary/[0.08] lg:-translate-x-2 shadow-[0_0_40px_rgba(20, 102, 204, 0.1)]" : "border-white/5"
+                    "group p-4 sm:p-5 bg-secondary/10 border transition-all duration-500 flex flex-col justify-between relative overflow-hidden rounded-xl lg:rounded-[2rem] cursor-pointer min-h-[140px] lg:min-h-0",
+                    isHovered ? "border-primary bg-primary/[0.08] lg:-translate-y-1 shadow-[0_0_40px_rgba(20, 102, 204, 0.1)]" : "border-white/5"
                   )}
                 >
                   <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-[0.03] group-hover:opacity-10 transition-opacity">
                     <Icon className="w-8 h-8 sm:w-16 sm:h-16 text-primary" />
                   </div>
                   
-                  <div className="flex items-center gap-3 sm:gap-4 mb-2 sm:mb-3 relative z-10">
-                    <div className={cn(
-                    "p-2 sm:p-3 bg-background border rounded-lg sm:rounded-xl transition-all duration-700",
-                    isHovered ? "border-primary scale-110 shadow-lg shadow-primary/20 rotate-3" : "border-white/10"
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-3 sm:gap-4 mb-3">
+                      <div className={cn(
+                      "p-2 sm:p-2.5 bg-background border rounded-lg sm:rounded-xl transition-all duration-700",
+                      isHovered ? "border-primary scale-110 shadow-lg shadow-primary/20 rotate-3" : "border-white/10"
+                      )}>
+                        <Icon className={cn("w-4 h-4 sm:w-5 sm:h-5", isHovered ? "text-primary" : "text-muted-foreground")} />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[6px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60 leading-none mb-1">node: {String(i+1).padStart(2, '0')}</span>
+                        <h4 className="text-xs sm:text-base font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate">{ind.name}</h4>
+                      </div>
+                    </div>
+
+                    <p className={cn(
+                      "text-[8px] sm:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-2 mb-4 px-1",
+                      isHovered ? "text-foreground" : "text-muted-foreground"
                     )}>
-                      <Icon className={cn("w-4 h-4 sm:w-6 sm:h-6", isHovered ? "text-primary" : "text-muted-foreground")} />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[6px] sm:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60 leading-none mb-1">node: {String(i+1).padStart(2, '0')}</span>
-                      <h4 className="text-xs sm:text-xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate">{ind.name}</h4>
-                    </div>
+                      {ind.challenge}
+                    </p>
                   </div>
 
-                  <p className={cn(
-                    "text-[8px] sm:text-sm leading-relaxed font-light transition-colors duration-500 line-clamp-2 mb-2 sm:mb-4 px-1 relative z-10",
-                    isHovered ? "text-foreground" : "text-muted-foreground"
-                  )}>
-                    {ind.challenge}
-                  </p>
-
-                  <div className="mt-auto pt-3 border-t border-white/5 flex items-center justify-between relative z-10">
+                  <div className="pt-3 border-t border-white/5 flex items-center justify-between relative z-10">
                      <div className="flex items-center gap-2">
-                        <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse shadow-[0_0_8px_currentColor]", isHovered ? "bg-primary" : "bg-green-500")} />
-                        <span className="text-[6px] sm:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold">handshake_{isHovered ? 'active' : 'stable'}</span>
+                        <div className={cn("w-1 h-1 rounded-full animate-pulse shadow-[0_0_8px_currentColor]", isHovered ? "bg-primary" : "bg-green-500")} />
+                        <span className="text-[6px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">sync_{isHovered ? 'active' : 'stable'}</span>
                      </div>
-                     <button className="flex items-center gap-1 text-primary font-bold text-[7px] sm:text-[10px] uppercase tracking-widest group-hover:gap-2 transition-all">
-                        <span className="hidden sm:inline">Analyze</span> <ArrowRight className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
+                     <button className="flex items-center gap-1 text-primary font-bold text-[7px] sm:text-[9px] uppercase tracking-widest group-hover:gap-2 transition-all">
+                        Analyze <ArrowRight className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
                      </button>
                   </div>
                 </div>
