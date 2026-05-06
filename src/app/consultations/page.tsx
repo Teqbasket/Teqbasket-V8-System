@@ -25,7 +25,8 @@ import {
   Activity,
   Layers,
   Fingerprint,
-  Radio
+  Radio,
+  Search
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
@@ -59,7 +60,7 @@ export default function ConsultationsPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!db || !date || !timeSlot) {
-      if (!date) toast({ title: "Date Node Missing", description: "Please select a temporal coordinate for the discovery session.", variant: "destructive" });
+      if (!date) toast({ title: "Date Node Missing", description: "Please select a temporal coordinate.", variant: "destructive" });
       return;
     }
 
@@ -77,7 +78,7 @@ export default function ConsultationsPage() {
       .then(() => {
         toast({
           title: "Protocol Initialized",
-          description: "Your discovery session has been scheduled in the V8 mesh.",
+          description: "Discovery session scheduled in the V8 mesh.",
         });
         setFormData({ name: '', email: '', company: '', topic: '' });
         setDate(undefined);
@@ -121,9 +122,6 @@ export default function ConsultationsPage() {
             <div className="lg:col-span-7 space-y-8">
                <Card className="bg-secondary/10 border-white/5 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
-                  <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
-                     <Layers className="w-40 h-40 text-primary" />
-                  </div>
                   
                   <div className="relative z-10 space-y-10">
                     <div className="flex items-center justify-between">
@@ -137,24 +135,58 @@ export default function ConsultationsPage() {
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-10">
-                       <div className="space-y-4">
-                          <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Select Sync Date</Label>
-                          <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block min-h-[350px] min-w-[280px] flex items-center justify-center relative overflow-hidden group/cal">
-                             <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
-                             {mounted ? (
-                               <Calendar
-                                 mode="single"
-                                 selected={date}
-                                 onSelect={setDate}
-                                 className="rounded-md border-none relative z-10"
-                                 disabled={(date) => date < today || date.getDay() === 0 || date.getDay() === 6}
-                               />
-                             ) : (
-                               <div className="flex flex-col items-center gap-3">
-                                 <Loader2 className="w-8 h-8 animate-spin text-primary/20" />
-                                 <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground">Calibrating_Matrix...</span>
-                               </div>
-                             )}
+                       <div className="space-y-6">
+                          <div className="flex items-center justify-between ml-1">
+                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground">Select Sync Date</Label>
+                            <div className="flex items-center gap-1.5">
+                               <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                               <span className="text-[8px] font-mono font-bold text-green-500 uppercase tracking-widest">Master_Sync</span>
+                            </div>
+                          </div>
+
+                          {/* NODE-CALENDAR INTERFACE */}
+                          <div className="relative p-0.5 group/cal">
+                             {/* Terminal Corner Accents */}
+                             <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-primary/40 rounded-tl-sm" />
+                             <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-primary/40 rounded-tr-sm" />
+                             <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-primary/40 rounded-bl-sm" />
+                             <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-primary/40 rounded-br-sm" />
+
+                             <div className="bg-[#08090C] rounded-xl border border-white/5 overflow-hidden min-h-[380px] flex items-center justify-center relative">
+                                {/* Scanline Diagnostic Overlay */}
+                                <div className="absolute inset-0 pointer-events-none opacity-5 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-20 bg-[length:100%_2px,3px_100%]" />
+                                <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
+                                
+                                {mounted ? (
+                                  <div className="relative z-10 w-full flex justify-center py-4">
+                                    <Calendar
+                                      mode="single"
+                                      selected={date}
+                                      onSelect={setDate}
+                                      className="rounded-md border-none font-mono"
+                                      disabled={(date) => date < today || date.getDay() === 0 || date.getDay() === 6}
+                                      classNames={{
+                                        day_selected: "bg-primary text-white font-bold shadow-[0_0_20px_rgba(20,102,204,0.4)]",
+                                        day_today: "bg-white/5 text-primary border border-primary/20",
+                                        head_cell: "text-muted-foreground uppercase font-bold text-[10px] tracking-widest",
+                                        day: "text-xs hover:bg-primary/20 transition-colors h-10 w-10 p-0 rounded-lg",
+                                        caption_label: "text-xs font-bold uppercase tracking-[0.2em]"
+                                      }}
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center gap-4">
+                                    <Loader2 className="w-10 h-10 animate-spin text-primary/20" />
+                                    <span className="text-[10px] font-mono uppercase tracking-[0.4em] text-muted-foreground animate-pulse">Syncing_Nodes...</span>
+                                  </div>
+                                )}
+                             </div>
+                             
+                             {/* Node Metadata Footer */}
+                             <div className="mt-3 flex justify-between items-center px-1">
+                                <span className="text-[7px] font-mono text-muted-foreground uppercase tracking-widest">Earth_Sync: 14ms</span>
+                                <span className="text-[7px] font-mono text-primary uppercase tracking-widest font-bold">Node_Registry: Active</span>
+                             </div>
                           </div>
                        </div>
 
