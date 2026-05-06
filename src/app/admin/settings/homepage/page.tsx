@@ -10,7 +10,25 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Home, Layout, Cpu, Save, Loader2, RefreshCcw, Layers, Zap, Terminal, RefreshCw, Box, Globe, Users, Briefcase } from "lucide-react";
+import { 
+  Home, 
+  Layout, 
+  Cpu, 
+  Save, 
+  Loader2, 
+  RefreshCcw, 
+  Layers, 
+  Zap, 
+  Terminal, 
+  RefreshCw, 
+  Box, 
+  Globe, 
+  Users, 
+  Briefcase,
+  MousePointer2,
+  Database,
+  Smartphone
+} from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -19,7 +37,7 @@ const DEFAULT_HOMEPAGE = {
   heroBadge: "V8 Runtimes for Enterprise",
   heroTitle: "We manage your IT,",
   heroTitleAccent: "so you can manage your business.",
-  heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and professional IT solutions for the next era of scale.",
+  heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
   heroPrimaryBtn: "Deploy Services",
   heroSecondaryBtn: "View Mesh",
   
@@ -107,6 +125,11 @@ export default function HomepageEditor() {
       .finally(() => setSaving(false));
   };
 
+  const handleReset = () => {
+    setContent(DEFAULT_HOMEPAGE);
+    toast({ title: "Handshake Reset", description: "Editor nodes restored to system defaults." });
+  };
+
   if (loading) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
@@ -119,29 +142,29 @@ export default function HomepageEditor() {
   }
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-8">
+    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Homepage Content Editor</h1>
-          <p className="text-muted-foreground">Manage the technical messaging and section headers of your platform.</p>
+          <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-tight">Homepage Content Editor</h1>
+          <p className="text-xs md:text-sm text-muted-foreground font-light">Manage the technical messaging and section headers of your V8 ecosystem.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => setContent(DEFAULT_HOMEPAGE)} disabled={saving}>
+          <Button variant="outline" onClick={handleReset} disabled={saving} className="h-10 md:h-12 border-white/10 hover:bg-white/5">
             <RefreshCcw className="w-4 h-4 mr-2" /> Reset Defaults
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-primary min-w-[140px]">
+          <Button onClick={handleSave} disabled={saving} className="bg-primary min-w-[140px] h-10 md:h-12 font-bold shadow-xl shadow-primary/20 uppercase tracking-widest text-xs">
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-            {saving ? "Propagating..." : "Save Changes"}
+            Propagate Changes
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="hero" className="space-y-6">
-        <ScrollArea className="w-full whitespace-nowrap bg-secondary/30 rounded-xl p-1">
+        <ScrollArea className="w-full whitespace-nowrap bg-secondary/30 rounded-xl p-1 border border-white/5">
           <TabsList className="bg-transparent h-12 inline-flex">
             <TabsTrigger value="hero" className="gap-2 h-full"><Home className="w-4 h-4" /> Hero</TabsTrigger>
-            <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
             <TabsTrigger value="industry" className="gap-2 h-full"><Briefcase className="w-4 h-4" /> Industry Mesh</TabsTrigger>
+            <TabsTrigger value="partners" className="gap-2 h-full"><Globe className="w-4 h-4" /> Global Mesh</TabsTrigger>
             <TabsTrigger value="erp" className="gap-2 h-full"><Layers className="w-4 h-4" /> ERP Mesh</TabsTrigger>
             <TabsTrigger value="bento" className="gap-2 h-full"><Box className="w-4 h-4" /> Bento Mesh</TabsTrigger>
             <TabsTrigger value="tools" className="gap-2 h-full"><Layers className="w-4 h-4" /> Modern Tools</TabsTrigger>
@@ -156,35 +179,258 @@ export default function HomepageEditor() {
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
 
-        <TabsContent value="hero" className="animate-in fade-in-50 duration-500">
-          <Card className="bg-secondary/10 border-border">
-            <CardHeader>
-              <CardTitle>Architectural Hero</CardTitle>
-              <CardDescription>The primary high-impact section at the top of the page.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        {/* Tab Contents */}
+        <SectionEditor 
+          value="hero" 
+          title="Architectural Hero" 
+          desc="The primary high-impact section at the fold." 
+          icon={<Home className="w-5 h-5" />}
+        >
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Dynamic Badge</Label>
+              <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Dynamic Badge</Label>
-                <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} />
-              </div>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Primary Title</Label>
-                  <Input value={content.heroTitle} onChange={e => setContent({...content, heroTitle: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Accent Title</Label>
-                  <Input value={content.heroTitleAccent} onChange={e => setContent({...content, heroTitleAccent: e.target.value})} className="text-accent" />
-                </div>
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary Title</Label>
+                <Input value={content.heroTitle} onChange={e => setContent({...content, heroTitle: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label>Hero Mission Statement</Label>
-                <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Accent Title</Label>
+                <Input value={content.heroTitleAccent} onChange={e => setContent({...content, heroTitleAccent: e.target.value})} className="text-primary" />
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hero Mission Statement</Label>
+              <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-white/5">
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary CTA Label</Label>
+                <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Secondary CTA Label</Label>
+                <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
+              </div>
+            </div>
+          </div>
+        </SectionEditor>
+
+        <SectionEditor 
+          value="industry" 
+          title="Industry Mesh" 
+          desc="The 20-industry technical registry and 3D globe." 
+          icon={<Briefcase className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="industryTitle" accentField="industryAccent" subtitleField="industrySubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="partners" 
+          title="Global Mesh" 
+          desc="The scrolling marquee of technical partners." 
+          icon={<Globe className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="partnersTitle" accentField="partnersAccent" subtitleField="partnersSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="erp" 
+          title="ERP Mesh" 
+          desc="The enterprise orchestration and business logic cycle." 
+          icon={<Layers className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="erpTitle" accentField="erpAccent" subtitleField="erpSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="bento" 
+          title="Bento Mesh" 
+          desc="The modular core ecosystem feature grid." 
+          icon={<Box className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="bentoTitle" accentField="bentoAccent" subtitleField="bentoSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="tools" 
+          title="Modern Tools" 
+          desc="The tech stack synchronization cycle." 
+          icon={<Layers className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="toolsTitle" accentField="toolsAccent" subtitleField="toolsSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="services" 
+          title="Services Catalog" 
+          desc="The expertise overview and protocol inquiry block." 
+          icon={<Layout className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="servicesTitle" accentField="servicesAccent" subtitleField="servicesSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="solutions" 
+          title="Solutions Flow" 
+          desc="The unified UI and CRM establishment mesh." 
+          icon={<Zap className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="solutionsTitle" accentField="solutionsAccent" subtitleField="solutionsSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="infra" 
+          title="Global Infrastructure" 
+          desc="Planetary reach and edge node metrics." 
+          icon={<Globe className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="infraTitle" accentField="infraAccent" subtitleField="infraSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="strategy" 
+          title="Strategy Mesh" 
+          desc="The collaborative synergy and logic synthesis mesh." 
+          icon={<Users className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="strategyTitle" accentField="strategyAccent" subtitleField="strategySubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="devcycle" 
+          title="Dev Continuum" 
+          desc="The circular cross-platform development lifecycle." 
+          icon={<RefreshCw className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="devCycleTitle" accentField="devCycleAccent" subtitleField="devCycleSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="toolchain" 
+          title="Toolchain Flow" 
+          desc="Authorship, compilation, and mesh telemetry." 
+          icon={<Terminal className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="toolchainTitle" accentField="toolchainAccent" subtitleField="toolchainSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
+        <SectionEditor 
+          value="agent" 
+          title="Agent Flow" 
+          desc="Autonomous AI orchestration and propagation." 
+          icon={<Cpu className="w-5 h-5" />}
+        >
+          <StandardFields 
+            titleField="agentTitle" accentField="agentAccent" subtitleField="agentSubtitle"
+            content={content} setContent={setContent} 
+          />
+        </SectionEditor>
+
       </Tabs>
+    </div>
+  );
+}
+
+function SectionEditor({ value, title, desc, icon, children }: { value: string, title: string, desc: string, icon: React.ReactNode, children: React.ReactNode }) {
+  return (
+    <TabsContent value={value} className="animate-in fade-in-50 duration-500 mt-0">
+      <Card className="bg-secondary/10 border-white/5">
+        <CardHeader className="border-b border-white/5 bg-white/5 py-6">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-primary/10 rounded-2xl border border-primary/20 text-primary">
+              {icon}
+            </div>
+            <div>
+              <CardTitle className="text-xl uppercase tracking-tight">{title}</CardTitle>
+              <CardDescription className="text-xs">{desc}</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6 md:p-10">
+          {children}
+        </CardContent>
+      </Card>
+    </TabsContent>
+  );
+}
+
+function StandardFields({ titleField, accentField, subtitleField, content, setContent }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Section Heading</Label>
+          <Input 
+            value={content[titleField]} 
+            onChange={e => setContent({...content, [titleField]: e.target.value})} 
+            placeholder="Main Title"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Accent Keyword</Label>
+          <Input 
+            value={content[accentField]} 
+            onChange={e => setContent({...content, [accentField]: e.target.value})} 
+            className="text-primary"
+            placeholder="Accent Word"
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Section Subtitle</Label>
+        <Textarea 
+          value={content[subtitleField]} 
+          onChange={e => setContent({...content, [subtitleField]: e.target.value})} 
+          rows={3}
+          placeholder="Supporting narrative for this section..."
+        />
+      </div>
+      <div className="mt-8 p-6 bg-primary/5 border border-primary/20 rounded-2xl">
+         <div className="flex items-center gap-2 text-primary mb-3">
+            <Smartphone className="w-3 h-3" />
+            <span className="text-[8px] uppercase font-bold tracking-widest">Registry Preview</span>
+         </div>
+         <div className="space-y-1">
+            <p className="text-xl font-headline font-bold uppercase">{content[titleField]} <span className="text-primary">{content[accentField]}</span></p>
+            <p className="text-[9px] text-muted-foreground leading-relaxed italic line-clamp-1">"{content[subtitleField]}"</p>
+         </div>
+      </div>
     </div>
   );
 }
