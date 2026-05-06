@@ -21,12 +21,15 @@ import {
   Terminal, 
   Cpu, 
   ShieldCheck,
-  Globe
+  Globe,
+  Activity,
+  Layers
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from "@/components/ui/badge";
 
 const TIME_SLOTS = [
   "09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"
@@ -99,7 +102,7 @@ export default function ConsultationsPage() {
           
           <div className="text-center mb-16 md:mb-24">
             <div className="flex items-center justify-center gap-3 text-primary mb-6">
-              <Clock className="w-5 h-5 animate-pulse" />
+              <Activity className="w-5 h-5 animate-pulse" />
               <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Discovery Protocol v8.4</span>
             </div>
             <h1 className="text-4xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-none">
@@ -112,45 +115,55 @@ export default function ConsultationsPage() {
 
           <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start">
             
+            {/* Left Node: Temporal Matrix */}
             <div className="lg:col-span-7 space-y-8">
                <Card className="bg-secondary/10 border-white/5 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
+                  <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
+                     <Layers className="w-40 h-40 text-primary" />
+                  </div>
                   
                   <div className="relative z-10 space-y-10">
                     <div className="flex items-center justify-between">
-                       <h3 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight">Temporal <span className="text-primary">Coordinates</span></h3>
-                       <div className="p-3 bg-background border border-white/5 rounded-xl">
+                       <div className="space-y-1">
+                          <h3 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight">Temporal <span className="text-primary">Coordinates</span></h3>
+                          <p className="text-[8px] uppercase font-bold tracking-widest text-muted-foreground opacity-60">Mapping target node sync</p>
+                       </div>
+                       <div className="p-3 bg-background border border-white/5 rounded-xl shadow-xl">
                           <CalendarIcon className="w-6 h-6 text-primary" />
                        </div>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-10">
+                       {/* Calendar Node */}
                        <div className="space-y-4">
-                          <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Select Date</Label>
-                          <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block min-h-[350px] min-w-[280px] flex items-center justify-center">
+                          <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Select Sync Date</Label>
+                          <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block min-h-[350px] min-w-[280px] flex items-center justify-center relative overflow-hidden group/cal">
+                             <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
                              {mounted ? (
                                <Calendar
                                  mode="single"
                                  selected={date}
                                  onSelect={setDate}
-                                 className="rounded-md border-none"
+                                 className="rounded-md border-none relative z-10"
                                  disabled={(date) => date < today || date.getDay() === 0 || date.getDay() === 6}
                                />
                              ) : (
                                <div className="flex flex-col items-center gap-3">
                                  <Loader2 className="w-8 h-8 animate-spin text-primary/20" />
-                                 <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground">Calibrating_Calendar...</span>
+                                 <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground">Calibrating_Matrix...</span>
                                </div>
                              )}
                           </div>
                        </div>
 
+                       {/* Slots & Stats Node */}
                        <div className="space-y-8">
                           <div className="space-y-4">
-                             <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Available Slots</Label>
+                             <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Available Time Slots</Label>
                              <Select value={timeSlot} onValueChange={setTimeSlot}>
-                               <SelectTrigger className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary">
-                                 <SelectValue placeholder="Sync Time Node" />
+                               <SelectTrigger className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl">
+                                 <SelectValue placeholder="Identify Time Node" />
                                </SelectTrigger>
                                <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10">
                                  {TIME_SLOTS.map(slot => (
@@ -160,45 +173,72 @@ export default function ConsultationsPage() {
                              </Select>
                           </div>
 
-                          <div className="p-6 bg-primary/5 border border-primary/10 rounded-2xl space-y-4">
+                          <div className="p-6 bg-primary/5 border border-primary/10 rounded-2xl space-y-6 shadow-inner relative overflow-hidden">
+                             <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                              <div className="flex items-center gap-2 text-primary">
                                 <Zap className="w-4 h-4 fill-current" />
                                 <span className="text-[10px] font-bold uppercase tracking-widest">Protocol Stats</span>
                              </div>
-                             <div className="space-y-2">
+                             <div className="space-y-3">
                                 <div className="flex justify-between text-[9px] uppercase font-bold text-muted-foreground">
                                    <span>Slot Availability</span>
-                                   <span className="text-white">Optimal</span>
+                                   <span className="text-green-500 font-mono">OPTIMAL</span>
                                 </div>
                                 <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                                   <div className="h-full bg-primary" style={{ width: '84%' }} />
+                                   <div className="h-full bg-primary animate-pulse" style={{ width: '84%' }} />
+                                </div>
+                             </div>
+                             <div className="space-y-3">
+                                <div className="flex justify-between text-[9px] uppercase font-bold text-muted-foreground">
+                                   <span>Mesh Load</span>
+                                   <span className="text-white font-mono">14% CAP</span>
+                                </div>
+                                <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                   <div className="h-full bg-accent" style={{ width: '14%' }} />
                                 </div>
                              </div>
                           </div>
+
+                          {date && timeSlot && (
+                            <div className="p-6 bg-green-500/5 border border-green-500/20 rounded-2xl animate-in fade-in slide-in-from-bottom-2">
+                               <p className="text-[10px] uppercase font-bold text-green-500/70 mb-2">Coordination Summary:</p>
+                               <p className="text-sm font-mono font-bold text-white uppercase">
+                                 {format(date, "MMM dd, yyyy")} @ {timeSlot}
+                               </p>
+                            </div>
+                          )}
                        </div>
                     </div>
                   </div>
                </Card>
 
-               <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2rem] flex items-start gap-6">
+               <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2rem] flex items-start gap-6 shadow-xl relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 p-4 opacity-5">
+                     <Terminal className="w-12 h-12 text-primary" />
+                  </div>
                   <Terminal className="w-6 h-6 text-primary shrink-0 mt-1" />
                   <div className="space-y-1">
-                    <p className="text-sm font-bold uppercase tracking-tight">Discovery Protocol</p>
+                    <p className="text-sm font-bold uppercase tracking-tight">Discovery Policy</p>
                     <p className="text-xs text-muted-foreground leading-relaxed font-light italic">
-                      "&gt; All discovery nodes are strictly confidential. We provide a zero-cost 30-minute technical roadmap as a prerequisite for V8 mesh engagement."
+                      "&gt; All discovery nodes are strictly confidential. We provide a zero-cost 30-minute technical roadmap as a prerequisite for V8 mesh engagement. Security protocols verified."
                     </p>
                   </div>
                </div>
             </div>
 
-            <div className="lg:col-span-5 space-y-8 sticky top-32">
-               <Card className="bg-[#050608] border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
+            {/* Right Node: Identity Ingestion */}
+            <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-32">
+               <Card className="bg-[#050608] border border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
                   
                   <div className="relative z-10 space-y-10">
                      <div className="space-y-2">
-                        <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight">Identity <span className="text-primary">Mesh</span></h3>
-                        <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground opacity-60">Initializing handhshake</p>
+                        <div className="flex items-center gap-2 mb-2">
+                           <ShieldCheck className="w-4 h-4 text-primary" />
+                           <span className="text-[8px] font-mono text-primary font-bold uppercase tracking-widest">ZERO_TRUST_INGESTION</span>
+                        </div>
+                        <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight leading-none">Identity <span className="text-primary">Registry</span></h3>
+                        <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground opacity-60">Initializing handshake protocol</p>
                      </div>
 
                      <div className="space-y-6">
@@ -209,7 +249,7 @@ export default function ConsultationsPage() {
                              value={formData.name}
                              onChange={e => setFormData({...formData, name: e.target.value})}
                              required
-                             className="h-14 bg-background border-white/10 rounded-2xl px-6 focus:ring-primary"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
                            />
                         </div>
                         <div className="space-y-3">
@@ -220,49 +260,53 @@ export default function ConsultationsPage() {
                              value={formData.email}
                              onChange={e => setFormData({...formData, email: e.target.value})}
                              required
-                             className="h-14 bg-background border-white/10 rounded-2xl px-6 focus:ring-primary"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
                            />
                         </div>
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Enterprise Cluster</Label>
                            <Input 
-                             placeholder="Company / Organization"
+                             placeholder="Organization / Entity"
                              value={formData.company}
                              onChange={e => setFormData({...formData, company: e.target.value})}
-                             className="h-14 bg-background border-white/10 rounded-2xl px-6 focus:ring-primary"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
                            />
                         </div>
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Discovery Topic</Label>
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Discovery Objective</Label>
                            <Textarea 
                              placeholder="Briefly describe the architectural challenges..."
                              value={formData.topic}
                              onChange={e => setFormData({...formData, topic: e.target.value})}
-                             className="bg-background border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary"
+                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl"
                            />
                         </div>
                      </div>
 
-                     <Button 
-                       type="submit" 
-                       disabled={submitting || !date || !timeSlot}
-                       className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-2xl shadow-primary/30 transition-all active:scale-95 uppercase tracking-[0.2em]"
-                     >
-                       {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <ShieldCheck className="w-8 h-8" />}
-                       {submitting ? 'Propagating...' : 'Authorize Schedule'}
-                     </Button>
+                     <div className="pt-4">
+                        <Button 
+                          type="submit" 
+                          disabled={submitting || !date || !timeSlot}
+                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20,102,204,0.3)] transition-all active:scale-95 uppercase tracking-[0.2em]"
+                        >
+                          {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
+                          {submitting ? 'Propagating...' : 'Authorize Schedule'}
+                        </Button>
+                     </div>
 
                      <div className="flex items-center justify-center gap-6 pt-4">
                         <div className="flex items-center gap-2">
                            <CheckCircle2 className="w-4 h-4 text-green-500" />
-                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Verified node</span>
+                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Node Verified</span>
                         </div>
                         <div className="flex items-center gap-2">
                            <Globe className="w-4 h-4 text-primary" />
-                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Global mesh sync</span>
+                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Planetary Sync</span>
                         </div>
                      </div>
                   </div>
+                  
+                  <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity" />
                </Card>
             </div>
 
