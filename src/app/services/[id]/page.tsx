@@ -5,7 +5,7 @@ import ServiceDetailClient from "./service-detail-client";
  * Synchronized with the technical seeder nodes for static export.
  */
 
-export const dynamicParams = null;
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
