@@ -35,6 +35,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from "@/components/ui/badge";
 
 const DEFAULT_HOMEPAGE = {
   heroBadge: "V8 Runtimes for Enterprise",
