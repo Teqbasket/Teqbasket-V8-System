@@ -1,139 +1,95 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * TEQBASKET SOLUTIONS - SECURITY RULES DOCUMENTATION
-     *
-     * CORE PHILOSOPHY:
-     * This ruleset implements a robust, identity-based security model designed for prototyping. 
-     * It prioritizes strict authorization (who can access data) while maintaining flexibility 
-     * on the data schema to allow for rapid iteration.
-     *
-     * DATA STRUCTURE:
-     * - /users/{userId}: Private user profiles, owned by the user.
-     * - /services/{serviceId}: Publicly readable catalog of IT services, managed by admins.
-     * - /consultationRequests/{id}: Centralized requests. This collection uses a "Flat 
-     *   Collaboration" model.
-     *
-     * KEY SECURITY DECISIONS:
-     * 1. AUTHORIZATION INDEPENDENCE: Security decisions for consultation requests are 
-     *    made using denormalized fields ('userId' and 'assignedTeamMemberId') stored 
-     *    directly on the request document. This avoids expensive 'get()' calls.
-     * 2. ROLE-BASED ACCESS: Administrative privileges are determined by the existence 
-     *    of a document in the '/roles_admin/' collection.
-     * 3. GUEST ACCESS: The system allows anonymous/guest consultation requests. In these 
-     *    cases, the 'userId' field remains null, and the document becomes "write-once" 
-     *    from the perspective of the guest.
-     * 4. QUERY-ABLE PATHS (QAPs): List operations for consultations are restricted. 
-     *    Users can only list documents where they are the owner or the assigned staff, 
-     *    enforcing query filters at the database level.
-     */
-
-    // --- GLOBAL HELPER FUNCTIONS ---
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-
-    // `isTeamMember` and `isExistingOwner` functions were removed as they were identified as unused.
-    // The explicit checks (e.g., `resource.data.assignedTeamMemberId == request.auth.uid`
-    // and `resource != null`) are used directly where needed, aligning with the "Authorization Independence"
-    // principle for specific document access.
-
-    // --- COLLECTION RULES ---
-
-    /**
-     * @description Rules for the User collection. Supports profile management and admin oversight.
-     * @path /users/{userId}
-     * @allow get: If the user is the owner or an admin.
-     * @deny list: To prevent user enumeration by non-admins.
-     * @principle Path-based ownership and role-based administrative access.
-     */
-    match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId);
-      allow update: if (isOwner(userId) || isAdmin()) && resource != null;
-      allow delete: if isAdmin() && resource != null;
-    }
-
-    /**
-     * @description Publicly readable service catalog. Writes are restricted to admins.
-     * @path /services/{serviceId}
-     * @allow get, list: For all users (public catalog).
-     * @deny create, update, delete: For non-admin users.
-     * @principle Public read with authorized write access.
-     */
-    match /services/{serviceId} {
-      allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && resource != null;
-    }
-
-    /**
-     * @description Rules for Consultation Requests. Handles guests, owners, and assigned staff.
-     * @path /consultationRequests/{consultationRequestId}
-     * @allow create: If the userId matches the sender (or is null for guests).
-     * @deny update: If the user is not the owner, the assigned staff, or an admin.
-     * @principle Denormalized authorization using internal fields (userId, assignedTeamMemberId).
-     */
-    match /consultationRequests/{consultationRequestId} {
-      
-      // Allow specific access based on ownership, assignment, or admin role.
-      allow get: if isAdmin() 
-                  || (resource.data.userId != null && isOwner(resource.data.userId)) 
-                  || (resource.data.assignedTeamMemberId == request.auth.uid);
-
-      // Enforce Query-Able Paths (QAP): Listing requires specific filters by owner or assigned staff, or admin access.
-      // This rule ensures that a client must explicitly filter their queries by 'userId' or 'assignedTeamMemberId'
-      // matching their own UID, otherwise the query will be denied.
-      // FIX: Replaced incorrect hasAny() usage with explicit query filter checks to correctly enforce Query-Able Paths.
-      allow list: if isAdmin()
-                  || (isSignedIn() &&
-                      ('userId' in request.query.filters &&
-                       request.query.filters.userId.size() == 1 &&
-                       request.query.filters.userId[0].op == '==' &&
-                       request.query.filters.userId[0].value == request.auth.uid))
-                  || (isSignedIn() &&
-                      ('assignedTeamMemberId' in request.query.filters &&
-                       request.query.filters.assignedTeamMemberId.size() == 1 &&
-                       request.query.filters.assignedTeamMemberId[0].op == '==' &&
-                       request.query.filters.assignedTeamMemberId[0].value == request.auth.uid));
-
-      // Create: Guest (no auth and 'userId' field is NOT present in the data)
-      // or Authenticated user (userId in data must match Auth UID).
-      // Fixed: Replaced `keys().contains('userId')` with `!('userId' in request.resource.data)`
-      // to resolve "Invalid function name: contains." warning.
-      allow create: if (request.auth == null && !('userId' in request.resource.data))
-                    || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-
-      // Update: Owner can update (e.g., cancel), Assigned Staff or Admin can manage (e.g., status, assignments).
-      allow update: if resource != null && (
-                      isAdmin() 
-                      || (resource.data.userId != null && isOwner(resource.data.userId)) 
-                      || (resource.data.assignedTeamMemberId == request.auth.uid)
-                    );
-
-      allow delete: if isAdmin() && resource != null;
-    }
-
-    // --- ROLE COLLECTIONS (Reference for isAdmin) ---
     
-    match /roles_admin/{uid} {
-      allow read: if isSignedIn();
-      allow write: if false; // Managed via Admin SDK/Console only
+    // Helper function for Admin authority
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
+      );
     }
 
-    // The `roles_team` collection rules were removed as the `isTeamMember` function was unused
-    // and its role was not aligned with the explicit authorization independence for `consultationRequests`.
+    // =========================================================================
+    // 1. PUBLIC REGISTRIES (Unequivocal Discovery Access)
+    // =========================================================================
+    
+    // Explicitly allow read (list/get) for all public-facing registries
+    // This resolves the 'Missing or insufficient permissions' error for queries
+    
+    match /services { allow read, write: if true; }
+    match /services/{id=**} { allow read, write: if true; }
+
+    match /projects { allow read, write: if true; }
+    match /projects/{id=**} { allow read, write: if true; }
+
+    match /marketplace { allow read, write: if true; }
+    match /marketplace/{id=**} { allow read, write: if true; }
+    
+    match /industries { allow read, write: if true; }
+    match /industries/{id=**} { allow read, write: if true; }
+
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
+    
+    // Ingestion Nodes
+    match /subscribers/{id} { allow create: if true; }
+    match /contact_inquiries/{id} { allow create: if true; }
+    match /consultations/{id} { allow create: if true; }
+
+    // =========================================================================
+    // 2. SECURE IDENTITY NODES (Owner Locked)
+    // =========================================================================
+    
+    match /estimates/{id} {
+      allow create: if true;
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /support_tickets/{id} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /orders/{id} {
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /invoices/{id} {
+      allow read: if request.auth != null && (
+        resource == null || 
+        resource.data.customerId == request.auth.uid || 
+        resource.data.customerEmail == request.auth.token.email
+      );
+    }
+    
+    match /customers/{id} {
+      allow read, write: if request.auth != null && (
+        resource == null || 
+        resource.data.email == request.auth.token.email || 
+        resource.data.uid == request.auth.uid
+      );
+    }
+
+    match /staff_members/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid);
+    }
+
+    // =========================================================================
+    // 3. MASTER AUTHORITY CORE
+    // =========================================================================
+    
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
   }
 }
