@@ -127,6 +127,20 @@ export default function SystemSettings() {
       });
     });
 
+    const industries = [
+      { id: 'fintech-node', data: { name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1, status: "Active" } },
+      { id: 'healthtech-node', data: { name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2, status: "Active" } },
+      { id: 'ecommerce-node', data: { name: "E-commerce", challenge: "Elastic inventory clusters & global checkout tunnels.", icon: "ShoppingBag", priority: 3, status: "Active" } },
+      { id: 'logistics-node', data: { name: "Logistics", challenge: "Autonomous fleet propagation & real-time pathfinding.", icon: "Truck", priority: 4, status: "Active" } }
+    ];
+
+    industries.forEach(ind => {
+      setDoc(doc(db, 'industries', ind.id), { ...ind.data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+      .catch(async (e: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `industries/${ind.id}`, operation: 'write', requestResourceData: ind.data }));
+      });
+    });
+
     const products = [
       {
         id: 'v8-core-engine',

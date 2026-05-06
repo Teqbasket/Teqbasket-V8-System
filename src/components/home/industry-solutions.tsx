@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useMemo, useState } from "react";
@@ -52,7 +51,7 @@ export function IndustrySolutions() {
     return collection(db, 'industries');
   }, [db]);
 
-  const { data: rawIndustries, loading } = useCollection(industriesQuery);
+  const { data: rawIndustries, isLoading } = useCollection(industriesQuery);
 
   const industries = useMemo(() => {
     if (!rawIndustries) return [];
@@ -78,7 +77,6 @@ export function IndustrySolutions() {
     const dots: { x: number; y: number; z: number; size: number; phi: number; theta: number }[] = [];
     const dotCount = typeof window !== 'undefined' && window.innerWidth < 1024 ? 150 : 350;
     
-    // Dynamic radius based on viewport
     const getRadius = () => {
       const w = window.innerWidth;
       if (w < 640) return 110;
@@ -132,11 +130,9 @@ export function IndustrySolutions() {
       const cy = h / 2;
       ctx.clearRect(0, 0, w, h);
 
-      // Orbital Rotation
       const rotX = frame * 0.002;
       const rotY = frame * 0.004;
 
-      // Draw Grid Backdrop
       ctx.strokeStyle = "rgba(20, 102, 204, 0.02)";
       ctx.lineWidth = 0.5;
       for (let i = 0; i < w; i += 40) {
@@ -146,7 +142,6 @@ export function IndustrySolutions() {
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
       }
 
-      // Project and Draw Globe Nodes
       const projected = dots.map(dot => {
         let x1 = dot.x * Math.cos(rotY) - dot.z * Math.sin(rotY);
         let z1 = dot.x * Math.sin(rotY) + dot.z * Math.cos(rotY);
@@ -169,7 +164,6 @@ export function IndustrySolutions() {
         ctx.fill();
       });
 
-      // Scan Laser Effect
       const scanY = (frame * 1.5) % h;
       ctx.beginPath();
       const scanGrad = ctx.createLinearGradient(0, scanY - 60, 0, scanY + 60);
@@ -222,10 +216,9 @@ export function IndustrySolutions() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 lg:gap-8 xl:gap-12 items-stretch">
-          {/* Main Visual Node Projection */}
           <div className="lg:col-span-7 xl:col-span-8 relative rounded-[1.5rem] md:rounded-[3rem] border border-white/5 bg-background overflow-hidden group shadow-2xl min-h-[300px] sm:min-h-[450px] lg:min-h-[500px]">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
-             {loading ? (
+             {isLoading ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
                    <Loader2 className="w-8 h-8 md:w-12 md:h-12 animate-spin text-primary/30" />
                    <p className="text-[8px] md:text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Hydrating_Projection...</p>
@@ -234,7 +227,6 @@ export function IndustrySolutions() {
                 <>
                   <canvas ref={canvasRef} className="w-full h-full opacity-90 transition-opacity duration-1000" />
                   
-                  {/* Neural Terminal HUD */}
                   <div className="absolute top-4 left-4 md:top-8 md:left-8 xl:top-12 xl:left-12 flex flex-col gap-2 md:gap-4 lg:gap-6 max-w-[90%] sm:max-w-none">
                     <div className="p-3 md:p-4 bg-background/60 backdrop-blur-xl border border-white/10 rounded-lg md:rounded-2xl">
                        <span className="text-[6px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-1">v8_planetary_mesh</span>
@@ -255,7 +247,6 @@ export function IndustrySolutions() {
              )}
           </div>
           
-          {/* Registry Scroll Mesh */}
           <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-3 md:gap-4 max-h-[450px] lg:max-h-[500px] xl:max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
             {industries.length > 0 ? industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
@@ -308,7 +299,7 @@ export function IndustrySolutions() {
                   </div>
                 </div>
               );
-            }) : !loading && (
+            }) : !isLoading && (
               <div className="flex flex-col items-center justify-center h-full border border-dashed border-white/10 rounded-[1.5rem] md:rounded-[2rem] p-8 md:p-12 text-center bg-secondary/5">
                 <Network className="w-8 h-8 md:w-12 md:h-12 text-muted-foreground/20 mb-4" />
                 <p className="text-muted-foreground text-[10px] md:text-sm font-light italic">No active industry kernels detected.</p>
