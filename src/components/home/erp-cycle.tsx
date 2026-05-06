@@ -1,8 +1,7 @@
-
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useRef, useState } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { Cpu, Layers, ShieldCheck, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,7 @@ const ERP_MODULES = [
 
 export function ErpCycle() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const [mounted, setMounted] = useState(false);

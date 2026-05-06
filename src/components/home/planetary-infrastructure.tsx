@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useMemo, useState } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useRef, useState } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Globe, Zap, Cpu, ShieldCheck } from "lucide-react";
+import { Globe, Cpu, ShieldCheck } from "lucide-react";
 
 export function PlanetaryInfrastructure() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);

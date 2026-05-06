@@ -1,9 +1,7 @@
-
 "use client";
 
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { useMemo } from "react";
 import { ArrowRight, Zap, Layout } from "lucide-react";
 import { NeuralNetwork } from "./neural-network";
 import { LiveMetrics } from "./live-metrics";
@@ -11,7 +9,7 @@ import { CanvasServiceIcon } from "./canvas-icons";
 
 export function BentoGrid() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const displayTitle = settings?.bentoTitle || "Core";

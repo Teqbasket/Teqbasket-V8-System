@@ -1,14 +1,13 @@
-
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useRef } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { Zap } from "lucide-react";
 
 export function CollaborativeMesh() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);

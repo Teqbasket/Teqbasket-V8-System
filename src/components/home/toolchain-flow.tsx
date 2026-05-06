@@ -1,22 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useRef, useState } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
 const TOOL_STEPS = [
-  { id: "authorship", label: "V8 Authorship", desc: "Low-latency isolate composition.", type: "terminal" as const },
-  { id: "versioning", label: "Logic Sync", desc: "Distributed state synchronization.", type: "git" as const },
-  { id: "compilation", label: "Kernel Build", desc: "JIT-optimized tree-shaking.", type: "compiler" as const },
-  { id: "telemetry", label: "Mesh Ops", desc: "Planetary monitoring & recovery.", type: "ops" as const },
+  { id: "authorship", label: "V8 Authorship", desc: "Low-latency composition.", type: "terminal" as const },
+  { id: "versioning", label: "Logic Sync", desc: "Distributed synchronization.", type: "git" as const },
+  { id: "compilation", label: "Kernel Build", desc: "JIT tree-shaking.", type: "compiler" as const },
+  { id: "telemetry", label: "Mesh Ops", desc: "Planetary monitoring.", type: "ops" as const },
 ];
 
 export function ToolchainFlow() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const [activeStep, setActiveStep] = useState(0);

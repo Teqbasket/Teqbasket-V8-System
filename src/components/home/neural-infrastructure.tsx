@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useRef } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Layers, Box, Globe, MousePointer2 } from "lucide-react";
+import { MousePointer2 } from "lucide-react";
 
 export function NeuralInfrastructure() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -124,13 +124,6 @@ export function NeuralInfrastructure() {
         ctx.fill();
         ctx.stroke();
 
-        // Draw "Layout Measurements"
-        if (el.opacity > 0.5 && frame % 100 < 30) {
-          ctx.font = "8px monospace";
-          ctx.fillStyle = "rgba(12, 209, 247, 0.4)";
-          ctx.fillText(`${Math.round(el.w)}px × ${Math.round(el.h)}px`, el.x, el.y - 5);
-        }
-
         // Draw internal "wireframe" content
         if (el.type === "box") {
           const padding = 10;
@@ -139,18 +132,6 @@ export function NeuralInfrastructure() {
           ctx.moveTo(el.x + padding, el.y + padding + 5);
           ctx.lineTo(el.x + el.w - padding, el.y + padding + 5);
           ctx.stroke();
-          
-          if (el.h > 60) {
-            ctx.beginPath();
-            ctx.arc(el.x + padding + 10, el.y + 40, 10, 0, Math.PI * 2);
-            ctx.stroke();
-            for(let j=0; j<2; j++) {
-               ctx.beginPath();
-               ctx.moveTo(el.x + padding + 30, el.y + 35 + j * 10);
-               ctx.lineTo(el.x + el.w - padding, el.y + 35 + j * 10);
-               ctx.stroke();
-            }
-          }
         }
       });
 

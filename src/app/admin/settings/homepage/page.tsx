@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -87,7 +87,11 @@ const DEFAULT_HOMEPAGE = {
 
   erpTitle: "Enterprise",
   erpAccent: "Mesh",
-  erpSubtitle: "Our high-performance ERP kernels synchronize mission-critical business logic across your entire enterprise infrastructure."
+  erpSubtitle: "Our high-performance ERP kernels synchronize mission-critical business logic across your entire enterprise infrastructure.",
+
+  marketplaceTitle: "Premium",
+  marketplaceAccent: "Digital Assets",
+  marketplaceSubtitle: "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment."
 };
 
 export default function HomepageEditor() {

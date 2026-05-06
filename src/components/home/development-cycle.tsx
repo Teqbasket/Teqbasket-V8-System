@@ -1,8 +1,7 @@
-
 "use client";
 
-import { useEffect, useState, useRef, useMemo } from "react";
-import { useFirestore, useDoc } from "@/firebase";
+import { useEffect, useState, useRef } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { CanvasServiceIcon } from "./canvas-icons";
 import { cn } from "@/lib/utils";
@@ -18,7 +17,7 @@ const STEPS = [
 
 export function DevelopmentCycle() {
   const db = useFirestore();
-  const settingsRef = useMemo(() => db ? doc(db, "settings", "homepage") : null, [db]);
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "homepage") : null, [db]);
   const { data: settings } = useDoc(settingsRef);
 
   const [mounted, setMounted] = useState(false);
