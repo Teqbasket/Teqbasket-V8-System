@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -28,7 +29,8 @@ import {
   MousePointer2,
   Database,
   Smartphone,
-  HelpCircle
+  HelpCircle,
+  ShieldCheck
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -45,6 +47,16 @@ const DEFAULT_HOMEPAGE = {
   helpTitle: "How Can We",
   helpAccent: "Help You?",
   helpSubtitle: "Select a protocol to initialize your journey through the high-performance V8 ecosystem.",
+  helpCard1Title: "Discovery Session",
+  helpCard1Desc: "Schedule a high-bandwidth architectural roadmap.",
+  helpCard2Title: "Project Estimate",
+  helpCard2Desc: "Synthesize a technical cost projection for your mesh.",
+  helpCard3Title: "V8 Marketplace",
+  helpCard3Desc: "Acquire production-grade kernels and UI systems.",
+  helpCard4Title: "TEQ Assistant",
+  helpCard4Desc: "Orchestrate your inquiry via agentic AI pipelines.",
+  helpCard5Title: "Identity Mesh",
+  helpCard5Desc: "Establish your professional profile in the V8 ecosystem.",
 
   bentoTitle: "Core",
   bentoAccent: "Ecosystem",
@@ -223,10 +235,38 @@ export default function HomepageEditor() {
           desc="The entry-point matrix for user protocols." 
           icon={<HelpCircle className="w-5 h-5" />}
         >
-          <StandardFields 
-            titleField="helpTitle" accentField="helpAccent" subtitleField="helpSubtitle"
-            content={content} setContent={setContent} 
-          />
+          <div className="space-y-8">
+            <StandardFields 
+              titleField="helpTitle" accentField="helpAccent" subtitleField="helpSubtitle"
+              content={content} setContent={setContent} 
+            />
+            
+            <div className="pt-8 border-t border-white/5 space-y-6">
+              <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-primary">Protocol Grid Cards</h4>
+              <div className="grid md:grid-cols-2 gap-8">
+                <CardField 
+                  num={1} title="Discovery Session" 
+                  content={content} setContent={setContent} 
+                />
+                <CardField 
+                  num={2} title="Project Estimate" 
+                  content={content} setContent={setContent} 
+                />
+                <CardField 
+                  num={3} title="V8 Marketplace" 
+                  content={content} setContent={setContent} 
+                />
+                <CardField 
+                  num={4} title="TEQ Assistant" 
+                  content={content} setContent={setContent} 
+                />
+                <CardField 
+                  num={5} title="Identity Mesh" 
+                  content={content} setContent={setContent} 
+                />
+              </div>
+            </div>
+          </div>
         </SectionEditor>
 
         <SectionEditor 
@@ -441,6 +481,38 @@ function StandardFields({ titleField, accentField, subtitleField, content, setCo
             <p className="text-xl font-headline font-bold uppercase">{content[titleField]} <span className="text-primary">{content[accentField]}</span></p>
             <p className="text-[9px] text-muted-foreground leading-relaxed italic line-clamp-1">"{content[subtitleField]}"</p>
          </div>
+      </div>
+    </div>
+  );
+}
+
+function CardField({ num, title, content, setContent }: any) {
+  const titleKey = `helpCard${num}Title`;
+  const descKey = `helpCard${num}Desc`;
+  
+  return (
+    <div className="space-y-4 p-5 bg-background/40 border border-white/5 rounded-2xl">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">Option_{num}</span>
+        <Badge variant="outline" className="text-[8px] opacity-40">NODE_ISOLATE</Badge>
+      </div>
+      <div className="space-y-2">
+        <Label className="text-[9px] uppercase font-bold text-muted-foreground">Protocol Title</Label>
+        <Input 
+          value={content[titleKey]} 
+          onChange={e => setContent({...content, [titleKey]: e.target.value})} 
+          placeholder={title}
+          className="bg-secondary/20 h-9 text-xs"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label className="text-[9px] uppercase font-bold text-muted-foreground">Description Node</Label>
+        <Textarea 
+          value={content[descKey]} 
+          onChange={e => setContent({...content, [descKey]: e.target.value})} 
+          rows={2}
+          className="bg-secondary/20 text-xs"
+        />
       </div>
     </div>
   );

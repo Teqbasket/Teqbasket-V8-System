@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -8,12 +9,13 @@ import {
   FileText, 
   ShoppingBag, 
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  ShieldCheck
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const HELP_CARDS = [
+const DEFAULT_CARDS = [
   {
     id: "consultation",
     title: "Discovery Session",
@@ -49,6 +51,15 @@ const HELP_CARDS = [
     href: "/ai-assistant",
     color: "text-green-500",
     bgColor: "bg-green-500/10"
+  },
+  {
+    id: "identity",
+    title: "Identity Mesh",
+    desc: "Establish your professional profile in the V8 ecosystem.",
+    icon: ShieldCheck,
+    href: "/register",
+    color: "text-primary",
+    bgColor: "bg-primary/10"
   }
 ];
 
@@ -60,6 +71,34 @@ export function HowCanWeHelp() {
   const displayTitle = settings?.helpTitle || "How Can We";
   const displayAccent = settings?.helpAccent || "Help You?";
   const displaySubtitle = settings?.helpSubtitle || "Select a protocol to initialize your journey through the high-performance V8 ecosystem.";
+
+  const cards = [
+    {
+      ...DEFAULT_CARDS[0],
+      title: settings?.helpCard1Title || DEFAULT_CARDS[0].title,
+      desc: settings?.helpCard1Desc || DEFAULT_CARDS[0].desc,
+    },
+    {
+      ...DEFAULT_CARDS[1],
+      title: settings?.helpCard2Title || DEFAULT_CARDS[1].title,
+      desc: settings?.helpCard2Desc || DEFAULT_CARDS[1].desc,
+    },
+    {
+      ...DEFAULT_CARDS[2],
+      title: settings?.helpCard3Title || DEFAULT_CARDS[2].title,
+      desc: settings?.helpCard3Desc || DEFAULT_CARDS[2].desc,
+    },
+    {
+      ...DEFAULT_CARDS[3],
+      title: settings?.helpCard4Title || DEFAULT_CARDS[3].title,
+      desc: settings?.helpCard4Desc || DEFAULT_CARDS[3].desc,
+    },
+    {
+      ...DEFAULT_CARDS[4],
+      title: settings?.helpCard5Title || DEFAULT_CARDS[4].title,
+      desc: settings?.helpCard5Desc || DEFAULT_CARDS[4].desc,
+    }
+  ];
 
   return (
     <section className="py-20 md:py-32 bg-background relative overflow-hidden">
@@ -79,8 +118,8 @@ export function HowCanWeHelp() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {HELP_CARDS.map((card) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          {cards.map((card) => (
             <Link 
               key={card.id} 
               href={card.href}
@@ -101,7 +140,7 @@ export function HowCanWeHelp() {
                  <ArrowRight className="w-5 h-5 text-primary opacity-0 group-hover:opacity-100 -translate-x-4 group-hover:translate-x-0 transition-all" />
               </div>
               
-              <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+              <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] to-transparent opacity-0 group-hover:opacity-10 transition-opacity duration-700" />
             </Link>
           ))}
         </div>
