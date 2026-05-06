@@ -15,7 +15,11 @@ import {
   Terminal, 
   ArrowRight,
   Calendar,
-  Briefcase
+  Briefcase,
+  Activity,
+  Cpu,
+  ShieldCheck,
+  Globe
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -32,7 +36,9 @@ const FALLBACK_PROJECTS = [
     client: "Global Retail Node",
     completionDate: "2024-05-14",
     isActive: true,
-    isFeatured: true
+    isFeatured: true,
+    syncRate: "14ms",
+    efficiency: "99.4%"
   },
   {
     id: 'ai-support-neural-node',
@@ -42,7 +48,9 @@ const FALLBACK_PROJECTS = [
     client: "Fintech Core",
     completionDate: "2024-06-02",
     isActive: true,
-    isFeatured: true
+    isFeatured: true,
+    syncRate: "8ms",
+    efficiency: "98.7%"
   }
 ];
 
@@ -96,14 +104,14 @@ export default function PortfolioPage() {
                 <div className="max-w-4xl">
                   <div className="flex items-center justify-center lg:justify-start gap-2 text-primary mb-4 md:mb-6">
                     <FolderKanban className="w-4 h-4 md:w-5 md:h-5" />
-                    <span className="font-bold uppercase tracking-[0.3em] md:tracking-[0.4em] text-[8px] md:text-xs">Project Registry v5.0</span>
+                    <span className="font-bold uppercase tracking-[0.4em] text-[8px] md:text-xs">Project Registry v8.4</span>
                   </div>
                   <h1 className="text-4xl sm:text-6xl md:text-[6rem] lg:text-[7rem] xl:text-[8rem] font-editorial leading-[1] md:leading-[0.85] tracking-tighter uppercase mb-6 md:mb-8">
                     Selected <br className="hidden sm:block" />
                     <span className="text-primary">Case Studies</span>
                   </h1>
                   <p className="text-sm md:text-xl lg:text-lg xl:text-xl text-muted-foreground leading-relaxed max-w-2xl font-light">
-                    A showcase of our high-performance technical engineering, distributed ecosystems, and mission-critical enterprise solutions.
+                    A planetary-scale showcase of our high-performance technical engineering, distributed ecosystems, and mission-critical enterprise solutions.
                   </p>
                 </div>
 
@@ -147,81 +155,114 @@ export default function PortfolioPage() {
               <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested project node pattern could not be found in the current mesh layer.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 xl:gap-8">
-              {filteredProjects.map((project) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 xl:gap-10">
+              {filteredProjects.map((project, i) => (
                 <Link 
                   href={`/portfolio/${project.id}`} 
                   key={project.id}
-                  className="group relative flex flex-col rounded-[1.2rem] md:rounded-[1.5rem] lg:rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 shadow-2xl"
+                  className="group relative flex flex-col rounded-[2rem] md:rounded-[2.5rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl"
                 >
-                  <div className="aspect-[4/3] relative overflow-hidden bg-[#0A0C10]">
+                  {/* Holographic Header Telemetry */}
+                  <div className="absolute top-0 left-0 right-0 h-10 px-6 flex items-center justify-between z-20 bg-background/40 backdrop-blur-md border-b border-white/5">
+                     <div className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                        <span className="text-[7px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Node_{String(i+1).padStart(2, '0')}: ONLINE</span>
+                     </div>
+                     <span className="text-[7px] font-mono font-bold text-primary uppercase tracking-widest">MESH_PROTOCOL_V8</span>
+                  </div>
+
+                  <div className="aspect-[16/10] relative overflow-hidden bg-[#0A0C10] mt-10">
                     <Image 
                       src={project.imageUrl || projectPlaceholder?.imageUrl || "https://picsum.photos/seed/teq-p1/800/600"} 
                       alt={project.title}
                       fill
                       className="object-cover opacity-40 group-hover:scale-110 group-hover:opacity-60 transition-all duration-1000"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-secondary via-transparent to-transparent opacity-80" />
                     
-                    <div className="absolute top-4 left-4">
-                       <Badge className="bg-background/80 backdrop-blur-xl text-primary border-primary/20 text-[6px] md:text-[8px] uppercase font-bold tracking-[0.1em] px-2 py-1 rounded-full">
+                    {/* Scanning Laser Effect */}
+                    <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                       <div className="w-full h-[2px] bg-primary/50 shadow-[0_0_15px_rgba(20,102,204,0.8)] absolute top-0 animate-scan-laser" />
+                    </div>
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
+                    
+                    <div className="absolute top-4 left-4 z-20">
+                       <Badge className="bg-primary/20 backdrop-blur-xl text-primary border-primary/20 text-[6px] md:text-[8px] uppercase font-bold tracking-[0.2em] px-3 py-1.5 rounded-lg">
                          {project.category}
                        </Badge>
                     </div>
 
-                    {project.isFeatured && (
-                       <div className="absolute top-4 right-4">
-                         <div className="p-1.5 bg-accent/20 rounded-lg border border-accent/20 backdrop-blur-xl">
-                            <Zap className="w-3 h-3 text-accent fill-current" />
-                         </div>
+                    <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between z-20">
+                       <div className="space-y-1">
+                          <p className="text-[7px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Sync Velocity</p>
+                          <p className="text-lg font-mono font-bold text-white">{project.syncRate || "14ms"}</p>
                        </div>
-                    )}
+                       <div className="text-right space-y-1">
+                          <p className="text-[7px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Mesh Efficiency</p>
+                          <p className="text-lg font-mono font-bold text-accent">{project.efficiency || "99.4%"}</p>
+                       </div>
+                    </div>
                   </div>
                   
-                  <div className="p-5 md:p-6 lg:p-8 flex-1 flex flex-col">
-                    <div className="flex flex-col gap-2 mb-4">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Briefcase className="w-2.5 h-2.5 text-primary" />
-                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-widest truncate">{project.client || "Strategic Partnership"}</span>
+                  <div className="p-6 md:p-8 xl:p-10 flex-1 flex flex-col bg-background/20 backdrop-blur-sm relative z-20">
+                    <div className="flex flex-col gap-3 mb-6">
+                      <div className="flex items-center gap-3 text-muted-foreground">
+                        <div className="p-1.5 bg-primary/10 rounded-lg border border-primary/20">
+                          <Briefcase className="w-3 h-3 text-primary" />
+                        </div>
+                        <span className="text-[8px] lg:text-[9px] font-bold uppercase tracking-[0.2em] truncate">{project.client || "Strategic Partnership"}</span>
                       </div>
-                      <h3 className="text-lg md:text-xl lg:text-2xl font-headline font-bold tracking-tight uppercase leading-none line-clamp-1">{project.title}</h3>
+                      <h3 className="text-2xl lg:text-4xl font-headline font-bold tracking-tight uppercase leading-tight group-hover:text-primary transition-colors">{project.title}</h3>
                     </div>
 
-                    <p className="text-muted-foreground text-[10px] md:text-xs leading-relaxed font-light mb-6 line-clamp-3">
+                    <p className="text-muted-foreground text-[10px] md:text-sm leading-relaxed font-light mb-8 line-clamp-3 border-l border-white/5 pl-4">
                       {project.description}
                     </p>
 
-                    <div className="mt-auto pt-4 border-t border-white/5 flex items-center justify-between">
-                       <div className="flex items-center gap-2">
-                          <Calendar className="w-2.5 h-2.5 text-primary" />
-                          <span className="text-[7px] md:text-[9px] font-mono font-bold text-muted-foreground uppercase">{project.completionDate || "Continuous"}</span>
+                    <div className="mt-auto pt-6 border-t border-white/5 flex items-center justify-between">
+                       <div className="flex gap-4">
+                          <div className="flex flex-col gap-0.5">
+                             <span className="text-[6px] font-bold text-muted-foreground uppercase">Initialized</span>
+                             <span className="text-[8px] font-mono font-bold text-white uppercase">{project.completionDate || "Continuous"}</span>
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                             <span className="text-[6px] font-bold text-muted-foreground uppercase">Security</span>
+                             <span className="text-[8px] font-mono font-bold text-green-500 uppercase flex items-center gap-1"><ShieldCheck className="w-2 h-2" /> AES-256</span>
+                          </div>
                        </div>
-                       <div className="flex items-center gap-2 text-primary group/link">
-                          <span className="text-[7px] md:text-[9px] font-bold uppercase tracking-[0.1em]">Analyze Node</span>
-                          <ArrowRight className="w-3 h-3 group-hover/link:translate-x-1 transition-transform" />
+                       <div className="flex items-center gap-3 text-primary group/link">
+                          <span className="text-[8px] lg:text-[10px] font-bold uppercase tracking-[0.2em]">Explore Mesh</span>
+                          <div className="p-2 rounded-xl bg-primary/10 group-hover/link:bg-primary group-hover/link:text-white transition-all duration-500 shadow-xl">
+                            <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-0.5 transition-transform" />
+                          </div>
                        </div>
                     </div>
                   </div>
                   
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.02] via-transparent to-accent/[0.02] opacity-0 group-hover:opacity-10 transition-opacity duration-700" />
+                  {/* Glass Shimmer Overlay */}
+                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] via-transparent to-accent/[0.03] opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+                  <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
                 </Link>
               ))}
             </div>
           )}
           
-          <div className="mt-20 md:mt-32 xl:mt-40 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[4rem] bg-[#050608] border border-white/5 p-8 md:p-16 xl:p-24 group text-center">
+          <div className="mt-20 md:mt-32 xl:mt-40 relative overflow-hidden rounded-[2.5rem] md:rounded-[4rem] bg-[#050608] border border-white/5 p-8 md:p-16 xl:p-24 group text-center">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
             
             <div className="relative z-10 max-w-4xl mx-auto">
+              <div className="w-16 h-16 md:w-20 xl:w-24 md:h-20 xl:h-24 bg-background border border-primary/20 rounded-2xl flex items-center justify-center mb-8 md:mb-10 mx-auto group-hover:scale-110 group-hover:rotate-6 transition-transform duration-700 shadow-2xl">
+                 <Cpu className="w-8 h-8 md:w-12 text-primary" />
+              </div>
               <h2 className="text-3xl md:text-5xl lg:text-7xl font-editorial uppercase leading-[0.9] tracking-tight mb-8">
                 Ready to Architect <br />
                 <span className="text-primary">Your Own Kernel?</span>
               </h2>
               <p className="text-sm md:text-lg lg:text-xl text-muted-foreground mb-10 leading-relaxed font-light px-4 lg:px-12">
-                Initialize a discovery protocol with our TEQ Assistant to explore potential technical synergy.
+                Initialize a discovery protocol with our TEQ Assistant to explore potential technical synergy and custom mesh orchestration.
               </p>
               <Link href="/ai-assistant">
-                <Button size="lg" className="h-14 md:h-16 lg:h-20 px-8 lg:px-12 rounded-full font-bold text-xs lg:text-xl bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-[0.2em] gap-4">
+                <Button size="lg" className="h-14 md:h-16 lg:h-20 px-8 lg:px-16 rounded-full font-bold text-xs lg:text-xl bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-[0.2em] gap-4">
                   <Zap className="w-4 h-4 lg:w-6 lg:h-6" /> Initialize AI Handshake
                 </Button>
               </Link>
@@ -231,6 +272,16 @@ export default function PortfolioPage() {
       </main>
 
       <Footer />
+
+      <style jsx global>{`
+        @keyframes scan-laser {
+          0% { top: 0; }
+          100% { top: 100%; }
+        }
+        .animate-scan-laser {
+          animation: scan-laser 2s linear infinite;
+        }
+      `}</style>
     </div>
   );
 }
