@@ -37,6 +37,13 @@ const ICON_MAP: Record<string, any> = {
   Activity, DollarSign, Truck, ShoppingBag, GraduationCap, Zap, Factory, Building, Bed, Play, Scale, Car, Sprout, Shield, Radio, Plane, Umbrella, Gamepad2, Users, Landmark, Globe, Network
 };
 
+const FALLBACK_INDUSTRIES = [
+  { id: 'fintech-node', name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1 },
+  { id: 'healthtech-node', name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2 },
+  { id: 'ecommerce-node', name: "E-commerce", challenge: "Elastic inventory clusters & global checkout tunnels.", icon: "ShoppingBag", priority: 3 },
+  { id: 'logistics-node', name: "Logistics", challenge: "Autonomous fleet propagation & real-time pathfinding.", icon: "Truck", priority: 4 }
+];
+
 export function IndustrySolutions() {
   const db = useFirestore();
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
@@ -54,10 +61,14 @@ export function IndustrySolutions() {
   const { data: rawIndustries, isLoading } = useCollection(industriesQuery);
 
   const industries = useMemo(() => {
-    if (!rawIndustries) return [];
-    return rawIndustries
-      .filter((ind: any) => ind.status === 'Active')
-      .sort((a: any, b: any) => (a.priority || 0) - (b.priority || 0));
+    // If we have data from Firestore, use it
+    if (rawIndustries && rawIndustries.length > 0) {
+      return rawIndustries
+        .filter((ind: any) => ind.status === 'Active' || !ind.status)
+        .sort((a: any, b: any) => (a.priority || 0) - (b.priority || 0));
+    }
+    // Otherwise, return fallback data for "Fast View" integration
+    return FALLBACK_INDUSTRIES;
   }, [rawIndustries]);
 
   const displayTitle = settings?.industryTitle || "Solving IT Challenges";
@@ -218,7 +229,7 @@ export function IndustrySolutions() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 lg:gap-8 xl:gap-12 items-stretch">
           <div className="lg:col-span-7 xl:col-span-8 relative rounded-[1.5rem] md:rounded-[3rem] border border-white/5 bg-background overflow-hidden group shadow-2xl min-h-[300px] sm:min-h-[450px] lg:min-h-[500px]">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
-             {isLoading ? (
+             {isLoading && industries.length === 0 ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
                    <Loader2 className="w-8 h-8 md:w-12 md:h-12 animate-spin text-primary/30" />
                    <p className="text-[8px] md:text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Hydrating_Projection...</p>

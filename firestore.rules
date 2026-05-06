@@ -14,7 +14,9 @@ service cloud.firestore {
     // 1. PUBLIC REGISTRIES (Unequivocal Discovery Access)
     // =========================================================================
     
-    // Explicitly allow list and get for public nodes to resolve permission errors
+    // Explicitly allow read (list/get) for all public-facing registries
+    // This resolves the 'Missing or insufficient permissions' error for queries
+    
     match /services { allow read, write: if true; }
     match /services/{id=**} { allow read, write: if true; }
 

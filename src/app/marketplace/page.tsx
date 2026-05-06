@@ -34,7 +34,7 @@ export default function MarketplacePage() {
     });
   }, [products, searchTerm]);
 
-  // Limit to 6 items to satisfy the 3-column, 2-row architecture
+  // Max 6 items for a balanced 3-column, 2-row layout
   const gridProducts = filteredProducts.slice(0, 6);
 
   return (
@@ -75,7 +75,7 @@ export default function MarketplacePage() {
              </div>
           </div>
 
-          {isLoading ? (
+          {isLoading && gridProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 md:py-40 gap-6">
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Syncing Registry_Data...</p>
@@ -87,7 +87,7 @@ export default function MarketplacePage() {
               <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested node pattern could not be found in the current mesh layer.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
               {gridProducts.map((product) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 

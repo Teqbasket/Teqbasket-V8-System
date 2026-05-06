@@ -112,7 +112,7 @@ export default function PortfolioPage() {
              </div>
           </div>
 
-          {isLoading ? (
+          {isLoading && filteredProjects.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 md:py-40 gap-6">
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Synchronizing Case_Study_Nodes...</p>
@@ -180,7 +180,7 @@ export default function PortfolioPage() {
                     </div>
                   </div>
                   
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.02] via-transparent to-accent/[0.02] opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.02] via-transparent to-accent/[0.02] opacity-0 group-hover:opacity-10 transition-opacity duration-700" />
                 </Link>
               ))}
             </div>
