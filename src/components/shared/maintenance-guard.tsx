@@ -39,6 +39,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     const isMaintenanceMode = settings?.maintenanceMode === true;
     const isMaintenancePage = pathname === '/maintenance';
     const isAdminPath = pathname.startsWith('/admin');
+    const isPortalPath = pathname.startsWith('/portal');
     
     // Check if the current user is a registered Admin Node
     const isFoundingAdmin = user?.email === 'teqbasketcanada@gmail.com';
@@ -66,7 +67,10 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     }
   }, [settings, staffMember, loadingDesign, hasTimedOut, pathname, user, router]);
 
-  // Optionally, we could show a subtle "calibration" loader here, but allowing the UI to render
-  // and then redirecting is smoother for the V8 aesthetic.
+  // Hide site while making the critical decision if maintenance is likely active
+  if (loadingDesign && !hasTimedOut && pathname !== '/maintenance') {
+    return null; 
+  }
+
   return <>{children}</>;
 }
