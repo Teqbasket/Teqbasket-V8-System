@@ -113,7 +113,7 @@ export default function ConsultationsPage() {
       ctx.strokeStyle = "rgba(20, 102, 204, 0.05)";
       ctx.lineWidth = 1;
       const step = 40;
-      for (let x = (frame * 0.2) % step; x < w; x += step) {
+      for (let x = (frame * 0.1) % step; x < w; x += step) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
 
@@ -163,8 +163,23 @@ export default function ConsultationsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!db || !date || !timeSlot) {
-      if (!date) toast({ title: "Date Node Missing", description: "Please select a temporal coordinate.", variant: "destructive" });
+    if (!db) return;
+
+    if (!date) {
+      toast({ 
+        title: "Temporal Coordination Error", 
+        description: "Please select a date coordinate from the temporal matrix to establish a sync point.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    if (!timeSlot) {
+      toast({ 
+        title: "Node Sync Error", 
+        description: "A specific time node (slot) must be identified before authorization.", 
+        variant: "destructive" 
+      });
       return;
     }
 
@@ -439,8 +454,8 @@ export default function ConsultationsPage() {
 
                      <Button 
                        type="submit" 
-                       disabled={submitting || !date || !timeSlot}
-                       className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20, 102, 204, 0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
+                       disabled={submitting}
+                       className="w-full h-14 bg-primary hover:bg-accent text-white font-bold rounded-2xl text-base gap-4 shadow-xl shadow-primary/20 transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
                      >
                        {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
                        {submitting ? 'Propagating...' : 'Authorize Schedule'}
