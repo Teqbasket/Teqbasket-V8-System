@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function for Admin authority
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // 1. PUBLIC REGISTRIES (Read/Write Authorization)
+    // =========================================================================
+    
+    // Explicitly allow list (collection) and get (document) for public nodes
+    // Using two-tier matching to ensure 'list' method is authorized for queries
+    
+    match /services { allow read, write: if true; }
+    match /services/{id=**} { allow read, write: if true; }
+
+    match /projects { allow read, write: if true; }
+    match /projects/{id=**} { allow read, write: if true; }
+
+    match /marketplace { allow read, write: if true; }
+    match /marketplace/{id=**} { allow read, write: if true; }
+    
+    // Public Discovery Nodes (Read-Only)
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    
+    match /industries { allow read, write: if true; }
+    match /industries/{id=**} { allow read, write: if true; }
+
+    match /settings/{id=**} { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
+    
+    // Ingestion Nodes
+    match /subscribers/{id} { allow create: if true; }
+    match /contact_inquiries/{id} { allow create: if true; }
+
+    // =========================================================================
+    // 2. SECURE IDENTITY NODES (Owner Locked)
+    // =========================================================================
+    
+    match /estimates/{id} {
+      allow create: if true;
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /support_tickets/{id} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /orders/{id} {
+      allow read: if request.auth != null && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+    }
+    
+    match /invoices/{id} {
+      allow read: if request.auth != null && (
+        resource == null || 
+        resource.data.customerId == request.auth.uid || 
+        resource.data.customerEmail == request.auth.token.email
+      );
+    }
+    
+    match /customers/{id} {
+      allow read, write: if request.auth != null && (
+        resource == null || 
+        resource.data.email == request.auth.token.email || 
+        resource.data.uid == request.auth.uid
+      );
+    }
+
+    match /staff_members/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid);
+    }
+
+    // =========================================================================
+    // 3. MASTER AUTHORITY CORE
+    // =========================================================================
+    
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
