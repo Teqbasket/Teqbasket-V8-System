@@ -128,10 +128,10 @@ export default function SystemSettings() {
     });
 
     const industries = [
-      { id: 'fintech-node', data: { name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1, status: "Active" } },
-      { id: 'healthtech-node', data: { name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2, status: "Active" } },
-      { id: 'ecommerce-node', data: { name: "E-commerce", challenge: "Elastic inventory clusters & global checkout tunnels.", icon: "ShoppingBag", priority: 3, status: "Active" } },
-      { id: 'logistics-node', data: { name: "Logistics", challenge: "Autonomous fleet propagation & real-time pathfinding.", icon: "Truck", priority: 4, status: "Active" } }
+      { id: 'fintech-node', data: { name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1, status: "Active", telemetry: "14ms Latency", throughput: "8.4 GB/s" } },
+      { id: 'healthtech-node', data: { name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2, status: "Active", telemetry: "Zero-Trust", throughput: "4.2 GB/s" } },
+      { id: 'ecommerce-node', data: { name: "E-commerce", challenge: "Elastic inventory clusters & global checkout tunnels.", icon: "ShoppingBag", priority: 3, status: "Active", telemetry: "99.9% Uptime", throughput: "12.1 GB/s" } },
+      { id: 'logistics-node', data: { name: "Logistics", challenge: "Autonomous fleet propagation & real-time pathfinding.", icon: "Truck", priority: 4, status: "Active", telemetry: "Real-time AI", throughput: "6.8 GB/s" } }
     ];
 
     industries.forEach(ind => {
