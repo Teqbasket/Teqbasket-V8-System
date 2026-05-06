@@ -195,7 +195,7 @@ export default function MaintenancePage() {
            <div className="text-left space-y-2">
              <p className="text-xs font-mono text-muted-foreground uppercase font-bold tracking-widest">Master_Terminal_Log:</p>
              <p className="text-sm font-mono text-primary/80 leading-relaxed italic">
-               "> Architecting digital flow with absolute precision. Stand by for master handshake."
+               &quot;&gt; Architecting digital flow with absolute precision. Stand by for master handshake.&quot;
              </p>
            </div>
         </div>
