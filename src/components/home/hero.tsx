@@ -20,7 +20,9 @@ export function Hero() {
     accent: content?.heroTitleAccent || "so you can manage your business.",
     subtitle: content?.heroSubtitle || "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
     primaryBtn: content?.heroPrimaryBtn || "Deploy Services",
-    secondaryBtn: content?.heroSecondaryBtn || "View Mesh"
+    primaryLink: content?.heroPrimaryLink || "/services",
+    secondaryBtn: content?.heroSecondaryBtn || "View Mesh",
+    secondaryLink: content?.heroSecondaryLink || "/portfolio"
   };
 
   const titleWords = displayContent.title.split(' ');
@@ -73,13 +75,13 @@ export function Hero() {
           </div>
           
           <div className="flex flex-col sm:flex-row gap-4 lg:gap-4 xl:gap-5 mt-4 md:mt-6 w-full sm:w-auto animate-fade-in-up opacity-0" style={{ animationDelay: `${(titleWords.length + accentWords.length) * 0.1 + 0.4}s` }}>
-            <Link href="/services" className="w-full sm:w-auto">
+            <Link href={displayContent.primaryLink} className="w-full sm:w-auto">
               <Button size="lg" className="w-full bg-primary text-white h-12 md:h-16 lg:h-14 xl:h-16 px-6 md:px-12 xl:px-10 rounded-full shadow-2xl shadow-primary/30 hover:scale-105 transition-all text-xs md:text-lg xl:text-lg font-bold group">
                 {displayContent.primaryBtn}
                 <ArrowRight className="ml-2 w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
-            <Link href="/portfolio" className="w-full sm:w-auto">
+            <Link href={displayContent.secondaryLink} className="w-full sm:w-auto">
               <Button size="lg" variant="outline" className="w-full h-12 md:h-16 lg:h-14 xl:h-16 px-6 md:px-12 xl:px-10 rounded-full border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-sm text-xs md:text-lg xl:text-lg font-medium">
                 {displayContent.secondaryBtn}
               </Button>

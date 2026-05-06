@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -30,7 +29,8 @@ import {
   Database,
   Smartphone,
   HelpCircle,
-  ShieldCheck
+  ShieldCheck,
+  Link as LinkIcon
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -43,7 +43,9 @@ const DEFAULT_HOMEPAGE = {
   heroTitleAccent: "so you can manage your business.",
   heroSubtitle: "We engineer high-performance software ecosystems, automated cloud meshes, and digital asset marketplaces for the next era of scale.",
   heroPrimaryBtn: "Deploy Services",
+  heroPrimaryLink: "/services",
   heroSecondaryBtn: "View Mesh",
+  heroSecondaryLink: "/portfolio",
   
   helpTitle: "How Can We",
   helpAccent: "Help You?",
@@ -208,7 +210,7 @@ export default function HomepageEditor() {
           desc="The primary high-impact section at the fold." 
           icon={<Home className="w-5 h-5" />}
         >
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div className="space-y-2">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Dynamic Badge</Label>
               <Input value={content.heroBadge} onChange={e => setContent({...content, heroBadge: e.target.value})} />
@@ -227,14 +229,42 @@ export default function HomepageEditor() {
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hero Mission Statement</Label>
               <Textarea value={content.heroSubtitle} onChange={e => setContent({...content, heroSubtitle: e.target.value})} rows={3} />
             </div>
-            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-white/5">
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Primary Button Label</Label>
-                <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
+
+            <div className="grid md:grid-cols-2 gap-8 pt-8 border-t border-white/5">
+              <div className="space-y-6 p-6 bg-background/40 border border-white/5 rounded-2xl">
+                 <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                    <MousePointer2 className="w-4 h-4" /> Primary CTA
+                 </h4>
+                 <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Button Label</Label>
+                      <Input value={content.heroPrimaryBtn} onChange={e => setContent({...content, heroPrimaryBtn: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-2">
+                         <LinkIcon className="w-3 h-3" /> Destination Path
+                      </Label>
+                      <Input value={content.heroPrimaryLink} onChange={e => setContent({...content, heroPrimaryLink: e.target.value})} className="font-mono text-xs" />
+                    </div>
+                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Secondary Button Label</Label>
-                <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
+
+              <div className="space-y-6 p-6 bg-background/40 border border-white/5 rounded-2xl">
+                 <h4 className="text-xs font-bold uppercase tracking-widest text-accent flex items-center gap-2">
+                    <MousePointer2 className="w-4 h-4" /> Secondary CTA
+                 </h4>
+                 <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Button Label</Label>
+                      <Input value={content.heroSecondaryBtn} onChange={e => setContent({...content, heroSecondaryBtn: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-2">
+                         <LinkIcon className="w-3 h-3" /> Destination Path
+                      </Label>
+                      <Input value={content.heroSecondaryLink} onChange={e => setContent({...content, heroSecondaryLink: e.target.value})} className="font-mono text-xs" />
+                    </div>
+                 </div>
               </div>
             </div>
           </div>
