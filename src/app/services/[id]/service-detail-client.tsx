@@ -35,7 +35,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     return doc(db, 'services', id);
   }, [db, id]);
 
-  const { data: service, loading, error } = useDoc(serviceRef);
+  const { data: service, isLoading, error } = useDoc(serviceRef);
 
   const handleShareNode = async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -56,7 +56,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -70,7 +70,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
         <h1 className="text-4xl font-editorial uppercase mb-4">Capability_Not_Found</h1>
-        <p className="text-muted-foreground max-w-md mb-8">The capability registry could not map the requested ID path in the current mesh.</p>
+        <p className="text-muted-foreground max-w-md mb-8">The capability registry could not map the requested ID path in the current mesh. Ensure you have seeded the mesh in the admin panel.</p>
         <Link href="/services">
           <Button variant="outline" className="rounded-full gap-2">
             <ArrowLeft className="w-4 h-4" /> Return to Registry Catalog

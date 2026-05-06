@@ -31,10 +31,10 @@ import {
   Calendar,
   Share2,
   Info,
-  BookOpen,
   History,
   Activity,
-  ExternalLink
+  ExternalLink,
+  BookOpen
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -60,7 +60,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     return doc(db, 'marketplace', id);
   }, [db, id]);
 
-  const { data: product, loading, error } = useDoc(productRef);
+  const { data: product, isLoading, error } = useDoc(productRef);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
@@ -148,7 +148,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -162,7 +162,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
         <h1 className="text-4xl font-editorial uppercase mb-4">Node_Not_Found</h1>
-        <p className="text-muted-foreground max-w-md mb-8">The digital asset registry could not map the requested ID path.</p>
+        <p className="text-muted-foreground max-w-md mb-8">The digital asset registry could not map the requested ID path. Ensure you have seeded the data mesh in the admin panel.</p>
         <Link href="/marketplace">
           <Button variant="outline" className="rounded-full gap-2">
             <ArrowLeft className="w-4 h-4" /> Return to Marketplace Registry

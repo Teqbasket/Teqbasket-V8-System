@@ -40,7 +40,7 @@ export default function PortfolioDetailClient({ id }: { id: string }) {
     return doc(db, 'projects', id);
   }, [db, id]);
 
-  const { data: project, loading, error } = useDoc(projectRef);
+  const { data: project, isLoading, error } = useDoc(projectRef);
   const projectPlaceholder = PlaceHolderImages.find(img => img.id === "project-ecommerce");
 
   const handleShareNode = async () => {
@@ -62,7 +62,7 @@ export default function PortfolioDetailClient({ id }: { id: string }) {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -76,7 +76,7 @@ export default function PortfolioDetailClient({ id }: { id: string }) {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <Terminal className="w-16 h-16 text-destructive mb-6 opacity-20" />
         <h1 className="text-4xl font-editorial uppercase mb-4">Project_Node_Not_Found</h1>
-        <p className="text-muted-foreground max-w-md mb-8">The project registry could not map the requested ID path in the current V8 mesh.</p>
+        <p className="text-muted-foreground max-w-md mb-8">The project registry could not map the requested ID path in the current V8 mesh. Ensure the node is seeded in the admin panel.</p>
         <Link href="/portfolio">
           <Button variant="outline" className="rounded-full gap-2">
             <ArrowLeft className="w-4 h-4" /> Return to Portfolio Registry
