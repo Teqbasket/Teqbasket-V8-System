@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 /**
- * @fileOverview MaintenanceGuard with a 2-second timeout to prevent "stuck" loading screens.
+ * @fileOverview MaintenanceGuard with optimized redirection logic and admin authority overrides.
  */
 export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,19 +22,19 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const staffRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
   
   const { data: settings, isLoading: loadingDesign } = useDoc(designRef);
-  const { data: staffMember } = useDoc(staffRef);
+  const { data: staffMember, isLoading: loadingStaff } = useDoc(staffRef);
 
   // Safety Timeout: Don't let the guard block the UI indefinitely if Firestore is slow.
   useEffect(() => {
     const timer = setTimeout(() => {
       if (loadingDesign) setHasTimedOut(true);
-    }, 2000);
+    }, 2500);
     return () => clearTimeout(timer);
   }, [loadingDesign]);
 
   useEffect(() => {
-    // If we've timed out or settings are loaded, proceed with logic
-    if ((loadingDesign && !hasTimedOut)) return;
+    // If we are still loading critical data and haven't timed out, wait.
+    if (loadingDesign && !hasTimedOut) return;
 
     const isMaintenanceMode = settings?.maintenanceMode === true;
     const isMaintenancePage = pathname === '/maintenance';
@@ -43,22 +43,30 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
     // Check if the current user is a registered Admin Node
     const isFoundingAdmin = user?.email === 'teqbasketcanada@gmail.com';
     const isInternalStaff = !!staffMember;
-    
     const hasAdminAuthority = isFoundingAdmin || isInternalStaff;
 
+    // Redirection Logic
     if (isMaintenanceMode) {
+      // If maintenance is ON and user is NOT an admin and NOT on the maintenance page, redirect them.
       if (!isMaintenancePage && !isAdminPath && !hasAdminAuthority) {
-        router.push('/maintenance');
+        router.replace('/maintenance');
+        return;
       }
+      // If maintenance is ON and user HAS admin authority but is stuck on the maintenance page, let them in.
       if (hasAdminAuthority && isMaintenancePage) {
-        router.push('/');
+        router.replace('/');
+        return;
       }
     } else {
+      // If maintenance is OFF and user is on the maintenance page, send them back home.
       if (isMaintenancePage) {
-        router.push('/');
+        router.replace('/');
+        return;
       }
     }
   }, [settings, staffMember, loadingDesign, hasTimedOut, pathname, user, router]);
 
+  // Optionally, we could show a subtle "calibration" loader here, but allowing the UI to render
+  // and then redirecting is smoother for the V8 aesthetic.
   return <>{children}</>;
 }

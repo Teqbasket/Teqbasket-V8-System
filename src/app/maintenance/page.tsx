@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from "firebase/firestore";
 import { Cpu, Zap, ShieldCheck, Loader2, Database, Globe, Terminal, Activity } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -8,6 +10,10 @@ import { cn } from "@/lib/utils";
 export default function MaintenancePage() {
   const [progress, setProgress] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const db = useFirestore();
+  const designRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
+  const { data: settings } = useDoc(designRef);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -113,6 +119,8 @@ export default function MaintenancePage() {
     };
   }, []);
 
+  const maintenanceMessage = settings?.maintenanceMessage || "Our architectural clusters are undergoing scheduled propagation. Optimizing planetary edge nodes for absolute performance.";
+
   return (
     <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden selection:bg-primary">
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
@@ -140,8 +148,7 @@ export default function MaintenancePage() {
           </h1>
           
           <p className="text-muted-foreground text-xl md:text-3xl max-w-3xl mx-auto font-light leading-relaxed">
-            Our architectural clusters are undergoing scheduled propagation. <br className="hidden md:block" />
-            Optimizing planetary edge nodes for absolute performance.
+            {maintenanceMessage}
           </p>
         </div>
 
