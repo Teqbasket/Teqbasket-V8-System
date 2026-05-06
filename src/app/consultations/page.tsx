@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
@@ -24,7 +24,7 @@ import {
   Globe
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -34,6 +34,8 @@ const TIME_SLOTS = [
 
 export default function ConsultationsPage() {
   const db = useFirestore();
+  const [mounted, setMounted] = useState(false);
+  const [today, setToday] = useState<Date>(new Date());
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [timeSlot, setTimeSlot] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +45,11 @@ export default function ConsultationsPage() {
     company: '',
     topic: ''
   });
+
+  useEffect(() => {
+    setMounted(true);
+    setToday(startOfDay(new Date()));
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,14 +127,21 @@ export default function ConsultationsPage() {
                     <div className="grid md:grid-cols-2 gap-10">
                        <div className="space-y-4">
                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Select Date</Label>
-                          <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block">
-                             <Calendar
-                               mode="single"
-                               selected={date}
-                               onSelect={setDate}
-                               className="rounded-md border-none"
-                               disabled={(date) => date < new Date() || date.getDay() === 0 || date.getDay() === 6}
-                             />
+                          <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block min-h-[350px] min-w-[280px] flex items-center justify-center">
+                             {mounted ? (
+                               <Calendar
+                                 mode="single"
+                                 selected={date}
+                                 onSelect={setDate}
+                                 className="rounded-md border-none"
+                                 disabled={(date) => date < today || date.getDay() === 0 || date.getDay() === 6}
+                               />
+                             ) : (
+                               <div className="flex flex-col items-center gap-3">
+                                 <Loader2 className="w-8 h-8 animate-spin text-primary/20" />
+                                 <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground">Calibrating_Calendar...</span>
+                               </div>
+                             )}
                           </div>
                        </div>
 
