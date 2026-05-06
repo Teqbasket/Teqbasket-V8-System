@@ -6,7 +6,7 @@ import ServiceDetailClient from "./service-detail-client";
  * Synchronized with the capability seeder nodes.
  */
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   // Synchronized with technical IDs from the system seeder
