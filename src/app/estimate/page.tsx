@@ -1,22 +1,22 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { 
   Zap, 
   Cpu, 
   Globe, 
   Smartphone, 
   Database, 
-  ArrowRight, 
   CheckCircle2, 
   Loader2, 
   Layout, 
@@ -63,10 +63,11 @@ export default function EstimatePage() {
     setPulseColor(colors[Math.floor(Math.random() * colors.length)]);
   }, [category]);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!db) return;
     setSaving(true);
     
+    const estimatesRef = collection(db, 'estimates');
     const data = {
       customerId: user?.uid || 'anonymous',
       customerName: user?.displayName || 'Anonymous Explorer',
@@ -78,21 +79,24 @@ export default function EstimatePage() {
       createdAt: serverTimestamp()
     };
 
-    try {
-      await addDoc(collection(db, 'estimates'), data);
-      toast({
-        title: "Estimate Synthesized",
-        description: "Your technical project node has been added to the registry.",
+    addDoc(estimatesRef, data)
+      .then(() => {
+        toast({
+          title: "Estimate Synthesized",
+          description: "Your technical project node has been added to the registry.",
+        });
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: estimatesRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => {
+        setSaving(false);
       });
-    } catch (e) {
-      toast({
-        title: "Propagation Failed",
-        description: "Could not link to global database. Try again later.",
-        variant: "destructive"
-      });
-    } finally {
-      setSaving(false);
-    }
   };
 
   return (

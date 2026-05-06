@@ -3,7 +3,9 @@
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, deleteDoc, doc, updateDoc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
@@ -11,16 +13,12 @@ import {
   Trash2, 
   Edit2, 
   User, 
-  Calendar, 
-  DollarSign, 
   Loader2, 
-  ArrowRight,
   TrendingUp,
   Inbox,
   Filter
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function AdminEstimates() {
@@ -51,15 +49,31 @@ export default function AdminEstimates() {
 
   const handleUpdateStatus = (id: string, status: string) => {
     if (!db) return;
-    updateDoc(doc(db, 'estimates', id), { status })
+    const docRef = doc(db, 'estimates', id);
+    const data = { status };
+    
+    updateDoc(docRef, data)
       .then(() => toast({ title: "Node Updated", description: `Estimate status set to ${status}.` }))
-      .catch(() => toast({ title: "Update Failed", variant: "destructive" }));
+      .catch(async (error) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'update',
+          requestResourceData: data
+        }));
+      });
   };
 
   const handleDelete = (id: string) => {
     if (!db) return;
-    deleteDoc(doc(db, 'estimates', id))
-      .then(() => toast({ title: "Node Terminated", variant: "destructive" }));
+    const docRef = doc(db, 'estimates', id);
+    deleteDoc(docRef)
+      .then(() => toast({ title: "Node Terminated", variant: "destructive" }))
+      .catch(async (error) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete'
+        }));
+      });
   };
 
   return (
