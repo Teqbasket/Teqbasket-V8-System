@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
@@ -6,6 +7,40 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { CanvasServiceIcon } from "./canvas-icons";
+import { useMemo } from 'react';
+
+const FALLBACK_SERVICES = [
+  {
+    id: 'v8-cloud-mesh',
+    title: "V8 Cloud Mesh",
+    description: "High-performance serverless architecture for enterprise scaling at the edge.",
+    icon: "Cloud",
+    color: "text-blue-500",
+    category: "Cloud Solutions",
+    isActive: true,
+    priority: 1
+  },
+  {
+    id: 'ai-neural-kernels',
+    title: "AI Neural Kernels",
+    description: "Integrated LLM logic for automated edge nodes and agentic flows.",
+    icon: "Code",
+    color: "text-accent",
+    category: "AI & Data Science",
+    isActive: true,
+    priority: 2
+  },
+  {
+    id: 'mobile-core',
+    title: "Mobile Core",
+    description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync.",
+    icon: "Smartphone",
+    color: "text-green-500",
+    category: "Mobile Development",
+    isActive: true,
+    priority: 3
+  }
+];
 
 export function ServicesOverview() {
   const db = useFirestore();
@@ -15,8 +50,6 @@ export function ServicesOverview() {
 
   const servicesQuery = useMemoFirebase(() => {
     if (!db) return null;
-    // Harmonized with Security Mesh Protocol v4.5.0
-    // Query includes specific filters to satisfy Query-Aware Permissions
     return query(
       collection(db, 'services'), 
       where('isActive', '==', true),
@@ -25,7 +58,12 @@ export function ServicesOverview() {
     );
   }, [db]);
 
-  const { data: services, isLoading } = useCollection(servicesQuery);
+  const { data: remoteServices, isLoading } = useCollection(servicesQuery);
+
+  const services = useMemo(() => {
+    if (remoteServices && remoteServices.length > 0) return remoteServices;
+    return FALLBACK_SERVICES;
+  }, [remoteServices]);
 
   const displayTitle = settings?.servicesTitle || "Expert";
   const displayAccent = settings?.servicesAccent || "Ecosystems";
@@ -50,13 +88,9 @@ export function ServicesOverview() {
           </Link>
         </div>
 
-        {isLoading ? (
+        {isLoading && (!remoteServices || remoteServices.length === 0) ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : !services || services.length === 0 ? (
-          <div className="text-center py-16 sm:py-20 border border-dashed border-white/10 rounded-[1.5rem] lg:rounded-[2rem]">
-            <p className="text-muted-foreground text-xs italic">Catalog is currently offline or empty.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">

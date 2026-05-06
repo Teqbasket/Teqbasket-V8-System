@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
@@ -9,6 +10,31 @@ import { ShoppingBag, Star, Download, Code, ArrowRight, Loader2 } from "lucide-r
 import Link from "next/link";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+
+const FALLBACK_PRODUCTS = [
+  {
+    id: 'v8-core-engine',
+    name: "V8 Core Engine",
+    price: "$499",
+    category: "Web Templates",
+    description: "Ultra-fast Next.js 15 starter optimized for V8 isolates. Features zero-latency hydration.",
+    rating: 5.0,
+    sales: 42,
+    isActive: true,
+    tags: ["Next.js", "V8", "TypeScript"]
+  },
+  {
+    id: 'quantum-analytics',
+    name: "Quantum Analytics",
+    price: "$299",
+    category: "Data Visualization",
+    description: "Real-time telemetry dashboard with 3D projection. High-fidelity mesh visualization.",
+    rating: 4.8,
+    sales: 128,
+    isActive: true,
+    tags: ["Three.js", "Analytics"]
+  }
+];
 
 export function MarketplaceHighlight() {
   const db = useFirestore();
@@ -26,7 +52,12 @@ export function MarketplaceHighlight() {
     );
   }, [db]);
 
-  const { data: products, loading } = useCollection(productsQuery);
+  const { data: remoteProducts, isLoading } = useCollection(productsQuery);
+
+  const products = useMemo(() => {
+    if (remoteProducts && remoteProducts.length > 0) return remoteProducts;
+    return FALLBACK_PRODUCTS;
+  }, [remoteProducts]);
 
   const displayTitle = settings?.marketplaceTitle || "Premium";
   const displayAccent = settings?.marketplaceAccent || "Digital Assets";
@@ -58,13 +89,9 @@ export function MarketplaceHighlight() {
           </Link>
         </div>
 
-        {loading ? (
+        {isLoading && (!remoteProducts || remoteProducts.length === 0) ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : !products || products.length === 0 ? (
-          <div className="text-center py-16 sm:py-20 border border-dashed border-white/10 rounded-[1.5rem] lg:rounded-[2rem]">
-             <p className="text-muted-foreground text-xs sm:text-sm italic">Registry is currently initializing.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
@@ -99,7 +126,7 @@ export function MarketplaceHighlight() {
                 
                 <div className="p-5 sm:p-8 flex-1 flex flex-col">
                   <div className="flex items-center justify-between mb-3 sm:mb-4">
-                    <h3 className="font-headline font-bold text-lg lg:text-2xl tracking-tight truncate mr-2">{product.name || "Unnamed Asset"}</h3>
+                    <h3 className="font-headline font-bold text-lg lg:text-2xl tracking-tight truncate mr-2 uppercase">{product.name || "Unnamed Asset"}</h3>
                     <div className="flex items-center gap-1 px-1.5 py-0.5 sm:px-2 sm:py-1 bg-yellow-500/10 rounded-md shrink-0">
                       <Star className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-yellow-500 fill-current" />
                       <span className="text-[8px] sm:text-[10px] font-bold text-yellow-500">{product.rating || "5.0"}</span>
@@ -114,14 +141,14 @@ export function MarketplaceHighlight() {
                     ))}
                   </div>
 
-                  <p className="text-muted-foreground text-[10px] sm:text-xs lg:text-sm mb-6 sm:mb-8 leading-relaxed line-clamp-2">
+                  <p className="text-muted-foreground text-[10px] sm:text-xs lg:text-sm mb-6 sm:mb-8 leading-relaxed font-light line-clamp-2">
                     {product.description || "Atomic component architecture with zero-dependency logic."}
                   </p>
 
                   <div className="mt-auto flex items-center justify-between pt-4 sm:pt-6 border-t border-white/5">
                     <div className="flex flex-col">
-                      <span className="text-[7px] sm:text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Registry Price</span>
-                      <span className="text-xl sm:text-3xl font-editorial text-accent">{product.price || "Contact Sales"}</span>
+                      <span className="text-[7px] sm:text-[9px] text-muted-foreground uppercase tracking-widest font-bold mb-1 opacity-60">Acquisition Node</span>
+                      <span className="text-xl sm:text-3xl font-editorial text-accent leading-none">{product.price || "Contact Sales"}</span>
                     </div>
                     <Button size="icon" className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-primary hover:bg-accent transition-colors shadow-lg shadow-primary/20">
                       <Download className="w-4 h-4 sm:w-6 sm:h-6" />
