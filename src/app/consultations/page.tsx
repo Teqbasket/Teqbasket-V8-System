@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -26,7 +27,8 @@ import {
   Layers,
   Fingerprint,
   Radio,
-  Search
+  Search,
+  ChevronRight
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
@@ -36,6 +38,16 @@ import { Badge } from "@/components/ui/badge";
 
 const TIME_SLOTS = [
   "09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"
+];
+
+const HELP_TOPICS = [
+  "Custom Software Development",
+  "Cloud Infrastructure & Mesh",
+  "Agentic AI Integration",
+  "UI/UX Neural Strategy",
+  "E-commerce Core Engineering",
+  "Enterprise ERP Kernels",
+  "Zero-Trust Security Audit"
 ];
 
 export default function ConsultationsPage() {
@@ -49,7 +61,8 @@ export default function ConsultationsPage() {
     name: '',
     email: '',
     company: '',
-    topic: ''
+    topic: '',
+    objective: ''
   });
 
   useEffect(() => {
@@ -80,7 +93,7 @@ export default function ConsultationsPage() {
           title: "Protocol Initialized",
           description: "Discovery session scheduled in the V8 mesh.",
         });
-        setFormData({ name: '', email: '', company: '', topic: '' });
+        setFormData({ name: '', email: '', company: '', topic: '', objective: '' });
         setDate(undefined);
         setTimeSlot("");
       })
@@ -146,16 +159,14 @@ export default function ConsultationsPage() {
 
                           {/* NODE-CALENDAR INTERFACE */}
                           <div className="relative p-0.5 group/cal">
-                             {/* Terminal Corner Accents */}
                              <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-primary/40 rounded-tl-sm" />
                              <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-primary/40 rounded-tr-sm" />
                              <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-primary/40 rounded-bl-sm" />
                              <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-primary/40 rounded-br-sm" />
 
                              <div className="bg-[#08090C] rounded-xl border border-white/5 overflow-hidden min-h-[380px] flex items-center justify-center relative">
-                                {/* Scanline Diagnostic Overlay */}
-                                <div className="absolute inset-0 pointer-events-none opacity-5 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-20 bg-[length:100%_2px,3px_100%]" />
-                                <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
+                                <div className="absolute inset-0 pointer-events-none opacity-5 bg-[length:100%_2px,3px_100%] z-20" style={{ backgroundImage: 'linear-gradient(rgba(18,16,16,0) 50%,rgba(0,0,0,0.25) 50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))' }} />
+                                <div className="absolute inset-0 bg-[size:20px_20px] pointer-events-none" style={{ backgroundImage: 'linear-gradient(rgba(20,102,204,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(20,102,204,0.02) 1px,transparent 1px)' }} />
                                 
                                 {mounted ? (
                                   <div className="relative z-10 w-full flex justify-center py-4">
@@ -182,7 +193,6 @@ export default function ConsultationsPage() {
                                 )}
                              </div>
                              
-                             {/* Node Metadata Footer */}
                              <div className="mt-3 flex justify-between items-center px-1">
                                 <span className="text-[7px] font-mono text-muted-foreground uppercase tracking-widest">Earth_Sync: 14ms</span>
                                 <span className="text-[7px] font-mono text-primary uppercase tracking-widest font-bold">Node_Registry: Active</span>
@@ -261,7 +271,7 @@ export default function ConsultationsPage() {
             {/* Right Node: Identity Registry */}
             <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-32">
                <Card className="bg-[#050608] border border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none opacity-20" />
+                  <div className="absolute inset-0 bg-[size:40px_40px] pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(20,102,204,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(20,102,204,0.05) 1px,transparent 1px)' }} />
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
                   
                   <div className="relative z-10 space-y-10 md:space-y-12">
@@ -276,26 +286,31 @@ export default function ConsultationsPage() {
                               <span className="text-[8px] font-mono text-green-500 font-bold uppercase tracking-widest">MASTER_SYNC</span>
                            </div>
                         </div>
-                        <h3 className="text-3xl md:text-5xl font-headline font-bold uppercase tracking-tight leading-none">Identity <span className="text-primary">Registry</span></h3>
+                        <h3 className="text-3xl md:text-5xl font-headline font-bold uppercase tracking-tight leading-none text-white">Identity <span className="text-primary">Registry</span></h3>
                         <p className="text-[10px] md:text-xs uppercase font-bold tracking-widest text-muted-foreground opacity-60 leading-relaxed max-w-xs">Establishing unique identity nodes for secure architectural synchronization.</p>
                      </div>
 
                      <div className="space-y-8">
+                        {/* 01 Identity_Node */}
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
-                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">01</Badge> Identity_Node
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
+                              <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">01</Badge> 
+                              Identity_Node
                            </Label>
                            <Input 
-                             placeholder="e.g. Alexander Vance"
+                             placeholder="Full Name / Legal Identity"
                              value={formData.name}
                              onChange={e => setFormData({...formData, name: e.target.value})}
                              required
                              className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl text-lg font-headline tracking-tight"
                            />
                         </div>
+
+                        {/* 02 Neural_Inbox */}
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
-                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">02</Badge> Neural_Inbox
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
+                              <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">02</Badge> 
+                              Neural_Inbox
                            </Label>
                            <Input 
                              type="email"
@@ -306,25 +321,49 @@ export default function ConsultationsPage() {
                              className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-mono text-sm"
                            />
                         </div>
+
+                        {/* 03 Enterprise_Cluster */}
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
-                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">03</Badge> Enterprise_Cluster
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
+                              <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">03</Badge> 
+                              Enterprise_Cluster
                            </Label>
                            <Input 
-                             placeholder="Organization / Entity"
+                             placeholder="Organization / Entity Node"
                              value={formData.company}
                              onChange={e => setFormData({...formData, company: e.target.value})}
                              className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-medium"
                            />
                         </div>
+
+                        {/* 04 How Can We Help You? */}
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
-                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">04</Badge> Discovery_Objective
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
+                              <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">04</Badge> 
+                              How Can We Help You?
+                           </Label>
+                           <Select value={formData.topic} onValueChange={val => setFormData({...formData, topic: val})}>
+                              <SelectTrigger className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl">
+                                 <SelectValue placeholder="Select Inquiry Type" />
+                              </SelectTrigger>
+                              <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10">
+                                 {HELP_TOPICS.map(topic => (
+                                    <SelectItem key={topic} value={topic} className="py-3 uppercase font-mono text-[10px] tracking-widest">{topic}</SelectItem>
+                                 ))}
+                              </SelectContent>
+                           </Select>
+                        </div>
+
+                        {/* 05 Discovery_Objective */}
+                        <div className="space-y-3">
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
+                              <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">05</Badge> 
+                              Discovery_Objective
                            </Label>
                            <Textarea 
-                             placeholder="Briefly describe the architectural challenges..."
-                             value={formData.topic}
-                             onChange={e => setFormData({...formData, topic: e.target.value})}
+                             placeholder="Briefly describe the architectural challenges or project requirements..."
+                             value={formData.objective}
+                             onChange={e => setFormData({...formData, objective: e.target.value})}
                              className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl leading-relaxed text-sm"
                            />
                         </div>
@@ -335,7 +374,7 @@ export default function ConsultationsPage() {
                         <Button 
                           type="submit" 
                           disabled={submitting || !date || !timeSlot}
-                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20,102,204,0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
+                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20, 102, 204, 0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
                         >
                           <div className="absolute inset-0 holographic-shimmer opacity-20 pointer-events-none" />
                           {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
@@ -351,10 +390,6 @@ export default function ConsultationsPage() {
                         <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                            <div className="h-full bg-primary/40 w-full animate-pulse" />
                         </div>
-                        <p className="text-[9px] font-mono text-muted-foreground/60 leading-relaxed uppercase">
-                           &gt; initializing zero-trust authentication handshake...<br/>
-                           &gt; waiting for temporal coordination signature...
-                        </p>
                      </div>
                   </div>
                   
