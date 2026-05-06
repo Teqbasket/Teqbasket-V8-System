@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export default function MarketplacePage() {
   
   const marketplaceQuery = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, 'marketplace'), where('isActive', '==', true));
+    return query(collection(db, 'marketplace'), orderBy('isActive', 'desc'));
   }, [db]);
 
   const { data: products, isLoading } = useCollection(marketplaceQuery);
@@ -27,11 +27,15 @@ export default function MarketplacePage() {
 
   const filteredProducts = useMemo(() => {
     if (!products) return [];
-    return products.filter(p => 
-      p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return products.filter(p => {
+      const isSearchMatch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           p.category?.toLowerCase().includes(searchTerm.toLowerCase());
+      return p.isActive !== false && isSearchMatch;
+    });
   }, [products, searchTerm]);
+
+  // Limit to 6 items to satisfy the 3-column, 2-row architecture
+  const gridProducts = filteredProducts.slice(0, 6);
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary">
@@ -67,9 +71,6 @@ export default function MarketplacePage() {
                       className="h-12 md:h-14 lg:h-12 xl:h-16 pl-12 bg-secondary/20 border-white/5 rounded-xl md:rounded-2xl focus:ring-primary focus:border-primary transition-all text-xs md:text-sm" 
                     />
                   </div>
-                  <Button variant="outline" className="h-12 md:h-14 lg:h-12 xl:h-16 px-6 lg:px-8 rounded-xl md:rounded-2xl border-white/5 bg-white/5 gap-2 text-[10px] md:text-xs font-bold uppercase tracking-widest">
-                    <Filter className="w-4 h-4" /> Filter Mesh
-                  </Button>
                 </div>
              </div>
           </div>
@@ -79,21 +80,21 @@ export default function MarketplacePage() {
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Syncing Registry_Data...</p>
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : gridProducts.length === 0 ? (
             <div className="text-center py-20 md:py-32 lg:py-40 bg-secondary/5 rounded-[2rem] md:rounded-[3rem] border border-dashed border-white/10">
               <Terminal className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground/20 mx-auto mb-6" />
               <p className="text-xl md:text-2xl lg:text-3xl font-headline font-bold mb-2">Registry_Node_Empty</p>
-              <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested node pattern could not be found in the current mesh layer. Try a different query or scan higher frequencies.</p>
+              <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested node pattern could not be found in the current mesh layer.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
-              {filteredProducts.map((product) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
+              {gridProducts.map((product) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 
                   key={product.id}
                   className="group relative flex flex-col rounded-[1.5rem] md:rounded-[2rem] xl:rounded-[3.5rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl"
                 >
-                  <div className="aspect-video lg:aspect-[16/10] relative overflow-hidden bg-[#0A0C10]">
+                  <div className="aspect-video relative overflow-hidden bg-[#0A0C10]">
                     <Image 
                       src={product.imageUrl || marketplaceImg?.imageUrl || "https://picsum.photos/seed/teq7/800/600"} 
                       alt={product.name}
