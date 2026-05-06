@@ -23,8 +23,31 @@ import { useState, useMemo } from 'react';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 
+const FALLBACK_PROJECTS = [
+  {
+    id: 'global-ecommerce-hub',
+    title: "Global E-commerce Hub",
+    description: "A high-performance retail mesh with real-time inventory synchronization across planetary edge nodes.",
+    category: "E-commerce",
+    client: "Global Retail Node",
+    completionDate: "2024-05-14",
+    isActive: true,
+    isFeatured: true
+  },
+  {
+    id: 'ai-support-neural-node',
+    title: "AI Support Neural Node",
+    description: "Automated customer support using agentic LLM pipelines for instant query resolution.",
+    category: "Artificial Intelligence",
+    client: "Fintech Core",
+    completionDate: "2024-06-02",
+    isActive: true,
+    isFeatured: true
+  }
+];
+
 const PROJECT_CATEGORIES = [
-  "All Projects",
+  "All Nodes",
   "E-commerce",
   "Fintech",
   "Healthtech",
@@ -50,8 +73,8 @@ export default function PortfolioPage() {
   const projectPlaceholder = PlaceHolderImages.find(img => img.id === "project-ecommerce");
 
   const filteredProjects = useMemo(() => {
-    if (!projects) return [];
-    return projects.filter(p => {
+    const source = (projects && projects.length > 0) ? projects : FALLBACK_PROJECTS;
+    return source.filter(p => {
       const isActive = p.isActive !== false;
       const matchesSearch = p.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            p.description?.toLowerCase().includes(searchTerm.toLowerCase());

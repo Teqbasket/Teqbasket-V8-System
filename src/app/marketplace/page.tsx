@@ -13,6 +13,35 @@ import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useState, useMemo } from 'react';
 
+const FALLBACK_PRODUCTS = [
+  {
+    id: 'v8-core-engine',
+    name: "V8 Core Engine",
+    price: "$499",
+    category: "Web Templates",
+    description: "Ultra-fast Next.js 15 starter optimized for V8 isolates. Features zero-latency hydration.",
+    version: "1.0.0",
+    developer: "Teqbasket Core",
+    rating: 5.0,
+    sales: 42,
+    isFeatured: true,
+    isActive: true
+  },
+  {
+    id: 'quantum-analytics',
+    name: "Quantum Analytics",
+    price: "$299",
+    category: "Data Visualization",
+    description: "Real-time telemetry dashboard with 3D projection. High-fidelity mesh visualization.",
+    version: "2.1.4",
+    developer: "Teqbasket Core",
+    rating: 4.8,
+    sales: 128,
+    isFeatured: false,
+    isActive: true
+  }
+];
+
 export default function MarketplacePage() {
   const db = useFirestore();
   const [searchTerm, setSearchTerm] = useState("");
@@ -26,15 +55,15 @@ export default function MarketplacePage() {
   const marketplaceImg = PlaceHolderImages.find(img => img.id === "marketplace-code");
 
   const filteredProducts = useMemo(() => {
-    if (!products) return [];
-    return products.filter(p => {
+    const source = (products && products.length > 0) ? products : FALLBACK_PRODUCTS;
+    return source.filter(p => {
       const isSearchMatch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            p.category?.toLowerCase().includes(searchTerm.toLowerCase());
       return p.isActive !== false && isSearchMatch;
     });
   }, [products, searchTerm]);
 
-  // Max 6 items for a balanced 3-column, 2-row layout
+  // Limit to 6 items for 2-column, 3-row layout
   const gridProducts = filteredProducts.slice(0, 6);
 
   return (
@@ -87,7 +116,7 @@ export default function MarketplacePage() {
               <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested node pattern could not be found in the current mesh layer.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 md:gap-8 xl:gap-12">
               {gridProducts.map((product) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 

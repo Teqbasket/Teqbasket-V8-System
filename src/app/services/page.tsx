@@ -24,6 +24,39 @@ import { useState, useMemo } from 'react';
 import { CanvasServiceIcon } from "@/components/home/canvas-icons";
 import { cn } from "@/lib/utils";
 
+const FALLBACK_SERVICES = [
+  {
+    id: 'v8-cloud-mesh',
+    title: "V8 Cloud Mesh",
+    description: "High-performance serverless architecture for enterprise scaling at the edge.",
+    icon: "Cloud",
+    color: "text-blue-500",
+    category: "Cloud Solutions",
+    isActive: true,
+    priority: 1
+  },
+  {
+    id: 'ai-neural-kernels',
+    title: "AI Neural Kernels",
+    description: "Integrated LLM logic for automated edge nodes and agentic flows.",
+    icon: "Code",
+    color: "text-accent",
+    category: "AI & Data Science",
+    isActive: true,
+    priority: 2
+  },
+  {
+    id: 'mobile-core',
+    title: "Mobile Core",
+    description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync.",
+    icon: "Smartphone",
+    color: "text-green-500",
+    category: "Mobile Development",
+    isActive: true,
+    priority: 3
+  }
+];
+
 const SERVICE_CATEGORIES = [
   "All Nodes",
   "Web Development",
@@ -40,7 +73,6 @@ export default function ServicesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("All Nodes");
   
-  // Simplified query to avoid composite index requirements
   const servicesQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
@@ -52,8 +84,8 @@ export default function ServicesPage() {
   const { data: services, isLoading } = useCollection(servicesQuery);
 
   const filteredServices = useMemo(() => {
-    if (!services) return [];
-    return services.filter(s => {
+    const source = (services && services.length > 0) ? services : FALLBACK_SERVICES;
+    return source.filter(s => {
       const isActive = s.isActive !== false;
       const matchesSearch = s.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            s.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -68,7 +100,6 @@ export default function ServicesPage() {
       
       <main className="pt-28 md:pt-40 lg:pt-36 xl:pt-48 pb-20 md:pb-32">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          {/* Header Node */}
           <div className="relative mb-12 md:mb-20 lg:mb-16 xl:mb-32 text-center lg:text-left">
              <div className="absolute -top-24 -left-24 w-64 md:w-96 lg:w-[30rem] h-64 md:h-96 lg:h-[30rem] bg-primary/10 blur-[100px] md:blur-[150px] lg:blur-[200px] rounded-full pointer-events-none" />
              
@@ -115,7 +146,7 @@ export default function ServicesPage() {
              </div>
           </div>
 
-          {isLoading ? (
+          {isLoading && filteredServices.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 md:py-40 gap-6">
               <Loader2 className="w-8 h-8 md:w-10 md:h-10 animate-spin text-primary" />
               <p className="text-muted-foreground font-mono tracking-widest uppercase text-[8px] md:text-[10px]">Synchronizing Registry_Nodes...</p>
@@ -184,7 +215,6 @@ export default function ServicesPage() {
             </div>
           )}
 
-          {/* Infrastructure Stats Mesh */}
           <div className="mt-20 md:mt-32 xl:mt-56 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 lg:gap-12">
              {[
                { label: "Uptime Node", value: "99.999%", icon: Activity, color: "text-green-500" },
@@ -202,7 +232,6 @@ export default function ServicesPage() {
              ))}
           </div>
           
-          {/* Custom Inquiry Section */}
           <div className="mt-20 md:mt-32 xl:mt-56 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[7rem] bg-[#050608] border border-white/5 p-8 md:p-16 xl:p-32 group">
             <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[80px] md:blur-[100px] xl:blur-[200px] rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none" />
             
