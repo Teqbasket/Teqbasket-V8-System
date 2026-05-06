@@ -63,8 +63,8 @@ export default function MarketplacePage() {
     });
   }, [products, searchTerm]);
 
-  // Limit to 6 items for 2-column, 3-row layout
-  const gridProducts = filteredProducts.slice(0, 6);
+  // Expanded limit for 3-column layout (multiples of 3)
+  const gridProducts = filteredProducts.slice(0, 12);
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary">
@@ -116,7 +116,7 @@ export default function MarketplacePage() {
               <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested node pattern could not be found in the current mesh layer.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 md:gap-8 xl:gap-12">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 xl:gap-12">
               {gridProducts.map((product) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 
@@ -153,30 +153,30 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                   
-                  <div className="p-6 md:p-8 xl:p-12 flex-1 flex flex-col">
+                  <div className="p-6 md:p-8 xl:p-10 flex-1 flex flex-col">
                     <div className="flex items-center justify-between mb-4 md:mb-5">
-                      <h3 className="text-lg md:text-xl xl:text-4xl font-headline font-bold tracking-tight truncate mr-4 uppercase">{product.name}</h3>
+                      <h3 className="text-lg md:text-xl xl:text-3xl font-headline font-bold tracking-tight truncate mr-4 uppercase">{product.name}</h3>
                       <div className="flex items-center gap-1 px-1.5 py-0.5 md:py-1 bg-yellow-500/10 rounded-lg border border-yellow-500/20 shrink-0">
                         <Star className="w-2.5 h-2.5 md:w-3.5 h-3.5 text-yellow-500 fill-current" />
                         <span className="text-[8px] md:text-[10px] xl:text-xs font-bold text-yellow-500">{product.rating || "5.0"}</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 md:gap-4 text-[7px] md:text-[9px] xl:text-[10px] text-muted-foreground uppercase tracking-[0.1em] xl:tracking-[0.15em] font-bold mb-5 xl:mb-10">
+                    <div className="flex items-center gap-3 md:gap-4 text-[7px] md:text-[9px] xl:text-[10px] text-muted-foreground uppercase tracking-[0.1em] xl:tracking-[0.15em] font-bold mb-5 xl:mb-8">
                       <span className="flex items-center gap-1 md:gap-1.5"><Box className="w-3 h-3 md:w-4 h-4" /> v{product.version || "1.0.0"}</span>
                       <span className="flex items-center gap-1 md:gap-1.5 truncate"><User className="w-3 h-3 md:w-4 h-4" /> {product.developer || "Teqbasket_Core"}</span>
                     </div>
 
-                    <p className="text-muted-foreground text-[10px] md:text-sm leading-relaxed mb-6 md:mb-8 xl:mb-12 line-clamp-3 font-light lg:pr-2">
+                    <p className="text-muted-foreground text-[10px] md:text-sm leading-relaxed mb-6 md:mb-8 xl:mb-10 line-clamp-3 font-light lg:pr-2">
                       {product.description || `High-performance ${product.category} logic engine built with zero-trust security patterns for enterprise scalability.`}
                     </p>
 
                     <div className="mt-auto flex items-center justify-between pt-4 md:pt-6 border-t border-white/5">
                       <div className="flex flex-col">
                         <span className="text-[7px] md:text-[8px] xl:text-[9px] text-muted-foreground uppercase tracking-widest font-bold mb-1 opacity-60">Acquisition Node</span>
-                        <span className="text-lg md:text-2xl xl:text-5xl font-editorial text-accent leading-none">{product.price}</span>
+                        <span className="text-lg md:text-2xl xl:text-4xl font-editorial text-accent leading-none">{product.price}</span>
                       </div>
-                      <Button size="icon" variant="ghost" className="w-10 h-10 md:w-12 md:h-12 xl:w-16 xl:h-16 rounded-xl bg-white/5 hover:bg-primary transition-all text-primary hover:text-white group-hover:scale-110 shadow-lg">
+                      <Button size="icon" variant="ghost" className="w-10 h-10 md:w-12 md:h-12 xl:w-14 xl:h-14 rounded-xl bg-white/5 hover:bg-primary transition-all text-primary hover:text-white group-hover:scale-110 shadow-lg">
                         <ArrowRight className="w-4 h-4 md:w-6 md:h-6" />
                       </Button>
                     </div>
