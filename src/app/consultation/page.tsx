@@ -2,8 +2,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,20 +35,27 @@ import { format, startOfDay } from "date-fns";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from "@/components/ui/badge";
+import { sendConsultationEmails } from '@/ai/flows/send-consultation-email-flow';
 
-const TIME_SLOTS = [
-  "09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"
-];
-
-const HELP_TOPICS = [
-  "Custom Software Development",
-  "Cloud Infrastructure & Mesh",
-  "Agentic AI Integration",
-  "UI/UX Neural Strategy",
-  "E-commerce Core Engineering",
-  "Enterprise ERP Kernels",
-  "Zero-Trust Security Audit"
-];
+const DEFAULT_SETTINGS = {
+  heroTitle: "Schedule",
+  heroAccent: "Discovery",
+  heroSubtitle: "Initialize a high-bandwidth technical consultation with our lead architects to map your next high-performance ecosystem.",
+  topics: [
+    "Custom Software Development",
+    "Cloud Infrastructure & Mesh",
+    "Agentic AI Integration",
+    "UI/UX Neural Strategy",
+    "E-commerce Core Engineering",
+    "Enterprise ERP Kernels",
+    "Zero-Trust Security Audit"
+  ],
+  timeSlots: [
+    "09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"
+  ],
+  policyTitle: "Discovery Policy",
+  policyDesc: "All discovery nodes are strictly confidential. We provide a zero-cost 30-minute technical roadmap as a prerequisite for V8 mesh engagement. Security protocols verified."
+};
 
 export default function ConsultationPage() {
   const db = useFirestore();
@@ -64,6 +71,10 @@ export default function ConsultationPage() {
     topic: '',
     objective: ''
   });
+
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "consultations") : null, [db]);
+  const { data: remoteSettings } = useDoc(settingsRef);
+  const settings = remoteSettings || DEFAULT_SETTINGS;
 
   useEffect(() => {
     setMounted(true);
@@ -89,9 +100,18 @@ export default function ConsultationPage() {
 
     addDoc(consultationRef, data)
       .then(() => {
+        // Dispatch Email Propagation via Genkit Flow
+        sendConsultationEmails({
+          clientName: formData.name,
+          clientEmail: formData.email,
+          date: format(date, "MMMM dd, yyyy"),
+          timeSlot,
+          topic: formData.topic
+        });
+
         toast({
           title: "Protocol Initialized",
-          description: "Discovery session scheduled in the V8 mesh.",
+          description: "Discovery session scheduled and node alerts propagated via SMTP.",
         });
         setFormData({ name: '', email: '', company: '', topic: '', objective: '' });
         setDate(undefined);
@@ -122,10 +142,10 @@ export default function ConsultationPage() {
               <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Discovery Protocol v8.4</span>
             </div>
             <h1 className="text-4xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-none">
-              Schedule <span className="text-primary">Discovery</span>
+              {settings.heroTitle} <span className="text-primary">{settings.heroAccent}</span>
             </h1>
             <p className="text-sm md:text-xl text-muted-foreground leading-relaxed max-w-3xl mx-auto font-light">
-              Initialize a high-bandwidth technical consultation with our lead architects to map your next high-performance ecosystem.
+              {settings.heroSubtitle}
             </p>
           </div>
 
@@ -157,7 +177,6 @@ export default function ConsultationPage() {
                             </div>
                           </div>
 
-                          {/* NODE-CALENDAR INTERFACE */}
                           <div className="relative p-0.5 group/cal">
                              <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-primary/40 rounded-tl-sm" />
                              <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-primary/40 rounded-tr-sm" />
@@ -208,7 +227,7 @@ export default function ConsultationPage() {
                                  <SelectValue placeholder="Identify Time Node" />
                                </SelectTrigger>
                                <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10">
-                                 {TIME_SLOTS.map(slot => (
+                                 {settings.timeSlots.map(slot => (
                                    <SelectItem key={slot} value={slot} className="py-3 uppercase font-mono text-xs tracking-widest">{slot}</SelectItem>
                                  ))}
                                </SelectContent>
@@ -260,9 +279,9 @@ export default function ConsultationPage() {
                   </div>
                   <Terminal className="w-6 h-6 text-primary shrink-0 mt-1" />
                   <div className="space-y-1">
-                    <p className="text-sm font-bold uppercase tracking-tight">Discovery Policy</p>
+                    <p className="text-sm font-bold uppercase tracking-tight">{settings.policyTitle}</p>
                     <p className="text-xs text-muted-foreground leading-relaxed font-light italic">
-                      "&gt; All discovery nodes are strictly confidential. We provide a zero-cost 30-minute technical roadmap as a prerequisite for V8 mesh engagement. Security protocols verified."
+                      "&gt; {settings.policyDesc}"
                     </p>
                   </div>
                </div>
@@ -291,7 +310,6 @@ export default function ConsultationPage() {
                      </div>
 
                      <div className="space-y-8">
-                        {/* 01 Identity_Node */}
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
                               <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">01</Badge> 
@@ -306,7 +324,6 @@ export default function ConsultationPage() {
                            />
                         </div>
 
-                        {/* 02 Neural_Inbox */}
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
                               <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">02</Badge> 
@@ -322,7 +339,6 @@ export default function ConsultationPage() {
                            />
                         </div>
 
-                        {/* 03 Enterprise_Cluster */}
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
                               <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">03</Badge> 
@@ -336,7 +352,6 @@ export default function ConsultationPage() {
                            />
                         </div>
 
-                        {/* 04 How Can We Help You? */}
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
                               <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">04</Badge> 
@@ -347,21 +362,20 @@ export default function ConsultationPage() {
                                  <SelectValue placeholder="Select Inquiry Type" />
                               </SelectTrigger>
                               <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10">
-                                 {HELP_TOPICS.map(topic => (
+                                 {settings.topics.map(topic => (
                                     <SelectItem key={topic} value={topic} className="py-3 uppercase font-mono text-[10px] tracking-widest">{topic}</SelectItem>
                                  ))}
                               </SelectContent>
                            </Select>
                         </div>
 
-                        {/* 05 Discovery_Objective */}
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-3">
                               <Badge variant="outline" className="text-[10px] w-7 h-7 flex items-center justify-center border-primary/30 text-primary font-bold font-mono">05</Badge> 
                               Discovery_Objective
                            </Label>
                            <Textarea 
-                             placeholder="Briefly describe the architectural challenges or project requirements..."
+                             placeholder="Briefly describe the architectural challenges..."
                              value={formData.objective}
                              onChange={e => setFormData({...formData, objective: e.target.value})}
                              className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl leading-relaxed text-sm"
@@ -392,11 +406,8 @@ export default function ConsultationPage() {
                         </div>
                      </div>
                   </div>
-                  
-                  <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity" />
                </Card>
             </div>
-
           </form>
         </div>
       </main>

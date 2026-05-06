@@ -1,3 +1,4 @@
+
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -27,7 +28,8 @@ import {
   Terminal,
   Loader2,
   Contact,
-  CalendarCheck
+  CalendarCheck,
+  Timer
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -58,6 +60,7 @@ const adminNav = [
 const configNav = [
   { name: "Header Editor", href: "/admin/settings/header", icon: Layout },
   { name: "Homepage Editor", href: "/admin/settings/homepage", icon: Home },
+  { name: "Discovery Editor", href: "/admin/settings/consultations", icon: Timer },
   { name: "Contact Editor", href: "/admin/settings/contact", icon: Contact },
   { name: "Footer Editor", href: "/admin/settings/footer", icon: PanelsTopLeft },
   { name: "Site Design", href: "/admin/settings/design", icon: Globe },

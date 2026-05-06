@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Service": {
@@ -120,6 +121,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "date", "timeSlot"]
+    },
+    "ConsultationSettings": {
+      "title": "ConsultationSettings",
+      "description": "Configuration for the discovery protocol page.",
+      "type": "object",
+      "properties": {
+        "heroTitle": { "type": "string" },
+        "heroAccent": { "type": "string" },
+        "heroSubtitle": { "type": "string" },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "timeSlots": { "type": "array", "items": { "type": "string" } },
+        "policyTitle": { "type": "string" },
+        "policyDesc": { "type": "string" }
+      }
     }
   },
   "auth": {
