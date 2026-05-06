@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -10,6 +10,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const db = useFirestore();
   const { user } = useUser();
+  const [hasTimedOut, setHasTimedOut] = useState(false);
   
   // Publicly accessible design settings (contains maintenance status)
   const designRef = useMemoFirebase(() => db ? doc(db, "settings", "design") : null, [db]);
@@ -20,8 +21,16 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const { data: settings, loading: loadingDesign } = useDoc(designRef);
   const { data: staffMember, loading: loadingStaff } = useDoc(staffRef);
 
+  // Safety Timeout: Don't let the guard block the UI indefinitely if Firestore is slow
   useEffect(() => {
-    if (loadingDesign || !settings) return;
+    const timer = setTimeout(() => {
+      if (loadingDesign) setHasTimedOut(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [loadingDesign]);
+
+  useEffect(() => {
+    if ((loadingDesign && !hasTimedOut) || !settings) return;
 
     const isMaintenanceMode = settings.maintenanceMode === true;
     const isMaintenancePage = pathname === '/maintenance';
@@ -49,7 +58,7 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
         router.push('/');
       }
     }
-  }, [settings, staffMember, loadingDesign, pathname, user, router]);
+  }, [settings, staffMember, loadingDesign, hasTimedOut, pathname, user, router]);
 
   return <>{children}</>;
 }

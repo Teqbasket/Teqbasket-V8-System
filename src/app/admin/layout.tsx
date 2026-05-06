@@ -99,21 +99,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const isAdmin = user && (AUTHORIZED_ADMINS.includes(user.email || "") || staffMember);
 
+  // Faster transition from loading to content
   if (isUserLoading || (user && loadingStaff)) {
     return (
-      <div className="h-screen w-full bg-background flex flex-col items-center justify-center gap-6">
+      <div className="h-svh w-full bg-[#050608] flex flex-col items-center justify-center gap-6">
         <div className="relative">
-          <Cpu className="w-16 h-16 text-primary animate-spin" />
-          <div className="absolute inset-0 rounded-full border border-primary/20 animate-ping" />
+          <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+             <Cpu className="w-8 h-8 text-primary animate-spin" style={{ animationDuration: '3s' }} />
+          </div>
+          <div className="absolute inset-0 rounded-full border border-primary/20 animate-ping opacity-20" />
         </div>
-        <p className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.4em]">Verifying_Identity_Matrix...</p>
+        <p className="text-muted-foreground font-mono text-[8px] uppercase tracking-[0.4em] animate-pulse">Syncing_Identity_Matrix...</p>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p(6) bg-[#050608] relative overflow-hidden">
+      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-[#050608] relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.05)_0%,transparent_70%)]" />
         <div className="relative z-10 flex flex-col items-center">
            <div className="p-1.5 bg-primary/10 rounded-2xl border border-primary/20 shadow-2xl mb-8 group hover:border-primary/50 transition-all duration-700">

@@ -29,7 +29,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
     lg: "text-4xl",
   }[size];
 
-  // Letter Decoding Effect
+  // Letter Decoding Effect - Optimized Velocity
   useEffect(() => {
     const targetPrimary = "TEQBASKET";
     const targetAccent = "SOLUTIONS";
@@ -54,8 +54,8 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
         clearInterval(interval);
       }
       
-      iterations += 1/3;
-    }, 40);
+      iterations += 0.5; // Faster decoding
+    }, 30);
 
     return () => clearInterval(interval);
   }, [isHovered]);
@@ -117,20 +117,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
       ctx.fillStyle = "#0CD1F7";
       ctx.fill();
       
-      // Data signals
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = "rgba(12, 209, 247, 0.3)";
-      ctx.setLineDash([4, 8]);
-      for (let i = 0; i < 3; i++) {
-        const angle = (i / 3) * Math.PI * 2 - time;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(angle) * (dimensions * 0.45), cy + Math.sin(angle) * (dimensions * 0.45));
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-
       animId = requestAnimationFrame(draw);
     };
 
