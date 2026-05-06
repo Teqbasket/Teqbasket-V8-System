@@ -96,3 +96,12 @@
   0% { background-position: -125% -125%; }
   100% { background-position: 125% 125%; }
 }
+
+@keyframes scan-laser {
+  0% { top: 0; }
+  100% { top: 100%; }
+}
+
+.animate-scan-laser {
+  animation: scan-laser 3s linear infinite;
+}
