@@ -103,9 +103,9 @@ export default function SystemSettings() {
     setSeeding(true);
     
     const services = [
-      { id: 'v8-cloud-mesh', data: { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "Cloud", color: "text-blue-500", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true } },
-      { id: 'ai-neural-kernels', data: { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "Code", color: "text-accent", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true } },
-      { id: 'mobile-core', data: { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "Smartphone", color: "text-green-500", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false } }
+      { id: 'v8-cloud-mesh', data: { title: "V8 Cloud Mesh", description: "High-performance serverless architecture for enterprise scaling.", icon: "cloud", color: "#1466CC", category: "Cloud Solutions", isActive: true, priority: 1, isFeatured: true } },
+      { id: 'ai-neural-kernels', data: { title: "AI Neural Kernels", description: "Integrated LLM logic for automated edge nodes.", icon: "ai", color: "#0CD1F7", category: "AI & Data Science", isActive: true, priority: 2, isFeatured: true } },
+      { id: 'mobile-core', data: { title: "Mobile Core", description: "Native-speed kernels for iOS and Android clusters.", icon: "mobile", color: "#10b981", category: "Mobile Development", isActive: true, priority: 3, isFeatured: false } }
     ];
     
     services.forEach(s => {

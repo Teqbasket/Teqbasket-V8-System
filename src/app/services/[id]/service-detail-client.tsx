@@ -4,7 +4,7 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useMemo } from 'react';
 import { Navbar } from "@/components/shared/navbar";
-import { Footer } from "@/components/shared/footer";
+import { Footer } from "@/shared/footer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -32,8 +32,8 @@ const FALLBACK_SERVICES = [
     id: 'v8-cloud-mesh',
     title: "V8 Cloud Mesh",
     description: "High-performance serverless architecture for enterprise scaling at the edge. Our mesh provides absolutely minimal latency by distributing V8 isolates across 140+ planetary regions, ensuring your data is always proximate to the consumer node.",
-    icon: "Cloud",
-    color: "text-blue-500",
+    icon: "cloud",
+    color: "#1466CC",
     category: "Cloud Solutions",
     isActive: true,
     pricing: "From $1,500"
@@ -42,8 +42,8 @@ const FALLBACK_SERVICES = [
     id: 'ai-neural-kernels',
     title: "AI Neural Kernels",
     description: "Integrated LLM logic for automated edge nodes and agentic flows. We architect specialized AI pipelines that inject intelligence directly into your runtime mesh, enabling autonomous decision-making and high-speed data synthesis.",
-    icon: "Code",
-    color: "text-accent",
+    icon: "ai",
+    color: "#0CD1F7",
     category: "AI & Data Science",
     isActive: true,
     pricing: "From $2,400"
@@ -52,8 +52,8 @@ const FALLBACK_SERVICES = [
     id: 'mobile-core',
     title: "Mobile Core",
     description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync. By sharing business logic between web and mobile via V8 runtimes, we ensure absolute consistency and high-fidelity performance across all device nodes.",
-    icon: "Smartphone",
-    color: "text-green-500",
+    icon: "mobile",
+    color: "#10b981",
     category: "Mobile Development",
     isActive: true,
     pricing: "From $3,200"
@@ -74,6 +74,22 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     if (remoteService) return remoteService;
     return FALLBACK_SERVICES.find(s => s.id === id);
   }, [remoteService, id]);
+
+  const getIconType = (icon?: string) => {
+    const norm = icon?.toLowerCase();
+    if (norm === 'code') return 'web';
+    if (norm === 'smartphone') return 'mobile';
+    return (norm as any) || 'web';
+  };
+
+  const getIconColor = (color?: string) => {
+    if (color?.startsWith('text-')) {
+      if (color.includes('blue')) return '#1466CC';
+      if (color.includes('green')) return '#10b981';
+      if (color.includes('accent')) return '#0CD1F7';
+    }
+    return color || '#1466CC';
+  };
 
   const handleShareNode = async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -123,7 +139,6 @@ export default function ServiceDetailClient({ id }: { id: string }) {
       <Navbar />
       
       <main className="pt-20 md:pt-32 lg:pt-40 pb-20 md:pb-32">
-        {/* Breadcrumb & Title Section */}
         <div className="bg-secondary/20 border-y border-white/5 py-12 md:py-16 lg:py-24 mb-12 md:mb-20">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-12 lg:gap-16">
@@ -161,16 +176,12 @@ export default function ServiceDetailClient({ id }: { id: string }) {
 
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-24 items-start">
-            
-            {/* Main Content Node */}
             <div className="lg:col-span-8 space-y-16 md:space-y-24 lg:space-y-32">
-              
-              {/* Strategic Analysis Section */}
               <div className="p-8 md:p-16 lg:p-24 bg-secondary/10 border border-white/5 rounded-[2rem] md:rounded-[3rem] lg:rounded-[5rem] space-y-12 md:space-y-20 relative overflow-hidden shadow-2xl">
                 <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
                    <CanvasServiceIcon 
-                    type={(service.icon?.toLowerCase() as any) || "web"} 
-                    color={service.color || "hsl(var(--primary))"} 
+                    type={getIconType(service.icon)} 
+                    color={getIconColor(service.color)} 
                    />
                 </div>
                 
@@ -210,7 +221,6 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                 </div>
               </div>
 
-              {/* Capability Matrix */}
               <div className="space-y-12 md:space-y-20">
                  <h3 className="text-2xl lg:text-5xl font-headline font-bold uppercase tracking-tight text-center lg:text-left">Capability <span className="text-primary">Matrix</span></h3>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
@@ -232,18 +242,13 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                     ))}
                  </div>
               </div>
-
             </div>
 
-            {/* Sidebar Node */}
             <div className="lg:col-span-4 space-y-10 md:space-y-16 sticky top-24 lg:top-32 pb-20 lg:pb-0">
-              
-              {/* Technical DNA Node */}
               <div className="bg-[#050608] border border-primary/20 rounded-[2rem] md:rounded-[3rem] p-10 lg:p-16 shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-12 opacity-10 pointer-events-none group-hover:rotate-12 transition-transform duration-1000">
                   <Terminal className="w-20 h-20 lg:w-32 lg:h-32 text-primary" />
                 </div>
-
                 <div className="relative z-10 space-y-12 lg:space-y-16">
                   <div className="space-y-6">
                     <h4 className="text-[10px] lg:text-sm font-bold uppercase tracking-[0.4em] text-primary flex items-center gap-4">
@@ -271,9 +276,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                        ))}
                     </div>
                   </div>
-
                   <Separator className="bg-white/10" />
-
                   <div className="space-y-8">
                      <div className="flex flex-col items-center lg:items-start">
                         <span className="text-[9px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Propagation Rate</span>
@@ -282,7 +285,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                            <span className="text-[8px] lg:text-xs font-bold text-muted-foreground uppercase">/ NODE</span>
                         </div>
                      </div>
-                     <Link href="/estimate">
+                     <Link href="/estimate" className="block w-full">
                        <Button className="w-full h-16 lg:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl lg:rounded-[2.5rem] text-sm lg:text-xl gap-4 shadow-2xl shadow-primary/30 transition-all active:scale-95 uppercase tracking-[0.2em]">
                           <Zap className="w-5 h-5 lg:w-7 lg:h-7 fill-current" /> Initialize Discovery
                        </Button>
@@ -294,7 +297,6 @@ export default function ServiceDetailClient({ id }: { id: string }) {
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   );

@@ -29,8 +29,8 @@ const FALLBACK_SERVICES = [
     id: 'v8-cloud-mesh',
     title: "V8 Cloud Mesh",
     description: "High-performance serverless architecture for enterprise scaling at the edge.",
-    icon: "Cloud",
-    color: "text-blue-500",
+    icon: "cloud",
+    color: "#1466CC",
     category: "Cloud Solutions",
     isActive: true,
     priority: 1
@@ -39,8 +39,8 @@ const FALLBACK_SERVICES = [
     id: 'ai-neural-kernels',
     title: "AI Neural Kernels",
     description: "Integrated LLM logic for automated edge nodes and agentic flows.",
-    icon: "Code",
-    color: "text-accent",
+    icon: "ai",
+    color: "#0CD1F7",
     category: "AI & Data Science",
     isActive: true,
     priority: 2
@@ -49,8 +49,8 @@ const FALLBACK_SERVICES = [
     id: 'mobile-core',
     title: "Mobile Core",
     description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync.",
-    icon: "Smartphone",
-    color: "text-green-500",
+    icon: "mobile",
+    color: "#10b981",
     category: "Mobile Development",
     isActive: true,
     priority: 3
@@ -93,6 +93,22 @@ export default function ServicesPage() {
       return isActive && matchesSearch && matchesCategory;
     });
   }, [services, searchTerm, activeCategory]);
+
+  const getIconType = (icon?: string) => {
+    const norm = icon?.toLowerCase();
+    if (norm === 'code') return 'web';
+    if (norm === 'smartphone') return 'mobile';
+    return (norm as any) || 'web';
+  };
+
+  const getIconColor = (color?: string) => {
+    if (color?.startsWith('text-')) {
+      if (color.includes('blue')) return '#1466CC';
+      if (color.includes('green')) return '#10b981';
+      if (color.includes('accent')) return '#0CD1F7';
+    }
+    return color || '#1466CC';
+  };
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary">
@@ -168,8 +184,8 @@ export default function ServicesPage() {
                   <div className="absolute top-0 right-0 p-6 md:p-10 opacity-[0.03] group-hover:opacity-10 transition-opacity">
                     <div className="scale-150 transform rotate-12 group-hover:rotate-0 transition-transform duration-1000">
                       <CanvasServiceIcon 
-                        type={(service.icon?.toLowerCase() as any) || "web"} 
-                        color={service.color || "hsl(var(--primary))"} 
+                        type={getIconType(service.icon)} 
+                        color={getIconColor(service.color)} 
                       />
                     </div>
                   </div>
@@ -178,8 +194,8 @@ export default function ServicesPage() {
                      <div className="flex items-center justify-between mb-8 sm:mb-12">
                         <div className="p-3 sm:p-5 bg-background border border-white/10 rounded-2xl md:rounded-3xl shadow-2xl group-hover:scale-110 group-hover:border-primary/50 transition-all duration-500">
                           <CanvasServiceIcon 
-                            type={(service.icon?.toLowerCase() as any) || "web"} 
-                            color={service.color || "hsl(var(--primary))"} 
+                            type={getIconType(service.icon)} 
+                            color={getIconColor(service.color)} 
                           />
                         </div>
                         <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary font-bold text-[7px] md:text-[9px] uppercase px-3 py-1.5 rounded-full tracking-[0.2em]">
