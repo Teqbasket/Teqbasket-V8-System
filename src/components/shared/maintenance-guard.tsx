@@ -18,8 +18,8 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   // Staff member check for admin authority
   const staffRef = useMemoFirebase(() => (db && user) ? doc(db, 'staff_members', user.uid) : null, [db, user]);
   
-  const { data: settings, loading: loadingDesign } = useDoc(designRef);
-  const { data: staffMember, loading: loadingStaff } = useDoc(staffRef);
+  const { data: settings, isLoading: loadingDesign } = useDoc(designRef);
+  const { data: staffMember, isLoading: loadingStaff } = useDoc(staffRef);
 
   // Safety Timeout: Don't let the guard block the UI indefinitely if Firestore is slow
   useEffect(() => {
@@ -30,9 +30,10 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   }, [loadingDesign]);
 
   useEffect(() => {
-    if ((loadingDesign && !hasTimedOut) || !settings) return;
+    // If we've timed out or settings are loaded, proceed with logic
+    if ((loadingDesign && !hasTimedOut)) return;
 
-    const isMaintenanceMode = settings.maintenanceMode === true;
+    const isMaintenanceMode = settings?.maintenanceMode === true;
     const isMaintenancePage = pathname === '/maintenance';
     const isAdminPath = pathname.startsWith('/admin');
     

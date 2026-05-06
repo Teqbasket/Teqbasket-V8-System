@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { Terminal, Code, Cpu, Activity, Share2, ArrowRight, Layers, Database, Zap } from "lucide-react";
+import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CanvasServiceIcon } from "./canvas-icons";
 
@@ -55,13 +55,15 @@ export function ToolchainFlow() {
     const draw = () => {
       frame++;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      const isMobile = window.innerWidth < 768;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
       const spacing = canvas.width / (TOOL_STEPS.length + (isMobile ? 0 : 1));
-      const centerY = canvas.height / 2.2;
+      const centerY = canvas.height / 2;
 
       if (frame % 15 === 0) {
         packets.push({ x: spacing * (activeStep + 1), y: centerY + (Math.floor(Math.random() * 3) - 1) * 20, progress: 0, lane: activeStep });
@@ -94,33 +96,33 @@ export function ToolchainFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-16 md:py-24 lg:py-40 bg-background border-t border-white/5 relative">
+    <section className="py-12 md:py-20 lg:py-24 bg-background border-t border-white/5 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-12 md:mb-20 lg:mb-32">
+        <div className="mb-10 md:mb-16 lg:mb-20">
           <div className="flex items-center gap-3 text-primary mb-4 sm:mb-6">
             <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
               <Terminal className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Developer Core</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-[0.85]">
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase mb-4 sm:mb-6 leading-[0.9] lg:leading-tight">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-xs sm:text-sm lg:text-xl text-muted-foreground max-w-2xl leading-relaxed font-light">
+          <p className="text-xs sm:text-sm lg:text-base text-muted-foreground max-w-2xl leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative mb-12 md:mb-24 min-h-[400px] md:min-h-[450px] flex items-center">
+        <div className="relative mb-12 md:mb-16 min-h-[300px] md:min-h-[350px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-6 relative z-10 w-full">
             {TOOL_STEPS.map((step, index) => (
               <div key={step.id} className={cn("p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow text-center", activeStep === index ? "bg-primary/10 border-primary scale-[1.02] md:scale-105" : "bg-secondary/10 border-white/5 opacity-40")}>
-                <div className="mb-6 sm:mb-8 flex justify-center scale-75 sm:scale-100 origin-center">
+                <div className="mb-4 sm:mb-6 flex justify-center scale-75 sm:scale-100 origin-center">
                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "#1466CC" : "rgba(255,255,255,0.1)"} />
                 </div>
-                <h3 className="font-headline font-bold text-lg sm:text-xl mb-2 sm:mb-4">{step.label}</h3>
-                <p className="text-[7px] sm:text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{step.desc}</p>
+                <h3 className="font-headline font-bold text-lg sm:text-xl mb-1 sm:mb-2">{step.label}</h3>
+                <p className="text-[7px] sm:text-[9px] uppercase font-bold text-muted-foreground tracking-widest">{step.desc}</p>
               </div>
             ))}
           </div>

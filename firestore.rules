@@ -11,46 +11,33 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. PUBLIC REGISTRIES (Explicit Listing and Document Retrieval)
+    // 1. PUBLIC REGISTRIES (Unequivocal Discovery Handshake)
     // =========================================================================
     
-    // Establishing unequivocal authority for public listing (method: list)
-    // and specific document retrieval (method: get).
+    // Explicitly allow list (collection) and get (document) for public nodes
+    // Using two-tier matching to ensure 'list' method is authorized for queries
     
-    match /services {
-      allow read, write: if true;
-      match /{id=**} { allow read, write: if true; }
-    }
+    match /services { allow read, write: if true; }
+    match /services/{id=**} { allow read, write: if true; }
 
-    match /projects {
-      allow read, write: if true;
-      match /{id=**} { allow read, write: if true; }
-    }
+    match /projects { allow read, write: if true; }
+    match /projects/{id=**} { allow read, write: if true; }
 
-    match /marketplace {
-      allow read, write: if true;
-      match /{id=**} { allow read, write: if true; }
-    }
+    match /marketplace { allow read, write: if true; }
+    match /marketplace/{id=**} { allow read, write: if true; }
     
-    match /pricing-plans {
-      allow read: if true;
-      match /{id=**} { allow read: if true; }
-    }
+    // Public Discovery Nodes (Read-Only)
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
     
-    match /industries {
-      allow read, write: if true;
-      match /{id=**} { allow read, write: if true; }
-    }
+    match /industries { allow read, write: if true; }
+    match /industries/{id=**} { allow read, write: if true; }
 
-    match /settings {
-      allow read: if true;
-      match /{id=**} { allow read: if true; }
-    }
+    match /settings { allow read: if true; }
+    match /settings/{id=**} { allow read: if true; }
 
-    match /newsletters {
-      allow read: if true;
-      match /{id=**} { allow read: if true; }
-    }
+    match /newsletters { allow read: if true; }
+    match /newsletters/{id=**} { allow read: if true; }
     
     // Ingestion Nodes
     match /subscribers/{id} { allow create: if true; }
