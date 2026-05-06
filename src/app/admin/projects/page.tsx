@@ -23,7 +23,8 @@ import {
   Star, 
   LayoutGrid, 
   Loader2, 
-  Zap 
+  Zap,
+  Info
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -342,6 +343,18 @@ export default function AdminProjects() {
           </Table>
         </CardContent>
       </Card>
+
+      <div className="mt-8 p-6 bg-secondary/5 border border-white/5 rounded-2xl flex items-start gap-4">
+         <div className="p-2 bg-primary/10 rounded-lg">
+            <Info className="w-5 h-5 text-primary" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-sm font-bold uppercase tracking-tight">Static Generation Note</p>
+            <p className="text-xs text-muted-foreground leading-relaxed font-light">
+              This platform uses an elite V8 Static Export architecture. Newly initialized projects or case study nodes will not be accessible via their unique ID URLs until a system build and mesh propagation (deployment) has been completed.
+            </p>
+         </div>
+      </div>
     </div>
   );
 }

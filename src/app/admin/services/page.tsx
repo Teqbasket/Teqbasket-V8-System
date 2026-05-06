@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown, Loader2, Zap } from "lucide-react";
+import { Plus, Trash2, Edit2, Database, Code, Cloud, Shield, Smartphone, Layout, Star, ArrowUpDown, Loader2, Zap, Info } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -53,7 +53,7 @@ export default function AdminServices() {
     description: '',
     category: 'Web Development',
     icon: 'Code',
-    color: 'text-blue-500',
+    color: '#1466CC',
     isActive: true,
     pricing: '',
     priority: 0,
@@ -101,7 +101,7 @@ export default function AdminServices() {
       description: '', 
       category: 'Web Development', 
       icon: 'Code', 
-      color: 'text-blue-500', 
+      color: '#1466CC', 
       isActive: true, 
       pricing: '', 
       priority: 0, 
@@ -129,7 +129,7 @@ export default function AdminServices() {
       description: service.description,
       category: service.category || 'Web Development',
       icon: service.icon || 'Code',
-      color: service.color || 'text-blue-500',
+      color: service.color || '#1466CC',
       isActive: service.isActive ?? true,
       pricing: service.pricing || '',
       priority: service.priority || 0,
@@ -216,6 +216,10 @@ export default function AdminServices() {
                       ))}
                     </div>
                   </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Icon Color (Hex/HSL)</Label>
+                    <Input value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} placeholder="#1466CC" className="bg-secondary/20 font-mono" />
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-6">
@@ -261,7 +265,7 @@ export default function AdminServices() {
                 ) : [...(services || [])].sort((a,b) => (a.priority || 0) - (b.priority || 0)).map((service) => (
                   <TableRow key={service.id} className={service.isFeatured ? "bg-primary/5 border-white/5" : "border-white/5 hover:bg-white/5 transition-colors group"}>
                     <TableCell>
-                      <div className={`p-3 bg-background rounded-xl border border-white/10 w-fit ${service.color || 'text-primary'}`}>
+                      <div className={`p-3 bg-background rounded-xl border border-white/10 w-fit`} style={{ color: service.color || '#1466CC' }}>
                         {service.icon === 'Code' && <Code className="w-5 h-5" />}
                         {service.icon === 'Cloud' && <Cloud className="w-5 h-5" />}
                         {service.icon === 'Database' && <Database className="w-5 h-5" />}
@@ -307,6 +311,18 @@ export default function AdminServices() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="mt-8 p-6 bg-secondary/5 border border-white/5 rounded-2xl flex items-start gap-4">
+         <div className="p-2 bg-primary/10 rounded-lg">
+            <Info className="w-5 h-5 text-primary" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-sm font-bold uppercase tracking-tight">Static Generation Note</p>
+            <p className="text-xs text-muted-foreground leading-relaxed font-light">
+              This platform uses an elite V8 Static Export architecture. Newly initialized services or capability nodes will not be accessible via their unique ID URLs until a system build and mesh propagation (deployment) has been completed.
+            </p>
+         </div>
+      </div>
     </div>
   );
 }
