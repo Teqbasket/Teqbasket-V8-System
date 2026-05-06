@@ -1,126 +1,257 @@
 {
   "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account within the Teqbasket Solutions ecosystem, including clients, administrators, and team members. This entity supports client management, team assignments, and secure access across various panels.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The primary email address of the user, used for communication and login.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The contact phone number of the user."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the company the user is associated with."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the system (e.g., 'Client', 'Admin', 'TeamMember')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Service",
-      "description": "An IT solution offering in the Teqbasket registry.",
       "type": "object",
+      "description": "Defines a single IT solution or offering provided by Teqbasket Solutions, as displayed in the Services Catalog.",
       "properties": {
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "category": { "type": "string" },
-        "icon": { "type": "string" },
-        "isActive": { "type": "boolean" },
-        "priority": { "type": "number" },
-        "isFeatured": { "type": "boolean" },
-        "pricing": { "type": "string" },
-        "color": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the service, its benefits, and what it entails."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category the service belongs to (e.g., 'Web Development', 'AI Solutions', 'Cloud Services')."
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "An array of URLs for images illustrating the service.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "features": {
+          "type": "array",
+          "description": "A list of key features or components included in the service.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the service was added to the catalog.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the service details were last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["title", "isActive"]
+      "required": [
+        "id",
+        "name",
+        "description",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "Project": {
-      "title": "Project",
-      "description": "A case study or active client development node.",
+    "ConsultationRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ConsultationRequest",
       "type": "object",
+      "description": "Represents a request from a user to schedule a free consultation with Teqbasket Solutions, capturing details about their inquiry and preferred time.",
       "properties": {
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "type": "string" },
-        "progress": { "type": "number" },
-        "customerId": { "type": "string" },
-        "category": { "type": "string" },
-        "client": { "type": "string" },
-        "completionDate": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "isFeatured": { "type": "boolean" },
-        "isActive": { "type": "boolean" },
-        "priority": { "type": "number" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ConsultationRequest entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who made the consultation request. This is optional if the request is made by a guest. (Relationship: User 1:N ConsultationRequest)"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the person requesting the consultation. Required if 'userId' is not provided, or for guest requests."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the requester for communication purposes.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The contact phone number of the requester."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the company the requester is associated with."
+        },
+        "inquiryDetails": {
+          "type": "string",
+          "description": "A detailed description of the user's business needs or the specific topic for the consultation."
+        },
+        "preferredDateTime": {
+          "type": "string",
+          "description": "The date and time the user prefers for the consultation.",
+          "format": "date-time"
+        },
+        "serviceIds": {
+          "type": "array",
+          "description": "References to Services the user is interested in discussing. (Relationship: Service N:N ConsultationRequest)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the consultation request (e.g., 'Pending', 'Scheduled', 'Completed', 'Canceled')."
+        },
+        "assignedTeamMemberId": {
+          "type": "string",
+          "description": "Reference to the User ID of the Teqbasket team member assigned to handle this consultation. (Relationship: User 1:N ConsultationRequest)"
+        },
+        "scheduledDateTime": {
+          "type": "string",
+          "description": "The confirmed date and time for the consultation, after it has been scheduled.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the consultation request was submitted.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the consultation request was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["title", "isActive"]
-    },
-    "MarketplaceAsset": {
-      "title": "MarketplaceAsset",
-      "description": "A production-grade kernel available in the store.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "price": { "type": "string" },
-        "category": { "type": "string" },
-        "description": { "type": "string" },
-        "version": { "type": "string" },
-        "isActive": { "type": "boolean" },
-        "isFeatured": { "type": "boolean" },
-        "sales": { "type": "number" },
-        "rating": { "type": "number" },
-        "imageUrl": { "type": "string" },
-        "developer": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["name", "isActive"]
-    },
-    "PricingPlan": {
-      "title": "PricingPlan",
-      "description": "A subscription tier in the V8 mesh.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "monthlyPrice": { "type": "number" },
-        "yearlyPrice": { "type": "number" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "trialDays": { "type": "number" },
-        "maxUsers": { "type": "number" },
-        "supportTier": { "type": "string" },
-        "isPopular": { "type": "boolean" },
-        "isActive": { "type": "boolean" },
-        "priority": { "type": "number" }
-      }
-    },
-    "Newsletter": {
-      "title": "Newsletter",
-      "description": "A technical propagation campaign.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "subject": { "type": "string" },
-        "content": { "type": "string" },
-        "status": { "type": "string", "enum": ["Draft", "Sent"] },
-        "sentCount": { "type": "number" },
-        "sentAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Subscriber": {
-      "title": "Subscriber",
-      "description": "A planetary identity node in the communication mesh.",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email" },
-        "name": { "type": "string" },
-        "status": { "type": "string", "enum": ["Active", "Inactive"] },
-        "joinedAt": { "type": "string", "format": "date-time" }
-      }
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "inquiryDetails",
+        "preferredDateTime",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["google.com"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/services/{id}": { "schema": "Service", "description": "Public registry of capabilities." },
-    "/projects/{id}": { "schema": "Project", "description": "Public portfolio and private progress." },
-    "/marketplace/{id}": { "schema": "MarketplaceAsset", "description": "Digital asset registry." },
-    "/pricing-plans/{id}": { "schema": "PricingPlan", "description": "Subscription tiers." },
-    "/settings/{id}": { "schema": "object", "description": "System config nodes." },
-    "/contact_inquiries/{id}": { "schema": "object", "description": "Public communication nodes." },
-    "/support_tickets/{id}": { "schema": "object", "description": "Internal support nodes." },
-    "/estimates/{id}": { "schema": "object", "description": "Project cost inquiries." },
-    "/newsletters/{id}": { "schema": "Newsletter", "description": "Propagated communication campaigns." },
-    "/subscribers/{id}": { "schema": "Subscriber", "description": "Marketing propagation nodes." },
-    "/orders/{id}": { "schema": "object", "description": "Marketplace transaction logs." },
-    "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
-    "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
-    "/staff_members/{uid}": { "schema": "object", "description": "Internal administrative authority." }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores individual user profiles. Access is typically restricted to the user themselves for read/update, and administrators for full management. This collection is primarily for user metadata and does not directly provide authorization context for other collections; instead, role-based access for security rules is managed via dedicated role collections (e.g., /roles_admin/{uid}).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Stores definitions of services offered by Teqbasket Solutions. These documents are publicly readable for displaying the services catalog. Write access is restricted to administrators.",
+          "params": [
+            {
+              "name": "serviceId",
+              "description": "The unique identifier for a specific service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/consultationRequests/{consultationRequestId}",
+        "definition": {
+          "entityName": "ConsultationRequest",
+          "schema": {
+            "$ref": "#/backend/entities/ConsultationRequest"
+          },
+          "description": "Centralized storage for all free consultation requests, whether submitted by logged-in users or guests. This collection achieves Authorization Independence by denormalizing 'userId' (for the requester) and 'assignedTeamMemberId' (for staff) within each document, eliminating the need for 'get()' calls in security rules. It supports QAPs by enforcing specific query filters for listing user-specific or team-assigned requests.",
+          "params": [
+            {
+              "name": "consultationRequestId",
+              "description": "The unique identifier for a specific consultation request."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore structure for the \"Schedule a Free Consultation\" page prioritizes a single, unified collection for all consultation requests (`/consultationRequests/{consultationRequestId}`). This approach offers significant benefits in terms of staff management, simplifies cross-referencing, and aligns with robust security rule principles.Authorization Independence (CRITICAL): The core of this design's security lies in embedding all necessary authorization context directly within each `ConsultationRequest` document.1. Requester Ownership: Each `ConsultationRequest` document includes an optional `userId` field. If a logged-in user submits a request, their `request.auth.uid` is stored in this `userId` field. This denormalized field allows security rules to instantly verify `request.auth.uid == resource.data.userId` for read/update operations, without needing to perform a `get()` operation on a separate `/users/{userId}` document. This ensures atomic operations and simplifies rule debugging.2. Team Member Assignment: The `assignedTeamMemberId` field within the `ConsultationRequest` document serves a similar purpose for staff members. If a Teqbasket team member is assigned to a consultation, their `userId` is stored here. This enables rules to grant access to the assigned team member via `request.auth.uid == resource.data.assignedTeamMemberId`, again avoiding costly and complex `get()` calls.3. Global Roles: While not explicitly part of the `ConsultationRequest` schema, global roles (e.g., 'Admin') would be managed in separate, dedicated collections (e.g., `/roles_admin/{uid}`). Security rules would check for the *existence* of the `request.auth.uid` in these collections to grant broad access, completely independent of the `ConsultationRequest` document's content or any parent hierarchy.QAPs (Rules are not Filters): This structure is designed to support Query-Able Paths (QAPs), ensuring secure `list` operations without relying on rules to filter results client-side.1. User-Specific Listings: When a logged-in user wants to view their own consultation requests, the application is mandated to include a `where('userId', '==', request.auth.uid)` filter in its query to `/consultationRequests`. Firestore security rules will enforce this by allowing `list` operations *only if* this specific filter is present and matches the authenticated user's ID. Any attempt to list all requests without this filter will be rejected by the rules, preventing unauthorized data exposure.2. Team Member-Specific Listings: Similarly, for Teqbasket staff (Team Members) to view their assigned consultations, queries to `/consultationRequests` must include a `where('assignedTeamMemberId', '==', request.auth.uid)` filter. Rules will validate both the team member's role (via a separate role collection check) and the presence of this specific query filter.3. Admin Listings: Administrators, authenticated via their presence in the `/roles_admin/{uid}` collection, would be permitted to `list` all documents in `/consultationRequests` without additional filters, as their role inherently grants this broad access.Structural Segregation & Access Modeling: *   Homogeneous Security Posture: The `/consultationRequests` collection maintains a homogeneous security posture: documents are accessible by their owner (`userId`), an assigned team member (`assignedTeamMemberId`), or an administrator. This avoids mixing public, private, and sensitive data with drastically different access requirements within the same collection.*   Centralized Management: By housing all requests in one place, the structure greatly simplifies the management workflow for Teqbasket staff in their CRM Panel. They can view, filter, and update all requests from a single logical collection, regardless of whether they originated from a logged-in user or a guest.*   Private Data and Collaborative Data: The `userId` field handles the \"private data\" aspect for the requester, and the `assignedTeamMemberId` facilitates \"collaborative data\" management by Teqbasket staff.Data Clarity and Predictability: *   The `ConsultationRequest` entity explicitly models its state via the `status` field (`Pending`, `Scheduled`, `Completed`, `Canceled`), providing clear intent.*   Standardized fields like `userId`, `assignedTeamMemberId`, `createdAt`, and `updatedAt` ensure predictability and consistency across the data model.In summary, this design for `ConsultationRequest` creates a secure, scalable, and debuggable Firestore structure that supports both guest and authenticated user submissions, efficient staff management, and robust security rules through strategic denormalization and QAP enforcement."
   }
 }
