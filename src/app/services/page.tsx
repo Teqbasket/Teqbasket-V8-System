@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { 
   Database, 
   Search, 
-  Filter, 
   Zap, 
   Loader2, 
   Terminal, 
@@ -41,11 +40,11 @@ export default function ServicesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("All Nodes");
   
+  // Simplified query to avoid composite index requirements
   const servicesQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
       collection(db, 'services'), 
-      where('isActive', '==', true),
       orderBy('priority', 'asc')
     );
   }, [db]);
@@ -55,10 +54,11 @@ export default function ServicesPage() {
   const filteredServices = useMemo(() => {
     if (!services) return [];
     return services.filter(s => {
+      const isActive = s.isActive !== false;
       const matchesSearch = s.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            s.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = activeCategory === "All Nodes" || s.category === activeCategory;
-      return matchesSearch && matchesCategory;
+      return isActive && matchesSearch && matchesCategory;
     });
   }, [services, searchTerm, activeCategory]);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,13 @@ import { Input } from "@/components/ui/input";
 import { 
   FolderKanban, 
   Search, 
-  Filter, 
   Zap, 
   Loader2, 
   Terminal, 
   ArrowRight,
   Calendar,
   Briefcase,
-  LayoutGrid,
-  ExternalLink
+  LayoutGrid
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -41,11 +39,11 @@ export default function PortfolioPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("All Projects");
   
+  // Simplified query to avoid composite index requirements in the prototype
   const projectsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
       collection(db, 'projects'), 
-      where('isActive', '==', true),
       orderBy('priority', 'asc')
     );
   }, [db]);
@@ -56,10 +54,12 @@ export default function PortfolioPage() {
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     return projects.filter(p => {
+      // Visibility is managed here to ensure the query works without a complex 'where' index
+      const isActive = p.isActive !== false;
       const matchesSearch = p.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            p.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = activeCategory === "All Projects" || p.category === activeCategory;
-      return matchesSearch && matchesCategory;
+      return isActive && matchesSearch && matchesCategory;
     });
   }, [projects, searchTerm, activeCategory]);
 
@@ -124,7 +124,7 @@ export default function PortfolioPage() {
             <div className="text-center py-20 md:py-32 lg:py-40 bg-secondary/5 rounded-[2rem] md:rounded-[3rem] border border-dashed border-white/10">
               <Terminal className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground/20 mx-auto mb-6" />
               <p className="text-xl md:text-2xl lg:text-3xl font-headline font-bold mb-2 uppercase">Portfolio_Search_Empty</p>
-              <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested project node pattern could not be found in the current mesh layer.</p>
+              <p className="text-xs md:text-sm lg:text-base text-muted-foreground max-w-xs md:max-w-sm lg:max-w-md mx-auto font-light">The requested project node pattern could not be found in the current mesh layer. Ensure you have seeded the data mesh in the admin panel.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 xl:gap-16">
@@ -192,7 +192,7 @@ export default function PortfolioPage() {
           )}
           
           <div className="mt-20 md:mt-32 xl:mt-56 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[6rem] bg-[#050608] border border-white/5 p-8 md:p-20 xl:p-32 group text-center">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
             
             <div className="relative z-10 max-w-4xl mx-auto">
               <div className="w-16 h-16 md:w-24 md:h-24 bg-background border border-primary/20 rounded-[1.5rem] md:rounded-[2.5rem] flex items-center justify-center mb-8 md:mb-14 mx-auto group-hover:scale-110 transition-transform duration-700 shadow-2xl">
