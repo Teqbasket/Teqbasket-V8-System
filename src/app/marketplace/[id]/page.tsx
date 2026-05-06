@@ -2,13 +2,13 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
 
 /**
  * @fileOverview Marketplace Detail Server Component
- * Synchronized with the technical seeder nodes.
+ * Synchronized with the technical seeder nodes for static export.
  */
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
+  // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
   return [
     { id: 'v8-core-engine' },
     { id: 'quantum-analytics' }

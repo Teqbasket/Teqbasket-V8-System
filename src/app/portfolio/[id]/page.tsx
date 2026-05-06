@@ -2,14 +2,13 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 
 /**
  * @fileOverview Portfolio Detail Server Component
- * Satisfies "output: export" requirement by providing generateStaticParams.
- * Synchronized with the project seeder nodes.
+ * Synchronized with the technical seeder nodes for static export.
  */
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
+  // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
   return [
     { id: 'global-ecommerce-hub' },
     { id: 'ai-support-neural-node' }
