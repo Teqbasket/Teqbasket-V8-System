@@ -23,7 +23,9 @@ import {
   ShieldCheck,
   Globe,
   Activity,
-  Layers
+  Layers,
+  Fingerprint,
+  Radio
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfDay } from "date-fns";
@@ -135,7 +137,6 @@ export default function ConsultationsPage() {
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-10">
-                       {/* Calendar Node */}
                        <div className="space-y-4">
                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Select Sync Date</Label>
                           <div className="bg-background/50 rounded-2xl p-4 border border-white/5 inline-block min-h-[350px] min-w-[280px] flex items-center justify-center relative overflow-hidden group/cal">
@@ -157,7 +158,6 @@ export default function ConsultationsPage() {
                           </div>
                        </div>
 
-                       {/* Slots & Stats Node */}
                        <div className="space-y-8">
                           <div className="space-y-4">
                              <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Available Time Slots</Label>
@@ -226,83 +226,103 @@ export default function ConsultationsPage() {
                </div>
             </div>
 
-            {/* Right Node: Identity Ingestion */}
+            {/* Right Node: Identity Registry */}
             <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-32">
                <Card className="bg-[#050608] border border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
+                  <div className="absolute inset-0 bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none opacity-20" />
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
                   
-                  <div className="relative z-10 space-y-10">
-                     <div className="space-y-2">
-                        <div className="flex items-center gap-2 mb-2">
-                           <ShieldCheck className="w-4 h-4 text-primary" />
-                           <span className="text-[8px] font-mono text-primary font-bold uppercase tracking-widest">ZERO_TRUST_INGESTION</span>
+                  <div className="relative z-10 space-y-10 md:space-y-12">
+                     <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                           <div className="flex items-center gap-2">
+                              <Fingerprint className="w-5 h-5 text-primary" />
+                              <span className="text-[8px] font-mono text-primary font-bold uppercase tracking-widest">NODE_INGESTION_V8</span>
+                           </div>
+                           <div className="flex items-center gap-1">
+                              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                              <span className="text-[8px] font-mono text-green-500 font-bold uppercase tracking-widest">MASTER_SYNC</span>
+                           </div>
                         </div>
-                        <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight leading-none">Identity <span className="text-primary">Registry</span></h3>
-                        <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground opacity-60">Initializing handshake protocol</p>
+                        <h3 className="text-3xl md:text-5xl font-headline font-bold uppercase tracking-tight leading-none">Identity <span className="text-primary">Registry</span></h3>
+                        <p className="text-[10px] md:text-xs uppercase font-bold tracking-widest text-muted-foreground opacity-60 leading-relaxed max-w-xs">Establishing unique identity nodes for secure architectural synchronization.</p>
                      </div>
 
-                     <div className="space-y-6">
+                     <div className="space-y-8">
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Identity Node</Label>
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">01</Badge> Identity_Node
+                           </Label>
                            <Input 
                              placeholder="e.g. Alexander Vance"
                              value={formData.name}
                              onChange={e => setFormData({...formData, name: e.target.value})}
                              required
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl text-lg font-headline tracking-tight"
                            />
                         </div>
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Neural Inbox</Label>
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">02</Badge> Neural_Inbox
+                           </Label>
                            <Input 
                              type="email"
                              placeholder="alexander@enterprise-v8.io"
                              value={formData.email}
                              onChange={e => setFormData({...formData, email: e.target.value})}
                              required
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-mono text-sm"
                            />
                         </div>
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Enterprise Cluster</Label>
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">03</Badge> Enterprise_Cluster
+                           </Label>
                            <Input 
                              placeholder="Organization / Entity"
                              value={formData.company}
                              onChange={e => setFormData({...formData, company: e.target.value})}
-                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl"
+                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary shadow-xl font-medium"
                            />
                         </div>
                         <div className="space-y-3">
-                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Discovery Objective</Label>
+                           <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1 flex items-center gap-2">
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 text-primary">04</Badge> Discovery_Objective
+                           </Label>
                            <Textarea 
                              placeholder="Briefly describe the architectural challenges..."
                              value={formData.topic}
                              onChange={e => setFormData({...formData, topic: e.target.value})}
-                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl"
+                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none h-32 focus:ring-primary shadow-xl leading-relaxed text-sm"
                            />
                         </div>
                      </div>
 
-                     <div className="pt-4">
+                     <div className="pt-6 relative group/btn">
+                        <div className="absolute -inset-1 bg-primary/20 blur-xl opacity-0 group-hover/btn:opacity-100 transition-opacity rounded-[3rem]" />
                         <Button 
                           type="submit" 
                           disabled={submitting || !date || !timeSlot}
-                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20,102,204,0.3)] transition-all active:scale-95 uppercase tracking-[0.2em]"
+                          className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-[2.5rem] text-lg md:text-2xl gap-4 shadow-[0_0_50px_rgba(20,102,204,0.3)] transition-all active:scale-95 uppercase tracking-[0.2em] relative z-10 overflow-hidden"
                         >
+                          <div className="absolute inset-0 holographic-shimmer opacity-20 pointer-events-none" />
                           {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Zap className="w-8 h-8 fill-current" />}
                           {submitting ? 'Propagating...' : 'Authorize Schedule'}
                         </Button>
                      </div>
 
-                     <div className="flex items-center justify-center gap-6 pt-4">
-                        <div className="flex items-center gap-2">
-                           <CheckCircle2 className="w-4 h-4 text-green-500" />
-                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Node Verified</span>
+                     <div className="p-6 bg-secondary/10 border border-white/5 rounded-2xl space-y-4">
+                        <div className="flex items-center justify-between text-[8px] font-mono uppercase tracking-[0.3em] text-muted-foreground font-bold">
+                           <span className="flex items-center gap-2"><Radio className="w-3 h-3 text-primary animate-pulse" /> Handshake_Status</span>
+                           <span className="text-primary">READY_FOR_SYNC</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                           <Globe className="w-4 h-4 text-primary" />
-                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Planetary Sync</span>
+                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                           <div className="h-full bg-primary/40 w-full animate-pulse" />
                         </div>
+                        <p className="text-[9px] font-mono text-muted-foreground/60 leading-relaxed uppercase">
+                           &gt; initializing zero-trust authentication handshake...<br/>
+                           &gt; waiting for temporal coordination signature...
+                        </p>
                      </div>
                   </div>
                   
