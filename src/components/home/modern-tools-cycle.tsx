@@ -5,7 +5,7 @@ import { useFirestore, useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { CanvasServiceIcon } from "./canvas-icons";
 import { cn } from "@/lib/utils";
-import { ShieldCheck, Zap, Layers, Cpu, Sparkles } from "lucide-react";
+import { ShieldCheck, Zap, Layers, Cpu } from "lucide-react";
 
 const TOOLS = [
   { id: "react", label: "React Native", desc: "Adaptive UI kernels.", icon: "react" as const, color: "#61DAFB" },
@@ -73,8 +73,7 @@ export function ModernToolsCycle() {
       const cy = canvas.height / 2;
       
       const isMobile = window.innerWidth < 768;
-      const isLarge = window.innerWidth > 1024;
-      const radius = Math.min(cx, cy) * (isMobile ? 0.65 : 0.55);
+      const radius = Math.min(cx, cy) * (isMobile ? 0.65 : 0.5);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -113,7 +112,7 @@ export function ModernToolsCycle() {
   }, [mounted]);
 
   return (
-    <section ref={containerRef} className="py-12 md:py-16 lg:py-20 bg-[#050608] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-12 md:py-16 bg-[#050608] border-y border-white/5 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[250px] h-[250px] md:w-[350px] md:h-[350px] bg-primary/5 blur-[80px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
@@ -130,23 +129,23 @@ export function ModernToolsCycle() {
           </p>
         </div>
 
-        <div className="relative min-h-[300px] sm:min-h-[350px] md:min-h-[400px] flex items-center justify-center overflow-visible">
+        <div className="relative min-h-[250px] sm:min-h-[300px] md:min-h-[350px] flex items-center justify-center overflow-visible">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="relative z-20 w-20 h-24 sm:w-24 sm:h-28 md:w-36 md:h-36 bg-background border border-primary/20 rounded-[1.2rem] sm:rounded-[2rem] flex flex-col items-center justify-center text-center p-3 sm:p-4 shadow-[0_0_60px_rgba(20, 102, 204, 0.12)] group transition-all duration-700 hover:border-primary/50">
-             <div className="p-1.5 sm:p-2 md:p-3 bg-primary/10 rounded-xl mb-1 sm:mb-2">
-                <Cpu className="w-4 h-4 md:w-8 md:h-8 text-primary animate-pulse" />
+          <div className="relative z-20 w-16 h-20 sm:w-24 sm:h-28 md:w-32 md:h-32 bg-background border border-primary/20 rounded-[1.2rem] sm:rounded-[2rem] flex flex-col items-center justify-center text-center p-3 sm:p-4 shadow-[0_0_60px_rgba(20, 102, 204, 0.12)] group transition-all duration-700 hover:border-primary/50">
+             <div className="p-1 sm:p-2 bg-primary/10 rounded-xl mb-1">
+                <Cpu className="w-4 h-4 md:w-6 md:h-6 text-primary animate-pulse" />
              </div>
-             <h3 className="font-headline font-bold text-[8px] sm:text-xs md:text-base uppercase tracking-tighter leading-none">TEQ<span className="text-primary">SYNC</span></h3>
-             <div className="mt-1 sm:mt-1.5 flex gap-1 items-center">
+             <h3 className="font-headline font-bold text-[8px] sm:text-xs md:text-sm uppercase tracking-tighter leading-none">TEQ<span className="text-primary">SYNC</span></h3>
+             <div className="mt-1 flex gap-1 items-center">
                 <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[5px] sm:text-[6px] font-mono font-bold text-green-500/80 uppercase">ACTIVE</span>
+                <span className="text-[5px] sm:text-[6px] font-mono font-bold text-green-500/80 uppercase tracking-tighter">ACTIVE</span>
              </div>
           </div>
 
           {mounted && TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 42 : 36;
+            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 38;
             
             return (
               <div 
@@ -162,31 +161,31 @@ export function ModernToolsCycle() {
                 }}
               >
                 <div className={cn(
-                  "p-1.5 sm:p-2 md:p-4 bg-secondary/30 backdrop-blur-2xl border rounded-[0.8rem] sm:rounded-[1.8rem] shadow-xl transition-all duration-700",
+                  "p-1.5 sm:p-2 md:p-3 bg-secondary/30 backdrop-blur-2xl border rounded-[0.8rem] sm:rounded-[1.5rem] shadow-xl transition-all duration-700",
                   activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                 )}>
-                  <div className="scale-[0.35] sm:scale-[0.5] md:scale-65 lg:scale-75 origin-center">
+                  <div className="scale-[0.3] sm:scale-[0.4] md:scale-50 lg:scale-60 origin-center">
                     <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.15)"} />
                   </div>
                 </div>
                 <div className={cn(
-                  "mt-1 sm:mt-2 text-center max-w-[60px] sm:max-w-[100px] transition-opacity duration-500 hidden sm:block",
+                  "mt-1 text-center max-w-[60px] sm:max-w-[80px] transition-opacity duration-500 hidden sm:block",
                   activeTool === i ? "opacity-100" : "opacity-0"
                 )}>
-                  <h4 className="font-headline font-bold text-[7px] md:text-xs uppercase tracking-widest" style={{ color: tool.color }}>{tool.label}</h4>
+                  <h4 className="font-headline font-bold text-[7px] md:text-[9px] uppercase tracking-widest leading-none" style={{ color: tool.color }}>{tool.label}</h4>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-8 md:mt-12 lg:mt-16 grid lg:grid-cols-12 gap-4 sm:gap-6 items-center bg-secondary/10 border border-white/5 p-4 sm:p-6 lg:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] relative overflow-hidden">
+        <div className="mt-8 md:mt-12 grid lg:grid-cols-12 gap-4 items-center bg-secondary/10 border border-white/5 p-4 sm:p-6 lg:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] relative overflow-hidden">
            <div className="lg:col-span-8 relative z-10">
-              <h4 className="text-lg sm:text-xl md:text-3xl font-headline font-bold mb-2 sm:mb-3 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
-              <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground leading-relaxed font-light mb-4 sm:mb-6 max-w-2xl">
+              <h4 className="text-lg sm:text-xl md:text-2xl font-headline font-bold mb-2 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
+              <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground leading-relaxed font-light mb-4 max-w-2xl">
                  Our architecture leverages V8 runtimes, zero-trust security kernels, and agentic AI pipelines for absolute technical supremacy.
               </p>
-              <div className="flex flex-wrap gap-2 sm:gap-3">
+              <div className="flex flex-wrap gap-2">
                  <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-lg flex items-center gap-2">
                     <Zap className="w-3 h-3 text-primary" />
                     <span className="text-[6px] sm:text-[8px] font-bold uppercase tracking-widest">Low Latency</span>
@@ -199,15 +198,15 @@ export function ModernToolsCycle() {
            </div>
            
            <div className="lg:col-span-4 relative z-10">
-              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-4 sm:p-5 rounded-[1rem] sm:rounded-[1.5rem] shadow-xl">
-                 <div className="space-y-2 sm:space-y-3">
+              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-4 rounded-[1rem] sm:rounded-[1.5rem] shadow-xl">
+                 <div className="space-y-2">
                     <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                       <span className="text-muted-foreground text-[7px] sm:text-[10px] uppercase tracking-widest">Throughput</span>
+                       <span className="text-muted-foreground text-[7px] sm:text-[10px] uppercase tracking-widest font-bold">Throughput</span>
                        <span className="font-mono text-primary font-bold text-[8px] sm:text-xs">8.4 GB/s</span>
                     </div>
                     <div className="flex justify-between items-center">
-                       <span className="text-muted-foreground text-[7px] sm:text-[10px] uppercase tracking-widest">Node Status</span>
-                       <span className="font-mono text-green-500 font-bold tracking-tighter text-[8px] sm:text-xs">STABLE</span>
+                       <span className="text-muted-foreground text-[7px] sm:text-[10px] uppercase tracking-widest font-bold">Node Status</span>
+                       <span className="font-mono text-green-500 font-bold tracking-tighter text-[8px] sm:text-xs uppercase">STABLE</span>
                     </div>
                  </div>
               </div>

@@ -36,9 +36,9 @@ export function ToolchainFlow() {
 
   useEffect(() => {
     const logInterval = setInterval(() => {
-      const logs = ["> teq_v8: authorship established", "> git_mesh: branching successful", "> compiler: tree-shaking 14.2kb", "> security: zero-trust audit PASS"];
+      const logs = ["> teq_v8: authorship established", "> git_mesh: sync successful", "> compiler: tree-shaking 14.2kb", "> security: audit PASS"];
       const newLog = logs[Math.floor(Math.random() * logs.length)];
-      setTerminalLogs(prev => [newLog, ...prev.slice(0, 5)]);
+      setTerminalLogs(prev => [newLog, ...prev.slice(0, 3)]);
     }, 2500);
     return () => clearInterval(logInterval);
   }, []);
@@ -66,7 +66,7 @@ export function ToolchainFlow() {
       const centerY = canvas.height / 2;
 
       if (frame % 15 === 0) {
-        packets.push({ x: spacing * (activeStep + 1), y: centerY + (Math.floor(Math.random() * 3) - 1) * 20, progress: 0, lane: activeStep });
+        packets.push({ x: spacing * (activeStep + 1), y: centerY + (Math.floor(Math.random() * 3) - 1) * 15, progress: 0, lane: activeStep });
       }
 
       packets.forEach((p, idx) => {
@@ -76,14 +76,14 @@ export function ToolchainFlow() {
         p.x = startX + (endX - startX) * p.progress;
         
         ctx.beginPath();
-        ctx.moveTo(p.x - (isMobile ? 20 : 40), p.y);
+        ctx.moveTo(p.x - (isMobile ? 15 : 30), p.y);
         ctx.lineTo(p.x, p.y);
         ctx.strokeStyle = "#1466CC";
-        ctx.lineWidth = isMobile ? 1 : 2;
+        ctx.lineWidth = isMobile ? 1 : 1.5;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
         ctx.fillStyle = "white";
         ctx.fill();
 
@@ -96,16 +96,16 @@ export function ToolchainFlow() {
   }, [activeStep]);
 
   return (
-    <section className="py-12 md:py-20 lg:py-24 bg-background border-t border-white/5 relative overflow-hidden">
+    <section className="py-12 md:py-16 lg:py-20 bg-background border-t border-white/5 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-10 md:mb-16 lg:mb-20">
+        <div className="mb-10 md:mb-12">
           <div className="flex items-center gap-3 text-primary mb-4 sm:mb-6">
             <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
               <Terminal className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Developer Core</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase mb-4 sm:mb-6 leading-[0.9] lg:leading-tight">
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase mb-4 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
           <p className="text-xs sm:text-sm lg:text-base text-muted-foreground max-w-2xl leading-relaxed font-light">
@@ -113,19 +113,26 @@ export function ToolchainFlow() {
           </p>
         </div>
 
-        <div className="relative mb-12 md:mb-16 min-h-[300px] md:min-h-[350px] flex items-center">
+        <div className="relative mb-8 md:mb-12 min-h-[200px] sm:min-h-[250px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-6 relative z-10 w-full">
             {TOOL_STEPS.map((step, index) => (
-              <div key={step.id} className={cn("p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow text-center", activeStep === index ? "bg-primary/10 border-primary scale-[1.02] md:scale-105" : "bg-secondary/10 border-white/5 opacity-40")}>
-                <div className="mb-4 sm:mb-6 flex justify-center scale-75 sm:scale-100 origin-center">
+              <div key={step.id} className={cn("p-6 rounded-[1.5rem] border transition-all duration-1000 tech-card-glow text-center", activeStep === index ? "bg-primary/10 border-primary scale-[1.02]" : "bg-secondary/10 border-white/5 opacity-40")}>
+                <div className="mb-4 flex justify-center scale-75 origin-center">
                   <CanvasServiceIcon type={step.type} color={activeStep === index ? "#1466CC" : "rgba(255,255,255,0.1)"} />
                 </div>
-                <h3 className="font-headline font-bold text-lg sm:text-xl mb-1 sm:mb-2">{step.label}</h3>
+                <h3 className="font-headline font-bold text-lg mb-1">{step.label}</h3>
                 <p className="text-[7px] sm:text-[9px] uppercase font-bold text-muted-foreground tracking-widest">{step.desc}</p>
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="bg-black/50 border border-white/5 rounded-xl p-4 sm:p-6 font-mono text-[10px] sm:text-xs text-primary/70 leading-relaxed shadow-inner">
+           {terminalLogs.map((log, i) => (
+             <div key={i} className="animate-in fade-in slide-in-from-left-2 duration-500">{log}</div>
+           ))}
+           <div className="animate-pulse">_</div>
         </div>
       </div>
     </section>

@@ -29,7 +29,7 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
     lg: "text-4xl",
   }[size];
 
-  // Letter Decoding Effect - Optimized Velocity
+  // Letter Decoding Effect - High Velocity Initialization
   useEffect(() => {
     const targetPrimary = "TEQBASKET";
     const targetAccent = "SOLUTIONS";
@@ -54,8 +54,8 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
         clearInterval(interval);
       }
       
-      iterations += 0.5; // Faster decoding
-    }, 30);
+      iterations += 1.0; // Very fast decoding for immediate handshake
+    }, 20);
 
     return () => clearInterval(interval);
   }, [isHovered]);

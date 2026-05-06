@@ -11,12 +11,10 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. PUBLIC REGISTRIES (Read/Write Authorization)
+    // 1. PUBLIC REGISTRIES (Unequivocal Discovery Access)
     // =========================================================================
     
-    // Explicitly allow list (collection) and get (document) for public nodes
-    // Using two-tier matching to ensure 'list' method is authorized for queries
-    
+    // Explicitly allow list and get for public nodes to resolve permission errors
     match /services { allow read, write: if true; }
     match /services/{id=**} { allow read, write: if true; }
 
@@ -26,13 +24,12 @@ service cloud.firestore {
     match /marketplace { allow read, write: if true; }
     match /marketplace/{id=**} { allow read, write: if true; }
     
-    // Public Discovery Nodes (Read-Only)
-    match /pricing-plans { allow read: if true; }
-    match /pricing-plans/{id=**} { allow read: if true; }
-    
     match /industries { allow read, write: if true; }
     match /industries/{id=**} { allow read, write: if true; }
 
+    match /pricing-plans { allow read: if true; }
+    match /pricing-plans/{id=**} { allow read: if true; }
+    
     match /settings/{id=**} { allow read: if true; }
     match /newsletters/{id=**} { allow read: if true; }
     

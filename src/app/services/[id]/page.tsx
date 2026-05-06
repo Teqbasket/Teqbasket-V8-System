@@ -2,13 +2,13 @@ import ServiceDetailClient from "./service-detail-client";
 
 /**
  * @fileOverview Service Detail Server Component
- * Satisfies "output: export" requirement by providing generateStaticParams.
+ * Satisfies "output: export" requirement by providing exact generateStaticParams.
  */
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Synchronized with technical IDs from the system seeder in src/app/admin/settings/system/page.tsx
+  // Synchronized with technical IDs from the system seeder
   return [
     { id: 'v8-cloud-mesh' },
     { id: 'ai-neural-kernels' },
