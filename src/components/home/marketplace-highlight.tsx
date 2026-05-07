@@ -69,7 +69,7 @@ export function MarketplaceHighlight() {
 
   return (
     <section className="py-16 md:py-24 lg:py-32 bg-background relative overflow-hidden border-t border-white/5">
-      <div className="absolute top-0 left-1/4 w-48 h-48 lg:w-96 lg:h-96 bg-primary/10 blur-[80px] lg:blur-[150px] rounded-full pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-48 h-48 lg:w-96 lg:h-96 bg-primary/10 blur-[150px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between mb-12 lg:mb-20 gap-8">
@@ -103,7 +103,7 @@ export function MarketplaceHighlight() {
               <Link 
                 href={`/marketplace/${product.id}`}
                 key={product.id || index} 
-                className="group relative flex flex-col rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl"
+                className="group relative flex flex-col rounded-[2.5rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl"
               >
                 {/* Holographic Header Telemetry */}
                 <div className="absolute top-0 left-0 right-0 h-12 px-8 flex items-center justify-between z-30 bg-background/40 backdrop-blur-xl border-b border-white/5">

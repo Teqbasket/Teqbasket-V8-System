@@ -128,7 +128,7 @@ export default function MarketplacePage() {
                         <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                         <span className="text-[7px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Node_AST_{String(i+1).padStart(2, '0')}: ONLINE</span>
                      </div>
-                     <span className="text-[7px] font-mono font-bold text-primary uppercase tracking-widest opacity-60">V8_KERNEL_PROTOCOL</span>
+                     <span className="text-[7px] font-mono font-bold text-primary uppercase tracking-widest opacity-60">V8_KERNEL_QUALIFIED</span>
                   </div>
 
                   <div className="aspect-[16/10] relative overflow-hidden bg-[#0A0C10] mt-12">
@@ -196,7 +196,7 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                   
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] via-transparent to-accent/[0.03] opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] via-transparent to-accent/[0.03] opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
                   <div className="absolute inset-0 pointer-events-none holographic-shimmer opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
                 </Link>
               ))}
