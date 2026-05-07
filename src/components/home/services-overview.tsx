@@ -71,7 +71,6 @@ export function ServicesOverview() {
   const displayAccent = settings?.servicesAccent || "Ecosystems";
   const displaySubtitle = settings?.servicesSubtitle || "We provide a full spectrum of IT services tailored to modern enterprises, powered by our custom high-performance V8 runtime architecture.";
 
-  // Internal mapping to ensure icons are always resolved for the canvas
   const getIconType = (icon?: string) => {
     const norm = icon?.toLowerCase();
     if (norm === 'code') return 'web';
@@ -79,7 +78,6 @@ export function ServicesOverview() {
     return (norm as any) || 'web';
   };
 
-  // Internal mapping to fix legacy class strings
   const getIconColor = (color?: string) => {
     if (color?.startsWith('text-')) {
       if (color.includes('blue')) return '#1466CC';
@@ -107,7 +105,7 @@ export function ServicesOverview() {
               {displaySubtitle}
             </p>
           </div>
-          <Link href="/services" className="group flex items-center gap-3 text-primary font-bold hover:text-accent transition-all text-xs uppercase tracking-[0.2em] bg-white/5 border border-white/10 px-8 h-14 rounded-full shadow-2xl">
+          <Link href="/services" className="group flex items-center gap-3 text-primary font-bold hover:text-white transition-all text-xs uppercase tracking-[0.2em] bg-white/5 border border-white/10 px-8 h-14 rounded-full shadow-2xl hover:bg-primary">
             View Full Mesh
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
@@ -130,6 +128,7 @@ export function ServicesOverview() {
                   key={service.id || index}
                   className="group relative flex flex-col rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl p-8 lg:p-10"
                 >
+                  {/* Holographic Header Telemetry */}
                   <div className="absolute top-0 left-0 right-0 h-12 px-8 flex items-center justify-between z-20 bg-background/40 backdrop-blur-xl border-b border-white/5">
                      <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
@@ -183,8 +182,9 @@ export function ServicesOverview() {
                      </div>
                   </div>
                   
+                  {/* Scanning Laser Effect */}
                   <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                     <div className="w-full h-[1px] bg-primary/40 shadow-[0_0_20px_rgba(20,102,204,0.6)] absolute top-0 animate-scan-laser" />
+                     <div className="w-full h-[1px] bg-primary/40 shadow-[0_0_20px_rgba(20, 102, 204, 0.6)] absolute top-0 animate-scan-laser" />
                   </div>
 
                   <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] via-transparent to-accent/[0.03] opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />

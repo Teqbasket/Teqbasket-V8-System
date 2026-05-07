@@ -11,51 +11,45 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. PUBLIC REGISTRIES (Unequivocal Discovery Access)
+    // 1. PUBLIC REGISTRIES (Recursive Discovery Access)
     // =========================================================================
     
-    // Services Mesh
-    match /services {
-      allow list: if true;
-    }
+    // Using {id=**} to allow both get (document) and list (queries) on registries
+    
     match /services/{id=**} {
-      allow get: if true;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Projects Portfolio
-    match /projects {
-      allow list: if true;
-    }
     match /projects/{id=**} {
-      allow get: if true;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Marketplace Registry
-    match /marketplace {
-      allow list: if true;
-    }
     match /marketplace/{id=**} {
-      allow get: if true;
+      allow read: if true;
       allow write: if isAdmin();
     }
     
-    // Industries Matrix
-    match /industries {
-      allow list: if true;
-    }
     match /industries/{id=**} {
-      allow get: if true;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Pricing & Global Config
-    match /pricing-plans { allow read: if true; }
-    match /pricing-plans/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /pricing-plans/{id=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     
-    match /settings/{id=**} { allow read: if true; allow write: if isAdmin(); }
-    match /newsletters/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /newsletters/{id=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     
     // Ingestion Nodes (Public Data Entry)
     match /subscribers/{id} { allow create: if true; }
