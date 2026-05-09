@@ -26,7 +26,9 @@ export default function Home() {
       <Navbar />
       
       <section className="relative">
-        <ParticleBackground />
+        <div className="absolute inset-0 z-0">
+          <ParticleBackground />
+        </div>
         <Hero />
       </section>
       

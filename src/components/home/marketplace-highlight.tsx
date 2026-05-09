@@ -68,7 +68,7 @@ export function MarketplaceHighlight() {
   const displaySubtitle = settings?.marketplaceSubtitle || "Production-hardened codebases, modular UI kernels, and pre-integrated AI pipelines ready for deployment.";
 
   return (
-    <section className="py-16 md:py-24 lg:py-32 bg-background relative overflow-hidden border-t border-white/5">
+    <section className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-t border-white/5">
       <div className="absolute top-0 left-1/4 w-48 h-48 lg:w-96 lg:h-96 bg-primary/10 blur-[150px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
