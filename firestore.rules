@@ -14,7 +14,7 @@ service cloud.firestore {
     // 1. PUBLIC REGISTRIES (Read Access for Discovery)
     // =========================================================================
     
-    // Allow public reading (list and get) of capability and project document registries
+    // Allow public read (get and list) of technical capability registries
     match /services/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /projects/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /marketplace/{id=**} { allow read: if true; allow write: if isAdmin(); }
