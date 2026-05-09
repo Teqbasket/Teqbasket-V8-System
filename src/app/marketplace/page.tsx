@@ -119,7 +119,7 @@ export default function MarketplacePage() {
               {filteredProducts.map((product, i) => (
                 <Link 
                   href={`/marketplace/${product.id}`} 
-                  key={product.id}
+                  key={product.id || i}
                   className="group relative flex flex-col rounded-[2.5rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl"
                 >
                   {/* Holographic Header Telemetry */}

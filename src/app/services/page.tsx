@@ -100,9 +100,12 @@ export default function ServicesPage() {
 
   const getIconType = (icon?: string) => {
     const norm = icon?.toLowerCase();
-    if (norm === 'code') return 'web';
-    if (norm === 'smartphone') return 'mobile';
-    return (norm as any) || 'web';
+    if (norm === 'code' || norm === 'web') return 'web';
+    if (norm === 'smartphone' || norm === 'mobile') return 'mobile';
+    if (norm === 'cloud') return 'cloud';
+    if (norm === 'ai') return 'ai';
+    if (norm === 'database') return 'database';
+    return 'web';
   };
 
   const getIconColor = (color?: string) => {
@@ -125,7 +128,7 @@ export default function ServicesPage() {
              
              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 md:gap-12 relative z-10">
                 <div className="max-w-4xl">
-                  <div className="flex items-center justify-center lg:justify-start gap-2 text-primary mb-4 md:mb-6">
+                  <div className="flex items-center gap-3 text-primary mb-4 md:mb-6">
                     <Database className="w-4 h-4 md:w-5 md:h-5 fill-current" />
                     <span className="font-bold uppercase tracking-[0.3em] md:tracking-[0.4em] text-[8px] md:text-xs">Capability Registry v5.0</span>
                   </div>
@@ -182,7 +185,7 @@ export default function ServicesPage() {
               {filteredServices.map((service, i) => (
                 <Link 
                   href={`/services/${service.id}`} 
-                  key={service.id}
+                  key={service.id || i}
                   className="group relative flex flex-col rounded-[2rem] border border-white/5 bg-secondary/10 overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl p-8 lg:p-10"
                 >
                   {/* Holographic Header Telemetry */}
@@ -241,7 +244,7 @@ export default function ServicesPage() {
                   
                   {/* Scanning Laser Effect */}
                   <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                     <div className="w-full h-[2px] bg-primary/40 shadow-[0_0_20px_rgba(20,102,204,0.6)] absolute top-0 animate-scan-laser" />
+                     <div className="w-full h-[1px] bg-primary/40 shadow-[0_0_20px_rgba(20, 102, 204, 0.6)] absolute top-0 animate-scan-laser" />
                   </div>
 
                   <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/[0.03] via-transparent to-accent/[0.03] opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />

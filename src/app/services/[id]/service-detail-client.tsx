@@ -77,9 +77,12 @@ export default function ServiceDetailClient({ id }: { id: string }) {
 
   const getIconType = (icon?: string) => {
     const norm = icon?.toLowerCase();
-    if (norm === 'code') return 'web';
-    if (norm === 'smartphone') return 'mobile';
-    return (norm as any) || 'web';
+    if (norm === 'code' || norm === 'web') return 'web';
+    if (norm === 'smartphone' || norm === 'mobile') return 'mobile';
+    if (norm === 'cloud') return 'cloud';
+    if (norm === 'ai') return 'ai';
+    if (norm === 'database') return 'database';
+    return 'web';
   };
 
   const getIconColor = (color?: string) => {
