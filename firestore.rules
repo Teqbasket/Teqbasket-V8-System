@@ -14,49 +14,14 @@ service cloud.firestore {
     // 1. PUBLIC REGISTRIES (Read Access for Discovery)
     // =========================================================================
     
-    // Explicitly allow list on collections to ensure public discovery
-    match /services { allow read: if true; }
-    match /projects { allow read: if true; }
-    match /marketplace { allow read: if true; }
-    match /industries { allow read: if true; }
-    match /pricing-plans { allow read: if true; }
-    match /settings { allow read: if true; }
-
-    // Allow public reading of capability and project document registries
-    match /services/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /projects/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /marketplace/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /industries/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /pricing-plans/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /settings/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /newsletters/{id=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+    // Allow public reading (list and get) of capability and project document registries
+    match /services/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /projects/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /marketplace/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /industries/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /pricing-plans/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /newsletters/{id=**} { allow read: if true; allow write: if isAdmin(); }
     
     // Ingestion Nodes (Public Data Entry)
     match /subscribers/{id} { allow create: if true; }
