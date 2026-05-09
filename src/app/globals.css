@@ -39,6 +39,12 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline tracking-tighter;
   }
+  
+  /* Performance Optimization Node */
+  main > section {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 500px;
+  }
 }
 
 .font-editorial {

@@ -54,8 +54,8 @@ export function AnimatedLogo({ className, size = "md", showText = true }: Animat
         clearInterval(interval);
       }
       
-      iterations += 1.0; // Very fast decoding for immediate handshake
-    }, 20);
+      iterations += 0.5; // Throttled for performance
+    }, 30);
 
     return () => clearInterval(interval);
   }, [isHovered]);
