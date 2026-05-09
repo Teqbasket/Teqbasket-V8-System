@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function for Admin authority
+    // Helper function for Admin authority - Non-recursive
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
@@ -14,20 +14,18 @@ service cloud.firestore {
     // 1. PUBLIC REGISTRIES (Read Access for Discovery)
     // =========================================================================
     
-    // Explicitly allow public read (get and list) of technical capability registries
-    // Recalibrated for recursive matching to support filtered queries
-    match /services/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /projects/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /marketplace/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /industries/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /pricing-plans/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /settings/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
-    match /newsletters/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /services/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /projects/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /marketplace/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /industries/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /pricing-plans/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /newsletters/{id=**} { allow read: if true; allow write: if isAdmin(); }
     
     // Ingestion Nodes (Public Data Entry)
-    match /subscribers/{id} { allow create: if true; }
-    match /contact_inquiries/{id} { allow create: if true; }
-    match /consultations/{id} { allow create: if true; }
+    match /subscribers/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /contact_inquiries/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /consultations/{id} { allow create: if true; allow read: if isAdmin(); }
 
     // =========================================================================
     // 2. SECURE IDENTITY NODES (Owner Locked)
@@ -73,8 +71,9 @@ service cloud.firestore {
     }
 
     match /staff_members/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+      // Use direct auth checks here instead of isAdmin() to prevent infinite loops in exists() calls
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.email == 'teqbasketcanada@gmail.com');
+      allow write: if request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
 
     // =========================================================================
@@ -82,7 +81,7 @@ service cloud.firestore {
     // =========================================================================
     
     match /{document=**} {
-      allow read, write: if isAdmin();
+      allow read, write: if request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
   }
 }
