@@ -2,14 +2,12 @@ import PortfolioDetailClient from "./portfolio-detail-client";
 
 /**
  * @fileOverview Portfolio Detail Server Component
- * Synchronized with the technical seeder nodes for static export.
+ * Synchronized with the technical seeder nodes.
+ * Transitioned to SSR-fallback to support instant propagation of new case studies.
  */
 
-export const dynamicParams = false;
-
 export async function generateStaticParams() {
-  // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
-  // and the FALLBACK_PROJECTS in the portfolio grid.
+  // Pre-render core portfolio entries
   return [
     { id: 'global-ecommerce-hub' },
     { id: 'ai-support-neural-node' }

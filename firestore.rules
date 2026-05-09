@@ -15,13 +15,14 @@ service cloud.firestore {
     // =========================================================================
     
     // Explicitly allow public read (get and list) of technical capability registries
-    match /services/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /projects/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /marketplace/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /industries/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /pricing-plans/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /settings/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
-    match /newsletters/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    // Recalibrated for recursive matching to support filtered queries
+    match /services/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /projects/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /marketplace/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /industries/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /pricing-plans/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /settings/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
+    match /newsletters/{id=**} { allow read, get, list: if true; allow write: if isAdmin(); }
     
     // Ingestion Nodes (Public Data Entry)
     match /subscribers/{id} { allow create: if true; }

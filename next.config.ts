@@ -1,8 +1,8 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  output: 'export',
   /* config options here */
+  // Removed output: 'export' to enable Server Actions for Genkit AI flows
   typescript: {
     ignoreBuildErrors: true,
   },

@@ -2,14 +2,12 @@ import ServiceDetailClient from "./service-detail-client";
 
 /**
  * @fileOverview Service Detail Server Component
- * Synchronized with the technical seeder nodes for static export.
+ * Synchronized with the technical seeder nodes.
+ * Transitioned to SSR-fallback to support instant propagation of new nodes.
  */
 
-export const dynamicParams = false;
-
 export async function generateStaticParams() {
-  // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
-  // and the FALLBACK_SERVICES in the catalog.
+  // Pre-render core capability nodes for maximum performance
   return [
     { id: 'v8-cloud-mesh' },
     { id: 'ai-neural-kernels' },

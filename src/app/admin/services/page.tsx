@@ -317,9 +317,9 @@ export default function AdminServices() {
             <Info className="w-5 h-5 text-primary" />
          </div>
          <div className="space-y-1">
-            <p className="text-sm font-bold uppercase tracking-tight">Static Generation Note</p>
+            <p className="text-sm font-bold uppercase tracking-tight">Dynamic Mesh Protocol</p>
             <p className="text-xs text-muted-foreground leading-relaxed font-light">
-              This platform uses an elite V8 Static Export architecture. Newly initialized services or capability nodes will not be accessible via their unique ID URLs until a system build and mesh propagation (deployment) has been completed.
+              This platform uses an elite V8 SSR architecture. Newly initialized services or capability nodes propagate instantly to the planetary mesh without requiring a system rebuild.
             </p>
          </div>
       </div>

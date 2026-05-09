@@ -193,9 +193,9 @@ export default function AdminMarketplace() {
         </div>
         <div className="flex gap-4">
           <div className="hidden lg:flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-xl max-w-xs">
-            <AlertTriangle className="w-5 h-5 text-primary shrink-0" />
+            <Zap className="w-5 h-5 text-primary shrink-0" />
             <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">
-              Static Build Note: Newly initialized asset IDs require a system build to be reachable at the edge.
+              SSR Protocol: Assets initialized here propagate instantly to the global mesh nodes.
             </p>
           </div>
           <Dialog open={isAddOpen} onOpenChange={(open) => {
@@ -406,9 +406,9 @@ export default function AdminMarketplace() {
             <Info className="w-5 h-5 text-primary" />
          </div>
          <div className="space-y-1">
-            <p className="text-sm font-bold uppercase tracking-tight">Static Generation Note</p>
+            <p className="text-sm font-bold uppercase tracking-tight">Dynamic Mesh Protocol</p>
             <p className="text-xs text-muted-foreground leading-relaxed font-light">
-              This platform uses an elite V8 Static Export architecture. Newly initialized assets or capability nodes will not be accessible via their unique ID URLs until a system build and mesh propagation (deployment) has been completed.
+              This platform uses an elite V8 SSR architecture. Newly initialized assets or capability nodes propagate instantly to the planetary mesh without requiring a system rebuild.
             </p>
          </div>
       </div>

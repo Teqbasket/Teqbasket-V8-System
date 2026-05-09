@@ -2,14 +2,12 @@ import MarketplaceDetailClient from "./marketplace-detail-client";
 
 /**
  * @fileOverview Marketplace Detail Server Component
- * Synchronized with the technical seeder nodes for static export.
+ * Synchronized with the technical seeder nodes.
+ * Transitioned to SSR-fallback to support instant propagation of new assets.
  */
 
-export const dynamicParams = false;
-
 export async function generateStaticParams() {
-  // These IDs must match the values seeded in src/app/admin/settings/system/page.tsx
-  // and the FALLBACK_PRODUCTS in the marketplace grid.
+  // Pre-render core marketplace assets
   return [
     { id: 'v8-core-engine' },
     { id: 'quantum-analytics' }
