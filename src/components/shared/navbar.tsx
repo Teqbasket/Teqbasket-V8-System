@@ -52,7 +52,7 @@ export function Navbar() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -68,34 +68,42 @@ export function Navbar() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !content.enableCanvas || !mounted) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let frame = 0;
+    let animId: number;
     const signals: { x: number; y: number; speed: number; length: number; opacity: number }[] = [];
     
     const init = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
+      canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+      canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+      ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+      
+      const logicW = canvas.offsetWidth;
+      const logicH = canvas.offsetHeight;
+      
       signals.length = 0;
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         signals.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          speed: 0.5 + Math.random() * 2,
-          length: 30 + Math.random() * 80,
-          opacity: 0.05 + Math.random() * 0.1
+          x: Math.random() * logicW,
+          y: Math.random() * logicH,
+          speed: 0.3 + Math.random() * 1.2,
+          length: 20 + Math.random() * 60,
+          opacity: 0.03 + Math.random() * 0.07
         });
       }
     };
 
     const draw = () => {
       frame++;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const logicW = canvas.width / (window.devicePixelRatio || 1);
+      const logicH = canvas.height / (window.devicePixelRatio || 1);
+      ctx.clearRect(0, 0, logicW, logicH);
       
       signals.forEach(s => {
         s.x += s.speed;
-        if (s.x > canvas.width + 100) s.x = -100;
+        if (s.x > logicW + 100) s.x = -100;
         const grad = ctx.createLinearGradient(s.x, s.y, s.x + s.length, s.y);
         grad.addColorStop(0, "transparent");
         grad.addColorStop(1, `hsla(190, 100%, 50%, ${s.opacity})`);
@@ -107,64 +115,17 @@ export function Navbar() {
         ctx.stroke();
       });
 
-      requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
     init();
-    const anim = requestAnimationFrame(draw);
+    animId = requestAnimationFrame(draw);
     window.addEventListener('resize', init);
     return () => {
-      cancelAnimationFrame(anim);
+      cancelAnimationFrame(animId);
       window.removeEventListener('resize', init);
     };
   }, [content.enableCanvas, mounted]);
-
-  useEffect(() => {
-    const canvas = mobileCanvasRef.current;
-    if (!canvas || !isOpen) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let frame = 0;
-    const packets: { x: number; y: number; vy: number; opacity: number }[] = [];
-
-    const init = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    const draw = () => {
-      frame++;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (frame % 3 === 0) {
-        packets.push({
-          x: Math.random() * canvas.width,
-          y: -20,
-          vy: 2 + Math.random() * 5,
-          opacity: 0.1 + Math.random() * 0.4
-        });
-      }
-
-      ctx.lineWidth = 1;
-      packets.forEach((p, i) => {
-        p.y += p.vy;
-        ctx.beginPath();
-        ctx.strokeStyle = `hsla(216, 100%, 50%, ${p.opacity})`;
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x, p.y + 15);
-        ctx.stroke();
-
-        if (p.y > canvas.height) packets.splice(i, 1);
-      });
-
-      requestAnimationFrame(draw);
-    };
-
-    init();
-    const anim = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(anim);
-  }, [isOpen]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -194,7 +155,7 @@ export function Navbar() {
       <canvas 
         ref={canvasRef} 
         className={cn(
-          "absolute inset-0 w-full h-full pointer-events-none opacity-40",
+          "absolute inset-0 w-full h-full pointer-events-none opacity-40 will-change-transform",
           (!mounted || !content.enableCanvas) && "invisible"
         )} 
       />

@@ -8,17 +8,16 @@ export function CustomCursor() {
   const ringRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<number>(null);
-  const mousePos = useRef({ x: 0, y: 0 });
-  const currentPos = useRef({ x: 0, y: 0 });
+  const mousePos = useRef({ x: -100, y: -100 });
+  const currentPos = useRef({ x: -100, y: -100 });
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       mousePos.current = { x: e.clientX, y: e.clientY };
       
       const target = e.target as HTMLElement;
-      const interactive = !!target.closest("button, a, [data-magnetic]");
+      const interactive = !!target.closest("button, a, [data-magnetic], [role='button']");
       
-      // Optimization: Only trigger React state update if hover status actually changes
       setIsHovering(prev => {
         if (prev !== interactive) return interactive;
         return prev;
@@ -26,9 +25,9 @@ export function CustomCursor() {
     };
 
     const animate = () => {
-      // Smooth interpolation for the ring
-      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.2;
-      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.2;
+      // Smooth interpolation for the ring (lerp)
+      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.15;
+      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.15;
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`;
@@ -55,7 +54,7 @@ export function CustomCursor() {
       <div
         ref={ringRef}
         className={cn(
-          "absolute top-0 left-0 w-10 h-10 -ml-5 -mt-5 rounded-full border border-white transition-all duration-300 ease-out",
+          "absolute top-0 left-0 w-10 h-10 -ml-5 -mt-5 rounded-full border border-white transition-all duration-300 ease-out will-change-transform",
           isHovering ? "scale-[1.8] border-accent opacity-50" : "scale-100 border-white"
         )}
       >
@@ -64,7 +63,7 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         className={cn(
-          "absolute top-0 left-0 w-1.5 h-1.5 -ml-0.75 -mt-0.75 bg-white rounded-full transition-transform duration-150",
+          "absolute top-0 left-0 w-1.5 h-1.5 -ml-0.75 -mt-0.75 bg-white rounded-full will-change-transform",
           isHovering ? "scale-0" : "scale-100"
         )}
       />

@@ -9,13 +9,14 @@ export function ParticleBackground() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false }); // Performance optimization for Opaque background
     if (!ctx) return;
 
     let particles: Particle[] = [];
-    const particleCount = 50; 
-    const proximity = 110; 
+    const particleCount = 40; // Reduced count for better performance
+    const proximity = 100; 
     let isVisible = true;
+    let animId: number;
 
     const colors = ["#0CD1F7", "#6366f1", "#1466CC"];
 
@@ -30,8 +31,8 @@ export function ParticleBackground() {
       constructor(w: number, h: number) {
         this.x = Math.random() * w;
         this.y = Math.random() * h;
-        this.vx = (Math.random() - 0.5) * 0.4;
-        this.vy = (Math.random() - 0.5) * 0.4;
+        this.vx = (Math.random() - 0.5) * 0.3;
+        this.vy = (Math.random() - 0.5) * 0.3;
         this.radius = Math.random() * 1.2 + 0.5;
         this.color = colors[Math.floor(Math.random() * colors.length)];
       }
@@ -48,7 +49,7 @@ export function ParticleBackground() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
-        ctx.globalAlpha = 0.2;
+        ctx.globalAlpha = 0.15;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
@@ -62,7 +63,7 @@ export function ParticleBackground() {
       if (!cctx) return null;
 
       cctx.beginPath();
-      cctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
+      cctx.strokeStyle = "rgba(255, 255, 255, 0.015)";
       cctx.lineWidth = 0.5;
       const size = 60;
       const h_spacing = size * Math.sqrt(3);
@@ -96,10 +97,12 @@ export function ParticleBackground() {
 
     const animate = () => {
       if (!isVisible) {
-        requestAnimationFrame(animate);
+        animId = requestAnimationFrame(animate);
         return;
       }
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#020305"; // Draw solid background instead of clear for Opaque opt
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       
       if (cacheCanvasRef.current) {
         ctx.drawImage(cacheCanvasRef.current, 0, 0);
@@ -111,17 +114,17 @@ export function ParticleBackground() {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < proximity) {
+          const dist = dx * dx + dy * dy; // Use squared distance to avoid Math.sqrt
+          if (dist < proximity * proximity) {
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.04 * (1 - dist / proximity)})`;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.03 * (1 - Math.sqrt(dist) / proximity)})`;
             ctx.stroke();
           }
         }
       }
-      requestAnimationFrame(animate);
+      animId = requestAnimationFrame(animate);
     };
 
     init();
@@ -130,14 +133,17 @@ export function ParticleBackground() {
     const handleResize = () => init();
     window.addEventListener("resize", handleResize);
     
-    const handleVisibility = () => { isVisible = document.visibilityState === 'visible'; };
+    const handleVisibility = () => { 
+      isVisible = document.visibilityState === 'visible'; 
+    };
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibility);
+      cancelAnimationFrame(animId);
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none bg-[#020305]" />;
+  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none" />;
 }
