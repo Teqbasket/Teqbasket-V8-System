@@ -2,10 +2,10 @@
 
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit, doc } from 'firebase/firestore';
-import { ArrowRight, Loader2, ShieldCheck, Zap, Activity, ChevronRight } from "lucide-react";
+import { ArrowRight, Loader2, ShieldCheck, Zap, Activity, ChevronRight, Terminal } from "lucide-react";
 import Link from "next/link";
 import { CanvasServiceIcon } from "./canvas-icons";
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { cn } from "@/lib/utils";
 
 const FALLBACK_SERVICES = [
@@ -73,8 +73,8 @@ export function ServicesOverview() {
 
   const getIconType = (icon?: string) => {
     const norm = icon?.toLowerCase();
-    if (norm === 'code') return 'web';
-    if (norm === 'smartphone') return 'mobile';
+    if (norm === 'code' || norm === 'web') return 'web';
+    if (norm === 'smartphone' || norm === 'mobile') return 'mobile';
     return (norm as any) || 'web';
   };
 

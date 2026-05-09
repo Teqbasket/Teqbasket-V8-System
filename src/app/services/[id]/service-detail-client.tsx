@@ -195,7 +195,7 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                      </div>
                      <h2 className="text-3xl md:text-5xl lg:text-6xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Synthesis</span></h2>
                    </div>
-                   <div className="text-muted-foreground text-sm md:text-xl lg:text-3xl leading-relaxed font-light max-w-none">
+                   <div className="text-muted-foreground text-sm md:text-xl lg:text-3xl leading-relaxed font-light max-none">
                       {service.description}
                    </div>
                    

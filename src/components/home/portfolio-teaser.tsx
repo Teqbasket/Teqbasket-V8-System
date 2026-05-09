@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ExternalLink, Briefcase, Zap, ShieldCheck, Activity, Cpu } from "lucide-react";
+import { ArrowRight, ExternalLink, Briefcase, Zap, ShieldCheck, Activity, Cpu, Terminal } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 
@@ -72,8 +72,8 @@ export function PortfolioTeaser() {
                   />
                   
                   {/* Scanning Laser */}
-                  <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                     <div className="w-full h-[2px] bg-primary/50 shadow-[0_0_20px_rgba(20,102,204,0.8)] absolute top-0 animate-scan-laser-teaser" />
+                  <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-10 transition-opacity duration-500">
+                     <div className="w-full h-[2px] bg-primary/50 shadow-[0_0_20px_rgba(20,102,204,0.8)] absolute top-0 animate-scan-laser" />
                   </div>
 
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
@@ -119,16 +119,6 @@ export function PortfolioTeaser() {
           </Link>
         </div>
       </div>
-
-      <style jsx global>{`
-        @keyframes scan-laser-teaser {
-          0% { top: 0; }
-          100% { top: 100%; }
-        }
-        .animate-scan-laser-teaser {
-          animation: scan-laser-teaser 3s linear infinite;
-        }
-      `}</style>
     </section>
   );
 }

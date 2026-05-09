@@ -125,7 +125,7 @@ export function MarketplaceHighlight() {
                   
                   {/* Scanning Laser Effect */}
                   <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                     <div className="w-full h-[2px] bg-primary/40 shadow-[0_0_20px_rgba(20,102,204,0.6)] absolute top-0 animate-scan-laser" />
+                     <div className="w-full h-[2px] bg-primary/40 shadow-[0_0_20px_rgba(20, 102, 204, 0.6)] absolute top-0 animate-scan-laser" />
                   </div>
 
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
