@@ -1,12 +1,13 @@
 'use server';
 /**
- * @fileOverview A flow to simulate high-fidelity developer support email propagation.
+ * @fileOverview A flow to dispatch high-fidelity developer support email propagation via SMTP tunnel.
  * 
  * - sendDeveloperSupportEmail - Dispatches technical triage alerts to the engineering cluster.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { propagateMail } from '@/lib/mail-service';
 
 const DevSupportEmailInputSchema = z.object({
   devName: z.string(),
@@ -34,7 +35,7 @@ const prompt = ai.definePrompt({
   name: 'devSupportEmailPrompt',
   input: { schema: DevSupportEmailInputSchema },
   prompt: `You are the V8 Support Dispatcher for Teqbasket Solutions.
-Generate an internal technical brief for the engineering team based on this developer inquiry.
+Generate a technical brief for the engineering team based on this developer inquiry.
 
 Developer: {{{devName}}} ({{{devEmail}}})
 Category: {{{category}}}
@@ -43,7 +44,8 @@ Region: {{{region}}}
 Topic: {{{subject}}}
 Payload: {{{message}}}
 
-The brief should use high-tech architectural terminology, assign a simulated priority node, and confirm the handshake is ready for Gmail SMTP propagation.`,
+The brief should use high-tech architectural terminology, assign a priority node, and confirm the handshake is ready for SMTP propagation. 
+Return only the HTML formatted body for the email.`,
 });
 
 const sendDeveloperSupportEmailFlow = ai.defineFlow(
@@ -53,15 +55,20 @@ const sendDeveloperSupportEmailFlow = ai.defineFlow(
     outputSchema: DevSupportEmailOutputSchema,
   },
   async (input) => {
-    const response = await prompt(input);
+    const { text } = await prompt(input);
     const nodeId = `NODE-SUP-${Math.random().toString(36).substring(7).toUpperCase()}`;
     
-    console.log(`[GMAIL_TUNNEL_ACTIVE] Dispatched Support Node ${nodeId} to admin@teqbasket.com`);
+    // Propagate via SMTP Tunnel
+    const result = await propagateMail({
+      to: 'admin@teqbasket.com',
+      subject: `[V8_SUPPORT_NODE] ${input.category}: ${input.subject}`,
+      html: text || 'No content generated.',
+    });
     
     return {
-      propagationStatus: 'DELIVERED_TO_GMAIL_CLUSTER',
+      propagationStatus: result.status === 'PROPAGATED' ? 'DELIVERED_TO_CLUSTER' : 'SIMULATED_LOGGED',
       nodeId,
-      log: `Support handshake confirmed for ${input.devName}. Category: ${input.category}`
+      log: `Support handshake confirmed for ${input.devName}. Category: ${input.category}. Status: ${result.status}`
     };
   }
 );

@@ -30,6 +30,7 @@ const DEFAULT_HEADER = {
     { label: "Portfolio", url: "/portfolio" },
     { label: "Marketplace", url: "/marketplace" },
     { label: "Pricing", url: "/pricing" },
+    { label: "Dev Support", url: "/developer-support" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
@@ -63,7 +64,6 @@ export function Navbar() {
   }, [remoteData]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -229,8 +229,6 @@ export function Navbar() {
 
       {isOpen && (
         <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-32 px-8 pb-12 overflow-hidden animate-in fade-in duration-500">
-          <canvas ref={mobileCanvasRef} className="absolute inset-0 pointer-events-none opacity-40" />
-          
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
              <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
           </div>
