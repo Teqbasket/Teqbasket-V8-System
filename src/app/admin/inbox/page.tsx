@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Link from 'next/link';
 import { 
   Mail, 
   Send, 
@@ -357,7 +357,7 @@ export default function MasterCommunicationsMatrix() {
                       <p className="text-sm md:text-base text-muted-foreground leading-relaxed font-light whitespace-pre-wrap relative z-10">
                         {selectedThread.message || selectedThread.objective || selectedThread.challenge || "No technical payload detected."}
                       </p>
-                   </div>
+                </div>
 
                    {/* Technical DNA Node */}
                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
