@@ -2,7 +2,7 @@
 /**
  * @fileOverview A flow to dispatch high-fidelity developer support email propagation via SMTP tunnel.
  * 
- * - sendDeveloperSupportEmail - Dispatches technical triage alerts to the engineering cluster.
+ * - sendDeveloperSupportEmail - Dispatches technical triage alerts to the engineering cluster and confirmation to the developer.
  */
 
 import { ai } from '@/ai/genkit';
@@ -31,11 +31,10 @@ export async function sendDeveloperSupportEmail(input: DevSupportEmailInput): Pr
   return sendDeveloperSupportEmailFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'devSupportEmailPrompt',
+const adminPrompt = ai.definePrompt({
+  name: 'devSupportAdminPrompt',
   input: { schema: DevSupportEmailInputSchema },
-  prompt: `You are the V8 Support Dispatcher for Teqbasket Solutions.
-Generate a technical brief for the engineering team based on this developer inquiry.
+  prompt: `You are the V8 Support Dispatcher. Generate a technical brief for the Engineering Cluster.
 
 Developer: {{{devName}}} ({{{devEmail}}})
 Category: {{{category}}}
@@ -44,8 +43,18 @@ Region: {{{region}}}
 Topic: {{{subject}}}
 Payload: {{{message}}}
 
-The brief should use high-tech architectural terminology, assign a priority node, and confirm the handshake is ready for SMTP propagation. 
-Return only the HTML formatted body for the email.`,
+Instruction: Format as a professional HTML brief using high-tech architectural terminology. Assign a priority node.`,
+});
+
+const devConfirmPrompt = ai.definePrompt({
+  name: 'devSupportConfirmPrompt',
+  input: { schema: DevSupportEmailInputSchema },
+  prompt: `You are the Teqbasket Handshake System. Generate a confirmation email for the developer.
+
+Developer: {{{devName}}}
+Inquiry: {{{subject}}}
+
+The email should confirm the handshake has been established in the V8 mesh, mention that a lead architect has been assigned, and maintain an elite, high-tech tone. Return HTML only.`,
 });
 
 const sendDeveloperSupportEmailFlow = ai.defineFlow(
@@ -55,14 +64,22 @@ const sendDeveloperSupportEmailFlow = ai.defineFlow(
     outputSchema: DevSupportEmailOutputSchema,
   },
   async (input) => {
-    const { text } = await prompt(input);
+    const adminResponse = await adminPrompt(input);
+    const devResponse = await devConfirmPrompt(input);
     const nodeId = `NODE-SUP-${Math.random().toString(36).substring(7).toUpperCase()}`;
     
-    // Propagate via SMTP Tunnel
-    const result = await propagateMail({
+    // 1. Propagate to Admin
+    await propagateMail({
       to: 'admin@teqbasket.com',
-      subject: `[V8_SUPPORT_NODE] ${input.category}: ${input.subject}`,
-      html: text || 'No content generated.',
+      subject: `[V8_SUPPORT_ALERT] ${input.category}: ${input.subject}`,
+      html: adminResponse.text || 'Manual triage required.',
+    });
+
+    // 2. Propagate to Developer (Handshake Confirmation)
+    const result = await propagateMail({
+      to: input.devEmail,
+      subject: `Handshake Established: ${input.subject}`,
+      html: devResponse.text || 'Your inquiry is being processed.',
     });
     
     return {

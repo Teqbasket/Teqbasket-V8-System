@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -24,8 +24,7 @@ import {
   Globe, 
   Layers, 
   Activity,
-  Code,
-  HardDrive
+  Code
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { sendDeveloperSupportEmail } from '@/ai/flows/send-developer-support-email-flow';
@@ -57,7 +56,7 @@ const REGIONS = [
 
 export default function DeveloperSupportPage() {
   const [submitting, setSubmitting] = useState(false);
-  const [logs, setLogs] = useState<string[]>(["Waiting for terminal initialization..."]);
+  const [logs, setLogs] = useState<string[]>(["Terminal online. Awaiting handshake initialization..."]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -69,7 +68,7 @@ export default function DeveloperSupportPage() {
   });
 
   const addLog = (msg: string) => {
-    setLogs(prev => [...prev.slice(-4), `> ${msg}`]);
+    setLogs(prev => [...prev.slice(-5), `> ${msg}`]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,7 +79,8 @@ export default function DeveloperSupportPage() {
     }
 
     setSubmitting(true);
-    addLog("Initializing Gmail SMTP Tunnel...");
+    addLog("Establishing SMTP Tunnel Mesh...");
+    addLog("Synchronizing neural encryption keys...");
     
     try {
       const response = await sendDeveloperSupportEmail({
@@ -94,21 +94,22 @@ export default function DeveloperSupportPage() {
       });
 
       addLog(`Handshake confirmed: ${response.nodeId}`);
+      addLog(`Status: ${response.propagationStatus}`);
       addLog("Node propagated to Engineering Cluster.");
       
       toast({
         title: "Node Propagated",
-        description: "Your support packet has been dispatched via Gmail tunnel.",
+        description: "Your support packet and handshake confirmation have been dispatched.",
       });
       
       setFormData({
         name: '', email: '', category: '', environment: '', region: '', subject: '', message: ''
       });
     } catch (error) {
-      addLog("FATAL: Propagation rejected by SMTP cluster.");
+      addLog("FATAL: Propagation rejected by SMTP tunnel.");
       toast({
         title: "Dispatch Failure",
-        description: "The V8 mesh rejected the Gmail handshake.",
+        description: "The V8 mesh rejected the SMTP handshake. Contact sysadmin.",
         variant: "destructive"
       });
     } finally {
@@ -136,7 +137,7 @@ export default function DeveloperSupportPage() {
                     Developer <span className="text-primary">Support</span>
                   </h1>
                   <p className="text-sm md:text-lg text-muted-foreground leading-relaxed font-light">
-                    Direct architectural sync for technical teams building on the Teqbasket V8 Ecosystem. Initialize an inquiry for deep-mesh triage.
+                    Direct architectural sync for technical teams building on the Teqbasket V8 Ecosystem. Initialize an inquiry for deep-mesh triage and Gmail notification.
                   </p>
                </div>
 
@@ -150,7 +151,7 @@ export default function DeveloperSupportPage() {
                   <div className="absolute top-0 right-0 p-6 opacity-5">
                     <Activity className="w-16 h-16 text-primary" />
                   </div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground mb-4">Terminal Feed</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground mb-4">Propagation Telemetry</p>
                   <div className="space-y-2 font-mono text-[10px] text-primary/70 leading-relaxed">
                      {logs.map((log, i) => (
                        <div key={i} className={cn(i === logs.length - 1 && "animate-pulse")}>{log}</div>
@@ -254,13 +255,13 @@ export default function DeveloperSupportPage() {
                        className="w-full h-16 md:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl md:rounded-3xl text-lg md:text-2xl gap-4 shadow-2xl shadow-primary/30 transition-all active:scale-95 uppercase tracking-[0.2em]"
                      >
                        {submitting ? <Loader2 className="w-8 h-8 animate-spin" /> : <Send className="w-8 h-8" />}
-                       {submitting ? 'Propagating Node...' : 'Initialize Gmail Handshake'}
+                       {submitting ? 'Propagating Handshake...' : 'Initialize SMTP Dispatch'}
                      </Button>
 
                      <div className="flex flex-wrap items-center justify-center gap-6 pt-4 border-t border-white/5">
                         <div className="flex items-center gap-2">
                            <ShieldCheck className="w-4 h-4 text-green-500" />
-                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Gmail SMTP Encrypted</span>
+                           <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Gmail Node Secured</span>
                         </div>
                         <div className="flex items-center gap-2">
                            <Globe className="w-4 h-4 text-primary" />

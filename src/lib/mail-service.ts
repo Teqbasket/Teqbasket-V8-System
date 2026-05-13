@@ -5,6 +5,7 @@ import nodemailer from 'nodemailer';
 /**
  * @fileOverview High-fidelity Mail Service Node
  * Handles SMTP propagation for the V8 Ecosystem.
+ * Optimized for Gmail (smtp.gmail.com) and secure relay clusters.
  * Automatically falls back to simulation mode if credentials are not identified.
  */
 
@@ -16,6 +17,7 @@ interface MailPayload {
 }
 
 export async function propagateMail(payload: MailPayload) {
+  // Recommendation for Gmail: Use an "App Password" if 2FA is enabled.
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 
   // Verification node
@@ -34,6 +36,9 @@ export async function propagateMail(payload: MailPayload) {
         user: SMTP_USER,
         pass: SMTP_PASS,
       },
+      tls: {
+        rejectUnauthorized: false // Required for some planetary edge nodes
+      }
     });
 
     const info = await transporter.sendMail({
