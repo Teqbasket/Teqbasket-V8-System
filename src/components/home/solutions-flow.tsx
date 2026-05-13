@@ -122,45 +122,45 @@ export function SolutionsFlow() {
   }, [activeStep]);
 
   return (
-    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-background relative overflow-hidden border-y border-white/5">
+    <section ref={containerRef} className="py-20 md:py-32 lg:py-48 bg-background relative overflow-hidden border-y border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-12 md:mb-20 lg:mb-32">
-          <div className="flex items-center gap-3 text-accent mb-4 sm:mb-6">
+        <div className="mb-16 md:mb-24 lg:mb-40">
+          <div className="flex items-center gap-3 text-accent mb-6 sm:mb-10">
             <div className="p-2 bg-accent/10 rounded-xl border border-accent/20">
-              <Database className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Database className="w-6 h-6 sm:w-8 sm:h-8" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Ecosystem Synergy</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-[7rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-8 leading-[0.9] lg:leading-none">
+          <h2 className="text-3xl sm:text-6xl md:text-8xl lg:text-[10rem] xl:text-[12rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-10 leading-[0.9] lg:leading-none">
             {displayTitle} <span className="text-accent">{displayAccent}</span>
           </h2>
-          <p className="text-xs sm:text-sm lg:text-xl text-muted-foreground max-w-2xl leading-relaxed font-light">
+          <p className="text-sm md:text-2xl text-muted-foreground max-w-3xl leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative mb-12 md:mb-24 min-h-[400px] md:min-h-[450px] flex items-center">
+        <div className="relative mb-12 md:mb-32 min-h-[400px] md:min-h-[550px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 sm:gap-6 lg:gap-8 relative z-10 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 sm:gap-10 lg:gap-12 relative z-10 w-full">
             {SOLUTION_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-6 sm:p-8 lg:p-12 rounded-[1.5rem] sm:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow",
+                  "flex flex-col items-center text-center p-8 sm:p-12 lg:p-16 rounded-[2rem] sm:rounded-[4rem] border transition-all duration-1000 tech-card-glow",
                   activeStep === index 
-                    ? "bg-accent/10 border-accent shadow-[0_0_80px_rgba(12, 209, 247, 0.15)] scale-[1.02] md:scale-110 md:-translate-y-6" 
+                    ? "bg-accent/10 border-accent shadow-[0_0_80px_rgba(12, 209, 247, 0.15)] scale-[1.02] md:scale-110 md:-translate-y-8" 
                     : "bg-secondary/10 border-white/5 opacity-40 grayscale-[0.8]"
                 )}
               >
-                <div className="mb-6 sm:mb-10 flex justify-center scale-75 sm:scale-100 origin-center">
+                <div className="mb-8 sm:mb-14 flex justify-center scale-100 sm:scale-125 lg:scale-150 origin-center">
                    <CanvasServiceIcon 
                     type={step.type} 
                     color={activeStep === index ? "#0CD1F7" : "rgba(255,255,255,0.1)"} 
                    />
                 </div>
-                <h3 className="font-headline font-bold text-lg lg:text-2xl mb-2 sm:mb-4 tracking-tight">{step.label}</h3>
-                <p className="text-[8px] sm:text-[10px] text-muted-foreground uppercase leading-relaxed tracking-[0.1em] sm:tracking-[0.15em] font-bold px-2 line-clamp-3">
+                <h3 className="font-headline font-bold text-xl lg:text-3xl mb-3 sm:mb-6 tracking-tight uppercase">{step.label}</h3>
+                <p className="text-[10px] sm:text-xs text-muted-foreground uppercase leading-relaxed tracking-[0.2em] font-bold px-4 line-clamp-3">
                   {step.desc}
                 </p>
               </div>

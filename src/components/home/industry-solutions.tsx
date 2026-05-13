@@ -207,29 +207,29 @@ export function IndustrySolutions() {
   }, [hoveredNode]);
 
   return (
-    <section ref={containerRef} className="py-16 md:py-24 bg-[#020408] relative overflow-hidden border-t border-white/5">
+    <section ref={containerRef} className="py-20 md:py-32 lg:py-40 bg-[#020408] relative overflow-hidden border-t border-white/5">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.01] pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-10 md:mb-16 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-4">
+        <div className="mb-12 md:mb-24 text-center md:text-left">
+          <div className="flex items-center justify-center md:justify-start gap-3 text-primary mb-4 sm:mb-6">
             <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
               <Network className="w-5 h-5 sm:w-6" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Industry_Propagation_v8.4</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-7xl font-editorial tracking-tighter uppercase mb-4 leading-[0.9] md:leading-[0.85]">
+          <h2 className="text-3xl sm:text-6xl lg:text-8xl xl:text-9xl font-editorial tracking-tighter uppercase mb-6 leading-[0.9] md:leading-[0.85]">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-xs sm:text-sm lg:text-lg text-muted-foreground leading-relaxed font-light max-w-2xl mx-auto md:mx-0">
+          <p className="text-sm md:text-2xl text-muted-foreground leading-relaxed font-light max-w-3xl mx-auto md:mx-0">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           
           {/* Visual Projection Node */}
-          <div className="lg:col-span-6 relative rounded-[1.5rem] md:rounded-[2.5rem] border border-white/5 bg-background/50 overflow-hidden shadow-2xl h-[400px] sm:h-[500px] lg:h-[600px]">
+          <div className="lg:col-span-6 relative rounded-[2rem] md:rounded-[3rem] lg:rounded-[4rem] border border-white/5 bg-background/50 overflow-hidden shadow-2xl h-[400px] sm:h-[600px] lg:h-[750px]">
              <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
              
              {isLoading && industries.length === 0 ? (
@@ -242,30 +242,30 @@ export function IndustrySolutions() {
                   <canvas ref={canvasRef} className="w-full h-full opacity-90 transition-opacity duration-1000" />
                   
                   {/* Floating Telemetry */}
-                  <div className="absolute top-6 left-6 lg:top-8 lg:left-8 flex flex-col gap-4 max-w-[90%] animate-in fade-in slide-in-from-left-4 duration-1000">
-                    <div className="p-5 sm:p-8 bg-background/70 backdrop-blur-3xl border border-white/10 rounded-2xl md:rounded-[2rem] shadow-2xl relative overflow-hidden group/overlay">
-                       <span className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-2 opacity-50">node_id: {activeIndustry?.id}</span>
-                       <h3 className="text-xl sm:text-3xl lg:text-4xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-4 truncate">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
-                       <div className="flex flex-wrap gap-3">
-                          <div className="px-3 py-1.5 bg-background/60 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-2">
-                             <Activity className="w-3 h-3 text-accent" />
-                             <span className="text-[8px] sm:text-[9px] font-mono font-bold uppercase tracking-widest">ACTIVE_NODE</span>
+                  <div className="absolute top-6 left-6 lg:top-10 lg:left-10 flex flex-col gap-6 max-w-[90%] animate-in fade-in slide-in-from-left-4 duration-1000">
+                    <div className="p-8 sm:p-10 bg-background/70 backdrop-blur-3xl border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group/overlay">
+                       <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold block mb-3 opacity-50">node_id: {activeIndustry?.id}</span>
+                       <h3 className="text-2xl sm:text-4xl lg:text-5xl font-headline font-bold text-primary tracking-tighter uppercase leading-none mb-6 truncate">SYNTHESIZING_{activeIndustry?.name?.toUpperCase()}</h3>
+                       <div className="flex flex-wrap gap-4">
+                          <div className="px-5 py-2 bg-background/60 backdrop-blur-md border border-white/5 rounded-2xl flex items-center gap-3">
+                             <Activity className="w-4 h-4 text-accent" />
+                             <span className="text-[10px] font-mono font-bold uppercase tracking-widest">ACTIVE_NODE</span>
                           </div>
-                          <div className="px-3 py-1.5 bg-background/60 backdrop-blur-md border border-white/5 rounded-xl flex items-center gap-2">
-                             <ShieldCheck className="w-3 h-3 text-green-500" />
-                             <span className="text-[8px] sm:text-[9px] font-mono font-bold uppercase tracking-widest">ENCRYPTED</span>
+                          <div className="px-5 py-2 bg-background/60 backdrop-blur-md border border-white/5 rounded-2xl flex items-center gap-3">
+                             <ShieldCheck className="w-4 h-4 text-green-500" />
+                             <span className="text-[10px] font-mono font-bold uppercase tracking-widest">ENCRYPTED</span>
                           </div>
                        </div>
                     </div>
                   </div>
 
                   {/* Terminal Ingestion */}
-                  <div className="absolute bottom-6 right-6 lg:bottom-8 lg:right-8 hidden sm:block">
-                     <div className="p-4 lg:p-6 bg-black/70 backdrop-blur-2xl border border-white/10 rounded-2xl font-mono text-[9px] text-primary/60 max-w-[240px] shadow-2xl space-y-1.5">
-                        <p className="text-white/40 mb-1">&gt; V8_CALIBRATION_SYNC</p>
+                  <div className="absolute bottom-6 right-6 lg:bottom-10 lg:right-10 hidden sm:block">
+                     <div className="p-6 lg:p-8 bg-black/70 backdrop-blur-2xl border border-white/10 rounded-3xl font-mono text-[10px] text-primary/60 max-w-[300px] shadow-2xl space-y-2">
+                        <p className="text-white/40 mb-2">&gt; V8_CALIBRATION_SYNC</p>
                         <p className="animate-pulse">&gt; mapping_{activeIndustry?.name?.toLowerCase()}... ok</p>
                         <p>&gt; latency: 14ms</p>
-                        <div className="h-1 w-full bg-white/5 mt-3 rounded-full overflow-hidden">
+                        <div className="h-1.5 w-full bg-white/5 mt-4 rounded-full overflow-hidden">
                            <div className="h-full bg-primary animate-progress-mesh" style={{ width: '99.4%' }} />
                         </div>
                      </div>
@@ -275,7 +275,7 @@ export function IndustrySolutions() {
           </div>
           
           {/* Universal 2-Column Registry Grid */}
-          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 h-[400px] sm:h-[500px] lg:h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-6 h-[400px] sm:h-[600px] lg:h-[750px] overflow-y-auto pr-4 custom-scrollbar">
             {industries.map((ind: any, i: number) => {
               const Icon = ICON_MAP[ind.icon] || Globe;
               const isHovered = hoveredNode === ind.id;
@@ -287,43 +287,43 @@ export function IndustrySolutions() {
                   onMouseLeave={() => setHoveredNode(null)}
                   onClick={() => setHoveredNode(ind.id)}
                   className={cn(
-                    "group p-5 sm:p-6 bg-secondary/10 border transition-all duration-500 flex flex-col justify-between relative overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] cursor-pointer min-h-[160px]",
-                    isHovered ? "border-primary bg-primary/[0.08] lg:-translate-y-1 shadow-[0_0_40px_rgba(20, 102, 204, 0.1)]" : "border-white/5"
+                    "group p-6 sm:p-10 bg-secondary/10 border transition-all duration-500 flex flex-col justify-between relative overflow-hidden rounded-[2rem] sm:rounded-[3rem] cursor-pointer min-h-[220px]",
+                    isHovered ? "border-primary bg-primary/[0.08] lg:-translate-y-1 shadow-[0_0_60px_rgba(20, 102, 204, 0.1)]" : "border-white/5"
                   )}
                 >
-                  <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover:opacity-10 transition-opacity">
-                    <Icon className="w-12 h-12 sm:w-20 sm:h-20 text-primary" />
+                  <div className="absolute top-0 right-0 p-6 opacity-[0.02] group-hover:opacity-10 transition-opacity">
+                    <Icon className="w-16 h-16 sm:w-24 sm:h-24 text-primary" />
                   </div>
                   
                   <div className="relative z-10">
-                    <div className="flex items-center gap-4 mb-4">
+                    <div className="flex items-center gap-6 mb-6">
                       <div className={cn(
-                        "p-2.5 bg-background border rounded-xl transition-all duration-700",
+                        "p-4 bg-background border rounded-2xl transition-all duration-700",
                         isHovered ? "border-primary scale-110 rotate-3 shadow-lg shadow-primary/20" : "border-white/10"
                       )}>
-                        <Icon className={cn("w-4 h-4 sm:w-5 sm:h-5", isHovered ? "text-primary" : "text-muted-foreground")} />
+                        <Icon className={cn("w-6 h-6 sm:w-8 sm:h-8", isHovered ? "text-primary" : "text-muted-foreground")} />
                       </div>
                       <div className="flex flex-col min-w-0">
-                        <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60 leading-none mb-1">node: {String(i+1).padStart(2, '0')}</span>
-                        <h4 className="text-xs sm:text-base font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate">{ind.name}</h4>
+                        <span className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60 leading-none mb-1">node: {String(i+1).padStart(2, '0')}</span>
+                        <h4 className="text-lg sm:text-xl lg:text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate">{ind.name}</h4>
                       </div>
                     </div>
 
                     <p className={cn(
-                      "text-[9px] sm:text-xs leading-relaxed font-light transition-colors duration-500 line-clamp-2 mb-4",
+                      "text-[10px] sm:text-sm leading-relaxed font-light transition-colors duration-500 line-clamp-3 mb-6",
                       isHovered ? "text-foreground" : "text-muted-foreground"
                     )}>
                       {ind.challenge}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-white/5 flex items-center justify-between relative z-10 mt-auto">
-                     <div className="flex items-center gap-2">
-                        <div className={cn("w-1 h-1 rounded-full animate-pulse shadow-[0_0_8px_currentColor]", isHovered ? "bg-primary" : "bg-green-500")} />
-                        <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">{ind.telemetry || "SYNC_STABLE"}</span>
+                  <div className="pt-6 border-t border-white/5 flex items-center justify-between relative z-10 mt-auto">
+                     <div className="flex items-center gap-3">
+                        <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse shadow-[0_0_10px_currentColor]", isHovered ? "bg-primary" : "bg-green-500")} />
+                        <span className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-widest font-bold">{ind.telemetry || "SYNC_STABLE"}</span>
                      </div>
-                     <button className="flex items-center gap-1.5 text-primary font-bold text-[8px] sm:text-[10px] uppercase tracking-widest group-hover:gap-2.5 transition-all">
-                        {ind.throughput || "ANALYZE"} <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
+                     <button className="flex items-center gap-2 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-widest group-hover:gap-4 transition-all">
+                        {ind.throughput || "ANALYZE"} <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                      </button>
                   </div>
                 </div>
@@ -333,20 +333,20 @@ export function IndustrySolutions() {
         </div>
 
         {/* Global Features Mesh */}
-        <div className="mt-12 lg:mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6">
+        <div className="mt-16 lg:mt-24 grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-10">
            {[
              { label: "Concurrency", value: "Infinity", icon: Cpu, color: "text-primary" },
              { label: "Security Mesh", value: "Zero-Trust", icon: ShieldCheck, color: "text-green-500" },
              { label: "Propagation", value: "99.4%", icon: Activity, color: "text-accent" },
              { label: "Latency", value: "14ms", icon: Globe, color: "text-indigo-400" }
            ].map((feat, i) => (
-             <div key={i} className="p-6 sm:p-10 bg-secondary/10 border border-white/5 rounded-[1.5rem] lg:rounded-[2rem] text-center space-y-3 hover:border-white/20 transition-all shadow-2xl group">
-                <div className={cn("p-3 sm:p-4 bg-background border border-white/5 rounded-xl w-fit mx-auto transition-all group-hover:scale-110 group-hover:rotate-3 shadow-xl", feat.color)}>
-                   <feat.icon className="w-5 h-5 sm:w-7 sm:h-7" />
+             <div key={i} className="p-8 sm:p-12 bg-secondary/10 border border-white/5 rounded-[2.5rem] lg:rounded-[3.5rem] text-center space-y-4 hover:border-white/20 transition-all shadow-2xl group">
+                <div className={cn("p-4 sm:p-6 bg-background border border-white/5 rounded-2xl w-fit mx-auto transition-all group-hover:scale-110 group-hover:rotate-3 shadow-xl", feat.color)}>
+                   <feat.icon className="w-8 h-8 sm:w-10 sm:h-10" />
                 </div>
-                <div className="space-y-1">
-                   <p className="text-[7px] sm:text-[8px] lg:text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">{feat.label}</p>
-                   <p className="text-lg sm:text-2xl lg:text-3xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
+                <div className="space-y-2">
+                   <p className="text-[9px] sm:text-[10px] lg:text-[12px] font-bold text-muted-foreground uppercase tracking-[0.3em]">{feat.label}</p>
+                   <p className="text-2xl sm:text-3xl lg:text-5xl font-headline font-bold text-white uppercase tracking-tighter">{feat.value}</p>
                 </div>
              </div>
            ))}
@@ -354,7 +354,7 @@ export function IndustrySolutions() {
       </div>
 
       <style jsx>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.01); border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.25); border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(20, 102, 204, 0.45); }

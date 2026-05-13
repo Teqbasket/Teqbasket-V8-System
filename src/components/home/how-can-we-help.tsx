@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -101,19 +100,19 @@ export function HowCanWeHelp() {
   ];
 
   return (
-    <section className="py-20 md:py-32 bg-background relative overflow-hidden">
+    <section className="py-20 md:py-32 lg:py-40 bg-background relative overflow-hidden border-t border-white/5">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.02] blur-[150px] pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="text-center mb-16 md:mb-24">
+        <div className="text-center mb-16 md:mb-24 lg:mb-32">
           <div className="flex items-center justify-center gap-3 text-primary mb-6">
             <Zap className="w-5 h-5 fill-current" />
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">User Protocol Selection</span>
           </div>
-          <h2 className="text-4xl sm:text-6xl md:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-none">
+          <h2 className="text-4xl sm:text-7xl lg:text-[9rem] xl:text-[11rem] font-editorial tracking-tighter uppercase mb-6 leading-none">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-sm md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-sm md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
@@ -123,7 +122,7 @@ export function HowCanWeHelp() {
             <Link 
               key={card.id} 
               href={card.href}
-              className="group p-8 bg-secondary/10 border border-white/5 rounded-[2rem] hover:border-primary/40 transition-all duration-500 tech-card-glow flex flex-col justify-between min-h-[280px]"
+              className="group p-8 bg-secondary/10 border border-white/5 rounded-[2rem] hover:border-primary/40 transition-all duration-500 tech-card-glow flex flex-col justify-between min-h-[320px]"
             >
               <div className="relative z-10">
                 <div className={cn("p-4 rounded-2xl w-fit mb-8 group-hover:scale-110 transition-transform duration-500", card.bgColor)}>

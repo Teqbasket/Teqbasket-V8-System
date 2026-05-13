@@ -161,47 +161,47 @@ export function ErpCycle() {
   }, [mounted]);
 
   return (
-    <section ref={containerRef} className="py-16 md:py-24 lg:py-40 bg-[#020305] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-20 md:py-32 lg:py-48 bg-[#020305] border-y border-white/5 relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-primary/[0.02] blur-[150px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="text-center mb-16 md:mb-32">
+        <div className="text-center mb-16 md:mb-32 lg:mb-48">
           <div className="flex items-center justify-center gap-3 text-primary mb-6">
             <div className="p-2 bg-primary/10 rounded-lg border border-primary/20">
-              <Layers className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Layers className="w-6 h-6 sm:w-10 sm:h-10" />
             </div>
             <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Enterprise Orchestration</span>
           </div>
-          <h2 className="text-4xl sm:text-5xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-[0.9]">
+          <h2 className="text-4xl sm:text-6xl md:text-8xl lg:text-[10rem] xl:text-[12rem] font-editorial tracking-tighter uppercase mb-8 leading-[0.9]">
             {displayTitle} <span className="text-primary">{displayAccent}</span>
           </h2>
-          <p className="text-xs sm:text-base lg:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-sm sm:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative aspect-square max-w-[300px] sm:max-w-[500px] md:max-w-[700px] lg:max-w-[900px] mx-auto flex items-center justify-center mb-20 lg:mb-40">
+        <div className="relative aspect-square max-w-[320px] sm:max-w-[600px] md:max-w-[800px] lg:max-w-[1000px] mx-auto flex items-center justify-center mb-24 lg:mb-48">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
           
-          <div className="relative z-20 w-24 h-24 sm:w-32 sm:h-32 md:w-48 md:h-48 lg:w-64 lg:h-64 bg-background border border-primary/20 rounded-[2rem] sm:rounded-[3rem] flex flex-col items-center justify-center text-center p-4 sm:p-8 shadow-[0_0_100px_rgba(20, 102, 204, 0.15)] group hover:border-primary/50 transition-all duration-700">
-             <div className="absolute inset-0 rounded-[2rem] sm:rounded-[3rem] border border-primary/10 animate-ping opacity-10" />
-             <div className="p-2 sm:p-4 bg-primary/10 rounded-2xl mb-2 sm:mb-4">
-                <Cpu className="w-6 h-6 md:w-12 md:h-12 text-primary animate-spin" style={{ animationDuration: '6s' }} />
+          <div className="relative z-20 w-32 h-32 sm:w-48 sm:h-48 md:w-64 md:h-64 lg:w-80 lg:h-80 bg-background border border-primary/20 rounded-[2.5rem] sm:rounded-[5rem] flex flex-col items-center justify-center text-center p-6 sm:p-12 shadow-[0_0_120px_rgba(20, 102, 204, 0.2)] group hover:border-primary/50 transition-all duration-700">
+             <div className="absolute inset-0 rounded-[2.5rem] sm:rounded-[5rem] border border-primary/10 animate-ping opacity-10" />
+             <div className="p-3 sm:p-6 bg-primary/10 rounded-[2rem] mb-4 sm:mb-8">
+                <Cpu className="w-8 h-8 sm:w-16 sm:h-16 text-primary animate-spin" style={{ animationDuration: '6s' }} />
              </div>
-             <h3 className="font-headline font-bold text-[10px] sm:text-sm md:text-2xl uppercase tracking-tighter">V8<span className="text-primary">CORE</span></h3>
-             <span className="mt-1 sm:mt-2 text-[6px] sm:text-[10px] font-mono font-bold text-green-500 uppercase tracking-widest">Master_Handshake</span>
+             <h3 className="font-headline font-bold text-sm sm:text-4xl uppercase tracking-tighter">V8<span className="text-primary">CORE</span></h3>
+             <span className="mt-2 sm:mt-4 text-[7px] sm:text-xs font-mono font-bold text-green-500 uppercase tracking-widest">Master_Handshake</span>
           </div>
 
           {mounted && ERP_MODULES.map((module, i) => {
             const angle = (i / ERP_MODULES.length) * Math.PI * 2 - Math.PI / 2;
-            const dist = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 42;
+            const dist = 45;
 
             return (
               <div 
                 key={module.id}
                 className={cn(
                   "absolute z-30 transition-all duration-1000 flex flex-col items-center",
-                  activeModule === i ? "scale-105 sm:scale-115" : "opacity-30 grayscale-[0.4]"
+                  activeModule === i ? "scale-105 sm:scale-125" : "opacity-30 grayscale-[0.4]"
                 )}
                 style={{
                   left: `${50 + Math.cos(angle) * dist}%`,
@@ -210,50 +210,50 @@ export function ErpCycle() {
                 }}
               >
                 <div className={cn(
-                  "p-2 sm:p-4 md:p-8 bg-secondary/30 backdrop-blur-2xl border rounded-[1rem] sm:rounded-[2.5rem] shadow-2xl transition-all duration-700",
+                  "p-3 sm:p-6 md:p-10 bg-secondary/30 backdrop-blur-2xl border rounded-[1.5rem] sm:rounded-[3rem] shadow-2xl transition-all duration-700",
                   activeModule === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
                 )}>
-                  <div className="scale-[0.5] sm:scale-75 md:scale-100 origin-center">
+                  <div className="scale-[0.6] sm:scale-100 lg:scale-125 origin-center">
                     <CanvasServiceIcon type={module.type} color={activeModule === i ? module.color : "rgba(255,255,255,0.1)"} />
                   </div>
                 </div>
                 <div className={cn(
-                  "mt-3 sm:mt-6 text-center max-w-[80px] sm:max-w-[160px] transition-all duration-500 hidden sm:block",
-                  activeModule === i ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                  "mt-4 sm:mt-10 text-center max-w-[100px] sm:max-w-[200px] transition-all duration-500 hidden sm:block",
+                  activeModule === i ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
                 )}>
-                  <h4 className="font-headline font-bold text-[10px] md:text-lg uppercase tracking-widest mb-1" style={{ color: module.color }}>{module.label}</h4>
-                  <p className="text-[7px] md:text-[10px] text-muted-foreground font-light leading-tight">{module.desc}</p>
+                  <h4 className="font-headline font-bold text-xs sm:text-2xl uppercase tracking-widest mb-2" style={{ color: module.color }}>{module.label}</h4>
+                  <p className="text-[8px] sm:text-xs text-muted-foreground font-light leading-tight">{module.desc}</p>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-           <div className="p-8 lg:p-12 bg-secondary/10 border border-white/5 rounded-[2rem] lg:rounded-[3rem] relative overflow-hidden group hover:border-primary/30 transition-all">
-              <div className="p-4 bg-primary/10 rounded-2xl w-fit mb-6">
-                <ShieldCheck className="w-8 h-8 text-primary" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-12">
+           <div className="p-10 lg:p-16 bg-secondary/10 border border-white/5 rounded-[2.5rem] lg:rounded-[4rem] relative overflow-hidden group hover:border-primary/30 transition-all shadow-2xl">
+              <div className="p-6 bg-primary/10 rounded-3xl w-fit mb-10 shadow-xl">
+                <ShieldCheck className="w-10 h-10 text-primary" />
               </div>
-              <h4 className="text-2xl font-headline font-bold mb-4 tracking-tight">Zero-Trust <span className="text-primary">Financials</span></h4>
-              <p className="text-sm text-muted-foreground leading-relaxed font-light">
+              <h4 className="text-3xl font-headline font-bold mb-6 tracking-tight uppercase">Zero-Trust <span className="text-primary">Financials</span></h4>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-light">
                 Encrypted transaction nodes using 256-bit mesh standards, ensuring absolute fiscal integrity across global regions.
               </p>
            </div>
-           <div className="p-8 lg:p-12 bg-secondary/10 border border-white/5 rounded-[2rem] lg:rounded-[3rem] relative overflow-hidden group hover:border-accent/30 transition-all">
-              <div className="p-4 bg-accent/10 rounded-2xl w-fit mb-6">
-                <Zap className="w-8 h-8 text-accent" />
+           <div className="p-10 lg:p-16 bg-secondary/10 border border-white/5 rounded-[2.5rem] lg:rounded-[4rem] relative overflow-hidden group hover:border-accent/30 transition-all shadow-2xl">
+              <div className="p-6 bg-accent/10 rounded-3xl w-fit mb-10 shadow-xl">
+                <Zap className="w-10 h-10 text-accent" />
               </div>
-              <h4 className="text-2xl font-headline font-bold mb-4 tracking-tight">JIT <span className="text-accent">Supply Chain</span></h4>
-              <p className="text-sm text-muted-foreground leading-relaxed font-light">
-                Just-In-Time propagation logic for inventory kernels, reducing latency in planetary logistics clusters.
+              <h4 className="text-3xl font-headline font-bold mb-6 tracking-tight uppercase">JIT <span className="text-accent">Supply Chain</span></h4>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-light">
+                Just-In-Time propagation logic for inventory kernels, reducing latency and maximizing efficiency in planetary logistics clusters.
               </p>
            </div>
-           <div className="p-8 lg:p-12 bg-secondary/10 border border-white/5 rounded-[2rem] lg:rounded-[3rem] relative overflow-hidden group hover:border-primary/30 transition-all md:col-span-2 lg:col-span-1">
-              <div className="p-4 bg-primary/10 rounded-2xl w-fit mb-6">
-                <Cpu className="w-8 h-8 text-primary" />
+           <div className="p-10 lg:p-16 bg-secondary/10 border border-white/5 rounded-[2.5rem] lg:rounded-[4rem] relative overflow-hidden group hover:border-primary/30 transition-all shadow-2xl md:col-span-2 lg:col-span-1">
+              <div className="p-6 bg-primary/10 rounded-3xl w-fit mb-10 shadow-xl">
+                <Cpu className="w-10 h-10 text-primary" />
               </div>
-              <h4 className="text-2xl font-headline font-bold mb-4 tracking-tight">Agentic <span className="text-primary">Operations</span></h4>
-              <p className="text-sm text-muted-foreground leading-relaxed font-light">
+              <h4 className="text-3xl font-headline font-bold mb-6 tracking-tight uppercase">Agentic <span className="text-primary">Operations</span></h4>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-light">
                 Autonomous ERP agents monitor system health and self-heal infrastructure nodes before propagation failure occurs.
               </p>
            </div>

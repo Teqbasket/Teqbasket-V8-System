@@ -43,7 +43,7 @@ export function Hero() {
             </Badge>
           </div>
           
-          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-5xl xl:text-7xl font-editorial leading-[1.1] md:leading-[0.9] tracking-tighter uppercase">
+          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-editorial leading-[1.1] md:leading-[0.9] tracking-tighter uppercase">
             <div className="flex flex-wrap gap-x-[0.2em] gap-y-0">
               {titleWords.map((word, i) => (
                 <span 
@@ -69,7 +69,7 @@ export function Hero() {
           </h1>
           
           <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.4s' }}>
-            <p className="text-sm md:text-lg lg:text-base xl:text-lg text-muted-foreground max-w-xl leading-relaxed font-light">
+            <p className="text-sm md:text-xl lg:text-lg xl:text-xl text-muted-foreground max-w-xl leading-relaxed font-light">
               {displayContent.subtitle}
             </p>
           </div>
