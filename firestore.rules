@@ -22,6 +22,7 @@ service cloud.firestore {
     match /pricing-plans/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /settings/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /newsletters/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /reviews/{id} { allow read: if true; allow create: if true; allow update, delete: if isAdmin(); }
     
     // Ingestion Nodes (Public Data Entry)
     match /subscribers/{id} { allow create: if true; allow read: if isAdmin(); }

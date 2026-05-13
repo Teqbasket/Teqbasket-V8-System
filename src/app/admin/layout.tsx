@@ -32,7 +32,8 @@ import {
   Timer,
   LifeBuoy,
   Inbox,
-  Code
+  Code,
+  Star
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -48,6 +49,7 @@ const adminNav = [
   { name: "Master Inbox", href: "/admin/inbox", icon: Inbox },
   { name: "Support Matrix", href: "/admin/support", icon: LifeBuoy },
   { name: "Discovery Nodes", href: "/admin/consultations", icon: CalendarCheck },
+  { name: "Endorsement Mesh", href: "/admin/reviews", icon: Star },
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },

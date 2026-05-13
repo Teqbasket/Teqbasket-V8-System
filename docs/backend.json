@@ -1,6 +1,22 @@
 
 {
   "entities": {
+    "Review": {
+      "title": "Review",
+      "description": "A customer technical endorsement and experience telemetry packet.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "company": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Archived"] },
+        "isFeatured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "rating", "comment"]
+    },
     "Service": {
       "title": "Service",
       "description": "An IT solution offering in the Teqbasket registry.",
@@ -159,6 +175,7 @@
     "/invoices/{id}": { "schema": "object", "description": "Financial liability nodes." },
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
     "/staff_members/{uid}": { "schema": "object", "description": "Internal administrative authority." },
-    "/consultations/{id}": { "schema": "Consultation", "description": "Technical discovery appointments." }
+    "/consultations/{id}": { "schema": "Consultation", "description": "Technical discovery appointments." },
+    "/reviews/{id}": { "schema": "Review", "description": "Customer technical endorsements." }
   }
 }
