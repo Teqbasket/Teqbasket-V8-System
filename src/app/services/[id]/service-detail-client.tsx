@@ -51,7 +51,7 @@ const FALLBACK_SERVICES = [
   {
     id: 'mobile-core',
     title: "Mobile Core",
-    description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync. By sharing business logic between web and mobile via V8 runtimes, we ensure absolute consistency and high-fidelity performance across all device nodes.",
+    description: "Native-speed kernels for iOS and Android clusters with zero-latency state sync and V8 consistency. By sharing business logic between web and mobile via V8 runtimes, we ensure absolute consistency and high-fidelity performance across all device nodes.",
     icon: "mobile",
     color: "#10b981",
     category: "Mobile Development",
@@ -141,36 +141,37 @@ export default function ServiceDetailClient({ id }: { id: string }) {
     <div className="min-h-screen bg-background selection:bg-primary">
       <Navbar />
       
-      <main className="pt-20 md:pt-32 lg:pt-40 pb-20 md:pb-32">
-        <div className="bg-secondary/20 border-y border-white/5 py-12 md:py-16 lg:py-24 mb-12 md:mb-20">
+      <main className="pt-20 lg:pt-32 pb-12">
+        {/* Compressed Header Section */}
+        <div className="bg-secondary/20 border-y border-white/5 py-8 lg:py-16 mb-8 lg:mb-16">
            <div className="max-w-7xl mx-auto px-6 lg:px-12">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-12 lg:gap-16">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12">
                  <div className="max-w-4xl">
-                    <div className="flex items-center gap-2 text-[10px] lg:text-xs uppercase font-bold tracking-widest text-muted-foreground mb-6 lg:mb-10">
+                    <div className="flex items-center gap-2 text-[10px] lg:text-xs uppercase font-bold tracking-widest text-muted-foreground mb-4 lg:mb-6">
                       <Link href="/services" className="hover:text-primary transition-colors">Registry_Catalog</Link>
                       <ChevronRight className="w-3 h-3" />
                       <span className="text-primary/60">{service.category}</span>
                     </div>
-                    <h1 className="text-4xl lg:text-8xl font-headline font-bold tracking-tight mb-6 leading-none uppercase">{service.title}</h1>
-                    <div className="flex flex-wrap items-center gap-6 lg:gap-10 mt-8 md:mt-12">
-                       <div className="flex items-center gap-4 lg:gap-6 bg-background/50 border border-white/10 px-6 py-3 rounded-2xl">
-                          <Activity className="w-5 h-5 text-green-500 animate-pulse" />
-                          <span className="text-xs lg:text-base font-bold text-muted-foreground uppercase tracking-widest">Status: <span className="text-white">Active_Node</span></span>
+                    <h1 className="text-2xl lg:text-5xl font-headline font-bold tracking-tight mb-4 leading-none uppercase">{service.title}</h1>
+                    <div className="flex flex-wrap items-center gap-6 mt-4">
+                       <div className="flex items-center gap-3 bg-background/50 border border-white/10 px-4 py-2 rounded-xl">
+                          <Activity className="w-4 h-4 text-green-500 animate-pulse" />
+                          <span className="text-[10px] md:text-sm font-bold text-muted-foreground uppercase tracking-widest">Status: <span className="text-white">Active_Node</span></span>
                        </div>
-                       <div className="flex items-center gap-4 lg:gap-6 bg-background/50 border border-white/10 px-6 py-3 rounded-2xl">
-                          <Globe className="w-5 h-5 text-primary" />
-                          <span className="text-xs lg:text-base font-bold text-muted-foreground uppercase tracking-widest">Mesh: <span className="text-white">V8_Planetary</span></span>
+                       <div className="flex items-center gap-3 bg-background/50 border border-white/10 px-4 py-2 rounded-xl">
+                          <Globe className="w-4 h-4 text-primary" />
+                          <span className="text-[10px] md:text-sm font-bold text-muted-foreground uppercase tracking-widest">Mesh: <span className="text-white">V8_Planetary</span></span>
                        </div>
                     </div>
                  </div>
-                 <div className="flex flex-col sm:flex-row items-stretch gap-4 lg:gap-6 mt-8 md:mt-0">
+                 <div className="flex flex-col sm:flex-row items-stretch gap-3 mt-6 lg:mt-0">
                     <Link href="/estimate" className="flex-1">
-                      <Button size="lg" className="w-full rounded-2xl bg-primary hover:bg-accent text-white gap-4 font-bold uppercase text-xs lg:text-base tracking-[0.2em] h-16 lg:h-24 px-12 lg:px-20 shadow-2xl shadow-primary/20 transition-all active:scale-95">
-                         <Zap className="w-5 h-5 lg:w-6 lg:h-6 fill-current" /> Initialize Protocol
+                      <Button size="lg" className="w-full rounded-xl bg-primary hover:bg-accent text-white gap-3 font-bold uppercase text-[9px] md:text-xs tracking-[0.2em] h-12 md:h-16 px-8 lg:px-12 shadow-lg shadow-primary/20 transition-all active:scale-95">
+                         <Zap className="w-4 h-4 md:w-5 md:h-5 fill-current" /> Initialize
                       </Button>
                     </Link>
-                    <Button onClick={handleShareNode} variant="outline" size="lg" className="rounded-2xl border-white/10 bg-white/5 gap-4 font-bold uppercase text-xs lg:text-base tracking-[0.2em] h-16 lg:h-24 px-8 lg:px-12">
-                       <Share2 className="w-5 h-5 lg:w-6 lg:h-6" /> Share Node
+                    <Button onClick={handleShareNode} variant="outline" size="lg" className="rounded-xl border-white/10 bg-white/5 gap-3 font-bold uppercase text-[9px] md:text-xs tracking-[0.2em] h-12 md:h-16 px-6 md:px-10">
+                       <Share2 className="w-4 h-4" /> Share
                     </Button>
                  </div>
               </div>
@@ -178,68 +179,68 @@ export default function ServiceDetailClient({ id }: { id: string }) {
         </div>
 
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-24 items-start">
-            <div className="lg:col-span-8 space-y-16 md:space-y-24 lg:space-y-32">
-              <div className="p-8 md:p-16 lg:p-24 bg-secondary/10 border border-white/5 rounded-[2rem] md:rounded-[3rem] lg:rounded-[5rem] space-y-12 md:space-y-20 relative overflow-hidden shadow-2xl">
-                <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+            <div className="lg:col-span-8 space-y-10 lg:space-y-16">
+              <div className="p-8 md:p-12 lg:p-16 bg-secondary/10 border border-white/5 rounded-[1.5rem] md:rounded-[2rem] lg:rounded-[3rem] space-y-8 md:space-y-12 relative overflow-hidden shadow-2xl">
+                <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
                    <CanvasServiceIcon 
                     type={getIconType(service.icon)} 
                     color={getIconColor(service.color)} 
                    />
                 </div>
                 
-                <div className="space-y-8 md:space-y-12 relative z-10">
-                   <div className="flex items-center gap-6 lg:gap-10 text-primary">
-                     <div className="p-4 bg-primary/10 rounded-2xl border border-primary/20">
-                       <Briefcase className="w-8 h-8 lg:w-12 lg:h-12" />
+                <div className="space-y-6 md:space-y-10 relative z-10">
+                   <div className="flex items-center gap-4 text-primary">
+                     <div className="p-3 bg-primary/10 rounded-xl border border-primary/20">
+                       <Briefcase className="w-6 h-6 md:w-8 md:h-8" />
                      </div>
-                     <h2 className="text-3xl md:text-5xl lg:text-6xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Synthesis</span></h2>
+                     <h2 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight">Strategic <span className="text-white">Synthesis</span></h2>
                    </div>
-                   <div className="text-muted-foreground text-sm md:text-xl lg:text-3xl leading-relaxed font-light max-none">
+                   <div className="text-muted-foreground text-xs md:text-lg lg:text-2xl leading-relaxed font-light max-none">
                       {service.description}
                    </div>
                    
                    <Separator className="bg-white/5" />
                    
-                   <div className="grid md:grid-cols-2 gap-12 lg:gap-16">
-                      <div className="space-y-6 lg:space-y-8">
-                         <div className="flex items-center gap-4 text-accent">
-                            <Activity className="w-6 h-6 lg:w-8 lg:h-8" />
-                            <h4 className="text-[10px] lg:text-sm font-bold uppercase tracking-[0.4em]">Throughput Mesh</h4>
+                   <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                         <div className="flex items-center gap-3 text-accent">
+                            <Activity className="w-5 h-5" />
+                            <h4 className="text-[9px] md:text-xs font-bold uppercase tracking-[0.4em]">Throughput Mesh</h4>
                          </div>
-                         <p className="text-xs md:text-lg lg:text-xl text-muted-foreground/80 leading-relaxed font-light italic">
-                           "Our V8 implementation ensures absolutely minimal latency in high-concurrency environments, architected for mission-critical digital flow."
+                         <p className="text-[10px] md:text-base text-muted-foreground/80 leading-relaxed font-light italic">
+                           "Our V8 implementation ensures minimal latency in high-concurrency environments, architected for digital flow."
                          </p>
                       </div>
-                      <div className="space-y-6 lg:space-y-8">
-                         <div className="flex items-center gap-4 text-primary">
-                            <ShieldCheck className="w-6 h-6 lg:w-8 lg:h-8" />
-                            <h4 className="text-[10px] lg:text-sm font-bold uppercase tracking-[0.4em]">Security Audit</h4>
+                      <div className="space-y-4">
+                         <div className="flex items-center gap-3 text-primary">
+                            <ShieldCheck className="w-5 h-5" />
+                            <h4 className="text-[9px] md:text-xs font-bold uppercase tracking-[0.4em]">Security Audit</h4>
                          </div>
-                         <p className="text-xs md:text-lg lg:text-xl text-muted-foreground/80 leading-relaxed font-light italic">
-                           "Zero-trust kernels are injected at the authorship phase, ensuring your planetary infrastructure is fortified against node breach."
+                         <p className="text-[10px] md:text-base text-muted-foreground/80 leading-relaxed font-light italic">
+                           "Zero-trust kernels are injected at the authorship phase, ensuring your planetary infrastructure is fortified."
                          </p>
                       </div>
                    </div>
                 </div>
               </div>
 
-              <div className="space-y-12 md:space-y-20">
-                 <h3 className="text-2xl lg:text-5xl font-headline font-bold uppercase tracking-tight text-center lg:text-left">Capability <span className="text-primary">Matrix</span></h3>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
+              <div className="space-y-8 lg:space-y-12">
+                 <h3 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight text-center lg:text-left">Capability <span className="text-primary">Matrix</span></h3>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {[
                       { title: "Distributed Runtimes", desc: "Edge-localized V8 isolates for instant hydration.", icon: Cpu },
                       { title: "Neural Logic", desc: "Agentic AI orchestration for automated workflows.", icon: Database },
                       { title: "Zero-Trust Mesh", desc: "Cryptographically verified identity nodes.", icon: ShieldCheck },
                       { title: "Elastic Scaling", desc: "Reactive cluster expansion across global regions.", icon: Globe }
                     ].map((feature, i) => (
-                      <div key={i} className="flex items-start gap-6 lg:gap-10 p-8 lg:p-12 bg-background border border-white/5 rounded-[1.5rem] lg:rounded-[3rem] group hover:border-primary/40 hover:bg-primary/[0.02] transition-all duration-500 shadow-2xl">
-                         <div className="p-4 lg:p-6 bg-secondary rounded-2xl lg:rounded-3xl border border-white/10 group-hover:scale-110 group-hover:border-primary/50 transition-all duration-500 shrink-0">
-                           <feature.icon className="w-6 h-6 lg:w-10 lg:h-10 text-primary" />
+                      <div key={i} className="flex items-start gap-4 p-6 bg-background border border-white/5 rounded-[1.2rem] lg:rounded-[2rem] group hover:border-primary/40 transition-all duration-500 shadow-xl">
+                         <div className="p-3 bg-secondary rounded-xl group-hover:scale-110 transition-all duration-500 shrink-0">
+                           <feature.icon className="w-5 h-5 md:w-6 md:h-6 text-primary" />
                          </div>
-                         <div className="space-y-3 lg:space-y-4">
-                           <h4 className="text-lg lg:text-3xl font-headline font-bold uppercase tracking-tighter">{feature.title}</h4>
-                           <p className="text-[10px] lg:text-lg text-muted-foreground leading-relaxed font-light">{feature.desc}</p>
+                         <div className="space-y-2">
+                           <h4 className="text-base md:text-xl font-headline font-bold uppercase tracking-tighter">{feature.title}</h4>
+                           <p className="text-[9px] md:text-sm text-muted-foreground leading-relaxed font-light">{feature.desc}</p>
                          </div>
                       </div>
                     ))}
@@ -247,24 +248,24 @@ export default function ServiceDetailClient({ id }: { id: string }) {
               </div>
             </div>
 
-            <div className="lg:col-span-4 space-y-10 md:space-y-16 sticky top-24 lg:top-32 pb-20 lg:pb-0">
-              <div className="bg-[#050608] border border-primary/20 rounded-[2rem] md:rounded-[3rem] p-10 lg:p-16 shadow-2xl relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-12 opacity-10 pointer-events-none group-hover:rotate-12 transition-transform duration-1000">
-                  <Terminal className="w-20 h-20 lg:w-32 lg:h-32 text-primary" />
+            <div className="lg:col-span-4 space-y-6 md:space-y-10 sticky top-24 lg:top-32">
+              <div className="bg-[#050608] border border-primary/20 rounded-[1.5rem] md:rounded-[2rem] p-8 md:p-10 shadow-2xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none group-hover:rotate-12 transition-transform duration-1000">
+                  <Terminal className="w-16 h-16 md:w-24 md:h-24 text-primary" />
                 </div>
-                <div className="relative z-10 space-y-12 lg:space-y-16">
-                  <div className="space-y-6">
-                    <h4 className="text-[10px] lg:text-sm font-bold uppercase tracking-[0.4em] text-primary flex items-center gap-4">
-                       <Cpu className="w-5 h-5" /> Technical DNA
+                <div className="relative z-10 space-y-8 lg:space-y-12">
+                  <div className="space-y-4">
+                    <h4 className="text-[9px] md:text-xs font-bold uppercase tracking-[0.4em] text-primary flex items-center gap-3">
+                       <Cpu className="w-4 h-4" /> Technical DNA
                     </h4>
-                    <div className="space-y-6">
+                    <div className="space-y-4">
                        {[
                          { label: "Runtime", value: "V8_ISOLATE" },
                          { label: "Deployment", value: "PLANETARY" },
                          { label: "Concurrency", value: "INFINITY" },
                          { label: "State_Mesh", icon: true }
                        ].map((spec, i) => (
-                         <div key={i} className="flex justify-between items-center text-[10px] lg:text-base">
+                         <div key={i} className="flex justify-between items-center text-[9px] md:text-xs">
                             <span className="text-muted-foreground uppercase font-bold tracking-[0.15em]">{spec.label}</span>
                             {spec.icon ? (
                                <div className="flex gap-1">
@@ -280,17 +281,17 @@ export default function ServiceDetailClient({ id }: { id: string }) {
                     </div>
                   </div>
                   <Separator className="bg-white/10" />
-                  <div className="space-y-8">
+                  <div className="space-y-6">
                      <div className="flex flex-col items-center lg:items-start">
-                        <span className="text-[9px] lg:text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Propagation Rate</span>
+                        <span className="text-[8px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Propagation Rate</span>
                         <div className="flex items-baseline gap-2">
-                           <span className="text-4xl lg:text-7xl font-editorial text-accent leading-none">{service.pricing || 'Inquiry'}</span>
-                           <span className="text-[8px] lg:text-xs font-bold text-muted-foreground uppercase">/ NODE</span>
+                           <span className="text-3xl md:text-6xl font-editorial text-accent leading-none">{service.pricing || 'Inquiry'}</span>
+                           <span className="text-[7px] md:text-[9px] font-bold text-muted-foreground uppercase">/ NODE</span>
                         </div>
                      </div>
                      <Link href="/estimate" className="block w-full">
-                       <Button className="w-full h-16 lg:h-24 bg-primary hover:bg-accent text-white font-bold rounded-2xl lg:rounded-[2.5rem] text-sm lg:text-xl gap-4 shadow-2xl shadow-primary/30 transition-all active:scale-95 uppercase tracking-[0.2em]">
-                          <Zap className="w-5 h-5 lg:w-7 lg:h-7 fill-current" /> Initialize Discovery
+                       <Button className="w-full h-12 md:h-16 bg-primary hover:bg-accent text-white font-bold rounded-xl lg:rounded-[1.5rem] text-xs md:text-lg gap-3 shadow-xl transition-all active:scale-95 uppercase tracking-[0.2em]">
+                          <Zap className="w-4 h-4 md:w-5 md:h-5 fill-current" /> Initialize
                        </Button>
                      </Link>
                   </div>
