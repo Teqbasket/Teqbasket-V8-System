@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useState, useEffect } from 'react';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -27,13 +27,17 @@ import {
   Globe, 
   Layers, 
   Activity,
-  Code
+  Code,
+  ArrowRight,
+  BookOpen,
+  Copy
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { sendDeveloperSupportEmail } from '@/ai/flows/send-developer-support-email-flow';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 const CATEGORIES = [
   "API Integration",
@@ -59,8 +63,42 @@ const REGIONS = [
   "SA-East (São Paulo)"
 ];
 
+const DEFAULT_SETTINGS = {
+  heroTitle: "Developer",
+  heroAccent: "Support",
+  heroSubtitle: "Direct architectural sync for technical teams building on the Teqbasket V8 Ecosystem. Initialize an inquiry for deep-mesh triage.",
+  quickStartNodes: [
+    { label: "API Sync", desc: "Establish secure tunnel mesh.", icon: "Zap" },
+    { label: "V8 Isolate", desc: "Optimize runtime concurrency.", icon: "Cpu" },
+    { label: "Zero-Trust", desc: "Verify identity node audits.", icon: "ShieldCheck" }
+  ],
+  integrationGuides: [
+    {
+      title: "V8 Mesh Synchronization",
+      code: `// Initialize Teqbasket Mesh Protocol
+import { provision } from '@teqbasket/v8-core';
+
+const mesh = await provision({
+  nodeId: 'v8_isolate_01',
+  region: 'global_edge',
+  concurrency: 'infinity'
+});
+
+console.log('HANDSHAKE_ESTABLISHED: ', mesh.id);`,
+      desc: "Use this protocol to initialize a distributed runtime node."
+    }
+  ]
+};
+
+const ICON_MAP: Record<string, any> = { Zap, Cpu, ShieldCheck, Layers, Globe };
+
 export default function DeveloperSupportPage() {
   const db = useFirestore();
+  
+  const settingsRef = useMemoFirebase(() => db ? doc(db, "settings", "support") : null, [db]);
+  const { data: remoteSettings } = useDoc(settingsRef);
+  const settings = remoteSettings || DEFAULT_SETTINGS;
+
   const [submitting, setSubmitting] = useState(false);
   const [logs, setLogs] = useState<string[]>(["Terminal online. Awaiting handshake initialization..."]);
   const [formData, setFormData] = useState({
@@ -77,6 +115,11 @@ export default function DeveloperSupportPage() {
     setLogs(prev => [...prev.slice(-5), `> ${msg}`]);
   };
 
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    toast({ title: "Protocol Copied", description: "Code snippet copied to clipboard mesh." });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
@@ -90,7 +133,6 @@ export default function DeveloperSupportPage() {
     addLog("Synchronizing neural encryption keys...");
     
     try {
-      // 1. Data Ingestion to Registry
       const devSupportRef = collection(db, 'developer_support');
       const inquiryData = {
         ...formData,
@@ -107,7 +149,6 @@ export default function DeveloperSupportPage() {
           }));
         });
 
-      // 2. SMTP Propagation via AI Flow
       const response = await sendDeveloperSupportEmail({
         devName: formData.name,
         devEmail: formData.email,
@@ -149,7 +190,7 @@ export default function DeveloperSupportPage() {
       <main className="pt-28 md:pt-40 lg:pt-48 pb-20 md:pb-32">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start mb-24 md:mb-32">
             
             {/* Architectural Info Side */}
             <div className="lg:col-span-5 space-y-12 lg:sticky lg:top-40">
@@ -159,17 +200,20 @@ export default function DeveloperSupportPage() {
                     <span className="font-bold uppercase tracking-[0.4em] text-[10px] sm:text-xs">Dev_Support_Mesh v8.4</span>
                   </div>
                   <h1 className="text-5xl md:text-7xl lg:text-8xl font-editorial tracking-tighter uppercase mb-6 leading-[0.9]">
-                    Developer <span className="text-primary">Support</span>
+                    {settings.heroTitle} <span className="text-primary">{settings.heroAccent}</span>
                   </h1>
                   <p className="text-sm md:text-lg text-muted-foreground leading-relaxed font-light">
-                    Direct architectural sync for technical teams building on the Teqbasket V8 Ecosystem. Initialize an inquiry for deep-mesh triage and Gmail notification.
+                    {settings.heroSubtitle}
                   </p>
                </div>
 
                <div className="grid gap-6">
-                  <SupportFeature icon={Cpu} title="V8 Optimization" desc="Fine-tune your runtime isolates." />
-                  <SupportFeature icon={Layers} title="Deployment Tunnels" desc="Orchestrate planetary propagation." />
-                  <SupportFeature icon={ShieldCheck} title="Zero-Trust Audits" desc="Verify identity node security." />
+                  {settings.quickStartNodes.map((node: any, i: number) => {
+                    const Icon = ICON_MAP[node.icon] || Zap;
+                    return (
+                      <SupportFeature key={i} icon={Icon} title={node.label} desc={node.desc} />
+                    );
+                  })}
                </div>
 
                <div className="p-8 bg-secondary/10 border border-white/5 rounded-[2rem] shadow-2xl relative overflow-hidden group">
@@ -298,6 +342,80 @@ export default function DeveloperSupportPage() {
             </div>
 
           </div>
+
+          {/* Integration Protocols Section */}
+          <section className="space-y-16">
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-3 text-accent mb-6">
+                <BookOpen className="w-5 h-5" />
+                <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Technical Integration Guides</span>
+              </div>
+              <h2 className="text-3xl md:text-6xl font-editorial tracking-tighter uppercase mb-6 leading-none">
+                Integration <span className="text-primary">Protocols</span>
+              </h2>
+              <p className="text-muted-foreground text-sm md:text-xl max-w-2xl mx-auto font-light leading-relaxed">
+                Scan our high-performance integration kernels to establish your node before initializing manual triage.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+               {settings.integrationGuides.map((guide: any, i: number) => (
+                 <div key={i} className="group p-8 md:p-12 bg-secondary/10 border border-white/5 rounded-[2rem] md:rounded-[3rem] shadow-2xl space-y-8 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-10 opacity-5 group-hover:opacity-10 transition-opacity">
+                      <Zap className="w-24 h-24 text-primary" />
+                    </div>
+                    <div className="relative z-10 space-y-4">
+                       <Badge variant="outline" className="border-primary/30 text-primary text-[8px] uppercase tracking-widest px-3 py-1 font-mono">PROTOCOL_NODE_0{i+1}</Badge>
+                       <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight">{guide.title}</h3>
+                       <p className="text-muted-foreground text-xs md:text-sm font-light leading-relaxed">{guide.desc}</p>
+                    </div>
+
+                    <div className="relative z-10">
+                       <div className="bg-black/60 rounded-2xl border border-white/10 p-6 md:p-8 font-mono text-[10px] md:text-xs leading-relaxed group-hover:border-primary/30 transition-all shadow-inner relative overflow-hidden">
+                          <Button 
+                            onClick={() => handleCopyCode(guide.code)}
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute top-4 right-4 h-8 w-8 hover:bg-white/10 text-muted-foreground hover:text-white"
+                          >
+                             <Copy className="w-4 h-4" />
+                          </Button>
+                          <pre className="text-primary/90 whitespace-pre-wrap">
+                             <code>{guide.code}</code>
+                          </pre>
+                       </div>
+                    </div>
+
+                    <div className="pt-8 border-t border-white/5 flex items-center justify-between relative z-10">
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+                         <Terminal className="w-3.5 h-3.5" /> Language: TypeScript
+                       </span>
+                       <Button variant="ghost" className="gap-2 text-[10px] font-bold uppercase tracking-widest text-primary hover:text-accent group-hover:gap-4 transition-all">
+                          Full Documentation <ArrowRight className="w-3.5 h-3.5" />
+                       </Button>
+                    </div>
+                 </div>
+               ))}
+            </div>
+
+            <div className="p-8 md:p-12 bg-primary/5 border border-primary/10 rounded-[2.5rem] md:rounded-[4rem] text-center space-y-8 relative overflow-hidden group">
+               <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+               <div className="w-16 h-16 bg-background border border-primary/20 rounded-2xl flex items-center justify-center mx-auto shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-700">
+                  <Cpu className="w-8 h-8 text-primary" />
+               </div>
+               <div className="max-w-2xl mx-auto space-y-4">
+                  <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight">Need a Custom <span className="text-primary">Isolate?</span></h3>
+                  <p className="text-muted-foreground text-xs md:text-base font-light leading-relaxed">
+                    Initialize a discovery protocol to explore how our architectural cluster can engineer a dedicated V8 runtime for your enterprise requirements.
+                  </p>
+               </div>
+               <Link href="/consultations" className="block">
+                  <Button size="lg" className="h-14 md:h-16 px-10 rounded-full font-bold uppercase tracking-[0.2em] text-xs bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl gap-3">
+                    <Zap className="w-4 h-4 fill-current" /> Schedule Discovery
+                  </Button>
+               </Link>
+            </div>
+          </section>
         </div>
       </main>
 

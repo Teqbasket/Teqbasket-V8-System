@@ -31,7 +31,8 @@ import {
   CalendarCheck,
   Timer,
   LifeBuoy,
-  Inbox
+  Inbox,
+  Code
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -64,6 +65,7 @@ const adminNav = [
 const configNav = [
   { name: "Header Editor", href: "/admin/settings/header", icon: Layout },
   { name: "Homepage Editor", href: "/admin/settings/homepage", icon: Home },
+  { name: "Support Editor", href: "/admin/settings/support", icon: Code },
   { name: "Discovery Editor", href: "/admin/settings/consultations", icon: Timer },
   { name: "Contact Editor", href: "/admin/settings/contact", icon: Contact },
   { name: "Footer Editor", href: "/admin/settings/footer", icon: PanelsTopLeft },
