@@ -33,7 +33,8 @@ import {
   LifeBuoy,
   ChevronRight,
   ShieldCheck,
-  SendHorizontal
+  SendHorizontal,
+  Activity
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
