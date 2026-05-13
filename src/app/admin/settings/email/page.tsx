@@ -39,6 +39,7 @@ import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 const TEMPLATE_DEFINITIONS = [
   { id: "welcome", label: "Identity Init", icon: Zap, subject: "Welcome to Teqbasket - Identity Initialized", description: "Authentication and onboarding node." },
