@@ -3,6 +3,9 @@
 import { useEffect, useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * @fileOverview High-Performance GPU-Accelerated Custom Cursor
+ */
 export function CustomCursor() {
   const [isHovering, setIsHovering] = useState(false);
   const ringRef = useRef<HTMLDivElement>(null);
@@ -25,9 +28,9 @@ export function CustomCursor() {
     };
 
     const animate = () => {
-      // Smooth interpolation for the ring (lerp)
-      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.15;
-      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.15;
+      // Smoother interpolation with translate3d
+      currentPos.current.x += (mousePos.current.x - currentPos.current.x) * 0.2;
+      currentPos.current.y += (mousePos.current.y - currentPos.current.y) * 0.2;
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`;
@@ -40,7 +43,7 @@ export function CustomCursor() {
       requestRef.current = requestAnimationFrame(animate);
     };
 
-    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
     requestRef.current = requestAnimationFrame(animate);
 
     return () => {
@@ -50,20 +53,18 @@ export function CustomCursor() {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999] mix-blend-difference hidden md:block">
+    <div className="fixed inset-0 pointer-events-none z-[9999] mix-blend-difference hidden md:block overflow-hidden">
       <div
         ref={ringRef}
         className={cn(
-          "absolute top-0 left-0 w-10 h-10 -ml-5 -mt-5 rounded-full border border-white transition-all duration-300 ease-out will-change-transform",
-          isHovering ? "scale-[1.8] border-accent opacity-50" : "scale-100 border-white"
+          "absolute top-0 left-0 w-8 h-8 -ml-4 -mt-4 rounded-full border border-white transition-all duration-500 ease-out will-change-transform",
+          isHovering ? "scale-[2] border-accent opacity-50" : "scale-100 border-white opacity-80"
         )}
-      >
-        {isHovering && <div className="absolute inset-0 rounded-full border border-accent animate-ping opacity-20" />}
-      </div>
+      />
       <div
         ref={dotRef}
         className={cn(
-          "absolute top-0 left-0 w-1.5 h-1.5 -ml-0.75 -mt-0.75 bg-white rounded-full will-change-transform",
+          "absolute top-0 left-0 w-1 h-1 -ml-0.5 -mt-0.5 bg-white rounded-full will-change-transform",
           isHovering ? "scale-0" : "scale-100"
         )}
       />

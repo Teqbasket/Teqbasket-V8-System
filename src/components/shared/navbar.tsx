@@ -84,22 +84,27 @@ export function Navbar() {
       const logicH = canvas.offsetHeight;
       
       signals.length = 0;
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 8; i++) { // Reduced signal count
         signals.push({
           x: Math.random() * logicW,
           y: Math.random() * logicH,
-          speed: 0.3 + Math.random() * 1.2,
-          length: 20 + Math.random() * 60,
-          opacity: 0.03 + Math.random() * 0.07
+          speed: 0.2 + Math.random() * 0.8,
+          length: 15 + Math.random() * 40,
+          opacity: 0.02 + Math.random() * 0.05
         });
       }
     };
 
     const draw = () => {
       frame++;
+      // Throttling: Skip every other frame for performance on the fixed navbar
+      if (frame % 2 !== 0) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
+
       const logicW = canvas.width / (window.devicePixelRatio || 1);
-      const logicH = canvas.height / (window.devicePixelRatio || 1);
-      ctx.clearRect(0, 0, logicW, logicH);
+      ctx.clearRect(0, 0, logicW, canvas.height);
       
       signals.forEach(s => {
         s.x += s.speed;
@@ -148,8 +153,8 @@ export function Navbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-4 md:px-6 lg:px-8 xl:px-12",
-        scrolled ? "py-3 md:py-4 bg-background/90 backdrop-blur-xl border-b border-white/5" : "py-5 md:py-6 lg:py-8 bg-transparent"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-700 px-4 md:px-8 xl:px-12 hardware-accelerated",
+        scrolled ? "py-3 md:py-4 bg-background/80 backdrop-blur-xl border-b border-white/5" : "py-6 md:py-8 lg:py-10 bg-transparent"
       )}
     >
       <canvas 
@@ -165,13 +170,13 @@ export function Navbar() {
           <AnimatedLogo size="sm" className="scale-90 md:scale-100 origin-left" />
         </Link>
 
-        <div className="hidden md:flex items-center gap-3 lg:gap-6 xl:gap-10 2xl:gap-12">
-          <div className="flex items-center gap-3 lg:gap-6 xl:gap-8 mr-2 lg:mr-4">
+        <div className="hidden md:flex items-center gap-6 lg:gap-10 xl:gap-12">
+          <div className="flex items-center gap-4 lg:gap-8">
             {mounted && content.links.map((item: any) => (
               <Link
                 key={item.label}
                 href={item.url}
-                className="text-[8px] lg:text-[10px] xl:text-[11px] 2xl:text-xs font-bold uppercase tracking-[0.1em] lg:tracking-[0.15em] xl:tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group whitespace-nowrap"
+                className="text-[9px] lg:text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-accent transition-colors relative group whitespace-nowrap"
               >
                 {item.label}
                 <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent transition-all duration-300 group-hover:w-full" />
@@ -179,14 +184,14 @@ export function Navbar() {
             ))}
           </div>
           
-          <div className="flex items-center gap-3 xl:gap-5">
+          <div className="flex items-center gap-4">
             {userLoading ? (
-              <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-secondary animate-pulse" />
+              <div className="w-8 h-8 rounded-full bg-secondary animate-pulse" />
             ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 md:h-10 md:w-10 rounded-full p-0 border border-primary/20">
-                    <Avatar className="h-7 w-7 md:h-9 md:h-9">
+                  <Button variant="ghost" className="relative h-9 w-9 md:h-10 md:w-10 rounded-full p-0 border border-primary/20">
+                    <Avatar className="h-8 w-8 md:h-9 md:h-9">
                       <AvatarImage src={user.photoURL || ''} />
                       <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
@@ -212,7 +217,7 @@ export function Navbar() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-4 lg:px-6 xl:px-8 h-9 lg:h-11 xl:h-12 shadow-xl shadow-primary/20 text-[8px] lg:text-xs xl:text-sm">
+              <Button onClick={handleSignIn} className="bg-primary hover:bg-accent font-bold rounded-full px-6 lg:px-8 h-10 lg:h-12 shadow-xl shadow-primary/20 text-[9px] lg:text-xs">
                 {content.ctaLabel}
               </Button>
             )}
@@ -228,7 +233,7 @@ export function Navbar() {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-32 px-8 pb-12 overflow-hidden animate-in fade-in duration-500">
+        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-32 px-8 pb-12 overflow-hidden animate-in fade-in duration-500 hardware-accelerated">
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
              <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
           </div>

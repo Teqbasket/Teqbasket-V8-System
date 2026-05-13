@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
+/**
+ * @fileOverview Super-optimized Particle Background Engine
+ * Implements squared-distance logic and canvas caching for maximum throughput.
+ */
 export function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cacheCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -9,12 +13,12 @@ export function ParticleBackground() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: false }); // Performance optimization for Opaque background
+    const ctx = canvas.getContext("2d", { alpha: false }); // Opaque optimization
     if (!ctx) return;
 
     let particles: Particle[] = [];
-    const particleCount = 40; // Reduced count for better performance
-    const proximity = 100; 
+    const particleCount = 30; // Minimized for performance
+    const proximitySq = 120 * 120; // Use squared proximity to avoid Math.sqrt
     let isVisible = true;
     let animId: number;
 
@@ -31,8 +35,8 @@ export function ParticleBackground() {
       constructor(w: number, h: number) {
         this.x = Math.random() * w;
         this.y = Math.random() * h;
-        this.vx = (Math.random() - 0.5) * 0.3;
-        this.vy = (Math.random() - 0.5) * 0.3;
+        this.vx = (Math.random() - 0.5) * 0.2;
+        this.vy = (Math.random() - 0.5) * 0.2;
         this.radius = Math.random() * 1.2 + 0.5;
         this.color = colors[Math.floor(Math.random() * colors.length)];
       }
@@ -49,7 +53,7 @@ export function ParticleBackground() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
-        ctx.globalAlpha = 0.15;
+        ctx.globalAlpha = 0.12;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
@@ -63,9 +67,9 @@ export function ParticleBackground() {
       if (!cctx) return null;
 
       cctx.beginPath();
-      cctx.strokeStyle = "rgba(255, 255, 255, 0.015)";
+      cctx.strokeStyle = "rgba(255, 255, 255, 0.012)";
       cctx.lineWidth = 0.5;
-      const size = 60;
+      const size = 70; // Increased spacing for performance
       const h_spacing = size * Math.sqrt(3);
       const v_spacing = size * 1.5;
 
@@ -86,6 +90,7 @@ export function ParticleBackground() {
     };
 
     const init = () => {
+      const dpr = window.devicePixelRatio || 1;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       cacheCanvasRef.current = preRenderGrid(canvas.width, canvas.height);
@@ -101,7 +106,7 @@ export function ParticleBackground() {
         return;
       }
 
-      ctx.fillStyle = "#020305"; // Draw solid background instead of clear for Opaque opt
+      ctx.fillStyle = "#020305"; 
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
       if (cacheCanvasRef.current) {
@@ -109,17 +114,21 @@ export function ParticleBackground() {
       }
 
       for (let i = 0; i < particles.length; i++) {
-        particles[i].update(canvas.width, canvas.height);
-        particles[i].draw();
+        const p1 = particles[i];
+        p1.update(canvas.width, canvas.height);
+        p1.draw();
+        
         for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = dx * dx + dy * dy; // Use squared distance to avoid Math.sqrt
-          if (dist < proximity * proximity) {
+          const p2 = particles[j];
+          const dx = p1.x - p2.x;
+          const dy = p1.y - p2.y;
+          const distSq = dx * dx + dy * dy;
+          
+          if (distSq < proximitySq) {
             ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.03 * (1 - Math.sqrt(dist) / proximity)})`;
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.02 * (1 - distSq / proximitySq)})`;
             ctx.stroke();
           }
         }
@@ -145,5 +154,5 @@ export function ParticleBackground() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none" />;
+  return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none will-change-transform" />;
 }

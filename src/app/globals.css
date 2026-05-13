@@ -35,15 +35,18 @@
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     cursor: none;
+    text-rendering: optimizeSpeed;
+    -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline tracking-tighter;
   }
   
-  /* Performance Optimization Node */
+  /* Performance Optimization Hub */
   main > section {
     content-visibility: auto;
     contain-intrinsic-size: 0 500px;
+    will-change: transform, opacity;
   }
 }
 
@@ -53,12 +56,14 @@
 
 .glass-morphism {
   @apply bg-opacity-5 bg-white backdrop-blur-xl border border-white/5;
+  transform: translateZ(0); /* Force GPU acceleration */
 }
 
 .gradient-text {
   @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary;
   background-size: 200% auto;
   animation: shine 5s linear infinite;
+  will-change: background-position;
 }
 
 @keyframes shine {
@@ -75,13 +80,14 @@
 
 .tech-card-glow {
   position: relative;
+  transform: translateZ(0);
 }
 
 .tech-card-glow::after {
   content: "";
   position: absolute;
   inset: -1px;
-  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(20, 102, 204, 0.6), transparent 40%);
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(20, 102, 204, 0.4), transparent 40%);
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: -1;
@@ -93,9 +99,10 @@
 }
 
 .holographic-shimmer {
-  background: linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0) 100%);
   background-size: 250% 250%;
-  animation: shimmer 5s infinite;
+  animation: shimmer 8s infinite;
+  will-change: background-position;
 }
 
 @keyframes shimmer {
@@ -104,10 +111,17 @@
 }
 
 @keyframes scan-laser {
-  0% { top: 0; }
-  100% { top: 100%; }
+  0% { transform: translateY(0); }
+  100% { transform: translateY(100vh); }
 }
 
 .animate-scan-laser {
-  animation: scan-laser 3s linear infinite;
+  animation: scan-laser 4s linear infinite;
+  will-change: transform;
+}
+
+.hardware-accelerated {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000;
 }
