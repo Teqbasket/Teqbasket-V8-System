@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, deleteDoc, doc, updateDoc, serverTimestamp, addDoc } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -36,14 +36,29 @@ import {
   SendHorizontal,
   Activity,
   History,
-  CalendarCheck
+  CalendarCheck,
+  FileText
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { propagateMail } from '@/lib/mail-service';
+
+const TEMPLATE_DEFINITIONS = [
+  { id: "welcome", label: "Identity Init" },
+  { id: "invoice", label: "Invoice Node" },
+  { id: "agreement", label: "Agreement" },
+  { id: "offer", label: "Offer Letter" },
+  { id: "security", label: "Security Alert" },
+  { id: "support", label: "Support Sync" },
+  { id: "discovery", label: "Discovery" },
+  { id: "proposal", label: "Proposal" },
+  { id: "maintenance", label: "Maintenance" },
+  { id: "feedback", label: "Feedback" },
+];
 
 export default function MasterCommunicationsMatrix() {
   const db = useFirestore();
@@ -61,12 +76,17 @@ export default function MasterCommunicationsMatrix() {
   const { data: support, isLoading: loadingSupport } = useCollection(devSupportQuery);
   const { data: consultations, isLoading: loadingCons } = useCollection(consultationsQuery);
 
+  // Template registry ingestion
+  const templatesRef = useMemoFirebase(() => db ? doc(db, "settings", "email_templates") : null, [db]);
+  const { data: templates } = useDoc(templatesRef);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState('all');
   const [selectedThread, setSelectedThread] = useState<any>(null);
   const [isReplyOpen, setIsReplyOpen] = useState(false);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
+  const [composeText, setComposeText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Synthesize unified real-time message mesh
@@ -116,6 +136,13 @@ export default function MasterCommunicationsMatrix() {
     }
   };
 
+  const applyTemplate = (templateId: string, setTarget: (val: string) => void) => {
+    if (templates && templates[templateId]) {
+      setTarget(templates[templateId]);
+      toast({ title: "Template Injected", description: "V8 Kernel placeholder loaded." });
+    }
+  };
+
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedThread) return;
@@ -125,7 +152,7 @@ export default function MasterCommunicationsMatrix() {
       const result = await propagateMail({
         to: selectedThread.email,
         subject: `RE: ${selectedThread.subject}`,
-        html: `
+        html: replyText.includes('<div') ? replyText : `
           <div style="font-family: 'Inter', sans-serif; padding: 40px; background: #050608; color: white; border: 1px solid #1466CC; border-radius: 20px;">
             <div style="margin-bottom: 30px;">
                <h2 style="color: #1466CC; font-size: 24px; margin: 0; text-transform: uppercase; letter-spacing: 2px;">Teqbasket V8 Mesh Response</h2>
@@ -274,7 +301,7 @@ export default function MasterCommunicationsMatrix() {
                    <p className="text-xs font-bold text-white truncate mb-1 uppercase tracking-tight opacity-90">{msg.subject || "(NO_SUBJECT)"}</p>
                    <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed font-light">{msg.message || msg.objective || msg.challenge}</p>
                    {(!msg.status || msg.status === 'New') && (
-                     <div className="absolute top-1/2 -translate-y-1/2 right-2 w-1.5 h-1.5 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(20,102,204,0.8)]" />
+                     <div className="absolute top-1/2 -translate-y-1/2 right-2 w-1.5 h-1.5 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(20, 102, 204, 0.8)]" />
                    )}
                 </div>
               ))}
@@ -373,9 +400,26 @@ export default function MasterCommunicationsMatrix() {
               <DialogDescription className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Target Node: {selectedThread?.email}</DialogDescription>
            </DialogHeader>
            <form onSubmit={handleSendReply} className="space-y-6 pt-6">
-              <div className="space-y-2">
-                 <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Handshake Subject</Label>
-                 <Input value={`RE: ${selectedThread?.subject}`} readOnly className="bg-secondary/10 border-white/5 font-mono text-xs opacity-60 h-12" />
+              <div className="grid md:grid-cols-2 gap-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Handshake Subject</Label>
+                    <Input value={`RE: ${selectedThread?.subject}`} readOnly className="bg-secondary/10 border-white/5 font-mono text-xs opacity-60 h-12" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-primary tracking-widest flex items-center gap-2 ml-1">
+                       <FileText className="w-3.5 h-3.5" /> Inject Template Node
+                    </Label>
+                    <Select onValueChange={(val) => applyTemplate(val, setReplyText)}>
+                       <SelectTrigger className="bg-secondary/20 h-12 border-white/10">
+                          <SelectValue placeholder="Select Kernel..." />
+                       </SelectTrigger>
+                       <SelectContent>
+                          {TEMPLATE_DEFINITIONS.map(tpl => (
+                            <SelectItem key={tpl.id} value={tpl.id} className="font-mono text-[10px] uppercase tracking-widest">{tpl.label}</SelectItem>
+                          ))}
+                       </SelectContent>
+                    </Select>
+                 </div>
               </div>
               <div className="space-y-2">
                  <Label className="text-[10px] uppercase font-bold text-primary tracking-widest flex items-center gap-2 ml-1">
@@ -385,7 +429,7 @@ export default function MasterCommunicationsMatrix() {
                    value={replyText} 
                    onChange={e => setReplyText(e.target.value)} 
                    placeholder="Construct technical guidance or meeting coordinates..." 
-                   className="bg-secondary/20 h-[320px] leading-relaxed resize-none font-sans p-6 text-sm border-white/10 focus:border-primary" 
+                   className="bg-secondary/20 h-[320px] leading-relaxed resize-none font-sans p-6 text-sm border-white/10 focus:border-primary custom-scrollbar" 
                    required
                  />
               </div>
@@ -407,9 +451,24 @@ export default function MasterCommunicationsMatrix() {
               <DialogDescription className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Initialize Outbound Mesh Communication</DialogDescription>
            </DialogHeader>
            <form className="space-y-6 pt-6">
-              <div className="space-y-2">
-                 <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Target Identity (Email)</Label>
-                 <Input placeholder="Recipient Neural Inbox..." className="bg-secondary/20 h-12 border-white/10" required />
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Target Identity (Email)</Label>
+                   <Input placeholder="Recipient Neural Inbox..." className="bg-secondary/20 h-12 border-white/10" required />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] uppercase font-bold text-primary tracking-widest">Template Node</Label>
+                   <Select onValueChange={(val) => applyTemplate(val, setComposeText)}>
+                      <SelectTrigger className="bg-secondary/20 h-12 border-white/10">
+                         <SelectValue placeholder="Load Matrix..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                         {TEMPLATE_DEFINITIONS.map(tpl => (
+                           <SelectItem key={tpl.id} value={tpl.id} className="font-mono text-[10px] uppercase tracking-widest">{tpl.label}</SelectItem>
+                         ))}
+                      </SelectContent>
+                   </Select>
+                </div>
               </div>
               <div className="space-y-2">
                  <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Protocol Subject</Label>
@@ -417,7 +476,14 @@ export default function MasterCommunicationsMatrix() {
               </div>
               <div className="space-y-2">
                  <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Technical Content</Label>
-                 <Textarea placeholder="Construct your system message..." rows={8} className="bg-secondary/20 border-white/10 leading-relaxed resize-none h-[240px]" required />
+                 <Textarea 
+                   value={composeText}
+                   onChange={e => setComposeText(e.target.value)}
+                   placeholder="Construct your system message..." 
+                   rows={8} 
+                   className="bg-secondary/20 border-white/10 leading-relaxed resize-none h-[240px] custom-scrollbar" 
+                   required 
+                 />
               </div>
               <DialogFooter className="pt-6">
                  <Button type="button" onClick={() => toast({ title: "Simulation Protocol", description: "Standard Compose node established. Propagation logic active." })} className="w-full h-14 bg-accent text-accent-foreground font-bold uppercase tracking-widest gap-3 shadow-xl shadow-accent/10">
