@@ -363,7 +363,7 @@ export default function MarketplaceDetailClient({ id }: { id: string }) {
                     <h3 className="text-lg md:text-2xl font-headline font-bold mb-4 md:mb-6 flex items-center gap-3 uppercase tracking-tighter">
                       <Terminal className="w-4 h-4 md:w-6 md:h-6 text-primary" /> Propagation_History
                     </h3>
-                    <pre className="text-[9px] md:text-sm text-muted-foreground font-mono leading-relaxed bg-black/40 p-4 md:p-8 rounded-lg md:rounded-xl border border-white/5 whitespace-pre-wrap">
+                    <pre className="text-[9px] md:sm text-muted-foreground font-mono leading-relaxed bg-black/40 p-4 md:p-8 rounded-lg md:rounded-xl border border-white/5 whitespace-pre-wrap">
                       {product.changelog || `v${product.version || '1.0.0'} - Initial node deployment.\n- Established zero-trust tunnel.\n- Initialized high-speed hydration path.`}
                     </pre>
                   </div>
