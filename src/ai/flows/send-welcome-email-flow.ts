@@ -1,14 +1,13 @@
 'use server';
 /**
- * @fileOverview A flow to generate and simulate sending a welcome email to new clients.
+ * @fileOverview A flow to generate and propagate a welcome email to new clients via SMTP.
  *
  * - sendWelcomeEmail - Triggers the welcome email process.
- * - WelcomeEmailInput - Input schema for the email flow.
- * - WelcomeEmailOutput - Output schema for the email flow.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { propagateMail } from '../../lib/mail-service';
 
 const WelcomeEmailInputSchema = z.object({
   customerName: z.string(),
@@ -19,7 +18,6 @@ export type WelcomeEmailInput = z.infer<typeof WelcomeEmailInputSchema>;
 
 const WelcomeEmailOutputSchema = z.object({
   subject: z.string(),
-  htmlBody: z.string(),
   status: z.enum(['Sent', 'Failed']),
 });
 export type WelcomeEmailOutput = z.infer<typeof WelcomeEmailOutputSchema>;
@@ -31,7 +29,6 @@ export async function sendWelcomeEmail(input: WelcomeEmailInput): Promise<Welcom
 const prompt = ai.definePrompt({
   name: 'welcomeEmailPrompt',
   input: { schema: WelcomeEmailInputSchema },
-  output: { schema: WelcomeEmailOutputSchema },
   prompt: `You are an automated communications assistant for Teqbasket Solutions.
 Generate a professional, welcoming, and modern email for a new client.
 
@@ -45,7 +42,7 @@ The email should:
 2. Explain that their account is ready.
 3. Provide the temporary passcode and instructions to use the setup link.
 4. Maintain a high-tech, innovative tone.
-5. Return the subject line and the HTML body.`,
+Return only HTML formatting.`,
 });
 
 const sendWelcomeEmailFlow = ai.defineFlow(
@@ -55,16 +52,17 @@ const sendWelcomeEmailFlow = ai.defineFlow(
     outputSchema: WelcomeEmailOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    const { text } = await prompt(input);
+    const subject = 'Welcome to Teqbasket - Identity Initialized';
     
-    // In a real production app, you would integrate with Resend, SendGrid, or Nodemailer here.
-    // For this prototype, we simulate the 'Sent' status.
-    console.log(`[SIMULATED EMAIL SENT TO ${input.customerEmail}]`);
-    console.log(`Subject: ${output?.subject}`);
+    await propagateMail({
+      to: input.customerEmail,
+      subject,
+      html: text || '',
+    });
     
     return {
-      subject: output?.subject || 'Welcome to Teqbasket!',
-      htmlBody: output?.htmlBody || 'Welcome!',
+      subject,
       status: 'Sent',
     };
   }

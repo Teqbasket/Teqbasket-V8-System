@@ -1,13 +1,13 @@
-
 'use server';
 /**
- * @fileOverview A flow to simulate high-fidelity SMTP email propagation for discovery protocols.
+ * @fileOverview A flow to handle high-fidelity SMTP email propagation for discovery protocols.
  *
  * - sendConsultationEmails - Dispatches confirmation to the client and notification to the admin.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { propagateMail } from '../../lib/mail-service';
 
 const ConsultationEmailInputSchema = z.object({
   clientName: z.string(),
@@ -39,7 +39,7 @@ Recipient: {{{clientName}}}
 Temporal Coordinate: {{{date}}} at {{{timeSlot}}}
 Technical Topic: {{{topic}}}
 
-The email should confirm the handshake, maintain a high-tech V8 mesh tone, and assure the client that a lead architect has been assigned to the node.`,
+The email should confirm the handshake, maintain a high-tech V8 mesh tone, and assure the client that a lead architect has been assigned to the node. Return HTML only.`,
 });
 
 const adminPrompt = ai.definePrompt({
@@ -52,7 +52,7 @@ Client: {{{clientName}}} ({{{clientEmail}}})
 Time: {{{date}}} @ {{{timeSlot}}}
 Core Topic: {{{topic}}}
 
-Instruction: Notify the engineering cluster to prepare a 30-minute architectural roadmap.`,
+Instruction: Notify the engineering cluster to prepare a 30-minute architectural roadmap. Return HTML only.`,
 });
 
 const sendConsultationEmailsFlow = ai.defineFlow(
@@ -65,8 +65,19 @@ const sendConsultationEmailsFlow = ai.defineFlow(
     const clientResponse = await clientPrompt(input);
     const adminResponse = await adminPrompt(input);
     
-    console.log(`[SMTP_TUNNEL_ACTIVE] Dispatching to ${input.clientEmail}`);
-    console.log(`[SMTP_TUNNEL_ACTIVE] Dispatching alert to admin@teqbasket.com`);
+    // Dispatch to Client
+    await propagateMail({
+      to: input.clientEmail,
+      subject: 'Discovery Session Handshake Confirmed',
+      html: clientResponse.text || '',
+    });
+
+    // Dispatch to Admin
+    await propagateMail({
+      to: 'admin@teqbasket.com',
+      subject: `[V8_DISCOVERY_ALERT] New Handshake: ${input.clientName}`,
+      html: adminResponse.text || '',
+    });
     
     return {
       clientStatus: 'DELIVERED_TO_NODE',

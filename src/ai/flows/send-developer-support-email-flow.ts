@@ -7,7 +7,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { propagateMail } from '@/lib/mail-service';
+import { propagateMail } from '../../lib/mail-service';
 
 const DevSupportEmailInputSchema = z.object({
   devName: z.string(),
