@@ -25,8 +25,8 @@ service cloud.firestore {
     
     // Ingestion Nodes (Public Data Entry)
     match /subscribers/{id} { allow create: if true; allow read: if isAdmin(); }
-    match /contact_inquiries/{id} { allow create: if true; allow read: if isAdmin(); }
-    match /consultations/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /contact_inquiries/{id} { allow create: if true; allow read, update, delete: if isAdmin(); }
+    match /consultations/{id} { allow create: if true; allow read, update, delete: if isAdmin(); }
     match /developer_support/{id} { allow create: if true; allow read, write: if isAdmin(); }
 
     // =========================================================================

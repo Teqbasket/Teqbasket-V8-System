@@ -1,3 +1,4 @@
+
 'use server';
 
 import nodemailer from 'nodemailer';
@@ -18,12 +19,15 @@ interface MailPayload {
 
 export async function propagateMail(payload: MailPayload) {
   // Recommendation for Gmail: Use an "App Password" if 2FA is enabled.
+  // Required Env Vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 
   // Verification node
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
     console.warn('[MAIL_MESH_WARNING] SMTP credentials missing. Falling back to Simulated Propagation.');
     console.log(`[SIMULATED_DISPATCH] To: ${payload.to} | Subject: ${payload.subject}`);
+    // Simulate latency
+    await new Promise(resolve => setTimeout(resolve, 1200));
     return { status: 'SIMULATED', message: 'Mail logged to terminal cluster.' };
   }
 
