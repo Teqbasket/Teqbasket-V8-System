@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -26,6 +27,7 @@ service cloud.firestore {
     match /subscribers/{id} { allow create: if true; allow read: if isAdmin(); }
     match /contact_inquiries/{id} { allow create: if true; allow read: if isAdmin(); }
     match /consultations/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /developer_support/{id} { allow create: if true; allow read, write: if isAdmin(); }
 
     // =========================================================================
     // 2. SECURE IDENTITY NODES (Owner Locked)
@@ -71,7 +73,6 @@ service cloud.firestore {
     }
 
     match /staff_members/{uid} {
-      // Use direct auth checks here instead of isAdmin() to prevent infinite loops in exists() calls
       allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.email == 'teqbasketcanada@gmail.com');
       allow write: if request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }

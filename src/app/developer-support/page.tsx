@@ -1,6 +1,9 @@
+
 'use client';
 
 import { useState } from 'react';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,8 @@ import {
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { sendDeveloperSupportEmail } from '@/ai/flows/send-developer-support-email-flow';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -55,6 +60,7 @@ const REGIONS = [
 ];
 
 export default function DeveloperSupportPage() {
+  const db = useFirestore();
   const [submitting, setSubmitting] = useState(false);
   const [logs, setLogs] = useState<string[]>(["Terminal online. Awaiting handshake initialization..."]);
   const [formData, setFormData] = useState({
@@ -73,6 +79,7 @@ export default function DeveloperSupportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!db) return;
     if (!formData.category || !formData.environment) {
       toast({ title: "Configuration Missing", description: "All technical selectors must be identified.", variant: "destructive" });
       return;
@@ -83,6 +90,24 @@ export default function DeveloperSupportPage() {
     addLog("Synchronizing neural encryption keys...");
     
     try {
+      // 1. Data Ingestion to Registry
+      const devSupportRef = collection(db, 'developer_support');
+      const inquiryData = {
+        ...formData,
+        status: 'New',
+        createdAt: serverTimestamp()
+      };
+
+      addDoc(devSupportRef, inquiryData)
+        .catch(async (error) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: devSupportRef.path,
+            operation: 'create',
+            requestResourceData: inquiryData
+          }));
+        });
+
+      // 2. SMTP Propagation via AI Flow
       const response = await sendDeveloperSupportEmail({
         devName: formData.name,
         devEmail: formData.email,

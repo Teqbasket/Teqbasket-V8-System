@@ -29,7 +29,8 @@ import {
   Loader2,
   Contact,
   CalendarCheck,
-  Timer
+  Timer,
+  LifeBuoy
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ const adminNav = [
   { name: "Services", href: "/admin/services", icon: Database },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
   { name: "Discovery Nodes", href: "/admin/consultations", icon: CalendarCheck },
+  { name: "Support Matrix", href: "/admin/support", icon: LifeBuoy },
   { name: "Marketplace", href: "/admin/marketplace", icon: ShoppingBag },
   { name: "Order Logs", href: "/admin/orders", icon: History },
   { name: "Newsletter", href: "/admin/newsletter", icon: Megaphone },
