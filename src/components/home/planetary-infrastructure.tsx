@@ -14,7 +14,7 @@ export function PlanetaryInfrastructure() {
 
   const displayTitle = settings?.infraTitle || "Planetary";
   const displayAccent = settings?.infraAccent || "Infrastructure";
-  const displaySubtitle = settings?.infraSubtitle || "A high-performance mesh of self-assembling UI kernels and adaptive layouts, built on high-concurrency V8 runtimes for planetary scale.";
+  const displaySubtitle = settings?.infraSubtitle || "A high-performance mesh of self-assembling UI kernels and adaptive layouts, built on V8 runtimes for planetary scale.";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -26,8 +26,8 @@ export function PlanetaryInfrastructure() {
     let animId: number;
     let isIntersecting = false;
     const dots: { x: number; y: number; z: number; size: number }[] = [];
-    const dotCount = 200; // Optimized count
-    const radius = 220;
+    const dotCount = 150;
+    const radius = 180;
 
     for (let i = 0; i < dotCount; i++) {
       const phi = Math.acos(-1 + (2 * i) / dotCount);
@@ -74,7 +74,7 @@ export function PlanetaryInfrastructure() {
         let z1 = dot.x * Math.sin(rotY) + dot.z * Math.cos(rotY);
         let y2 = dot.y * Math.cos(rotX) - z1 * Math.sin(rotX);
         let z2 = dot.y * Math.sin(rotX) + z1 * Math.cos(rotX);
-        const perspective = 800 / (800 - z2);
+        const perspective = 600 / (600 - z2);
         projected.push({ x: cx + x1 * perspective, y: cy + y2 * perspective, z: z2, size: dot.size * perspective });
       });
 
@@ -85,13 +85,6 @@ export function PlanetaryInfrastructure() {
         ctx.fillStyle = `rgba(12, 209, 247, ${0.1 + (p.z + radius) / (2 * radius)})`;
         ctx.fill();
       });
-
-      const coreSize = 60 + Math.sin(frame * 0.05) * 5;
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize * 1.5);
-      grad.addColorStop(0, "rgba(20, 102, 204, 0.1)");
-      grad.addColorStop(1, "transparent");
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(cx, cy, coreSize * 1.5, 0, Math.PI * 2); ctx.fill();
 
       animId = requestAnimationFrame(draw);
     };
@@ -107,34 +100,34 @@ export function PlanetaryInfrastructure() {
   }, []);
 
   return (
-    <section ref={containerRef} className="py-24 lg:py-40 bg-background relative overflow-hidden border-t border-white/5">
+    <section ref={containerRef} className="py-12 md:py-20 lg:py-24 bg-background relative overflow-hidden border-t border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div>
-            <div className="flex items-center gap-3 text-primary mb-6">
-              <Globe className="w-6 h-6 animate-pulse" />
-              <span className="font-bold uppercase tracking-[0.4em] text-xs">Planetary Reach</span>
+            <div className="flex items-center gap-2 text-primary mb-6">
+              <Globe className="w-5 h-5" />
+              <span className="font-bold uppercase tracking-[0.4em] text-[8px]">Planetary Reach</span>
             </div>
-            <h2 className="text-5xl lg:text-8xl font-editorial tracking-tighter uppercase mb-8 leading-[0.9]">
+            <h2 className="text-3xl md:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase mb-6 leading-none md:leading-[0.95]">
               {displayTitle} <span className="text-primary">{displayAccent}</span>
             </h2>
-            <p className="text-lg lg:text-xl text-muted-foreground mb-12 leading-relaxed font-light">
+            <p className="text-sm md:text-lg text-muted-foreground mb-10 leading-relaxed font-light">
               {displaySubtitle}
             </p>
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 gap-4">
               <div className="p-6 bg-secondary/10 border border-white/5 rounded-2xl group hover:border-primary/40 transition-all">
-                <Cpu className="w-8 h-8 text-primary mb-4" />
-                <h4 className="font-headline font-bold text-lg mb-1">Edge Nodes</h4>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest">140+ Regions</p>
+                <Cpu className="w-6 h-6 text-primary mb-3" />
+                <h4 className="font-headline font-bold text-base mb-1">Edge Nodes</h4>
+                <p className="text-[8px] text-muted-foreground uppercase tracking-widest">140+ Regions</p>
               </div>
               <div className="p-6 bg-secondary/10 border border-white/5 rounded-2xl group hover:border-accent/40 transition-all">
-                <ShieldCheck className="w-8 h-8 text-accent mb-4" />
-                <h4 className="font-headline font-bold text-lg mb-1">Secure Flow</h4>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest">Zero-Trust Mesh</p>
+                <ShieldCheck className="w-6 h-6 text-accent mb-3" />
+                <h4 className="font-headline font-bold text-base mb-1">Secure Flow</h4>
+                <p className="text-[8px] text-muted-foreground uppercase tracking-widest">Zero-Trust Mesh</p>
               </div>
             </div>
           </div>
-          <div className="relative aspect-square w-full max-w-[600px] mx-auto">
+          <div className="relative aspect-square w-full max-w-[450px] mx-auto">
             <canvas ref={canvasRef} className="w-full h-full relative z-10" />
           </div>
         </div>

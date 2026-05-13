@@ -67,7 +67,7 @@ export function SolutionsFlow() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setLineDash([5, 10]);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "rgba(12, 209, 247, 0.15)";
+      ctx.strokeStyle = "rgba(12, 209, 247, 0.1)";
 
       const nodeCount = SOLUTION_STEPS.length;
       const spacing = canvas.width / (nodeCount + 1);
@@ -90,20 +90,15 @@ export function SolutionsFlow() {
 
       ctx.setLineDash([]);
       pulses.forEach((p, idx) => {
-        p.progress += 0.015;
+        p.progress += 0.02;
         const startX = spacing * (activeStep + 1);
         const endX = spacing * ((activeStep + 1) % nodeCount + 1);
         p.x = startX + (endX - startX) * p.progress;
         
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(12, 209, 247, 0.2)";
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
         ctx.fillStyle = "#0CD1F7";
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 15;
         ctx.shadowColor = "#0CD1F7";
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -122,45 +117,43 @@ export function SolutionsFlow() {
   }, [activeStep]);
 
   return (
-    <section ref={containerRef} className="py-20 md:py-32 lg:py-48 bg-background relative overflow-hidden border-y border-white/5">
+    <section ref={containerRef} className="py-12 md:py-20 bg-background relative overflow-hidden border-y border-white/5">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
-        <div className="mb-16 md:mb-24 lg:mb-40">
-          <div className="flex items-center gap-3 text-accent mb-6 sm:mb-10">
-            <div className="p-2 bg-accent/10 rounded-xl border border-accent/20">
-              <Database className="w-6 h-6 sm:w-8 sm:h-8" />
-            </div>
-            <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Ecosystem Synergy</span>
+        <div className="mb-10 md:mb-16 lg:mb-20">
+          <div className="flex items-center gap-2 text-accent mb-4">
+            <Database className="w-4 h-4" />
+            <span className="font-bold uppercase tracking-[0.4em] text-[8px]">Ecosystem Synergy</span>
           </div>
-          <h2 className="text-3xl sm:text-6xl md:text-8xl lg:text-[10rem] xl:text-[12rem] font-editorial tracking-tighter uppercase mb-6 sm:mb-10 leading-[0.9] lg:leading-none">
+          <h2 className="text-3xl md:text-5xl lg:text-6xl font-editorial tracking-tighter uppercase mb-4 leading-none">
             {displayTitle} <span className="text-accent">{displayAccent}</span>
           </h2>
-          <p className="text-sm md:text-2xl text-muted-foreground max-w-3xl leading-relaxed font-light">
+          <p className="text-sm md:text-lg text-muted-foreground max-w-2xl leading-relaxed font-light">
             {displaySubtitle}
           </p>
         </div>
 
-        <div className="relative mb-12 md:mb-32 min-h-[400px] md:min-h-[550px] flex items-center">
+        <div className="relative mb-8 md:mb-12 min-h-[300px] md:min-h-[450px] flex items-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none hidden md:block" />
           
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 sm:gap-10 lg:gap-12 relative z-10 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 lg:gap-8 relative z-10 w-full">
             {SOLUTION_STEPS.map((step, index) => (
               <div
                 key={step.id}
                 className={cn(
-                  "flex flex-col items-center text-center p-8 sm:p-12 lg:p-16 rounded-[2rem] sm:rounded-[4rem] border transition-all duration-1000 tech-card-glow",
+                  "flex flex-col items-center text-center p-6 lg:p-10 rounded-[1.5rem] md:rounded-[2.5rem] border transition-all duration-1000 tech-card-glow",
                   activeStep === index 
-                    ? "bg-accent/10 border-accent shadow-[0_0_80px_rgba(12, 209, 247, 0.15)] scale-[1.02] md:scale-110 md:-translate-y-8" 
+                    ? "bg-accent/10 border-accent shadow-xl scale-105" 
                     : "bg-secondary/10 border-white/5 opacity-40 grayscale-[0.8]"
                 )}
               >
-                <div className="mb-8 sm:mb-14 flex justify-center scale-100 sm:scale-125 lg:scale-150 origin-center">
+                <div className="mb-6 flex justify-center scale-75 origin-center">
                    <CanvasServiceIcon 
                     type={step.type} 
                     color={activeStep === index ? "#0CD1F7" : "rgba(255,255,255,0.1)"} 
                    />
                 </div>
-                <h3 className="font-headline font-bold text-xl lg:text-3xl mb-3 sm:mb-6 tracking-tight uppercase">{step.label}</h3>
-                <p className="text-[10px] sm:text-xs text-muted-foreground uppercase leading-relaxed tracking-[0.2em] font-bold px-4 line-clamp-3">
+                <h3 className="font-headline font-bold text-lg lg:text-xl mb-2 uppercase">{step.label}</h3>
+                <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold line-clamp-2">
                   {step.desc}
                 </p>
               </div>
