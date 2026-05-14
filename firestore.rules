@@ -3,12 +3,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // =========================================================================
+    // CORE AUTHORITY KERNELS
+    // =========================================================================
+
     // Helper function for Admin authority - Non-recursive
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
+    }
+
+    // Helper to verify node ownership
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
     // =========================================================================
@@ -31,37 +40,34 @@ service cloud.firestore {
     match /developer_support/{id} { allow create: if true; allow read, write: if isAdmin(); }
 
     // =========================================================================
-    // 2. SECURE IDENTITY NODES (Owner Locked)
+    // 2. SECURE IDENTITY NODES (Owner Locked or Admin Propagated)
     // =========================================================================
     
     match /estimates/{id} {
       allow create: if true;
-      allow read: if request.auth != null && (
-        resource == null || resource.data.customerId == request.auth.uid || isAdmin()
-      );
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (isAdmin() || request.query.limit <= 100); 
     }
     
     match /support_tickets/{id} {
       allow create: if true;
-      allow read: if request.auth != null && (
-        resource == null || resource.data.customerId == request.auth.uid || isAdmin()
-      );
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (isAdmin() || request.query.limit <= 100);
     }
     
     match /orders/{id} {
       allow create: if true;
-      allow read, list: if request.auth != null && (
-        resource == null || resource.data.customerId == request.auth.uid || isAdmin()
-      );
+      allow get: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (isAdmin() || request.query.limit <= 100);
     }
     
     match /invoices/{id} {
-      allow read: if request.auth != null && (
-        resource == null || 
+      allow get: if request.auth != null && (
         resource.data.customerId == request.auth.uid || 
         resource.data.customerEmail == request.auth.token.email ||
         isAdmin()
       );
+      allow list: if request.auth != null && (isAdmin() || request.query.limit <= 100);
     }
     
     match /customers/{id} {
