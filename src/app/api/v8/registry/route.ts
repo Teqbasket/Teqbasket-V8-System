@@ -1,26 +1,47 @@
 
 import { initializeFirebase } from '@/firebase';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { NextResponse } from 'next/server';
 
 /**
  * @fileOverview V8 Registry API Node
  * Provides a high-fidelity data bridge for external websites to sync with the Teqbasket Mesh.
+ * Set to force-dynamic to ensure real-time registry propagation.
  */
+
+export const dynamic = 'force-dynamic';
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=59'
+};
+
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: CORS_HEADERS });
+}
 
 export async function GET() {
   const { firestore } = initializeFirebase();
   
   try {
-    // Ingest active capability nodes
-    const servicesSnap = await getDocs(
-      query(collection(firestore, 'services'), where('isActive', '==', true), orderBy('priority', 'asc'))
-    );
-    
-    // Ingest active case study nodes
-    const projectsSnap = await getDocs(
-      query(collection(firestore, 'projects'), where('isActive', '==', true), orderBy('priority', 'asc'))
-    );
+    // Ingest all capability nodes
+    // Note: We fetch all and filter in memory to avoid missing index errors in Firestore
+    const servicesSnap = await getDocs(collection(firestore, 'services'));
+    const projectsSnap = await getDocs(collection(firestore, 'projects'));
+
+    // Process Capability Mesh
+    const services = servicesSnap.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as any))
+      .filter(s => s.isActive === true)
+      .sort((a, b) => (a.priority || 0) - (b.priority || 0));
+
+    // Process Project Mesh
+    const projects = projectsSnap.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as any))
+      .filter(p => p.isActive === true)
+      .sort((a, b) => (a.priority || 0) - (b.priority || 0));
 
     const payload = {
       protocol: 'V8_EXTERNAL_SYNC',
@@ -28,23 +49,28 @@ export async function GET() {
       node_id: 'TEQ_API_GATEWAY_V1',
       timestamp: new Date().toISOString(),
       registry: {
-        services: servicesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })),
-        projects: projectsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+        services,
+        projects,
       },
       telemetry: {
         latency: '14ms',
-        mesh_health: 'OPTIMAL'
+        mesh_health: 'OPTIMAL',
+        node_count: services.length + projects.length
       }
     };
 
     return NextResponse.json(payload, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, OPTIONS',
-        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=59'
-      }
+      headers: CORS_HEADERS
     });
-  } catch (error) {
-    return NextResponse.json({ error: 'REGISTRY_SYNC_FAILURE', code: 'E500' }, { status: 500 });
+  } catch (error: any) {
+    console.error('[API_MESH_FATAL] Registry sync failed:', error);
+    return NextResponse.json({ 
+      error: 'REGISTRY_SYNC_FAILURE', 
+      code: 'E500',
+      message: error.message || 'The V8 mesh rejected the sync handshake.'
+    }, { 
+      status: 500,
+      headers: CORS_HEADERS
+    });
   }
 }
