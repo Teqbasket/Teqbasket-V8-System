@@ -23,6 +23,7 @@ const DEFAULT_FOOTER = {
     { label: "Project Portfolio", url: "/portfolio" },
     { label: "Marketplace", url: "/marketplace" },
     { label: "Pricing", url: "/pricing" },
+    { label: "V8 API Gateway", url: "/docs/api" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
@@ -106,7 +107,9 @@ export function Footer() {
         const maxDist = window.innerWidth < 768 ? 100 : 160;
         for (let j = i + 1; j < particles.length; j++) {
           const p2 = particles[j];
-          const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+          const dx = p.x - p2.x;
+          const dy = p.y - p2.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < maxDist) {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);

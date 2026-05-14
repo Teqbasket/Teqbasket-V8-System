@@ -26,7 +26,9 @@ const DEFAULT_FOOTER = {
   links: [
     { label: "Services Catalog", url: "/services" },
     { label: "Project Portfolio", url: "/portfolio" },
+    { label: "Marketplace", url: "/marketplace" },
     { label: "Pricing", url: "/pricing" },
+    { label: "V8 API Gateway", url: "/docs/api" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
   ]
 };
