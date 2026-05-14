@@ -68,70 +68,70 @@ export default function AdminDashboard() {
   }, [projects, customers, invoices, contacts, support]);
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold tracking-tight uppercase leading-none">Master <span className="text-primary">Terminal</span></h1>
-          <p className="text-sm md:text-xl text-muted-foreground font-light mt-4">System telemetry and planetary node orchestration.</p>
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight uppercase leading-none">Master <span className="text-primary">Terminal</span></h1>
+          <p className="text-xs md:text-sm text-muted-foreground font-light mt-2">System telemetry and planetary node orchestration.</p>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="hidden lg:flex flex-col items-end mr-6">
-             <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Network_Latency</span>
-             <span className="text-lg font-mono font-bold text-primary">14ms / EARTH_SYNC</span>
+        <div className="flex items-center gap-4">
+          <div className="hidden lg:flex flex-col items-end mr-4">
+             <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Network_Latency</span>
+             <span className="text-sm font-mono font-bold text-primary">14ms / EARTH_SYNC</span>
           </div>
           <Link href="/admin/settings/system">
-            <Button variant="outline" className="rounded-2xl border-white/5 bg-secondary/30 h-14 md:h-16 px-8 gap-3 font-bold uppercase tracking-widest text-[10px] md:text-xs">
-              <Database className="w-5 h-5 text-primary" /> System Config
+            <Button variant="outline" className="rounded-xl border-white/5 bg-secondary/30 h-10 md:h-12 px-6 gap-2 font-bold uppercase tracking-widest text-[9px] md:text-[10px]">
+              <Database className="w-4 h-4 text-primary" /> System Config
             </Button>
           </Link>
         </div>
       </div>
 
       {/* Primary Statistics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         <StatCard 
           title="Active Projects" 
           value={loadingProjects ? null : stats.activeProjects.toString()} 
-          icon={<FolderKanban className="w-6 h-6 text-primary" />} 
-          trend="Current development nodes"
+          icon={<FolderKanban className="w-5 h-5 text-primary" />} 
+          trend="Current dev nodes"
           href="/admin/projects"
         />
         <StatCard 
           title="Lead Registry" 
           value={loadingCustomers ? null : stats.leads.toString()} 
-          icon={<Users className="w-6 h-6 text-indigo-400" />} 
-          trend="Total potential handshakes"
+          icon={<Users className="w-5 h-5 text-indigo-400" />} 
+          trend="Total handshakes"
           href="/admin/customers"
         />
         <StatCard 
           title="Revenue Mesh" 
           value={loadingInvoices ? null : `$${stats.totalRev.toLocaleString()}`} 
-          icon={<DollarSign className="w-6 h-6 text-green-500" />} 
-          trend="Total propagated liability"
+          icon={<DollarSign className="w-5 h-5 text-green-500" />} 
+          trend="Total liability"
           href="/admin/invoices"
         />
         <StatCard 
           title="Pending Packets" 
           value={stats.pendingMsg.toString()} 
-          icon={<Mail className="w-6 h-6 text-accent" />} 
-          trend="Awaiting administrative triage"
+          icon={<Mail className="w-5 h-5 text-accent" />} 
+          trend="Awaiting triage"
           href="/admin/inbox"
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
         {/* Growth & Traffic Analytics */}
-        <Card className="lg:col-span-8 bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[2.5rem]">
-          <CardHeader className="flex flex-row items-center justify-between border-b border-white/5 bg-white/5 py-8 px-10">
+        <Card className="lg:col-span-8 bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[1.5rem]">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-white/5 bg-white/5 py-6 px-8">
             <div>
-              <CardTitle className="text-2xl md:text-3xl flex items-center gap-4 uppercase tracking-tighter">
-                <Activity className="w-6 h-6 text-primary" /> Mesh Performance
+              <CardTitle className="text-lg md:text-xl flex items-center gap-3 uppercase tracking-tighter">
+                <Activity className="w-5 h-5 text-primary" /> Mesh Performance
               </CardTitle>
-              <CardDescription className="text-xs uppercase font-bold tracking-widest text-muted-foreground mt-2">Real-time traffic and lead capture telemetry.</CardDescription>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-1">Real-time traffic telemetry.</CardDescription>
             </div>
-            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 animate-pulse font-mono text-xs px-4 py-1.5 rounded-full">LIVE_STREAM</Badge>
+            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 animate-pulse font-mono text-[10px] px-3 py-1 rounded-full">LIVE_STREAM</Badge>
           </CardHeader>
-          <CardContent className="h-[400px] md:h-[500px] pt-10">
+          <CardContent className="h-[300px] md:h-[400px] pt-8">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
@@ -154,14 +154,14 @@ export default function AdminDashboard() {
         </Card>
 
         {/* Quick Access Mesh */}
-        <Card className="lg:col-span-4 bg-secondary/10 border-white/5 flex flex-col shadow-2xl rounded-[2.5rem]">
-          <CardHeader className="border-b border-white/5 bg-white/5 py-8 px-10">
-            <CardTitle className="text-2xl md:text-3xl flex items-center gap-4 uppercase tracking-tighter">
-              <Zap className="w-6 h-6 text-accent" /> Quick Access
+        <Card className="lg:col-span-4 bg-secondary/10 border-white/5 flex flex-col shadow-2xl rounded-[1.5rem]">
+          <CardHeader className="border-b border-white/5 bg-white/5 py-6 px-8">
+            <CardTitle className="text-lg md:text-xl flex items-center gap-3 uppercase tracking-tighter">
+              <Zap className="w-5 h-5 text-accent" /> Quick Access
             </CardTitle>
-            <CardDescription className="text-xs uppercase font-bold tracking-widest text-muted-foreground mt-2">Administrative shortcut protocols.</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-1">Shortcuts.</CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 grid grid-cols-2 gap-4 lg:gap-6 p-8 lg:p-10 overflow-y-auto custom-scrollbar">
+          <CardContent className="flex-1 grid grid-cols-2 gap-4 p-6 overflow-y-auto custom-scrollbar">
             <QuickActionButton href="/admin/inbox" icon={Mail} label="Master Inbox" />
             <QuickActionButton href="/admin/projects" icon={Plus} label="New Project" />
             <QuickActionButton href="/admin/invoices" icon={FileText} label="Billing Node" />
@@ -174,16 +174,16 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
         {/* Recent Communications */}
-        <Card className="bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[2.5rem]">
-          <CardHeader className="flex flex-row items-center justify-between bg-secondary/20 border-b border-white/5 p-8 lg:p-10">
+        <Card className="bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[1.5rem]">
+          <CardHeader className="flex flex-row items-center justify-between bg-secondary/20 border-b border-white/5 p-6 md:p-8">
             <div>
-              <CardTitle className="text-2xl md:text-3xl uppercase tracking-tighter">Recent Handshakes</CardTitle>
-              <CardDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground mt-2">Latest communications from the mesh.</CardDescription>
+              <CardTitle className="text-xl md:text-2xl uppercase tracking-tighter">Recent Handshakes</CardTitle>
+              <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">Latest messages.</CardDescription>
             </div>
             <Link href="/admin/inbox">
-              <Button variant="ghost" size="sm" className="h-10 px-5 text-[10px] md:text-xs uppercase font-bold text-primary hover:bg-primary/10 rounded-xl">View Inbox <ArrowRight className="w-4 h-4 ml-2" /></Button>
+              <Button variant="ghost" size="sm" className="h-9 px-4 text-[9px] md:text-[10px] uppercase font-bold text-primary hover:bg-primary/10 rounded-lg">View Inbox <ArrowRight className="w-3.5 h-3.5 ml-2" /></Button>
             </Link>
           </CardHeader>
           <CardContent className="p-0">
@@ -193,37 +193,37 @@ export default function AdminDashboard() {
                   const db = b.createdAt?.toDate ? b.createdAt.toDate() : new Date();
                   return db.getTime() - da.getTime();
                 }).slice(0, 5).map((msg, i) => (
-                  <div key={i} className="p-6 md:p-8 flex items-center justify-between group hover:bg-white/[0.02] transition-all cursor-default">
-                     <div className="flex items-center gap-6 min-w-0">
-                        <div className="p-3.5 bg-background rounded-2xl border border-white/10 group-hover:border-primary/50 transition-colors shadow-xl">
-                           {msg.category ? <LifeBuoy className="w-5 h-5 text-accent" /> : <Mail className="w-5 h-5 text-primary" />}
+                  <div key={i} className="p-4 md:p-5 flex items-center justify-between group hover:bg-white/[0.02] transition-all cursor-default">
+                     <div className="flex items-center gap-4 min-w-0">
+                        <div className="p-2.5 bg-background rounded-xl border border-white/10 group-hover:border-primary/50 transition-colors shadow-lg">
+                           {msg.category ? <LifeBuoy className="w-4 h-4 text-accent" /> : <Mail className="w-4 h-4 text-primary" />}
                         </div>
                         <div className="min-w-0">
-                           <p className="font-bold text-base md:text-xl truncate text-white">{msg.name}</p>
-                           <p className="text-[10px] md:text-xs text-muted-foreground truncate uppercase tracking-widest font-bold opacity-60 leading-none mt-2">{msg.subject || msg.category}</p>
+                           <p className="font-bold text-sm truncate text-white">{msg.name}</p>
+                           <p className="text-[9px] text-muted-foreground truncate uppercase tracking-widest font-bold opacity-60 leading-none mt-1">{msg.subject || msg.category}</p>
                         </div>
                      </div>
-                     <Badge variant="outline" className="text-[10px] font-mono border-white/5 text-muted-foreground bg-white/5 px-3 py-1">
-                        {msg.createdAt?.toDate ? new Date(msg.createdAt.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'SYNC_NODE'}
+                     <Badge variant="outline" className="text-[8px] font-mono border-white/5 text-muted-foreground bg-white/5 px-2 py-0.5">
+                        {msg.createdAt?.toDate ? new Date(msg.createdAt.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'SYNC'}
                      </Badge>
                   </div>
                 ))}
                 {(!contacts || contacts.length === 0) && (!support || support.length === 0) && (
-                  <div className="py-24 text-center text-muted-foreground text-sm italic font-light">No communication nodes detected in current mesh.</div>
+                  <div className="py-16 text-center text-muted-foreground text-xs italic font-light">No nodes detected.</div>
                 )}
              </div>
           </CardContent>
         </Card>
 
         {/* CRM Activity */}
-        <Card className="bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[2.5rem]">
-          <CardHeader className="flex flex-row items-center justify-between bg-secondary/20 border-b border-white/5 p-8 lg:p-10">
+        <Card className="bg-secondary/10 border-white/5 overflow-hidden shadow-2xl rounded-[1.5rem]">
+          <CardHeader className="flex flex-row items-center justify-between bg-secondary/20 border-b border-white/5 p-6 md:p-8">
             <div>
-              <CardTitle className="text-2xl md:text-3xl uppercase tracking-tighter">Active Identity Nodes</CardTitle>
-              <CardDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground mt-2">Latest leads established in CRM matrix.</CardDescription>
+              <CardTitle className="text-xl md:text-2xl uppercase tracking-tighter">Active Identity Nodes</CardTitle>
+              <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">Latest CRM entries.</CardDescription>
             </div>
             <Link href="/admin/customers">
-              <Button variant="ghost" size="sm" className="h-10 px-5 text-[10px] md:text-xs uppercase font-bold text-primary hover:bg-primary/10 rounded-xl">View CRM <ArrowRight className="w-4 h-4 ml-2" /></Button>
+              <Button variant="ghost" size="sm" className="h-9 px-4 text-[9px] md:text-[10px] uppercase font-bold text-primary hover:bg-primary/10 rounded-lg">View CRM <ArrowRight className="w-3.5 h-3.5 ml-2" /></Button>
             </Link>
           </CardHeader>
           <CardContent className="p-0">
@@ -233,18 +233,18 @@ export default function AdminDashboard() {
                    const db = b.createdAt?.toDate ? b.createdAt.toDate() : new Date();
                    return db.getTime() - da.getTime();
                 }).slice(0, 5).map((customer, i) => (
-                  <div key={i} className="p-6 md:p-8 flex items-center justify-between group hover:bg-white/[0.02] transition-all cursor-default">
-                     <div className="flex items-center gap-6 min-w-0">
-                        <div className="p-3.5 bg-background rounded-2xl border border-white/10 group-hover:border-indigo-400/50 transition-colors shadow-xl">
-                           <Users className="w-5 h-5 text-indigo-400" />
+                  <div key={i} className="p-4 md:p-5 flex items-center justify-between group hover:bg-white/[0.02] transition-all cursor-default">
+                     <div className="flex items-center gap-4 min-w-0">
+                        <div className="p-2.5 bg-background rounded-xl border border-white/10 group-hover:border-indigo-400/50 transition-colors shadow-lg">
+                           <Users className="w-4 h-4 text-indigo-400" />
                         </div>
                         <div className="min-w-0">
-                           <p className="font-bold text-base md:text-xl truncate text-white">{customer.name}</p>
-                           <p className="text-[10px] md:text-xs text-muted-foreground truncate uppercase tracking-widest font-bold opacity-60 leading-none mt-2">{customer.company || "IND_NODE"}</p>
+                           <p className="font-bold text-sm truncate text-white">{customer.name}</p>
+                           <p className="text-[9px] text-muted-foreground truncate uppercase tracking-widest font-bold opacity-60 leading-none mt-1">{customer.company || "IND_NODE"}</p>
                         </div>
                      </div>
                      <Badge className={cn(
-                        "text-[9px] md:text-[10px] uppercase tracking-widest px-3 py-1 border-none",
+                        "text-[8px] md:text-[9px] uppercase tracking-widest px-2 py-0.5 border-none",
                         customer.status === 'Active' ? "bg-green-500/20 text-green-500" : "bg-primary/10 text-primary"
                      )}>
                         {customer.status}
@@ -252,36 +252,35 @@ export default function AdminDashboard() {
                   </div>
                 ))}
                 {(!customers || customers.length === 0) && (
-                  <div className="py-24 text-center text-muted-foreground text-sm italic font-light">No identity nodes in registry.</div>
+                  <div className="py-16 text-center text-muted-foreground text-xs italic font-light">No identity nodes.</div>
                 )}
              </div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="p-10 md:p-16 bg-[#050608] border border-white/5 rounded-[3rem] md:rounded-[5rem] flex flex-col md:flex-row items-center justify-between gap-12 relative overflow-hidden group shadow-2xl">
+      <div className="p-8 md:p-10 bg-[#050608] border border-white/5 rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden group shadow-2xl">
          <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
-         <div className="flex items-start gap-10 relative z-10 max-w-3xl">
-            <div className="p-6 md:p-8 bg-primary/10 rounded-[2.5rem] border border-primary/20 shadow-2xl group-hover:scale-110 transition-transform duration-700">
-               <ShieldCheck className="w-10 h-10 md:w-16 md:h-16 text-primary" />
+         <div className="flex items-start gap-8 relative z-10 max-w-2xl">
+            <div className="p-4 md:p-6 bg-primary/10 rounded-[1.5rem] border border-primary/20 shadow-2xl group-hover:scale-110 transition-transform duration-700">
+               <ShieldCheck className="w-8 h-8 md:w-12 md:h-12 text-primary" />
             </div>
-            <div className="space-y-4">
-               <p className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight text-white leading-none">Security Handshake <span className="text-primary">Verified</span></p>
-               <p className="text-sm md:text-xl text-muted-foreground leading-relaxed font-light">
-                  Your administrative session is cryptographically isolated and synchronized with the Master Terminal. 
-                  All telemetry displayed here represents high-fidelity data propagation from the planetary edge isolates.
+            <div className="space-y-2">
+               <p className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight text-white leading-none">Security Handshake <span className="text-primary">Verified</span></p>
+               <p className="text-xs md:text-base text-muted-foreground leading-relaxed font-light">
+                  Your administrative session is cryptographically isolated. All telemetry represents high-fidelity data propagation from planetary edge isolates.
                </p>
             </div>
          </div>
-         <div className="flex flex-col items-center md:items-end gap-2 relative z-10 shrink-0">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-[0.4em] opacity-40">System_Integrity</span>
-            <div className="flex items-center gap-4">
-               <div className="flex gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse delay-75" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse delay-150" />
+         <div className="flex flex-col items-center md:items-end gap-1 relative z-10 shrink-0">
+            <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.4em] opacity-40">System_Integrity</span>
+            <div className="flex items-center gap-3">
+               <div className="flex gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-75" />
+                  <div className="w-2 h-2 rounded-full bg-accent animate-pulse delay-150" />
                </div>
-               <span className="text-2xl md:text-4xl font-mono font-bold text-green-500 uppercase tracking-tighter">OPTIMAL</span>
+               <span className="text-xl md:text-2xl font-mono font-bold text-green-500 uppercase tracking-tighter">OPTIMAL</span>
             </div>
          </div>
       </div>
@@ -299,20 +298,20 @@ export default function AdminDashboard() {
 function StatCard({ title, value, icon, trend, href }: { title: string, value: string | null, icon: React.ReactNode, trend: string, href: string }) {
   return (
     <Link href={href}>
-      <Card className="bg-secondary/10 border-white/5 h-full group hover:border-primary/40 transition-all duration-700 cursor-pointer relative overflow-hidden shadow-xl rounded-[2rem]">
+      <Card className="bg-secondary/10 border-white/5 h-full group hover:border-primary/40 transition-all duration-700 cursor-pointer relative overflow-hidden shadow-xl rounded-[1.2rem]">
         <div className="absolute inset-0 bg-primary/[0.01] opacity-0 group-hover:opacity-100 transition-opacity" />
-        <CardHeader className="flex flex-row items-center justify-between pb-4 p-6 md:p-8 relative z-10">
-          <CardTitle className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-[0.3em]">{title}</CardTitle>
-          <div className="p-3.5 bg-background rounded-2xl border border-white/10 group-hover:border-primary/50 transition-all duration-700 shadow-xl group-hover:rotate-3 group-hover:scale-110">{icon}</div>
+        <CardHeader className="flex flex-row items-center justify-between pb-2 p-5 md:p-6 relative z-10">
+          <CardTitle className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">{title}</CardTitle>
+          <div className="p-2.5 bg-background rounded-xl border border-white/10 group-hover:border-primary/50 transition-all duration-700 shadow-lg group-hover:scale-110">{icon}</div>
         </CardHeader>
-        <CardContent className="p-6 md:p-8 pt-0 relative z-10">
+        <CardContent className="p-5 md:p-6 pt-0 relative z-10">
           {value === null ? (
-            <Skeleton className="h-10 md:h-12 w-32 mb-4" />
+            <Skeleton className="h-8 md:h-10 w-24 mb-3" />
           ) : (
-            <div className="text-3xl md:text-5xl lg:text-6xl font-headline font-bold mb-2 tracking-tighter uppercase text-white">{value}</div>
+            <div className="text-2xl md:text-3xl lg:text-4xl font-headline font-bold mb-1 tracking-tighter uppercase text-white">{value}</div>
           )}
-          <p className="text-[9px] md:text-[11px] text-muted-foreground uppercase tracking-widest font-bold opacity-60 flex items-center gap-2 mt-4">
-            <Clock className="w-4 h-4 text-primary" /> {trend}
+          <p className="text-[8px] md:text-[9px] text-muted-foreground uppercase tracking-widest font-bold opacity-60 flex items-center gap-2 mt-2">
+            <Clock className="w-3 h-3 text-primary" /> {trend}
           </p>
         </CardContent>
       </Card>
@@ -323,14 +322,14 @@ function StatCard({ title, value, icon, trend, href }: { title: string, value: s
 function QuickActionButton({ icon: Icon, label, href }: { icon: any, label: string, href: string }) {
   return (
     <Link href={href} className="block">
-      <Button variant="ghost" className="w-full flex flex-col items-center justify-center gap-6 h-40 md:h-48 lg:h-56 bg-[#08090C] border border-white/5 rounded-[2rem] hover:bg-primary/10 hover:border-primary/40 transition-all duration-700 group shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:opacity-20 group-hover:scale-150 transition-all duration-1000">
-           <Icon className="w-20 h-20 text-primary" />
+      <Button variant="ghost" className="w-full flex flex-col items-center justify-center gap-4 h-32 md:h-36 lg:h-40 bg-[#08090C] border border-white/5 rounded-[1.5rem] hover:bg-primary/10 hover:border-primary/40 transition-all duration-700 group shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-3 opacity-5 pointer-events-none group-hover:opacity-20 group-hover:scale-150 transition-all duration-1000">
+           <Icon className="w-14 h-14 text-primary" />
         </div>
-        <div className="p-5 md:p-7 bg-background rounded-[1.5rem] border border-white/10 group-hover:scale-110 group-hover:rotate-6 transition-all duration-700 shadow-2xl border-t-primary/20">
-          <Icon className="w-8 h-8 md:w-10 md:h-10 text-primary" />
+        <div className="p-3.5 md:p-4 bg-background rounded-[1rem] border border-white/10 group-hover:scale-110 group-hover:rotate-3 transition-all duration-700 shadow-xl border-t-primary/20">
+          <Icon className="w-5 h-5 md:w-6 md:h-6 text-primary" />
         </div>
-        <span className="text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-muted-foreground group-hover:text-primary transition-colors text-center px-4 leading-relaxed">{label}</span>
+        <span className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors text-center px-2 leading-tight">{label}</span>
       </Button>
     </Link>
   );
