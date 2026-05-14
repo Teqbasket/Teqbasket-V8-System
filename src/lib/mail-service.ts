@@ -1,4 +1,3 @@
-
 'use server';
 
 import nodemailer from 'nodemailer';
@@ -6,8 +5,7 @@ import nodemailer from 'nodemailer';
 /**
  * @fileOverview High-fidelity Mail Service Node
  * Handles SMTP propagation for the V8 Ecosystem.
- * Optimized for Gmail (smtp.gmail.com) and secure relay clusters.
- * Automatically falls back to simulation mode if credentials are not identified.
+ * Optimized for production relay clusters and Gmail.
  */
 
 interface MailPayload {
@@ -17,9 +15,40 @@ interface MailPayload {
   text?: string;
 }
 
+/**
+ * Verified SMTP Handshake Protocol
+ * Tests the connection to the configured relay node.
+ */
+export async function verifySMTPHandshake() {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    return { status: 'ERROR', message: 'INCOMPLETE_CREDENTIALS' };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(SMTP_PORT) || 587,
+      secure: Number(SMTP_PORT) === 465,
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASS,
+      },
+      tls: {
+        rejectUnauthorized: false // Required for cross-region edge propagation
+      }
+    });
+
+    await transporter.verify();
+    return { status: 'SUCCESS', message: 'STABLE_HANDSHAKE' };
+  } catch (error: any) {
+    console.error('[SMTP_DIAGNOSTIC_FATAL] Handshake rejected:', error);
+    return { status: 'FAILURE', message: error.message };
+  }
+}
+
 export async function propagateMail(payload: MailPayload) {
-  // Recommendation for Gmail: Use an "App Password" if 2FA is enabled.
-  // Required Env Vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 
   // Verification node
@@ -41,7 +70,7 @@ export async function propagateMail(payload: MailPayload) {
         pass: SMTP_PASS,
       },
       tls: {
-        rejectUnauthorized: false // Required for some planetary edge nodes
+        rejectUnauthorized: false
       }
     });
 

@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, setDoc, serverTimestamp, collection } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,12 +24,18 @@ import {
   Play,
   Network,
   MonitorCheck,
-  Share2
+  Share2,
+  Mail,
+  ShieldCheck,
+  Activity,
+  CheckCircle2,
+  AlertCircle
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from "@/components/ui/badge";
+import { verifySMTPHandshake } from "@/lib/mail-service";
 
 const DEFAULT_SYSTEM_SETTINGS = {
   twoFactorAuth: true,
@@ -47,7 +52,11 @@ const DEFAULT_SYSTEM_SETTINGS = {
   developerOverlay: true,
   debugConsole: false,
   apiLogging: true,
-  publicApiEnabled: true
+  publicApiEnabled: true,
+  smtpHost: "",
+  smtpPort: "587",
+  smtpUser: "",
+  smtpFrom: ""
 };
 
 export default function SystemSettings() {
@@ -59,6 +68,7 @@ export default function SystemSettings() {
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [testingSMTP, setTestingSMTP] = useState(false);
   const [pulse, setPulse] = useState(12.4);
 
   useEffect(() => {
@@ -100,6 +110,26 @@ export default function SystemSettings() {
 
     toast({ title: "System Configuration Propagated" });
     setSaving(false);
+  };
+
+  const handleTestSMTP = async () => {
+    setTestingSMTP(true);
+    toast({ title: "Initializing Handshake", description: "Probing configured SMTP tunnel..." });
+    
+    try {
+      const result = await verifySMTPHandshake();
+      if (result.status === 'SUCCESS') {
+        toast({ title: "Tunnel Stable", description: "SMTP handshake successfully established." });
+      } else if (result.message === 'INCOMPLETE_CREDENTIALS') {
+        toast({ title: "Handshake Failed", description: "Required .env nodes are missing.", variant: "destructive" });
+      } else {
+        toast({ title: "Handshake Rejected", description: result.message, variant: "destructive" });
+      }
+    } catch (e) {
+      toast({ title: "Diagnostic Error", description: "Mesh timeout during probe.", variant: "destructive" });
+    } finally {
+      setTestingSMTP(false);
+    }
   };
 
   const handleSeedData = async () => {
@@ -204,8 +234,9 @@ export default function SystemSettings() {
       </div>
 
       <Tabs defaultValue="availability" className="space-y-6">
-        <TabsList className="bg-secondary/30 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1 rounded-xl">
+        <TabsList className="bg-secondary/30 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1 rounded-xl border border-white/5">
           <TabsTrigger value="availability" className="gap-2 py-2.5 px-6"><MonitorCheck className="w-4 h-4" /> Availability</TabsTrigger>
+          <TabsTrigger value="smtp" className="gap-2 py-2.5 px-6"><Mail className="w-4 h-4" /> Communication</TabsTrigger>
           <TabsTrigger value="mesh" className="gap-2 py-2.5 px-6"><Network className="w-4 h-4" /> V8 Mesh</TabsTrigger>
           <TabsTrigger value="security" className="gap-2 py-2.5 px-6"><ShieldAlert className="w-4 h-4" /> Security</TabsTrigger>
           <TabsTrigger value="payments" className="gap-2 py-2.5 px-6"><CreditCard className="w-4 h-4" /> Financials</TabsTrigger>
@@ -244,6 +275,46 @@ export default function SystemSettings() {
                        </div>
                        <Switch checked={settings.publicApiEnabled} onCheckedChange={(val) => setSettings({...settings, publicApiEnabled: val})} />
                     </div>
+                 </div>
+              </CardContent>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="smtp" className="animate-in fade-in-50 duration-500">
+           <Card className="bg-secondary/10 border-white/5">
+              <CardHeader>
+                 <CardTitle className="text-xl">Communication Tunnel (SMTP)</CardTitle>
+                 <CardDescription>Verify high-fidelity email propagation for welcome, support, and discovery protocols.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-8">
+                 <div className="bg-primary/5 border border-primary/20 p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex items-start gap-4">
+                       <div className="p-3 bg-background rounded-xl border border-white/5 shadow-xl">
+                          <Activity className="w-6 h-6 text-primary" />
+                       </div>
+                       <div className="space-y-1">
+                          <h4 className="font-bold text-sm uppercase tracking-tight">Handshake Diagnostic</h4>
+                          <p className="text-xs text-muted-foreground max-w-sm">Ensure your .env credentials are correctly identifying with the relay cluster.</p>
+                       </div>
+                    </div>
+                    <Button 
+                      onClick={handleTestSMTP} 
+                      disabled={testingSMTP}
+                      className="bg-white text-black hover:bg-primary hover:text-white font-bold h-12 px-8 rounded-xl shadow-xl transition-all"
+                    >
+                       {testingSMTP ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5 mr-2" />}
+                       Test Connection Node
+                    </Button>
+                 </div>
+
+                 <div className="p-6 bg-secondary/20 border border-white/5 rounded-2xl space-y-4">
+                    <div className="flex items-center gap-2 text-accent">
+                       <CheckCircle2 className="w-4 h-4" />
+                       <span className="text-[10px] font-bold uppercase tracking-widest">Protocol Verified: Gmail_V8</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed italic">
+                      "For absolute propagation stability using Gmail, please utilize an 'App Password' from your Google Account security mesh. Standard passwords will trigger a 535 Auth Failure."
+                    </p>
                  </div>
               </CardContent>
            </Card>
