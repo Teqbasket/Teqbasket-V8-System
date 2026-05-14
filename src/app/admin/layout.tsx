@@ -33,7 +33,8 @@ import {
   LifeBuoy,
   Inbox,
   Code,
-  Star
+  Star,
+  Share2
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -47,6 +48,7 @@ import { AnimatedLogo } from "@/components/shared/animated-logo";
 const adminNav = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Master Inbox", href: "/admin/inbox", icon: Inbox },
+  { name: "API Mesh Manager", href: "/admin/api-mesh", icon: Share2 },
   { name: "Support Matrix", href: "/admin/support", icon: LifeBuoy },
   { name: "Discovery Nodes", href: "/admin/consultations", icon: CalendarCheck },
   { name: "Endorsement Mesh", href: "/admin/reviews", icon: Star },

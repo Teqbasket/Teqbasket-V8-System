@@ -154,6 +154,20 @@
         "nodeId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "ConnectedSite": {
+      "title": "ConnectedSite",
+      "description": "An external website node authorized to sync with the V8 Mesh.",
+      "type": "object",
+      "properties": {
+        "domain": { "type": "string" },
+        "owner": { "type": "string" },
+        "contactEmail": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["Active", "Pending", "Suspended"] },
+        "apiKey": { "type": "string" },
+        "authorizedModules": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -176,6 +190,7 @@
     "/customers/{id}": { "schema": "object", "description": "CRM identity mesh." },
     "/staff_members/{uid}": { "schema": "object", "description": "Internal administrative authority." },
     "/consultations/{id}": { "schema": "Consultation", "description": "Technical discovery appointments." },
-    "/reviews/{id}": { "schema": "Review", "description": "Customer technical endorsements." }
+    "/reviews/{id}": { "schema": "Review", "description": "Customer technical endorsements." },
+    "/connected_sites/{id}": { "schema": "ConnectedSite", "description": "External website integration registry." }
   }
 }
