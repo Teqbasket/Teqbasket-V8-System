@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ChevronRight, Code } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ChevronRight, Code, Share2 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -155,7 +155,7 @@ export function Navbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-700 px-4 md:px-8 xl:px-12 hardware-accelerated",
+        "fixed top-0 left-0 right-0 z-[100] transition-all duration-700 px-4 md:px-8 xl:px-12 hardware-accelerated",
         scrolled ? "py-2 md:py-4 bg-background/80 backdrop-blur-xl border-b border-white/5" : "py-4 md:py-8 lg:py-10 bg-transparent"
       )}
     >
@@ -167,7 +167,7 @@ export function Navbar() {
         )} 
       />
       
-      <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
+      <div className="max-w-7xl mx-auto flex items-center justify-between relative z-[110]">
         <Link href="/" className="shrink-0" onClick={() => setIsOpen(false)}>
           <AnimatedLogo size="sm" className="scale-90 md:scale-100 origin-left" />
         </Link>
@@ -227,21 +227,22 @@ export function Navbar() {
         </div>
 
         <button 
-          className="md:hidden p-2.5 text-foreground relative z-50 bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95" 
+          className="md:hidden p-2.5 text-foreground relative z-[120] bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95" 
           onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle Navigation"
         >
           {isOpen ? <X className="w-5 h-5 text-primary" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in duration-500 hardware-accelerated custom-scrollbar">
-          <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
+        <div className="fixed inset-0 bg-[#050608]/98 z-[115] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh">
+          <div className="absolute inset-0 pointer-events-none opacity-20">
              <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
           </div>
 
-          <div className="relative z-10 flex flex-col gap-4">
-            <div className="mb-2">
+          <div className="relative z-10 flex flex-col gap-3">
+            <div className="mb-4">
               <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
             </div>
             {mounted && content.links.map((item: any, i: number) => (
@@ -261,7 +262,7 @@ export function Navbar() {
             ))}
           </div>
 
-          <div className="mt-12 relative z-10 space-y-4">
+          <div className="mt-auto relative z-10 space-y-4 pt-12">
              <div className="p-5 bg-secondary/20 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-xl">
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
