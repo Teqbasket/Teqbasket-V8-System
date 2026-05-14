@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, setDoc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -71,7 +70,9 @@ export default function APIMeshManager() {
   const handleToggleAPI = (enabled: boolean) => {
     if (!settingsRef) return;
     const updateData = { publicApiEnabled: enabled, updatedAt: serverTimestamp() };
-    updateDoc(settingsRef, updateData).catch(async (e) => {
+    
+    // Use setDoc with merge to ensure it works even if settings/system doc doesn't exist yet
+    setDoc(settingsRef, updateData, { merge: true }).catch(async (e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: settingsRef.path,
         operation: 'update',
