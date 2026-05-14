@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -23,11 +24,13 @@ import {
   CreditCard,
   Play,
   Network,
-  MonitorCheck
+  MonitorCheck,
+  Share2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from "@/components/ui/badge";
 
 const DEFAULT_SYSTEM_SETTINGS = {
   twoFactorAuth: true,
@@ -43,7 +46,8 @@ const DEFAULT_SYSTEM_SETTINGS = {
   maintenanceMode: false,
   developerOverlay: true,
   debugConsole: false,
-  apiLogging: true
+  apiLogging: true,
+  publicApiEnabled: true
 };
 
 export default function SystemSettings() {
@@ -127,102 +131,6 @@ export default function SystemSettings() {
       });
     });
 
-    const consultations = [
-      { id: 'sample-discovery-1', data: { name: "John Doe", email: "john@tech-corp.com", company: "TechCorp", date: "2024-11-20", timeSlot: "10:00 AM", topic: "V8 Mesh Migration", status: "Scheduled" } },
-      { id: 'sample-discovery-2', data: { name: "Jane Smith", email: "jane@startup-v8.io", company: "NextGen", date: "2024-11-21", timeSlot: "02:00 PM", topic: "Agentic AI Integration", status: "Scheduled" } }
-    ];
-
-    consultations.forEach(c => {
-      setDoc(doc(db, 'consultations', c.id), { ...c.data, createdAt: serverTimestamp() })
-      .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `consultations/${c.id}`, operation: 'write', requestResourceData: c.data }));
-      });
-    });
-
-    const industries = [
-      { id: 'fintech-node', data: { name: "Fintech", challenge: "High-frequency transaction kernels & 256-bit encryption mesh.", icon: "DollarSign", priority: 1, status: "Active", telemetry: "14ms Latency", throughput: "8.4 GB/s" } },
-      { id: 'healthtech-node', data: { name: "Healthtech", challenge: "HIPAA-compliant data silos & neural diagnostic nodes.", icon: "Activity", priority: 2, status: "Active", telemetry: "Zero-Trust", throughput: "4.2 GB/s" } },
-      { id: 'ecommerce-node', data: { name: "E-commerce", challenge: "Elastic inventory clusters & global checkout tunnels.", icon: "ShoppingBag", priority: 3, status: "Active", telemetry: "99.9% Uptime", throughput: "12.1 GB/s" } },
-      { id: 'logistics-node', data: { name: "Logistics", challenge: "Autonomous fleet propagation & real-time pathfinding.", icon: "Truck", priority: 4, status: "Active", telemetry: "Real-time AI", throughput: "6.8 GB/s" } },
-      { id: 'edtech-node', data: { name: "Edtech", challenge: "Scalable learning meshes & neural knowledge graphs.", icon: "GraduationCap", priority: 5, status: "Active", telemetry: "120k Users", throughput: "2.4 GB/s" } },
-      { id: 'manufacturing-node', data: { name: "Manufacturing", challenge: "Smart factory automation & predictive maintenance loops.", icon: "Factory", priority: 6, status: "Active", telemetry: "IIoT Active", throughput: "5.5 GB/s" } },
-      { id: 'realestate-node', data: { name: "Real Estate", challenge: "Tokenized property assets & smart contract registries.", icon: "Building", priority: 7, status: "Active", telemetry: "Blockchain Sync", throughput: "1.8 GB/s" } },
-      { id: 'hospitality-node', data: { name: "Hospitality", challenge: "Yield management engines & global booking isolates.", icon: "Bed", priority: 8, status: "Active", telemetry: "API Stable", throughput: "3.1 GB/s" } },
-      { id: 'entertainment-node', data: { name: "Entertainment", challenge: "High-bandwidth streaming nodes & content delivery meshes.", icon: "Play", priority: 9, status: "Active", telemetry: "4K Flow", throughput: "25.0 GB/s" } },
-      { id: 'legal-node', data: { name: "Legal", challenge: "Immutable evidence chains & automated contract audits.", icon: "Scale", priority: 10, status: "Active", telemetry: "Encrypted", throughput: "0.9 GB/s" } },
-      { id: 'automotive-node', data: { name: "Automotive", challenge: "Connected vehicle telemetry & autonomous driving kernels.", icon: "Car", priority: 11, status: "Active", telemetry: "Edge V2X", throughput: "18.2 GB/s" } },
-      { id: 'agriculture-node', data: { name: "Agriculture", challenge: "Precision farming kernels & environmental sensor meshes.", icon: "Sprout", priority: 12, status: "Active", telemetry: "Satellite Link", throughput: "0.5 GB/s" } },
-      { id: 'security-node', data: { name: "Cybersecurity", challenge: "Zero-day threat detection & automated cluster isolation.", icon: "Shield", priority: 13, status: "Active", telemetry: "Guard Active", throughput: "9.1 GB/s" } },
-      { id: 'telecom-node', data: { name: "Telecommunications", challenge: "5G signal propagation & network slice orchestration.", icon: "Radio", priority: 14, status: "Active", telemetry: "Spectrum Sync", throughput: "40.0 GB/s" } },
-      { id: 'aerospace-node', data: { name: "Aerospace", challenge: "High-altitude communication nodes & avionics telemetry.", icon: "Plane", priority: 15, status: "Active", telemetry: "Flight Stable", throughput: "14.4 GB/s" } },
-      { id: 'insurance-node', data: { name: "Insurance", challenge: "Actuarial risk kernels & automated claims propagation.", icon: "Umbrella", priority: 16, status: "Active", telemetry: "Risk Model v4", throughput: "2.2 GB/s" } },
-      { id: 'gaming-node', data: { name: "Gaming", challenge: "Low-latency multiplayer mesh & real-time state sync.", icon: "Gamepad2", priority: 17, status: "Active", telemetry: "8ms Latency", throughput: "32.0 GB/s" } },
-      { id: 'hr-node', data: { name: "Human Resources", challenge: "Workforce analytics & neural talent acquisition nodes.", icon: "Users", priority: 18, status: "Active", telemetry: "Bio-Mesh", throughput: "1.4 GB/s" } },
-      { id: 'banking-node', data: { name: "Banking", challenge: "Sovereign wealth registries & global clearing isolates.", icon: "Landmark", priority: 19, status: "Active", telemetry: "Master Node", throughput: "15.0 GB/s" } },
-      { id: 'energy-node', data: { name: "Energy", challenge: "Smart grid stabilization & renewable energy propagation.", icon: "Zap", priority: 20, status: "Active", telemetry: "Load Balance", throughput: "10.2 GB/s" } }
-    ];
-
-    industries.forEach(ind => {
-      setDoc(doc(db, 'industries', ind.id), { ...ind.data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
-      .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `industries/${ind.id}`, operation: 'write', requestResourceData: ind.data }));
-      });
-    });
-
-    const products = [
-      {
-        id: 'v8-core-engine',
-        data: {
-          name: "V8 Core Engine",
-          price: "$499",
-          category: "Web Templates",
-          shortDescription: "Ultra-fast Next.js 15 starter optimized for V8 isolates.",
-          description: "A production-hardened web engine featuring zero-latency hydration and tree-shaken bytecode optimization.",
-          version: "1.0.0",
-          isActive: true,
-          sales: 42,
-          rating: 5.0,
-          imageUrl: "https://picsum.photos/seed/v8core/800/600",
-          developer: "Teqbasket Core",
-          tags: ["Next.js", "V8", "TypeScript"],
-          isFeatured: true
-        }
-      },
-      {
-        id: 'quantum-analytics',
-        data: {
-          name: "Quantum Analytics",
-          price: "$299",
-          category: "Data Visualization",
-          shortDescription: "Real-time telemetry dashboard with 3D projection.",
-          description: "Establish a high-fidelity data visualization mesh for your enterprise telemetry.",
-          version: "2.1.4",
-          isActive: true,
-          sales: 128,
-          rating: 4.8,
-          imageUrl: "https://picsum.photos/seed/quantum/800/600",
-          developer: "Teqbasket Core",
-          tags: ["Three.js", "Analytics", "Real-time"],
-          isFeatured: false
-        }
-      }
-    ];
-
-    products.forEach(p => {
-      const finalData = { 
-        ...p.data, 
-        features: ["V8 Isolate Compatible", "Zero-Trust Architecture", "Instant Edge Hydration", "Full Source Access"],
-        changelog: "v" + p.data.version + " - Initial production mesh deployment.",
-        isActive: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      };
-      setDoc(doc(db, 'marketplace', p.id), finalData)
-      .catch(async (e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `marketplace/${p.id}`, operation: 'write', requestResourceData: finalData }));
-      });
-    });
-
     toast({ title: "Infrastructure Mesh Seeded", description: "Technical kernels initialized successfully." });
     setSeeding(false);
   };
@@ -282,14 +190,14 @@ export default function SystemSettings() {
         <Card className="bg-secondary/10 border-white/5 relative overflow-hidden group">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between relative z-10">
-              <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Node Latency</CardTitle>
-              <CloudLightning className="w-4 h-4 text-yellow-500 animate-pulse" />
+              <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">API Sync Node</CardTitle>
+              <Share2 className="w-4 h-4 text-green-500 animate-pulse" />
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="text-2xl font-bold mb-2 font-mono">14ms</div>
+            <div className="text-2xl font-bold mb-2 font-mono">ACTIVE</div>
             <div className="flex items-center gap-1 text-[8px] text-green-500 font-bold uppercase tracking-widest">
-              <Zap className="w-3 h-3" /> OPTIMAL_FLOW
+              <Network className="w-3 h-3" /> /api/v8/registry
             </div>
           </CardContent>
         </Card>
@@ -331,10 +239,10 @@ export default function SystemSettings() {
                     </div>
                     <div className="flex items-center justify-between p-6 bg-background/50 rounded-2xl border border-white/10">
                        <div className="space-y-1">
-                          <h4 className="font-bold">Debug Console</h4>
-                          <p className="text-xs text-muted-foreground">Enable the 'Under Console' mode for tech staff.</p>
+                          <h4 className="font-bold">Public API Bridge</h4>
+                          <p className="text-xs text-muted-foreground">Enable external websites to sync with the registry node.</p>
                        </div>
-                       <Switch checked={settings.debugConsole} onCheckedChange={(val) => setSettings({...settings, debugConsole: val})} />
+                       <Switch checked={settings.publicApiEnabled} onCheckedChange={(val) => setSettings({...settings, publicApiEnabled: val})} />
                     </div>
                  </div>
               </CardContent>
@@ -413,20 +321,6 @@ export default function SystemSettings() {
                   <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Secret Key</Label>
                   <Input type="password" value={settings.stripeSecretKey} onChange={(e) => setSettings({...settings, stripeSecretKey: e.target.value})} placeholder="sk_test_..." className="bg-background/50 border-white/5 font-mono text-xs" />
                 </div>
-              </div>
-              <div className="grid md:grid-cols-2 gap-6">
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Webhook Node Secret</Label>
-                    <Input type="password" value={settings.stripeWebhookSecret} onChange={(e) => setSettings({...settings, stripeWebhookSecret: e.target.value})} className="bg-background/50 border-white/5 font-mono text-xs" />
-                 </div>
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Currency Node</Label>
-                    <select value={settings.stripeCurrency} onChange={(e) => setSettings({...settings, stripeCurrency: e.target.value})} className="w-full h-10 px-3 bg-background/50 border border-white/5 rounded-md text-sm">
-                       <option>CAD</option>
-                       <option>USD</option>
-                       <option>EUR</option>
-                    </select>
-                 </div>
               </div>
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -23,7 +24,9 @@ import {
   BookOpen,
   Layers,
   FileCode,
-  Network
+  Network,
+  Share2,
+  Database
 } from "lucide-react";
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -52,14 +55,12 @@ export default function DeveloperSupport() {
 
     setLoading(true);
     try {
-      // 1. Data Ingestion Mesh
       await addDoc(collection(db, 'developer_support'), {
         ...formData,
         status: 'New',
         createdAt: serverTimestamp()
       });
 
-      // 2. SMTP Propagation
       await sendDeveloperSupportEmail({
         devName: formData.name,
         devEmail: formData.email,
@@ -71,7 +72,7 @@ export default function DeveloperSupport() {
       });
 
       setSetSuccess(true);
-      toast({ title: "Handshake Established", description: "Your support packet has been propagated to the engineering cluster." });
+      toast({ title: "Handshake Established", description: "Your support packet has been propagated." });
     } catch (error) {
       toast({ title: "Propagation Failed", variant: "destructive" });
     } finally {
@@ -85,73 +86,53 @@ export default function DeveloperSupport() {
       
       <main className="pt-24 pb-20 px-6">
         <div className="max-w-7xl mx-auto space-y-12">
-          {/* Hero Header */}
           <div className="flex flex-col items-center text-center space-y-4 max-w-3xl mx-auto">
             <div className="p-3 bg-primary/10 rounded-2xl border border-primary/20 animate-pulse">
                <Cpu className="w-8 h-8 text-primary" />
             </div>
-            <h1 className="text-4xl md:text-6xl font-headline font-bold uppercase tracking-tighter">Developer <span className="text-primary">Support</span></h1>
+            <h1 className="text-4xl md:text-5xl font-headline font-bold uppercase tracking-tighter">Developer <span className="text-primary">Support</span></h1>
             <p className="text-muted-foreground text-sm md:text-lg font-light leading-relaxed">
-              Initialize a high-precision technical handshake with our lead architectural cluster. 
-              Average synchronization time: 2.4 Earth hours.
+              Initialize a high-precision technical handshake or synchronize your external project with our V8 Registry API.
             </p>
           </div>
 
           <div className="grid lg:grid-cols-12 gap-8 items-start">
-            {/* Documentation Mesh */}
             <div className="lg:col-span-7 space-y-8">
                <div className="grid sm:grid-cols-2 gap-4">
-                  <SupportResourceCard 
-                    icon={BookOpen} 
-                    title="API Documentation" 
-                    desc="Complete reference for V8 Mesh endpoints and authentication protocols."
-                    href="/docs/api"
-                  />
-                  <SupportResourceCard 
-                    icon={Layers} 
-                    title="Integration Guides" 
-                    desc="Step-by-step blueprints for syncing your stack with our ecosystem."
-                    href="/docs/guides"
-                  />
-                  <SupportResourceCard 
-                    icon={FileCode} 
-                    title="SDK Registry" 
-                    desc="Download high-performance kernels for Node.js, Python, and Rust."
-                    href="/docs/sdks"
-                  />
-                  <SupportResourceCard 
-                    icon={Network} 
-                    title="System Status" 
-                    desc="Real-time telemetry of planetary edge node health."
-                    href="/status"
-                  />
+                  <SupportResourceCard icon={BookOpen} title="API Documentation" desc="Complete reference for V8 Mesh endpoints." href="/docs/api" />
+                  <SupportResourceCard icon={Globe} title="External API Mesh" desc="Connect another website to this system's registry." href="/api/v8/registry" />
+                  <SupportResourceCard icon={Layers} title="Integration Guides" desc="Blueprints for syncing your stack." href="/docs/guides" />
+                  <SupportResourceCard icon={Network} title="System Status" desc="Real-time node health telemetry." href="/status" />
                </div>
 
-               <Card className="bg-secondary/10 border-white/5 overflow-hidden rounded-[2rem]">
+               <Card className="bg-secondary/10 border-white/5 overflow-hidden rounded-[2rem] shadow-2xl">
                   <CardHeader className="bg-secondary/20 p-8 border-b border-white/5">
-                     <CardTitle className="text-xl flex items-center gap-3"><Terminal className="w-5 h-5 text-primary" /> Integration Protocols</CardTitle>
-                     <CardDescription className="text-xs uppercase tracking-widest font-bold opacity-60">Quick Sync Snippets</CardDescription>
+                     <CardTitle className="text-xl flex items-center gap-3"><Share2 className="w-5 h-5 text-accent" /> External Sync Protocol</CardTitle>
+                     <CardDescription className="text-[10px] uppercase font-bold tracking-widest opacity-60">Cross-Website Connection Node</CardDescription>
                   </CardHeader>
                   <CardContent className="p-8 space-y-6">
                      <div className="space-y-4">
-                        <p className="text-xs font-bold uppercase text-primary tracking-widest">1. Initialize Handshake (v8-client)</p>
-                        <div className="bg-black/50 p-6 rounded-xl border border-white/5 font-mono text-sm leading-relaxed overflow-x-auto">
-                           <span className="text-purple-400">const</span> mesh = <span className="text-purple-400">await</span> V8.connect({'{'}<br/>
-                           &nbsp;&nbsp;apiKey: <span className="text-green-400">'YOUR_NODE_KEY'</span>,<br/>
-                           &nbsp;&nbsp;region: <span className="text-green-400">'GLOBAL_EDGE'</span><br/>
+                        <p className="text-xs font-bold uppercase text-primary tracking-widest">Consume Mesh Registry (External Website)</p>
+                        <div className="bg-black/50 p-6 rounded-xl border border-white/5 font-mono text-[11px] leading-relaxed overflow-x-auto text-primary/80">
+                           <span className="text-white">// 1. Initialize Sync Call</span><br/>
+                           <span className="text-purple-400">const</span> response = <span className="text-purple-400">await</span> fetch(<span className="text-green-400">'https://teqbasket.com/api/v8/registry'</span>);<br/>
+                           <span className="text-purple-400">const</span> {'{ registry }'} = <span className="text-purple-400">await</span> response.json();<br/><br/>
+                           <span className="text-white">// 2. Hydrate External UI</span><br/>
+                           registry.services.<span className="text-yellow-400">map</span>(node => {'{'}<br/>
+                           &nbsp;&nbsp;console.<span className="text-yellow-400">log</span>(<span className="text-green-400">'Injected Capability:'</span>, node.title);<br/>
                            {'}'});
                         </div>
                      </div>
-                     <div className="pt-4 border-t border-white/5">
-                        <Button variant="link" className="p-0 h-auto text-xs uppercase font-bold text-primary group">
-                          View full integration blueprint <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                        </Button>
+                     <div className="p-6 bg-accent/5 border border-accent/20 rounded-xl flex items-start gap-4">
+                        <Database className="w-5 h-5 text-accent shrink-0" />
+                        <p className="text-xs text-muted-foreground leading-relaxed italic">
+                          "The V8 Gateway supports absolute cross-origin propagation, allowing you to build an entire ecosystem around our centralized core registry."
+                        </p>
                      </div>
                   </CardContent>
                </Card>
             </div>
 
-            {/* Ingestion Form */}
             <div className="lg:col-span-5">
               <Card className="bg-secondary/10 border-white/5 backdrop-blur-xl shadow-2xl rounded-[2.5rem] sticky top-28">
                 <CardHeader className="p-8 text-center border-b border-white/5 bg-secondary/20">
@@ -175,24 +156,10 @@ export default function DeveloperSupport() {
                       <div className="space-y-2">
                         <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Identity & Neural Inbox</Label>
                         <div className="grid grid-cols-2 gap-3">
-                           <Input 
-                            placeholder="Name" 
-                            required 
-                            className="bg-secondary/20 border-white/5 h-12"
-                            value={formData.name}
-                            onChange={e => setFormData({...formData, name: e.target.value})}
-                          />
-                           <Input 
-                            type="email" 
-                            placeholder="Email" 
-                            required 
-                            className="bg-secondary/20 border-white/5 h-12"
-                            value={formData.email}
-                            onChange={e => setFormData({...formData, email: e.target.value})}
-                          />
+                           <Input placeholder="Name" required className="bg-secondary/20 border-white/5 h-12" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                           <Input type="email" placeholder="Email" required className="bg-secondary/20 border-white/5 h-12" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
                         </div>
                       </div>
-
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Category</Label>
@@ -202,7 +169,6 @@ export default function DeveloperSupport() {
                               <SelectItem value="API_INTEGRATION">API Sync</SelectItem>
                               <SelectItem value="SECURITY_PROTOCOL">Security</SelectItem>
                               <SelectItem value="CLOUD_MESH">Cloud Mesh</SelectItem>
-                              <SelectItem value="BILLING_SYNC">Billing</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -213,38 +179,21 @@ export default function DeveloperSupport() {
                             <SelectContent>
                               <SelectItem value="NORTH_AMERICA">North America</SelectItem>
                               <SelectItem value="EUROPE">Europe</SelectItem>
-                              <SelectItem value="ASIA_PACIFIC">Asia Pacific</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                       </div>
-
                       <div className="space-y-2">
                         <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Payload Topic</Label>
-                        <Input 
-                          placeholder="e.g. Socket Handshake Latency Spike" 
-                          required 
-                          className="bg-secondary/20 border-white/5 h-12"
-                          value={formData.subject}
-                          onChange={e => setFormData({...formData, subject: e.target.value})}
-                        />
+                        <Input placeholder="e.g. Socket Handshake Latency Spike" required className="bg-secondary/20 border-white/5 h-12" value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} />
                       </div>
-
                       <div className="space-y-2">
                         <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest ml-1">Technical Brief</Label>
-                        <Textarea 
-                          placeholder="Describe the technical friction or integration challenge..." 
-                          required 
-                          rows={4} 
-                          className="bg-secondary/20 border-white/5 resize-none p-4"
-                          value={formData.message}
-                          onChange={e => setFormData({...formData, message: e.target.value})}
-                        />
+                        <Textarea placeholder="Describe the challenge..." required rows={4} className="bg-secondary/20 border-white/5 resize-none p-4" value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} />
                       </div>
-
-                      <Button type="submit" disabled={loading} className="w-full h-14 bg-primary hover:bg-accent font-bold uppercase tracking-widest text-lg transition-all active:scale-95 shadow-xl shadow-primary/20">
+                      <Button type="submit" disabled={loading} className="w-full h-14 bg-primary hover:bg-accent font-bold uppercase tracking-widest text-lg transition-all shadow-xl">
                         {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-5 h-5 mr-2" />}
-                        {loading ? 'Propagating...' : 'Initialize Triage'}
+                        Initialize Triage
                       </Button>
                     </form>
                   )}
@@ -254,7 +203,6 @@ export default function DeveloperSupport() {
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   );
