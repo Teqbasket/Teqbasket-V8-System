@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ChevronRight } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -76,15 +76,17 @@ export function Navbar() {
     const signals: { x: number; y: number; speed: number; length: number; opacity: number }[] = [];
     
     const init = () => {
-      canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
-      canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
-      ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
       
-      const logicW = canvas.offsetWidth;
-      const logicH = canvas.offsetHeight;
+      const logicW = rect.width;
+      const logicH = rect.height;
       
       signals.length = 0;
-      for (let i = 0; i < 8; i++) { // Reduced signal count
+      for (let i = 0; i < 8; i++) {
         signals.push({
           x: Math.random() * logicW,
           y: Math.random() * logicH,
@@ -97,7 +99,6 @@ export function Navbar() {
 
     const draw = () => {
       frame++;
-      // Throttling: Skip every other frame for performance on the fixed navbar
       if (frame % 2 !== 0) {
         animId = requestAnimationFrame(draw);
         return;
@@ -154,7 +155,7 @@ export function Navbar() {
     <nav
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-700 px-4 md:px-8 xl:px-12 hardware-accelerated",
-        scrolled ? "py-3 md:py-4 bg-background/80 backdrop-blur-xl border-b border-white/5" : "py-6 md:py-8 lg:py-10 bg-transparent"
+        scrolled ? "py-2 md:py-4 bg-background/80 backdrop-blur-xl border-b border-white/5" : "py-4 md:py-8 lg:py-10 bg-transparent"
       )}
     >
       <canvas 
@@ -166,7 +167,7 @@ export function Navbar() {
       />
       
       <div className="max-w-7xl mx-auto flex items-center justify-between relative z-10">
-        <Link href="/" className="shrink-0">
+        <Link href="/" className="shrink-0" onClick={() => setIsOpen(false)}>
           <AnimatedLogo size="sm" className="scale-90 md:scale-100 origin-left" />
         </Link>
 
@@ -225,38 +226,41 @@ export function Navbar() {
         </div>
 
         <button 
-          className="md:hidden p-2 text-foreground relative z-50 bg-secondary/50 rounded-lg border border-white/10" 
+          className="md:hidden p-2.5 text-foreground relative z-50 bg-secondary/50 rounded-xl border border-white/10" 
           onClick={() => setIsOpen(!isOpen)}
         >
-          {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {isOpen ? <X className="w-5 h-5 text-primary" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-32 px-8 pb-12 overflow-hidden animate-in fade-in duration-500 hardware-accelerated">
+        <div className="fixed inset-0 bg-[#050608] z-40 md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in duration-500 hardware-accelerated custom-scrollbar">
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
              <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
           </div>
 
-          <div className="relative z-10 flex flex-col gap-6">
-            <div className="mb-4">
+          <div className="relative z-10 flex flex-col gap-4">
+            <div className="mb-2">
               <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
             </div>
             {content.links.map((item: any, i: number) => (
               <Link
                 key={item.label}
                 href={item.url}
-                className="text-4xl sm:text-5xl font-editorial font-bold uppercase tracking-tight hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group"
-                style={{ animationDelay: `${i * 100}ms` }}
+                className="text-3xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-3 bg-secondary/10 border border-white/5 rounded-2xl"
+                style={{ animationDelay: `${i * 70}ms` }}
                 onClick={() => setIsOpen(false)}
               >
-                {item.label}
-                <Zap className="w-6 h-6 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
+                <div className="flex items-center gap-4">
+                  <span className="text-[10px] font-mono text-muted-foreground opacity-40">0{i+1}</span>
+                  {item.label}
+                </div>
+                <ChevronRight className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-primary" />
               </Link>
             ))}
           </div>
 
-          <div className="mt-auto relative z-10 space-y-6">
+          <div className="mt-12 relative z-10 space-y-4">
              <div className="p-5 bg-secondary/20 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-xl">
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -267,18 +271,26 @@ export function Navbar() {
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-16 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-xl rounded-2xl gap-3 shadow-xl">
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-lg rounded-2xl gap-3 shadow-xl">
                   <LayoutDashboard className="w-6 h-6" /> Access Portal
                 </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-16 bg-primary hover:bg-accent font-bold text-xl rounded-2xl gap-3 shadow-2xl shadow-primary/20">
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-lg rounded-2xl gap-3 shadow-2xl shadow-primary/20">
                 <Terminal className="w-6 h-6" /> {content.ctaLabel}
               </Button>
             )}
           </div>
         </div>
       )}
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.2); border-radius: 10px; }
+      `}</style>
     </nav>
   );
 }
