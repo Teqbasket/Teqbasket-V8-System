@@ -7,12 +7,12 @@ service cloud.firestore {
     // CORE AUTHORITY KERNELS
     // =========================================================================
 
-    // Helper to identify the Master Administrative Node
+    // Helper to identify the Master Administrative Node (Founding Admin)
     function isMasterAdmin() {
       return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
 
-    // Helper for Admin authority (Master or Staff)
+    // Helper for Admin authority (Master or Staff Cluster)
     function isAdmin() {
       return isMasterAdmin() || (
         request.auth != null && 
@@ -29,8 +29,8 @@ service cloud.firestore {
     // 1. MASTER AUTHORITY OVERRIDE
     // =========================================================================
     
-    // Grant absolute authority to the Master Admin Node across all isolates
-    // Synchronized propagation enabled for global registry orchestration.
+    // Grant absolute authority to the Master Admin Node across all isolates.
+    // This override ensures the founding admin is never blocked by collection-specific rules.
     match /{document=**} {
       allow read, write: if isMasterAdmin();
     }
@@ -46,6 +46,7 @@ service cloud.firestore {
     match /pricing-plans/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /settings/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /newsletters/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    
     match /reviews/{id} { 
       allow read: if true; 
       allow create: if true; 
@@ -64,33 +65,37 @@ service cloud.firestore {
     
     match /estimates/{id} {
       allow create: if request.auth != null;
-      allow get, list: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow get, list: if isAdmin();
+      allow get, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     
     match /support_tickets/{id} {
       allow create: if request.auth != null;
-      allow get, list: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow get, list: if isAdmin();
+      allow get, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     
     match /orders/{id} {
       allow create: if request.auth != null;
-      allow get, list: if request.auth != null && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow get, list: if isAdmin();
+      allow get, list: if request.auth != null && (resource == null || resource.data.customerId == request.auth.uid);
     }
     
     match /invoices/{id} {
+      allow get, list: if isAdmin();
       allow get, list: if request.auth != null && (
+        resource == null || 
         resource.data.customerId == request.auth.uid || 
-        resource.data.customerEmail == request.auth.token.email ||
-        isAdmin()
+        resource.data.customerEmail == request.auth.token.email
       );
     }
     
     match /customers/{id} {
+      allow read, write: if isAdmin();
       allow read, write: if request.auth != null && (
         resource == null || 
         resource.data.email == request.auth.token.email || 
-        resource.data.uid == request.auth.uid ||
-        isAdmin()
+        resource.data.uid == request.auth.uid
       );
     }
 
