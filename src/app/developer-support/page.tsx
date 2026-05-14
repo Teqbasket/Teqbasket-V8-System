@@ -115,8 +115,7 @@ export default function DeveloperSupport() {
                         <p className="text-xs font-bold uppercase text-primary tracking-widest">Consume Mesh Registry (External Website)</p>
                         <div className="bg-black/50 p-6 rounded-xl border border-white/5 font-mono text-[11px] leading-relaxed overflow-x-auto text-primary/80">
                            <span className="text-white">// 1. Initialize Sync Call</span><br/>
-                           <span className="text-purple-400">const</span> response = <span className="text-purple-400">await</span> fetch(<span className="text-green-400">'https://teqbasket.com/api/v8/registry'</span>);<br/>
-                           <span className="text-purple-400">const</span> {"{ registry }"} = <span className="text-purple-400">await</span> response.json();<br/><br/>
+                           <span className="text-purple-400">const</span> {"{ registry }"} = <span className="text-purple-400">await</span> ( <span className="text-purple-400">await</span> fetch(<span className="text-green-400">'https://teqbasket.com/api/v8/registry'</span>) ).json();<br/><br/>
                            <span className="text-white">// 2. Hydrate External UI</span><br/>
                            registry.services.<span className="text-yellow-400">map</span>(node =&gt; {"{"}<br/>
                            &nbsp;&nbsp;console.<span className="text-yellow-400">log</span>(<span className="text-green-400">'Injected Capability:'</span>, node.title);<br/>
@@ -125,9 +124,14 @@ export default function DeveloperSupport() {
                      </div>
                      <div className="p-6 bg-accent/5 border border-accent/20 rounded-xl flex items-start gap-4">
                         <Database className="w-5 h-5 text-accent shrink-0" />
-                        <p className="text-xs text-muted-foreground leading-relaxed italic">
-                          "The V8 Gateway supports absolute cross-origin propagation, allowing you to build an entire ecosystem around our centralized core registry."
-                        </p>
+                        <div className="space-y-2">
+                           <p className="text-xs text-muted-foreground leading-relaxed italic">
+                             "The V8 Gateway supports absolute cross-origin propagation, allowing you to build an entire ecosystem around our centralized core registry."
+                           </p>
+                           <Link href="/docs/guides" className="text-[10px] font-bold text-accent uppercase tracking-widest hover:underline flex items-center gap-2">
+                              Explore Installation Guides <ChevronRight className="w-3 h-3" />
+                           </Link>
+                        </div>
                      </div>
                   </CardContent>
                </Card>
