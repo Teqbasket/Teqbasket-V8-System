@@ -30,6 +30,7 @@ service cloud.firestore {
     // =========================================================================
     
     // Grant absolute authority to the Master Admin Node across all isolates
+    // Synchronized propagation enabled for global registry orchestration.
     match /{document=**} {
       allow read, write: if isMasterAdmin();
     }
