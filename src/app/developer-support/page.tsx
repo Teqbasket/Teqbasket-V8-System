@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -33,6 +32,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { sendDeveloperSupportEmail } from '@/ai/flows/send-developer-support-email-flow';
 import { toast } from "@/hooks/use-toast";
 import Link from 'next/link';
+import { cn } from "@/lib/utils";
 
 export default function DeveloperSupport() {
   const db = useFirestore();
@@ -116,11 +116,11 @@ export default function DeveloperSupport() {
                         <div className="bg-black/50 p-6 rounded-xl border border-white/5 font-mono text-[11px] leading-relaxed overflow-x-auto text-primary/80">
                            <span className="text-white">// 1. Initialize Sync Call</span><br/>
                            <span className="text-purple-400">const</span> response = <span className="text-purple-400">await</span> fetch(<span className="text-green-400">'https://teqbasket.com/api/v8/registry'</span>);<br/>
-                           <span className="text-purple-400">const</span> {'{ registry }'} = <span className="text-purple-400">await</span> response.json();<br/><br/>
+                           <span className="text-purple-400">const</span> {"{ registry }"} = <span className="text-purple-400">await</span> response.json();<br/><br/>
                            <span className="text-white">// 2. Hydrate External UI</span><br/>
-                           registry.services.<span className="text-yellow-400">map</span>(node => {'{'}<br/>
+                           registry.services.<span className="text-yellow-400">map</span>(node =&gt; {"{"}<br/>
                            &nbsp;&nbsp;console.<span className="text-yellow-400">log</span>(<span className="text-green-400">'Injected Capability:'</span>, node.title);<br/>
-                           {'}'});
+                           {"}"});
                         </div>
                      </div>
                      <div className="p-6 bg-accent/5 border border-accent/20 rounded-xl flex items-start gap-4">
