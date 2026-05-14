@@ -23,6 +23,7 @@ import {
 import { useState } from 'react';
 import Link from 'next/link';
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 export default function APIDocumentation() {
   const [copied, setCopied] = useState(false);
