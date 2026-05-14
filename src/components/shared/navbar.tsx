@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ChevronRight } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, Terminal, Zap, Activity, ChevronRight, Code } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -29,6 +29,7 @@ const DEFAULT_HEADER = {
     { label: "Services", url: "/services" },
     { label: "Portfolio", url: "/portfolio" },
     { label: "Marketplace", url: "/marketplace" },
+    { label: "API SDK", url: "/docs/api" },
     { label: "Pricing", url: "/pricing" },
     { label: "Dev Support", url: "/developer-support" },
     { label: "TEQ Assistant", url: "/ai-assistant" }
@@ -226,7 +227,7 @@ export function Navbar() {
         </div>
 
         <button 
-          className="md:hidden p-2.5 text-foreground relative z-50 bg-secondary/50 rounded-xl border border-white/10" 
+          className="md:hidden p-2.5 text-foreground relative z-50 bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95" 
           onClick={() => setIsOpen(!isOpen)}
         >
           {isOpen ? <X className="w-5 h-5 text-primary" /> : <Menu className="w-5 h-5" />}
@@ -243,19 +244,19 @@ export function Navbar() {
             <div className="mb-2">
               <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
             </div>
-            {content.links.map((item: any, i: number) => (
+            {mounted && content.links.map((item: any, i: number) => (
               <Link
                 key={item.label}
                 href={item.url}
-                className="text-3xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-3 bg-secondary/10 border border-white/5 rounded-2xl"
+                className="text-2xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-4 bg-secondary/10 border border-white/5 rounded-2xl"
                 style={{ animationDelay: `${i * 70}ms` }}
                 onClick={() => setIsOpen(false)}
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-[10px] font-mono text-muted-foreground opacity-40">0{i+1}</span>
+                  <span className="text-[9px] font-mono text-muted-foreground opacity-40">0{i+1}</span>
                   {item.label}
                 </div>
-                <ChevronRight className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-primary" />
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-primary" />
               </Link>
             ))}
           </div>
@@ -271,13 +272,13 @@ export function Navbar() {
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-lg rounded-2xl gap-3 shadow-xl">
-                  <LayoutDashboard className="w-6 h-6" /> Access Portal
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl">
+                  <LayoutDashboard className="w-5 h-5" /> Access Portal
                 </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-lg rounded-2xl gap-3 shadow-2xl shadow-primary/20">
-                <Terminal className="w-6 h-6" /> {content.ctaLabel}
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20">
+                <Terminal className="w-5 h-5" /> {content.ctaLabel}
               </Button>
             )}
           </div>
@@ -290,6 +291,7 @@ export function Navbar() {
         .custom-scrollbar::-webkit-scrollbar { width: 3px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(20, 102, 204, 0.4); }
       `}</style>
     </nav>
   );
