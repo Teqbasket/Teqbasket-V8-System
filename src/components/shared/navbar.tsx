@@ -236,7 +236,7 @@ export function Navbar() {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608]/99 z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
+        <div className="fixed inset-0 bg-[#020305] z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
           {/* Enhanced Mobile Holographic Background */}
           <div className="absolute inset-0 pointer-events-none">
              {/* Dynamic Pulsing Grid */}
@@ -290,12 +290,12 @@ export function Navbar() {
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl active:scale-95 transition-transform">
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl transition-transform">
                   <LayoutDashboard className="w-5 h-5" /> Access Portal
                 </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20 active:scale-95 transition-transform">
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20 transition-transform">
                 <Terminal className="w-5 h-5" /> {content.ctaLabel}
               </Button>
             )}
