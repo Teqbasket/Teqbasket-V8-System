@@ -1,4 +1,3 @@
-
 import { initializeFirebase } from '@/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { NextResponse } from 'next/server';
@@ -23,26 +22,27 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const { firestore } = initializeFirebase();
-  
   try {
-    // Ingest all capability nodes
-    // Note: We fetch all and filter in memory to avoid missing index errors in Firestore
+    // 1. Initialize System SDKs
+    const { firestore } = initializeFirebase();
+    
+    // 2. Ingest Capability and Project Mesh Nodes
     const servicesSnap = await getDocs(collection(firestore, 'services'));
     const projectsSnap = await getDocs(collection(firestore, 'projects'));
 
-    // Process Capability Mesh
+    // 3. Process Capability Matrix
     const services = servicesSnap.docs
       .map(doc => ({ id: doc.id, ...doc.data() } as any))
-      .filter(s => s.isActive === true)
+      .filter(s => s.isActive !== false)
       .sort((a, b) => (a.priority || 0) - (b.priority || 0));
 
-    // Process Project Mesh
+    // 4. Process Project Portfolio Mesh
     const projects = projectsSnap.docs
       .map(doc => ({ id: doc.id, ...doc.data() } as any))
-      .filter(p => p.isActive === true)
+      .filter(p => p.isActive !== false)
       .sort((a, b) => (a.priority || 0) - (b.priority || 0));
 
+    // 5. Synthesize Payload
     const payload = {
       protocol: 'V8_EXTERNAL_SYNC',
       status: 'SYNCHRONIZED',
@@ -63,11 +63,11 @@ export async function GET() {
       headers: CORS_HEADERS
     });
   } catch (error: any) {
-    console.error('[API_MESH_FATAL] Registry sync failed:', error);
+    console.error('[API_MESH_FATAL] Registry sync handshake rejected:', error);
     return NextResponse.json({ 
       error: 'REGISTRY_SYNC_FAILURE', 
       code: 'E500',
-      message: error.message || 'The V8 mesh rejected the sync handshake.'
+      message: error.message || 'The V8 mesh rejected the sync request node.'
     }, { 
       status: 500,
       headers: CORS_HEADERS
