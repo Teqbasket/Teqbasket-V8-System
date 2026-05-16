@@ -236,49 +236,66 @@ export function Navbar() {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608]/98 z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
-          <div className="absolute inset-0 pointer-events-none opacity-20">
-             <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
+        <div className="fixed inset-0 bg-[#050608]/99 z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
+          {/* Enhanced Mobile Holographic Background */}
+          <div className="absolute inset-0 pointer-events-none">
+             {/* Dynamic Pulsing Grid */}
+             <div className="absolute inset-0 opacity-20" style={{ 
+               backgroundImage: 'linear-gradient(rgba(20,102,204,0.1) 1px,transparent 1px), linear-gradient(90deg,rgba(20,102,204,0.1) 1px,transparent 1px)', 
+               backgroundSize: '30px 30px' 
+             }} />
+             
+             {/* Radial Gradient Glow */}
+             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.1)_0%,transparent_70%)]" />
+             
+             {/* Mobile Scanning Laser */}
+             <div className="absolute top-0 left-0 w-full h-[1px] bg-primary/40 shadow-[0_0_15px_rgba(20,102,204,0.8)] animate-scan-laser" />
           </div>
 
           <div className="relative z-10 flex flex-col gap-3">
-            <div className="mb-4">
-              <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em]">Main_Registry_Access</span>
+            <div className="mb-4 flex items-center justify-between px-2">
+              <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-[0.4em] animate-pulse">Main_Registry_Access</span>
+              <div className="flex gap-1">
+                 <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                 <div className="w-1 h-1 rounded-full bg-primary animate-pulse delay-75" />
+                 <div className="w-1 h-1 rounded-full bg-accent animate-pulse delay-150" />
+              </div>
             </div>
+            
             {mounted && content.links.map((item: any, i: number) => (
               <Link
                 key={item.label}
                 href={item.url}
-                className="text-2xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-4 bg-secondary/10 border border-white/5 rounded-2xl"
+                className="text-2xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-4 bg-white/5 border border-white/5 rounded-2xl backdrop-blur-sm active:bg-primary/10 active:border-primary/30"
                 style={{ animationDelay: `${i * 70}ms` }}
                 onClick={() => setIsOpen(false)}
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-[9px] font-mono text-muted-foreground opacity-40">0{i+1}</span>
+                  <span className="text-[9px] font-mono text-muted-foreground opacity-40 group-active:text-primary transition-colors">0{i+1}</span>
                   {item.label}
                 </div>
-                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-primary" />
+                <ChevronRight className="w-4 h-4 opacity-40 group-active:opacity-100 group-active:translate-x-1 transition-all text-primary" />
               </Link>
             ))}
           </div>
 
           <div className="mt-auto relative z-10 space-y-4 pt-12">
-             <div className="p-5 bg-secondary/20 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-xl">
+             <div className="p-5 bg-secondary/30 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-2xl shadow-2xl">
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Mesh Status: STABLE</span>
+                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Mesh_Stability: OPTIMAL</span>
                 </div>
                 <Activity className="w-4 h-4 text-primary" />
              </div>
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl">
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl active:scale-95 transition-transform">
                   <LayoutDashboard className="w-5 h-5" /> Access Portal
                 </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20">
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20 active:scale-95 transition-transform">
                 <Terminal className="w-5 h-5" /> {content.ctaLabel}
               </Button>
             )}
@@ -293,6 +310,16 @@ export function Navbar() {
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(20, 102, 204, 0.2); border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(20, 102, 204, 0.4); }
+        
+        @keyframes scan-laser {
+          0% { top: 0; opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan-laser {
+          animation: scan-laser 4s linear infinite;
+        }
       `}</style>
     </nav>
   );
