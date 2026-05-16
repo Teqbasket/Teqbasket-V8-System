@@ -27,6 +27,7 @@ export function ModernToolsCycle() {
 
   const [mounted, setMounted] = useState(false);
   const [activeTool, setActiveTool] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -36,10 +37,18 @@ export function ModernToolsCycle() {
 
   useEffect(() => {
     setMounted(true);
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
     const interval = setInterval(() => {
       setActiveTool((prev) => (prev + 1) % TOOLS.length);
     }, 3500);
-    return () => clearInterval(interval);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('resize', checkMobile);
+    };
   }, []);
 
   useEffect(() => {
@@ -72,7 +81,6 @@ export function ModernToolsCycle() {
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       
-      const isMobile = window.innerWidth < 768;
       const radius = Math.min(cx, cy) * (isMobile ? 0.65 : 0.5);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -109,7 +117,7 @@ export function ModernToolsCycle() {
       cancelAnimationFrame(animId);
       observer.disconnect();
     };
-  }, [mounted]);
+  }, [mounted, isMobile]);
 
   return (
     <section ref={containerRef} className="py-12 md:py-16 bg-[#050608] border-y border-white/5 relative overflow-hidden">
@@ -145,7 +153,7 @@ export function ModernToolsCycle() {
 
           {mounted && TOOLS.map((tool, i) => {
             const angle = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2;
-            const distance = typeof window !== 'undefined' && window.innerWidth < 768 ? 44 : 38;
+            const distance = isMobile ? 44 : 38;
             
             return (
               <div 

@@ -227,7 +227,7 @@ export function Navbar() {
         </div>
 
         <button 
-          className="md:hidden p-2.5 text-foreground relative z-[120] bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95" 
+          className="md:hidden p-2.5 text-foreground relative z-[150] bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95 pointer-events-auto" 
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle Navigation"
         >
@@ -236,7 +236,7 @@ export function Navbar() {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#050608]/98 z-[115] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh">
+        <div className="fixed inset-0 bg-[#050608]/98 z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
           <div className="absolute inset-0 pointer-events-none opacity-20">
              <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(rgba(20,102,204,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(20,102,204,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
           </div>

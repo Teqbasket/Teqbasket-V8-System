@@ -34,15 +34,21 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
-    cursor: none;
     text-rendering: optimizeSpeed;
     -webkit-font-smoothing: antialiased;
   }
+  
+  /* Only hide system cursor on desktop where custom cursor is active */
+  @media (min-width: 768px) {
+    body {
+      cursor: none;
+    }
+  }
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline tracking-tighter;
   }
   
-  /* Performance Optimization Hub */
   main > section {
     content-visibility: auto;
     contain-intrinsic-size: 0 500px;
@@ -56,7 +62,7 @@
 
 .glass-morphism {
   @apply bg-opacity-5 bg-white backdrop-blur-xl border border-white/5;
-  transform: translateZ(0); /* Force GPU acceleration */
+  transform: translateZ(0);
 }
 
 .gradient-text {
