@@ -1,28 +1,32 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 
 /**
- * @fileOverview Super-optimized Particle Background Engine
+ * @fileOverview Super-optimized Theme-Aware Particle Background Engine
  * Implements squared-distance logic and canvas caching for maximum throughput.
+ * Handshakes with the global theme provider to recalibrate chroma attributes.
  */
 export function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cacheCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: false }); // Opaque optimization
+    const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
     let particles: Particle[] = [];
-    const particleCount = 30; // Minimized for performance
-    const proximitySq = 120 * 120; // Use squared proximity to avoid Math.sqrt
+    const particleCount = 30;
+    const proximitySq = 120 * 120;
     let isVisible = true;
     let animId: number;
 
     const colors = ["#0CD1F7", "#6366f1", "#1466CC"];
+    const isDark = resolvedTheme === 'dark';
 
     class Particle {
       x: number;
@@ -53,7 +57,7 @@ export function ParticleBackground() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
-        ctx.globalAlpha = 0.12;
+        ctx.globalAlpha = isDark ? 0.12 : 0.08;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
@@ -67,9 +71,9 @@ export function ParticleBackground() {
       if (!cctx) return null;
 
       cctx.beginPath();
-      cctx.strokeStyle = "rgba(255, 255, 255, 0.012)";
+      cctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.012)" : "rgba(0, 0, 0, 0.03)";
       cctx.lineWidth = 0.5;
-      const size = 70; // Increased spacing for performance
+      const size = 70;
       const h_spacing = size * Math.sqrt(3);
       const v_spacing = size * 1.5;
 
@@ -90,7 +94,6 @@ export function ParticleBackground() {
     };
 
     const init = () => {
-      const dpr = window.devicePixelRatio || 1;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       cacheCanvasRef.current = preRenderGrid(canvas.width, canvas.height);
@@ -106,7 +109,7 @@ export function ParticleBackground() {
         return;
       }
 
-      ctx.fillStyle = "#020305"; 
+      ctx.fillStyle = isDark ? "#020305" : "#ffffff"; 
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
       if (cacheCanvasRef.current) {
@@ -128,7 +131,9 @@ export function ParticleBackground() {
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.02 * (1 - distSq / proximitySq)})`;
+            ctx.strokeStyle = isDark 
+              ? `rgba(255, 255, 255, ${0.02 * (1 - distSq / proximitySq)})`
+              : `rgba(0, 0, 0, ${0.04 * (1 - distSq / proximitySq)})`;
             ctx.stroke();
           }
         }
@@ -152,7 +157,7 @@ export function ParticleBackground() {
       document.removeEventListener("visibilitychange", handleVisibility);
       cancelAnimationFrame(animId);
     };
-  }, []);
+  }, [resolvedTheme]);
 
   return <canvas ref={canvasRef} className="fixed inset-0 -z-20 pointer-events-none will-change-transform" />;
 }

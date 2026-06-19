@@ -19,6 +19,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
 import { AnimatedLogo } from "./animated-logo";
+import { ThemeToggle } from "./theme-toggle";
 
 const DEFAULT_HEADER = {
   logoTitle: "TEQBASKET",
@@ -187,6 +188,7 @@ export function Navbar() {
           </div>
           
           <div className="flex items-center gap-4">
+            <ThemeToggle />
             {userLoading ? (
               <div className="w-8 h-8 rounded-full bg-secondary animate-pulse" />
             ) : user ? (
@@ -226,29 +228,26 @@ export function Navbar() {
           </div>
         </div>
 
-        <button 
-          className="md:hidden p-2.5 text-foreground relative z-[150] bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95 pointer-events-auto" 
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle Navigation"
-        >
-          {isOpen ? <X className="w-5 h-5 text-primary" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex md:hidden items-center gap-2">
+          <ThemeToggle />
+          <button 
+            className="p-2.5 text-foreground relative z-[150] bg-secondary/50 rounded-xl border border-white/10 transition-transform active:scale-95 pointer-events-auto" 
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle Navigation"
+          >
+            {isOpen ? <X className="w-5 h-5 text-primary" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-[#020305] z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
-          {/* Enhanced Mobile Holographic Background */}
+        <div className="fixed inset-0 bg-background z-[140] md:hidden flex flex-col pt-24 px-6 pb-12 overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-500 hardware-accelerated custom-scrollbar h-dvh pointer-events-auto">
           <div className="absolute inset-0 pointer-events-none">
-             {/* Dynamic Pulsing Grid */}
              <div className="absolute inset-0 opacity-20" style={{ 
                backgroundImage: 'linear-gradient(rgba(20,102,204,0.1) 1px,transparent 1px), linear-gradient(90deg,rgba(20,102,204,0.1) 1px,transparent 1px)', 
                backgroundSize: '30px 30px' 
              }} />
-             
-             {/* Radial Gradient Glow */}
              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.1)_0%,transparent_70%)]" />
-             
-             {/* Mobile Scanning Laser */}
              <div className="absolute top-0 left-0 w-full h-[1px] bg-primary/40 shadow-[0_0_15px_rgba(20,102,204,0.8)] animate-scan-laser" />
           </div>
 
@@ -266,7 +265,7 @@ export function Navbar() {
               <Link
                 key={item.label}
                 href={item.url}
-                className="text-2xl font-headline font-bold uppercase tracking-tight text-white hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-4 bg-white/5 border border-white/5 rounded-2xl backdrop-blur-sm active:bg-primary/10 active:border-primary/30"
+                className="text-2xl font-headline font-bold uppercase tracking-tight text-foreground hover:text-primary transition-all animate-in slide-in-from-left-4 duration-500 flex items-center justify-between group p-4 bg-secondary/10 border border-border rounded-2xl backdrop-blur-sm active:bg-primary/10 active:border-primary/30"
                 style={{ animationDelay: `${i * 70}ms` }}
                 onClick={() => setIsOpen(false)}
               >
@@ -280,7 +279,7 @@ export function Navbar() {
           </div>
 
           <div className="mt-auto relative z-10 space-y-4 pt-12">
-             <div className="p-5 bg-secondary/30 border border-white/5 rounded-2xl flex items-center justify-between backdrop-blur-2xl shadow-2xl">
+             <div className="p-5 bg-secondary/30 border border-border rounded-2xl flex items-center justify-between backdrop-blur-2xl shadow-2xl">
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Mesh_Stability: OPTIMAL</span>
@@ -290,7 +289,7 @@ export function Navbar() {
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-white/10 font-bold text-base rounded-2xl gap-3 shadow-xl transition-transform">
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-border font-bold text-base rounded-2xl gap-3 shadow-xl transition-transform">
                   <LayoutDashboard className="w-5 h-5" /> Access Portal
                 </Button>
               </Link>

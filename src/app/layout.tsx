@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
@@ -7,6 +6,7 @@ import { CustomCursor } from "@/components/shared/custom-cursor";
 import { ThemeLoader } from "@/components/shared/theme-loader";
 import { MaintenanceGuard } from "@/components/shared/maintenance-guard";
 import { SecurityMesh } from "@/components/shared/security-mesh";
+import { ThemeProvider } from "@/components/shared/theme-provider";
 
 export const metadata: Metadata = {
   title: 'Teqbasket Solutions | Digital Excellence',
@@ -19,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -27,13 +27,20 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased selection:bg-primary selection:text-white overflow-x-hidden">
         <FirebaseClientProvider>
-          <ThemeLoader />
-          <SecurityMesh />
-          <CustomCursor />
-          <MaintenanceGuard>
-            {children}
-          </MaintenanceGuard>
-          <Toaster />
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="dark"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <ThemeLoader />
+            <SecurityMesh />
+            <CustomCursor />
+            <MaintenanceGuard>
+              {children}
+            </MaintenanceGuard>
+            <Toaster />
+          </ThemeProvider>
         </FirebaseClientProvider>
       </body>
     </html>
