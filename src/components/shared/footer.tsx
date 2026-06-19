@@ -143,7 +143,7 @@ export function Footer() {
   }, [mounted]);
 
   return (
-    <footer className="relative bg-[#050608] border-t border-white/5 pt-16 md:pt-24 pb-8 md:pb-12 overflow-hidden">
+    <footer className="relative bg-background border-t border-border pt-16 md:pt-24 pb-8 md:pb-12 overflow-hidden">
       <canvas 
         ref={canvasRef} 
         className="absolute inset-0 w-full h-full pointer-events-none opacity-60" 
@@ -170,7 +170,7 @@ export function Footer() {
                 <Link 
                   key={i} 
                   href={social.url || "#"} 
-                  className="p-3 md:p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-primary hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-lg"
+                  className="p-3 md:p-3.5 rounded-2xl border border-border bg-secondary/20 hover:bg-primary hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-lg"
                 >
                   <social.icon className="w-4 h-4 md:w-5 md:h-5" />
                 </Link>
@@ -185,9 +185,9 @@ export function Footer() {
                 <li key={i}>
                   <Link 
                     href={link.url} 
-                    className="group flex items-center gap-3 text-muted-foreground hover:text-white transition-all text-xs md:text-sm font-medium"
+                    className="group flex items-center gap-3 text-muted-foreground hover:text-foreground transition-all text-xs md:text-sm font-medium"
                   >
-                    <span className="w-1 md:w-1.5 h-1 md:h-1.5 rounded-full bg-white/10 group-hover:bg-accent group-hover:scale-125 transition-all" />
+                    <span className="w-1 md:w-1.5 h-1 md:h-1.5 rounded-full bg-border group-hover:bg-accent group-hover:scale-125 transition-all" />
                     {link.label}
                     <ArrowRight className="w-3 md:w-3.5 h-3 md:h-3.5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-accent" />
                   </Link>
@@ -196,10 +196,10 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="lg:col-span-4 bg-secondary/10 border border-white/5 p-6 md:p-10 rounded-[1.5rem] md:rounded-[2.5rem] backdrop-blur-xl shadow-2xl relative group">
+          <div className="lg:col-span-4 bg-secondary/20 border border-border p-6 md:p-10 rounded-[1.5rem] md:rounded-[2.5rem] backdrop-blur-xl shadow-2xl relative group">
              <div className="absolute top-0 right-0 p-4 md:p-6 opacity-20">
                 <div className="scale-75 md:scale-100 origin-top-right">
-                  <CanvasServiceIcon type="terminal" color="hsl(216, 100%, 50%)" />
+                  <CanvasServiceIcon type="terminal" color="hsl(var(--primary))" />
                 </div>
              </div>
              
@@ -236,7 +236,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8 text-[9px] md:text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+        <div className="pt-8 border-t border-border flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8 text-[9px] md:text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
           <div className="flex items-center gap-3 md:gap-4 order-2 md:order-1">
             <div className="w-1.5 md:w-2 h-1.5 md:h-2 rounded-full bg-green-500 animate-pulse" />
             <p className="text-center md:text-left">© {new Date().getFullYear()} {content.copyright}</p>

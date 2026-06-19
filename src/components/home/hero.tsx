@@ -29,7 +29,7 @@ export function Hero() {
   const accentWords = displayContent.accent.split(' ');
 
   return (
-    <section className="relative pt-24 pb-12 md:pt-32 md:pb-20 lg:pt-36 lg:pb-24 overflow-hidden min-h-[70vh] md:min-h-[85vh] flex items-center hardware-accelerated">
+    <section className="relative pt-24 pb-12 md:pt-32 md:pb-20 lg:pt-36 lg:pb-24 overflow-hidden min-h-[70vh] md:min-h-[80vh] flex items-center hardware-accelerated">
       {/* Optimized Floating Orbs */}
       <div className="absolute top-1/4 -left-20 w-[200px] h-[200px] md:w-[400px] md:h-[400px] bg-primary/5 blur-[150px] rounded-full animate-pulse pointer-events-none" />
       <div className="absolute bottom-1/4 -right-20 w-[180px] h-[180px] md:w-[350px] md:h-[350px] bg-accent/5 blur-[120px] rounded-full animate-bounce pointer-events-none" style={{ animationDuration: '12s' }} />
@@ -43,7 +43,7 @@ export function Hero() {
             </Badge>
           </div>
           
-          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-editorial leading-[1.1] md:leading-[0.95] tracking-tighter uppercase">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-editorial leading-[1.1] md:leading-[0.95] tracking-tighter uppercase text-foreground">
             <div className="flex flex-wrap gap-x-[0.2em] gap-y-0">
               {titleWords.map((word, i) => (
                 <span 
@@ -82,7 +82,7 @@ export function Hero() {
               </Button>
             </Link>
             <Link href={displayContent.secondaryLink} className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="w-full h-12 md:h-14 px-8 rounded-full border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-sm text-xs md:text-base font-medium">
+              <Button size="lg" variant="outline" className="w-full h-12 md:h-14 px-8 rounded-full border-border bg-background/50 hover:bg-secondary backdrop-blur-sm text-xs md:text-base font-medium">
                 {displayContent.secondaryBtn}
               </Button>
             </Link>
@@ -93,8 +93,8 @@ export function Hero() {
         <div className="relative lg:block hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.8s' }}>
           <div className="absolute inset-0 bg-primary/10 blur-[100px] rounded-full" />
           
-          <div className="relative glass-morphism p-1 rounded-[2rem] border-white/10 shadow-2xl">
-            <div className="bg-background/80 backdrop-blur-2xl p-6 xl:p-10 rounded-[1.8rem] border border-white/5">
+          <div className="relative glass-morphism p-1 rounded-[2rem] border-border shadow-2xl">
+            <div className="bg-background/80 backdrop-blur-2xl p-6 xl:p-10 rounded-[1.8rem] border border-border">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex gap-1.5">
                   <div className="w-2 h-2 rounded-full bg-red-500/30" />

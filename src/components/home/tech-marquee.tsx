@@ -19,7 +19,7 @@ export function TechMarquee() {
   const displaySubtitle = settings?.partnersSubtitle || "We are integrated with the world's most powerful technical ecosystems.";
 
   return (
-    <section className="py-12 md:py-20 border-y border-white/5 bg-[#050608] overflow-hidden relative">
+    <section className="py-12 md:py-20 border-y border-border bg-secondary/5 overflow-hidden relative">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 mb-10 md:mb-16 text-center relative z-10">
         <div className="flex items-center justify-center gap-2 text-accent mb-4">
            <Globe className="w-4 h-4 animate-spin" style={{ animationDuration: '10s' }} />
@@ -37,7 +37,7 @@ export function TechMarquee() {
         <div className="flex mask-fade-edges overflow-hidden group">
           <div className="flex gap-4 md:gap-8 animate-marquee whitespace-nowrap">
             {[...ROW_1, ...ROW_1].map((tech, i) => (
-              <div key={i} className="px-8 md:px-14 py-3 md:py-6 rounded-xl md:rounded-[2rem] border border-white/5 bg-secondary/20 text-xl md:text-4xl font-editorial tracking-widest uppercase hover:border-primary transition-all flex items-center gap-4">
+              <div key={i} className="px-8 md:px-14 py-3 md:py-6 rounded-xl md:rounded-[2rem] border border-border bg-secondary/20 text-xl md:text-4xl font-editorial tracking-widest uppercase hover:border-primary transition-all flex items-center gap-4 shadow-sm">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary/40" />
                 {tech}
               </div>
@@ -47,7 +47,7 @@ export function TechMarquee() {
         <div className="flex mask-fade-edges overflow-hidden group">
           <div className="flex gap-4 md:gap-8 animate-marquee-reverse whitespace-nowrap">
             {[...ROW_2, ...ROW_2].map((tech, i) => (
-              <div key={i} className="px-8 md:px-14 py-3 md:py-6 rounded-xl md:rounded-[2rem] border border-white/5 bg-secondary/20 text-xl md:text-4xl font-editorial tracking-widest uppercase hover:border-accent transition-all flex items-center gap-4">
+              <div key={i} className="px-8 md:px-14 py-3 md:py-6 rounded-xl md:rounded-[2rem] border border-border bg-secondary/20 text-xl md:text-4xl font-editorial tracking-widest uppercase hover:border-accent transition-all flex items-center gap-4 shadow-sm">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent/40" />
                 {tech}
               </div>

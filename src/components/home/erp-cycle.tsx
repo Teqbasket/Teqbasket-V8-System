@@ -57,7 +57,7 @@ export function ErpCycle() {
       const radius = Math.min(cx, cy) * 0.7;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setLineDash([5, 15]); ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.setLineDash([5, 15]); ctx.strokeStyle = "rgba(0, 0, 0, 0.05)";
       ERP_MODULES.forEach((_, i) => {
         const angle = (i / ERP_MODULES.length) * Math.PI * 2 - Math.PI / 2;
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius); ctx.stroke();
@@ -71,7 +71,7 @@ export function ErpCycle() {
   }, [mounted]);
 
   return (
-    <section ref={containerRef} className="py-12 md:py-20 lg:py-24 bg-[#020305] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-12 md:py-20 lg:py-24 bg-background border-y border-border relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10 text-center">
         <div className="mb-12 md:mb-20">
           <div className="flex items-center justify-center gap-2 text-primary mb-4">
@@ -88,8 +88,8 @@ export function ErpCycle() {
 
         <div className="relative aspect-square max-w-[300px] md:max-w-[600px] mx-auto flex items-center justify-center">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-          <div className="relative z-20 w-24 h-24 md:w-48 md:h-48 bg-background border border-primary/20 rounded-full flex flex-col items-center justify-center p-4 shadow-xl">
-             <div className="p-2 md:p-4 bg-primary/10 rounded-xl mb-2">
+          <div className="relative z-20 w-24 h-24 md:w-48 md:h-48 bg-background border border-primary/20 rounded-full flex flex-col items-center justify-center p-4 shadow-2xl">
+             <div className="p-2 md:p-4 bg-primary/10 rounded-xl mb-2 shadow-sm">
                 <Cpu className="w-6 h-6 md:w-10 text-primary animate-spin" style={{ animationDuration: '8s' }} />
              </div>
              <h3 className="font-headline font-bold text-[8px] md:text-xl uppercase">V8<span className="text-primary">CORE</span></h3>
@@ -99,8 +99,8 @@ export function ErpCycle() {
             const dist = 42;
             return (
               <div key={module.id} className={cn("absolute z-30 transition-all duration-1000", activeModule === i ? "scale-110" : "opacity-30")} style={{ left: `${50 + Math.cos(angle) * dist}%`, top: `${50 + Math.sin(angle) * dist}%`, transform: 'translate(-50%, -50%)' }}>
-                <div className={cn("p-2 md:p-6 bg-secondary/30 backdrop-blur-xl border rounded-2xl", activeModule === i ? "border-primary" : "border-white/5")}>
-                   <div className="scale-50 md:scale-75"><CanvasServiceIcon type={module.type} color={activeModule === i ? module.color : "white"} /></div>
+                <div className={cn("p-2 md:p-6 bg-secondary/30 backdrop-blur-xl border rounded-2xl shadow-xl", activeModule === i ? "border-primary" : "border-border")}>
+                   <div className="scale-50 md:scale-75"><CanvasServiceIcon type={module.type} color={activeModule === i ? module.color : "gray"} /></div>
                 </div>
               </div>
             );
