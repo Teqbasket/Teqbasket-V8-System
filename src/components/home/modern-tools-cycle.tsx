@@ -120,7 +120,7 @@ export function ModernToolsCycle() {
   }, [mounted, isMobile]);
 
   return (
-    <section ref={containerRef} className="py-12 md:py-16 bg-[#050608] border-y border-white/5 relative overflow-hidden">
+    <section ref={containerRef} className="py-12 md:py-16 bg-secondary/5 border-y border-border relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[250px] h-[250px] md:w-[350px] md:h-[350px] bg-primary/5 blur-[80px] rounded-full pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
@@ -170,10 +170,10 @@ export function ModernToolsCycle() {
               >
                 <div className={cn(
                   "p-1.5 sm:p-2 md:p-3 bg-secondary/30 backdrop-blur-2xl border rounded-[0.8rem] sm:rounded-[1.5rem] shadow-xl transition-all duration-700",
-                  activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-white/5"
+                  activeTool === i ? "border-primary bg-primary/5 shadow-primary/20" : "border-border"
                 )}>
                   <div className="scale-[0.3] sm:scale-[0.4] md:scale-50 lg:scale-60 origin-center">
-                    <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(255,255,255,0.15)"} />
+                    <CanvasServiceIcon type={tool.icon} color={activeTool === i ? tool.color : "rgba(128,128,128,0.15)"} />
                   </div>
                 </div>
                 <div className={cn(
@@ -187,18 +187,18 @@ export function ModernToolsCycle() {
           })}
         </div>
 
-        <div className="mt-8 md:mt-12 grid lg:grid-cols-12 gap-4 items-center bg-secondary/10 border border-white/5 p-4 sm:p-6 lg:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] relative overflow-hidden">
+        <div className="mt-8 md:mt-12 grid lg:grid-cols-12 gap-4 items-center bg-secondary/10 border border-border p-4 sm:p-6 lg:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] relative overflow-hidden">
            <div className="lg:col-span-8 relative z-10">
               <h4 className="text-lg sm:text-xl md:text-2xl font-headline font-bold mb-2 tracking-tight">Technical <span className="text-primary">Synchronization</span></h4>
               <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground leading-relaxed font-light mb-4 max-w-2xl">
                  Our architecture leverages V8 runtimes, zero-trust security kernels, and agentic AI pipelines for absolute technical supremacy.
               </p>
               <div className="flex flex-wrap gap-2">
-                 <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-lg flex items-center gap-2">
+                 <div className="px-3 py-1 bg-background border border-border rounded-lg flex items-center gap-2">
                     <Zap className="w-3 h-3 text-primary" />
                     <span className="text-[6px] sm:text-[8px] font-bold uppercase tracking-widest">Low Latency</span>
                  </div>
-                 <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-lg flex items-center gap-2">
+                 <div className="px-3 py-1 bg-background border border-border rounded-lg flex items-center gap-2">
                     <ShieldCheck className="w-3 h-3 text-accent" />
                     <span className="text-[6px] sm:text-[8px] font-bold uppercase tracking-widest">Zero Trust</span>
                  </div>
@@ -206,9 +206,9 @@ export function ModernToolsCycle() {
            </div>
            
            <div className="lg:col-span-4 relative z-10">
-              <div className="bg-background/40 backdrop-blur-3xl border border-white/10 p-4 rounded-[1rem] sm:rounded-[1.5rem] shadow-xl">
+              <div className="bg-background/40 backdrop-blur-3xl border border-border p-4 rounded-[1rem] sm:rounded-[1.5rem] shadow-xl">
                  <div className="space-y-2">
-                    <div className="flex justify-between items-center pb-2 border-b border-white/5">
+                    <div className="flex justify-between items-center pb-2 border-b border-border">
                        <span className="text-muted-foreground text-[7px] sm:text-[10px] uppercase tracking-widest font-bold">Throughput</span>
                        <span className="font-mono text-primary font-bold text-[8px] sm:text-xs">8.4 GB/s</span>
                     </div>

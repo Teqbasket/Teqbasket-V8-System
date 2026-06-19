@@ -122,19 +122,19 @@ export default function MaintenancePage() {
   const maintenanceMessage = settings?.maintenanceMessage || "Our architectural clusters are undergoing scheduled propagation. Optimizing planetary edge nodes for absolute performance.";
 
   return (
-    <div className="min-h-screen bg-[#050608] flex items-center justify-center p-6 relative overflow-hidden selection:bg-primary">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden selection:bg-primary">
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
       
       <div className="max-w-5xl w-full relative z-10 text-center">
         <div className="flex flex-col items-center mb-16">
           <div className="relative mb-16">
             <div className="absolute inset-0 bg-primary/30 blur-[120px] rounded-full animate-pulse" />
-            <div className="w-40 h-40 bg-background border border-primary/20 rounded-[3rem] flex items-center justify-center shadow-2xl relative overflow-hidden group">
+            <div className="w-40 h-40 bg-card border border-primary/20 rounded-[3rem] flex items-center justify-center shadow-2xl relative overflow-hidden group">
               <Cpu className="w-20 h-20 text-primary animate-spin" style={{ animationDuration: '10s' }} />
               <div className="absolute inset-0 border-[10px] border-white/5 pointer-events-none" />
             </div>
             <div className="absolute -bottom-4 -right-4 bg-accent p-3 rounded-2xl shadow-xl animate-bounce">
-               <Zap className="w-6 h-6 text-background fill-current" />
+               <Zap className="w-6 h-6 text-accent-foreground fill-current" />
             </div>
           </div>
           
@@ -143,7 +143,7 @@ export default function MaintenancePage() {
             <span className="text-xs font-bold uppercase tracking-[0.5em] text-primary">V8 MESH CALIBRATION IN PROGRESS</span>
           </div>
 
-          <h1 className="text-7xl md:text-[10rem] font-editorial tracking-tighter uppercase mb-8 leading-none text-white">
+          <h1 className="text-7xl md:text-[10rem] font-editorial tracking-tighter uppercase mb-8 leading-none text-foreground">
             Neural <span className="text-primary">Sync</span>
           </h1>
           
@@ -152,7 +152,7 @@ export default function MaintenancePage() {
           </p>
         </div>
 
-        <div className="bg-secondary/10 border border-white/5 backdrop-blur-3xl rounded-[3.5rem] p-10 md:p-20 shadow-2xl space-y-16 relative overflow-hidden">
+        <div className="bg-secondary/10 border border-border backdrop-blur-3xl rounded-[3.5rem] p-10 md:p-20 shadow-2xl space-y-16 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
           
           <div className="space-y-6">
@@ -163,7 +163,7 @@ export default function MaintenancePage() {
                 </div>
                 <span className="text-xl font-mono font-bold text-primary">{Math.floor(progress)}%</span>
              </div>
-             <Progress value={progress} className="h-2 bg-white/5" />
+             <Progress value={progress} className="h-2 bg-muted" />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
@@ -173,24 +173,24 @@ export default function MaintenancePage() {
             <MaintenanceStat icon={Cpu} label="V8 Isolates" status="CALIBRATING" color="text-primary" />
           </div>
 
-          <div className="pt-12 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-10">
+          <div className="pt-12 border-t border-border flex flex-col md:flex-row items-center justify-between gap-10">
              <div className="flex items-center gap-6">
                 <div className="p-5 bg-primary/5 rounded-[1.5rem] border border-primary/10">
                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
                 </div>
                 <div className="text-left">
                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Estimated Restoration</p>
-                   <p className="text-3xl font-mono font-bold text-white uppercase tracking-tighter">T-MINUS 12:44</p>
+                   <p className="text-3xl font-mono font-bold text-foreground uppercase tracking-tighter">T-MINUS 12:44</p>
                 </div>
              </div>
-             <div className="px-8 py-4 bg-white/5 border border-white/10 rounded-2xl font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-3">
+             <div className="px-8 py-4 bg-muted border border-border rounded-2xl font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 NODE_ID: TEQ_V8_PRD_CLUSTER
              </div>
           </div>
         </div>
 
-        <div className="mt-16 p-8 bg-secondary/5 border border-white/5 rounded-3xl max-w-md mx-auto flex items-start gap-6 backdrop-blur-md">
+        <div className="mt-16 p-8 bg-secondary/20 border border-border rounded-3xl max-w-md mx-auto flex items-start gap-6 backdrop-blur-md">
            <Terminal className="w-6 h-6 text-primary shrink-0 mt-1" />
            <div className="text-left space-y-2">
              <p className="text-xs font-mono text-muted-foreground uppercase font-bold tracking-widest">Master_Terminal_Log:</p>
@@ -206,8 +206,8 @@ export default function MaintenancePage() {
 
 function MaintenanceStat({ icon: Icon, label, status, color }: { icon: any, label: string, status: string, color: string }) {
   return (
-    <div className="p-8 bg-background/40 border border-white/5 rounded-[2rem] flex flex-col items-center gap-6 group hover:border-primary/40 transition-all duration-700 hover:-translate-y-2">
-       <div className={cn("p-4 rounded-2xl bg-white/5 transition-all duration-500 group-hover:scale-110", color)}>
+    <div className="p-8 bg-card border border-border rounded-[2rem] flex flex-col items-center gap-6 group hover:border-primary/40 transition-all duration-700 hover:-translate-y-2">
+       <div className={cn("p-4 rounded-2xl bg-secondary transition-all duration-500 group-hover:scale-110", color)}>
           <Icon className="w-8 h-8" />
        </div>
        <div className="text-center">

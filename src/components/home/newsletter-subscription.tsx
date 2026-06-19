@@ -113,7 +113,7 @@ export function NewsletterSubscription() {
   }, []);
 
   return (
-    <section className="py-20 lg:py-40 bg-[#050608] border-t border-white/5 relative overflow-hidden">
+    <section className="py-20 lg:py-40 bg-secondary/5 border-t border-border relative overflow-hidden">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
       
       <div className="max-w-4xl mx-auto px-6 relative z-10 text-center">
@@ -132,8 +132,8 @@ export function NewsletterSubscription() {
           </p>
         </div>
 
-        <div className="bg-secondary/10 border border-white/5 backdrop-blur-3xl p-8 lg:p-12 rounded-[2rem] sm:rounded-[3rem] shadow-2xl relative overflow-hidden group">
-          <div className="absolute top-0 right-0 p-6 opacity-10">
+        <div className="bg-card border border-border backdrop-blur-3xl p-8 lg:p-12 rounded-[2rem] sm:rounded-[3rem] shadow-2xl relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-6 opacity-5">
              <Mail className="w-12 h-12 text-primary" />
           </div>
           
@@ -143,7 +143,7 @@ export function NewsletterSubscription() {
                 placeholder="Identity Name" 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-14 bg-background/50 border-white/10 rounded-2xl focus:ring-primary focus:border-primary px-6"
+                className="h-14 bg-background border-border rounded-2xl focus:ring-primary focus:border-primary px-6"
                 required
               />
             </div>
@@ -153,21 +153,21 @@ export function NewsletterSubscription() {
                 placeholder="Neural Inbox Address" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-14 bg-background/50 border-white/10 rounded-2xl focus:ring-primary focus:border-primary px-6"
+                className="h-14 bg-background border-border rounded-2xl focus:ring-primary focus:border-primary px-6"
                 required
               />
             </div>
             <Button 
               type="submit" 
               disabled={submitting}
-              className="h-14 px-10 bg-primary hover:bg-accent text-white font-bold rounded-2xl gap-3 shadow-xl shadow-primary/20 transition-all active:scale-95"
+              className="h-14 px-10 bg-primary hover:bg-accent text-primary-foreground font-bold rounded-2xl gap-3 shadow-xl shadow-primary/20 transition-all active:scale-95"
             >
               {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
               {submitting ? "Propagating..." : "Synchronize Node"}
             </Button>
           </form>
 
-          <div className="mt-8 pt-8 border-t border-white/5 flex flex-wrap justify-center gap-8">
+          <div className="mt-8 pt-8 border-t border-border flex flex-wrap justify-center gap-8">
              <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-green-500" />
                 <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Zero-Trust Verified</span>
