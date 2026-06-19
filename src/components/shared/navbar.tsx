@@ -289,12 +289,12 @@ export function Navbar() {
 
             {user ? (
               <Link href="/portal" className="block" onClick={() => setIsOpen(false)}>
-                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-border font-bold text-base rounded-2xl gap-3 shadow-xl transition-transform">
+                <Button className="w-full h-14 bg-secondary hover:bg-secondary/80 border border-border font-bold text-base rounded-2xl gap-3 shadow-xl transition-transform text-foreground">
                   <LayoutDashboard className="w-5 h-5" /> Access Portal
                 </Button>
               </Link>
             ) : (
-              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20 transition-transform">
+              <Button onClick={() => { handleSignIn(); setIsOpen(false); }} className="w-full h-14 bg-primary hover:bg-accent text-white font-bold text-base rounded-2xl gap-3 shadow-2xl shadow-primary/20 transition-transform">
                 <Terminal className="w-5 h-5" /> {content.ctaLabel}
               </Button>
             )}

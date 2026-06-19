@@ -172,9 +172,9 @@ export default function IndustriesPage() {
                 <div className="lg:col-span-7">
                   <div className="flex items-center justify-center lg:justify-start gap-2 text-primary mb-6">
                     <Network className="w-5 h-5 fill-current" />
-                    <span className="font-bold uppercase tracking-[0.4em] text-[8px] md:text-xs">Industry Vertical Registry v8.4</span>
+                    <span className="font-bold uppercase tracking-[0.4em] text-[8px] md:text-xs text-primary">Industry Vertical Registry v8.4</span>
                   </div>
-                  <h1 className="text-4xl sm:text-6xl md:text-[6rem] lg:text-[7rem] xl:text-[8rem] font-editorial leading-[1] md:leading-[0.85] tracking-tighter uppercase mb-8">
+                  <h1 className="text-4xl sm:text-6xl md:text-[6rem] lg:text-[7rem] xl:text-[8rem] font-editorial leading-[1] md:leading-[0.85] tracking-tighter uppercase mb-8 text-foreground">
                     Solving IT <br className="hidden sm:block" />
                     <span className="text-primary">Every Industry</span>
                   </h1>
@@ -188,7 +188,7 @@ export default function IndustriesPage() {
                       placeholder="Search industry nodes..." 
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="h-14 pl-12 bg-secondary/20 border-white/5 rounded-2xl focus:ring-primary transition-all text-sm" 
+                      className="h-14 pl-12 bg-secondary/20 border-border rounded-2xl focus:ring-primary transition-all text-sm" 
                     />
                   </div>
                 </div>
@@ -211,7 +211,7 @@ export default function IndustriesPage() {
                 return (
                   <div 
                     key={ind.id} 
-                    className="group p-6 sm:p-8 bg-secondary/10 border border-white/5 rounded-[2rem] relative overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl flex flex-col justify-between min-h-[220px]"
+                    className="group p-6 sm:p-8 bg-card border border-border rounded-[2rem] relative overflow-hidden hover:border-primary/40 transition-all duration-700 tech-card-glow shadow-2xl flex flex-col justify-between min-h-[220px]"
                   >
                     <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover:opacity-10 transition-opacity">
                       <Icon className="w-20 h-20 text-primary" />
@@ -219,12 +219,12 @@ export default function IndustriesPage() {
                     
                     <div className="relative z-10">
                       <div className="flex items-center gap-4 mb-6">
-                        <div className="p-3 bg-background border border-white/10 rounded-2xl group-hover:border-primary transition-colors duration-500 shadow-xl">
+                        <div className="p-3 bg-background border border-border rounded-2xl group-hover:border-primary transition-colors duration-500 shadow-xl">
                           <Icon className="w-5 h-5 group-hover:text-primary transition-colors" />
                         </div>
                         <div className="flex flex-col">
                            <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold opacity-60">node: {String(i+1).padStart(2, '0')}</span>
-                           <h3 className="text-lg md:text-xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight uppercase truncate max-w-[140px]">{ind.name}</h3>
+                           <h3 className="text-lg md:text-xl font-headline font-bold text-foreground group-hover:text-primary transition-colors tracking-tight uppercase truncate max-w-[140px]">{ind.name}</h3>
                         </div>
                       </div>
 
@@ -233,7 +233,7 @@ export default function IndustriesPage() {
                       </p>
                     </div>
 
-                    <div className="pt-6 border-t border-white/5 flex items-center justify-between relative z-10">
+                    <div className="pt-6 border-t border-border flex items-center justify-between relative z-10">
                        <div className="flex items-center gap-2">
                           <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
                           <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest font-bold">{ind.telemetry || "SYNC_STABLE"}</span>
@@ -250,14 +250,14 @@ export default function IndustriesPage() {
             </div>
           )}
           
-          <div className="mt-20 md:mt-32 xl:mt-40 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[5rem] bg-[#050608] border border-white/5 p-8 md:p-16 xl:p-24 group text-center">
+          <div className="mt-20 md:mt-32 xl:mt-40 relative overflow-hidden rounded-[2rem] md:rounded-[3rem] xl:rounded-[5rem] bg-card border border-border p-8 md:p-16 xl:p-24 group text-center shadow-2xl">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent opacity-0 group-hover:opacity-10 transition-opacity duration-1000" />
             
             <div className="relative z-10 max-w-4xl mx-auto">
               <div className="w-16 h-16 md:w-20 xl:w-24 md:h-20 xl:h-24 bg-background border border-primary/20 rounded-2xl md:rounded-[1.5rem] xl:rounded-[2.5rem] flex items-center justify-center mb-8 md:mb-10 xl:mb-12 mx-auto group-hover:scale-110 transition-transform duration-700 shadow-2xl">
                 <Cpu className="w-8 h-8 md:w-10 xl:w-12 text-primary" />
               </div>
-              <h2 className="text-3xl md:text-5xl lg:text-7xl font-editorial uppercase leading-[0.9] tracking-tight mb-8">
+              <h2 className="text-3xl md:text-5xl lg:text-7xl font-editorial uppercase leading-[0.9] tracking-tight mb-8 text-foreground">
                 Ready to Architect <br />
                 <span className="text-primary">Your Own Sector?</span>
               </h2>
@@ -265,7 +265,7 @@ export default function IndustriesPage() {
                 Initialize a discovery protocol with our TEQ Assistant to explore how we can optimize your specific industry mesh.
               </p>
               <Link href="/ai-assistant">
-                <Button size="lg" className="h-14 md:h-16 lg:h-20 px-8 lg:px-12 rounded-full font-bold text-xs lg:text-xl bg-white text-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-[0.2em] gap-4">
+                <Button size="lg" className="h-14 md:h-16 lg:h-20 px-8 lg:px-12 rounded-full font-bold text-xs lg:text-xl bg-primary text-white hover:bg-accent transition-all shadow-2xl uppercase tracking-[0.2em] gap-4">
                   <Zap className="w-4 h-4 lg:w-6 lg:h-6" /> Initialize Sector Audit
                 </Button>
               </Link>

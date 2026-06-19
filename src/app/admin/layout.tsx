@@ -1,4 +1,3 @@
-
 "use client";
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarTrigger } from "@/components/ui/sidebar";
@@ -116,7 +115,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isUserLoading || (user && loadingStaff)) {
     return (
-      <div className="h-svh w-full bg-[#050608] flex flex-col items-center justify-center gap-6">
+      <div className="h-svh w-full bg-background flex flex-col items-center justify-center gap-6">
         <div className="relative">
           <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
              <Cpu className="w-8 h-8 text-primary animate-spin" style={{ animationDuration: '3s' }} />
@@ -130,13 +129,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!user) {
     return (
-      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-[#050608] relative overflow-hidden">
+      <div className="flex h-screen items-center justify-center flex-col gap-10 text-center p-6 bg-background relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(20,102,204,0.05)_0%,transparent_70%)]" />
         <div className="relative z-10 flex flex-col items-center">
            <div className="p-1.5 bg-primary/10 rounded-2xl border border-primary/20 shadow-2xl mb-8 group hover:border-primary/50 transition-all duration-700">
              <AnimatedLogo size="lg" />
            </div>
-           <h1 className="text-4xl md:text-6xl font-editorial tracking-tighter uppercase mb-4">Master <span className="text-primary">Terminal</span></h1>
+           <h1 className="text-4xl md:text-6xl font-editorial tracking-tighter uppercase mb-4 text-foreground">Master <span className="text-primary">Terminal</span></h1>
            <p className="text-muted-foreground text-sm md:text-lg max-w-sm font-light leading-relaxed mb-10">
               Identity handshake required to access administrative edge nodes.
            </p>
@@ -144,7 +143,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <ShieldCheck className="w-6 h-6" /> Initialize Handshake
            </Button>
            <Link href="/" className="mt-8">
-             <Button variant="link" className="text-muted-foreground hover:text-white uppercase tracking-widest text-[10px]">Return to Public Mesh</Button>
+             <Button variant="link" className="text-muted-foreground hover:text-foreground uppercase tracking-widest text-[10px]">Return to Public Mesh</Button>
            </Link>
         </div>
       </div>
@@ -153,13 +152,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!isAdmin) {
     return (
-      <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-[#050608]">
+      <div className="flex h-screen items-center justify-center flex-col gap-6 text-center p-6 bg-background">
         <div className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20 shadow-2xl shadow-destructive/10">
           <ShieldCheck className="w-14 h-14 text-destructive" />
         </div>
         <div className="space-y-4">
           <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-tighter">Terminal Restricted</h1>
-          <div className="bg-secondary/20 p-4 rounded-xl border border-white/5 max-w-xs mx-auto">
+          <div className="bg-secondary/20 p-4 rounded-xl border border-border max-w-xs mx-auto">
             <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
               <AlertCircle className="w-3 h-3" /> Active_Identity_Rejected:
             </p>
@@ -170,11 +169,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" onClick={handleLogout} className="rounded-full px-6 h-10 border-white/10 font-bold uppercase tracking-widest text-[9px]">
+          <Button variant="outline" onClick={handleLogout} className="rounded-full px-6 h-10 border-border font-bold uppercase tracking-widest text-[9px]">
             Switch Account
           </Button>
           <Link href="/">
-            <Button variant="default" className="rounded-full px-6 h-10 bg-primary font-bold uppercase tracking-widest text-[9px]">
+            <Button variant="default" className="rounded-full px-6 h-10 bg-primary text-white font-bold uppercase tracking-widest text-[9px]">
               Return Home
             </Button>
           </Link>

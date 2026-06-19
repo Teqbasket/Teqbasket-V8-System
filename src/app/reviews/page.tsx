@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -103,7 +102,7 @@ export default function ReviewsPage() {
               <Activity className="w-5 h-5 animate-pulse" />
               <span className="font-bold uppercase tracking-[0.4em] text-[8px] sm:text-xs">Endorsement Mesh v8.4</span>
             </div>
-            <h1 className="text-5xl md:text-8xl lg:text-[10rem] font-editorial tracking-tighter uppercase mb-8 leading-none">
+            <h1 className="text-5xl md:text-8xl lg:text-[10rem] font-editorial tracking-tighter uppercase mb-8 leading-none text-foreground">
               Technical <span className="text-primary">Validation</span>
             </h1>
             <p className="text-sm md:text-2xl text-muted-foreground leading-relaxed max-w-3xl mx-auto font-light">
@@ -115,12 +114,12 @@ export default function ReviewsPage() {
             
             {/* Endorsement Form */}
             <div className="lg:col-span-6 order-2 lg:order-1">
-               <Card className="bg-[#050608] border border-primary/20 p-8 md:p-12 rounded-[2.5rem] md:rounded-[4rem] shadow-2xl relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-[size:40px_40px] pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(20,102,204,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(20,102,204,0.05) 1px,transparent 1px)' }} />
+               <Card className="bg-card border border-border p-8 md:p-12 rounded-[2.5rem] md:rounded-[4rem] shadow-2xl relative overflow-hidden group">
+                  <div className="absolute inset-0 bg-[size:40px_40px] pointer-events-none opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(rgba(20,102,204,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(20,102,204,0.05) 1px,transparent 1px)' }} />
                   
                   <div className="relative z-10 space-y-10">
                      <div className="space-y-2">
-                        <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight">Initialize <span className="text-primary">Endorsement</span></h3>
+                        <h3 className="text-2xl md:text-4xl font-headline font-bold uppercase tracking-tight text-foreground">Initialize <span className="text-primary">Endorsement</span></h3>
                         <p className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Mapping user experience telemetry</p>
                      </div>
 
@@ -128,17 +127,17 @@ export default function ReviewsPage() {
                         <div className="grid md:grid-cols-2 gap-8">
                            <div className="space-y-3">
                               <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Identity_Node</Label>
-                              <Input placeholder="Full Name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required className="h-14 bg-background/50 border-white/10 rounded-2xl px-6" />
+                              <Input placeholder="Full Name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required className="h-14 bg-background border-border rounded-2xl px-6" />
                            </div>
                            <div className="space-y-3">
                               <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Neural_Inbox</Label>
-                              <Input type="email" placeholder="alexander@v8mesh.io" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required className="h-14 bg-background/50 border-white/10 rounded-2xl px-6" />
+                              <Input type="email" placeholder="alexander@v8mesh.io" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required className="h-14 bg-background border-border rounded-2xl px-6" />
                            </div>
                         </div>
 
                         <div className="space-y-3">
                            <Label className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground ml-1">Enterprise_Node</Label>
-                           <Input placeholder="Company / Organization (Optional)" value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} className="h-14 bg-background/50 border-white/10 rounded-2xl px-6" />
+                           <Input placeholder="Company / Organization (Optional)" value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} className="h-14 bg-background border-border rounded-2xl px-6" />
                         </div>
 
                         <div className="space-y-4">
@@ -151,7 +150,7 @@ export default function ReviewsPage() {
                                   onClick={() => setRating(s)}
                                   className={cn(
                                     "w-12 h-12 rounded-xl border flex items-center justify-center transition-all duration-300",
-                                    rating >= s ? "bg-primary/20 border-primary text-primary" : "bg-secondary/20 border-white/5 text-muted-foreground"
+                                    rating >= s ? "bg-primary/20 border-primary text-primary" : "bg-secondary/20 border-border text-muted-foreground"
                                   )}
                                 >
                                   <Star className={cn("w-6 h-6", rating >= s && "fill-current")} />
@@ -168,7 +167,7 @@ export default function ReviewsPage() {
                              onChange={e => setFormData({...formData, comment: e.target.value})} 
                              required 
                              rows={5} 
-                             className="bg-background/50 border-white/10 rounded-2xl px-6 py-4 resize-none leading-relaxed" 
+                             className="bg-background border-border rounded-2xl px-6 py-4 resize-none leading-relaxed" 
                            />
                         </div>
 
@@ -188,7 +187,7 @@ export default function ReviewsPage() {
             {/* Featured Mesh */}
             <div className="lg:col-span-6 space-y-12 order-1 lg:order-2">
                <div className="space-y-6">
-                  <h3 className="text-3xl lg:text-6xl font-headline font-bold uppercase tracking-tight">Verified <br/><span className="text-primary">Nodes</span></h3>
+                  <h3 className="text-3xl lg:text-6xl font-headline font-bold uppercase tracking-tight text-foreground">Verified <br/><span className="text-primary">Nodes</span></h3>
                   <p className="text-muted-foreground text-sm lg:text-lg font-light leading-relaxed max-w-md">
                      Recent performance telemetry and endorsements from our high-bandwidth enterprise partners.
                   </p>
@@ -198,7 +197,7 @@ export default function ReviewsPage() {
                   {isLoading ? (
                     <div className="py-20 flex justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary/20" /></div>
                   ) : featuredReviews?.map((rev, i) => (
-                    <Card key={rev.id} className="bg-secondary/10 border-white/5 p-8 rounded-[2rem] relative overflow-hidden group hover:border-primary/30 transition-all duration-700">
+                    <Card key={rev.id} className="bg-secondary/10 border border-border p-8 rounded-[2rem] relative overflow-hidden group hover:border-primary/30 transition-all duration-700 shadow-xl">
                        <div className="absolute top-0 right-0 p-6 opacity-5"><Quote className="w-12 h-12 text-primary" /></div>
                        <div className="relative z-10 space-y-6">
                           <div className="flex items-center gap-4">
@@ -206,9 +205,9 @@ export default function ReviewsPage() {
                                 {rev.name[0]}
                              </div>
                              <div>
-                                <h4 className="font-bold text-white uppercase tracking-tight leading-none mb-2">{rev.name}</h4>
+                                <h4 className="font-bold text-foreground uppercase tracking-tight leading-none mb-2">{rev.name}</h4>
                                 <div className="flex items-center gap-3">
-                                   <Badge variant="outline" className="bg-background/50 border-white/10 text-[8px] uppercase tracking-widest text-muted-foreground">{rev.company || "Individual Node"}</Badge>
+                                   <Badge variant="outline" className="bg-background/50 border-border text-[8px] uppercase tracking-widest text-muted-foreground">{rev.company || "Individual Node"}</Badge>
                                    <div className="flex items-center gap-0.5 text-yellow-500">
                                       {[...Array(5)].map((_, j) => <Star key={j} className={cn("w-2.5 h-2.5", j < rev.rating ? "fill-current" : "opacity-20")} />)}
                                    </div>
@@ -216,7 +215,7 @@ export default function ReviewsPage() {
                              </div>
                           </div>
                           <p className="text-sm md:text-base text-muted-foreground italic font-light leading-relaxed">&quot;{rev.comment}&quot;</p>
-                          <div className="pt-6 border-t border-white/5 flex items-center justify-between text-[8px] font-mono uppercase text-primary/60">
+                          <div className="pt-6 border-t border-border flex items-center justify-between text-[8px] font-mono uppercase text-primary/60">
                              <span>Node_Status: VERIFIED</span>
                              <span>Sync: 99.4%</span>
                           </div>
@@ -228,8 +227,8 @@ export default function ReviewsPage() {
                <div className="p-10 bg-primary/5 border border-primary/10 rounded-[3rem] text-center space-y-6 shadow-2xl relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-transparent pointer-events-none" />
                   <Zap className="w-10 h-10 text-primary mx-auto animate-pulse" />
-                  <h4 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight">Your Feedback <br className="hidden md:block" /> <span className="text-primary">Optimizes the Mesh</span></h4>
-                  <p className="text-xs md:text-sm text-muted-foreground leading-relaxed font-light px-4">
+                  <h4 className="text-xl md:text-3xl font-headline font-bold uppercase tracking-tight text-foreground">Your Feedback <br className="hidden md:block" /> <span className="text-primary">Optimizes the Mesh</span></h4>
+                  <p className="text-xs text-sm text-muted-foreground leading-relaxed font-light px-4">
                      Every review node establishes essential telemetry that our AI agents use to recalibrate and optimize technical delivery across the planetary edge.
                   </p>
                </div>
