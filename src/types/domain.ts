@@ -598,3 +598,43 @@ export interface AuditEvent extends BaseEntity {
   metadata: Record<string, any>;
   payload?: any;
 }
+
+// =========================================================================
+// REPORTING & INTELLIGENCE MESH
+// =========================================================================
+
+export interface ExecutiveSynthesisMetric {
+  current: number;
+  previous: number;
+  trend: number; // percentage
+}
+
+export interface ExecutiveSynthesis {
+  period: string;
+  capital: {
+    revenue: ExecutiveSynthesisMetric;
+    expenses: ExecutiveSynthesisMetric;
+    profit: ExecutiveSynthesisMetric;
+    tax: ExecutiveSynthesisMetric;
+    paidInvoices: ExecutiveSynthesisMetric;
+    outstandingReceivables: ExecutiveSynthesisMetric;
+  };
+  growth: {
+    newClients: number;
+    inactiveClients: number;
+    delta: number;
+  };
+  production: {
+    started: number;
+    completed: number;
+    overdue: number;
+  };
+  operations: {
+    totalHours: ExecutiveSynthesisMetric;
+    taskCompletionRate: ExecutiveSynthesisMetric;
+  };
+  risks: {
+    renewalRisks: number;
+    websiteIncidents: number;
+  };
+}
