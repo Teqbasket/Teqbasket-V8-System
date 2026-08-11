@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -25,7 +26,8 @@ import {
   Shield,
   Smartphone,
   Globe,
-  PieChart
+  PieChart,
+  Briefcase
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +44,8 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { db } from '@/core/firebase/client';
@@ -75,12 +79,31 @@ export default function CMSManager() {
     features: ['']
   });
 
+  // Industry Editor State
+  const [isIndustryDialogOpen, setIsIndustryDialogOpen] = useState(false);
+  const [selectedIndustry, setSelectedIndustry] = useState<any>(null);
+  const [industryForm, setIndustryForm] = useState({
+    title: '',
+    slug: '',
+    description: '',
+    image: '',
+    displayOrder: 0,
+    status: 'draft',
+    seoMetadata: {
+      title: '',
+      description: '',
+      keywords: ''
+    }
+  });
+
   // Unified CMS Telemetry Mesh
   const { data: blogs, loading: loadingBlogs } = useQueryMesh<any>('blogs');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('portfolio');
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services');
+  const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('industries');
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews');
 
+  // Service Logic
   const handleOpenServiceDialog = (service: any = null) => {
     if (service) {
       setSelectedService(service);
@@ -147,6 +170,85 @@ export default function CMSManager() {
     }
   };
 
+  // Industry Logic
+  const handleOpenIndustryDialog = (industry: any = null) => {
+    if (industry) {
+      setSelectedIndustry(industry);
+      setIndustryForm({
+        title: industry.title,
+        slug: industry.slug,
+        description: industry.description,
+        image: industry.image || '',
+        displayOrder: industry.displayOrder || 0,
+        status: industry.status || 'draft',
+        seoMetadata: {
+          title: industry.seoMetadata?.title || '',
+          description: industry.seoMetadata?.description || '',
+          keywords: industry.seoMetadata?.keywords?.join(', ') || ''
+        }
+      });
+    } else {
+      setSelectedIndustry(null);
+      setIndustryForm({
+        title: '',
+        slug: '',
+        description: '',
+        image: '',
+        displayOrder: industries.length,
+        status: 'draft',
+        seoMetadata: { title: '', description: '', keywords: '' }
+      });
+    }
+    setIsIndustryDialogOpen(true);
+  };
+
+  const handleSaveIndustry = async () => {
+    setIsProcessing(true);
+    try {
+      const payload = {
+        ...industryForm,
+        seoMetadata: {
+          ...industryForm.seoMetadata,
+          keywords: industryForm.seoMetadata.keywords.split(',').map(k => k.trim()).filter(Boolean)
+        }
+      };
+
+      if (selectedIndustry) {
+        await updateDoc(doc(db, 'industries', selectedIndustry.id), {
+          ...payload,
+          updatedAt: serverTimestamp()
+        });
+        toast({ title: 'Industry Stabilized', description: 'Market node updated successfully.' });
+      } else {
+        await addDoc(collection(db, 'industries'), {
+          ...payload,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          isDeleted: false
+        });
+        toast({ title: 'Industry Propagated', description: 'New market sector added to registry.' });
+      }
+      setIsIndustryDialogOpen(false);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Sync Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDeleteIndustry = async (id: string) => {
+    if (!confirm('Clinical purge requested. Are you sure?')) return;
+    setIsProcessing(true);
+    try {
+      await updateDoc(doc(db, 'industries', id), { isDeleted: true, updatedAt: serverTimestamp() });
+      toast({ title: 'Industry Purged', description: 'Node removed from operational mesh.' });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -159,7 +261,10 @@ export default function CMSManager() {
           </p>
         </div>
         <button 
-          onClick={() => activeTab === 'services' ? handleOpenServiceDialog() : null}
+          onClick={() => {
+            if (activeTab === 'services') handleOpenServiceDialog();
+            else if (activeTab === 'industries') handleOpenIndustryDialog();
+          }}
           className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25"
         >
           <Plus className="w-5 h-5" />
@@ -178,11 +283,11 @@ export default function CMSManager() {
           <TabsTrigger value="services" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
             <Layers className="w-4 h-4" /> Services
           </TabsTrigger>
+          <TabsTrigger value="industries" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
+            <Briefcase className="w-4 h-4" /> Industries
+          </TabsTrigger>
           <TabsTrigger value="reviews" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
             <Star className="w-4 h-4" /> Reviews
-          </TabsTrigger>
-          <TabsTrigger value="infrastructure" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
-            <Monitor className="w-4 h-4" /> Packages & Industries
           </TabsTrigger>
         </TabsList>
 
@@ -300,6 +405,46 @@ export default function CMSManager() {
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Display Order: {service.displayOrder}</span>
                     <span className="text-[10px] font-black uppercase tracking-widest text-primary">{service.features?.length || 0} Features</span>
                   </div>
+                </Card>
+              ))
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="industries" className="animate-fade-in-up">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {industries.length === 0 ? (
+              <div className="col-span-3">
+                <Card className="border-none glass-card p-12 text-center">
+                  <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No industry nodes synchronized.</p>
+                </Card>
+              </div>
+            ) : (
+              industries.map((industry: any) => (
+                <Card key={industry.id} className="border-none glass-card overflow-hidden group">
+                  <div className="h-40 bg-secondary/30 relative">
+                    <img src={industry.image || `https://picsum.photos/seed/${industry.id}/600/300`} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={industry.title} />
+                    <div className="absolute top-4 right-4 flex gap-2">
+                      <button onClick={() => handleOpenIndustryDialog(industry)} className="p-2 rounded-xl bg-background/80 hover:bg-primary hover:text-white transition-all">
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => handleDeleteIndustry(industry.id)} className="p-2 rounded-xl bg-background/80 hover:bg-destructive hover:text-white transition-all">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="absolute bottom-4 left-4">
+                      <Badge variant={industry.status === 'published' ? 'success' : 'secondary'}>{industry.status}</Badge>
+                    </div>
+                  </div>
+                  <CardContent className="p-6">
+                    <h3 className="text-xl font-black tracking-tight mb-2">{industry.title}</h3>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-4">/{industry.slug}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{industry.description}</p>
+                    <div className="pt-4 border-t border-border/10 flex justify-between items-center text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                      <span>Order: {industry.displayOrder}</span>
+                      <span>SEO: {industry.seoMetadata?.title ? 'Configured' : 'Missing'}</span>
+                    </div>
+                  </CardContent>
                 </Card>
               ))
             )}
@@ -450,6 +595,121 @@ export default function CMSManager() {
             <Button onClick={handleSaveService} disabled={isProcessing || !serviceForm.title} className="shadow-2xl px-12">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               {selectedService ? 'Stabilize Service' : 'Propagate Service'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Industry Editor Dialog */}
+      <Dialog open={isIndustryDialogOpen} onOpenChange={setIsIndustryDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">{selectedIndustry ? 'Edit Industry Node' : 'Initialize Industry Node'}</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate a strategic market sector for the public mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Industry Title</label>
+                <Input 
+                  placeholder="e.g. Healthcare Systems" 
+                  value={industryForm.title} 
+                  onChange={e => {
+                    const title = e.target.value;
+                    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                    setIndustryForm({...industryForm, title, slug});
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Slug (URL Path)</label>
+                <Input 
+                  placeholder="healthcare-systems" 
+                  value={industryForm.slug} 
+                  onChange={e => setIndustryForm({...industryForm, slug: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Market Propagation Description</label>
+              <Textarea 
+                placeholder="Describe the solution architecture for this sector..." 
+                className="min-h-[100px]"
+                value={industryForm.description}
+                onChange={e => setIndustryForm({...industryForm, description: e.target.value})}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Sector Image URL</label>
+              <Input 
+                placeholder="https://..." 
+                value={industryForm.image} 
+                onChange={e => setIndustryForm({...industryForm, image: e.target.value})}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 p-6 bg-secondary/10 rounded-2xl border border-border/50">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Display Priority</label>
+                <Input 
+                  type="number" 
+                  value={industryForm.displayOrder} 
+                  onChange={e => setIndustryForm({...industryForm, displayOrder: parseInt(e.target.value)})} 
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Node Status</label>
+                <Select value={industryForm.status} onValueChange={v => setIndustryForm({...industryForm, status: v})}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft Node</SelectItem>
+                    <SelectItem value="published">Live Propagation</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">SEO & Discovery Metadata</h4>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">SEO Title Override</label>
+                  <Input 
+                    placeholder="Custom Browser Title" 
+                    value={industryForm.seoMetadata.title} 
+                    onChange={e => setIndustryForm({...industryForm, seoMetadata: {...industryForm.seoMetadata, title: e.target.value}})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Meta Description</label>
+                  <Textarea 
+                    placeholder="Brief discovery summary for search mesh..." 
+                    value={industryForm.seoMetadata.description} 
+                    onChange={e => setIndustryForm({...industryForm, seoMetadata: {...industryForm.seoMetadata, description: e.target.value}})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Discovery Keywords (Comma Separated)</label>
+                  <Input 
+                    placeholder="saas, healthcare, erp, enterprise" 
+                    value={industryForm.seoMetadata.keywords} 
+                    onChange={e => setIndustryForm({...industryForm, seoMetadata: {...industryForm.seoMetadata, keywords: e.target.value}})}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsIndustryDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button onClick={handleSaveIndustry} disabled={isProcessing || !industryForm.title || !industryForm.slug} className="shadow-2xl px-12">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              {selectedIndustry ? 'Stabilize Industry' : 'Propagate Industry'}
             </Button>
           </DialogFooter>
         </DialogContent>

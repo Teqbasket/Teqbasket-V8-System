@@ -83,12 +83,21 @@
     "IndustrySchema": {
       "properties": {
         "title": { "type": "string" },
+        "slug": { "type": "string" },
         "description": { "type": "string" },
-        "icon": { "type": "string" },
         "image": { "type": "string" },
-        "displayOrder": { "type": "number" }
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "seoMetadata": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "keywords": { "type": "array", "items": { "type": "string" } }
+          }
+        }
       },
-      "required": ["title", "description"]
+      "required": ["title", "slug", "description"]
     },
     "PackageSchema": {
       "properties": {
