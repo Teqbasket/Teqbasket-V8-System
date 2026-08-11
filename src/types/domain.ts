@@ -29,12 +29,12 @@ export interface NotificationPreferences {
   sms: boolean;
   push: boolean;
   whatsapp: boolean;
-  deadlineThresholds: number[]; // e.g. [14, 7, 3, 1]
+  deadlineThresholds: number[]; 
 }
 
 export interface AudioPreferences {
   masterMute: boolean;
-  volume: number; // 0 to 1
+  volume: number; 
   enableSent: boolean;
   enableReceived: boolean;
   enableNotifications: boolean;
@@ -52,7 +52,6 @@ export interface UserProfile extends BaseEntity {
   designation?: string;
   department?: string;
   lastLogin?: any;
-  // Security Hardening
   failedAttempts?: number;
   lockedUntil?: any;
   lockReason?: string;
@@ -60,6 +59,37 @@ export interface UserProfile extends BaseEntity {
   identityVerified?: boolean;
   notificationPreferences: NotificationPreferences;
   audioPreferences: AudioPreferences;
+}
+
+// =========================================================================
+// CHAT MESH
+// =========================================================================
+
+export type ChatRoomType = 'DM' | 'GROUP' | 'PROJECT' | 'LEADERSHIP' | 'INTERNAL';
+
+export interface ChatRoom extends BaseEntity {
+  type: ChatRoomType;
+  participants: string[]; // UIDs
+  title?: string;
+  projectId?: string;
+  isInternalOnly: boolean;
+  lastMessage?: {
+    content: string;
+    senderId: string;
+    senderName: string;
+    timestamp: any;
+  };
+}
+
+export interface ChatMessage extends BaseEntity {
+  roomId: string;
+  senderId: string;
+  senderName: string;
+  content: string;
+  type: 'text' | 'system' | 'file';
+  fileUrl?: string;
+  timestamp: any;
+  readBy: string[]; // UIDs
 }
 
 // =========================================================================
@@ -82,7 +112,8 @@ export type NotificationEvent =
   | 'DEADLINE_ALERT'
   | 'TASK_ASSIGNMENT'
   | 'TASK_REVIEW_DECISION'
-  | 'SECURITY_ALERT';
+  | 'SECURITY_ALERT'
+  | 'CHAT_MESSAGE';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 
@@ -93,7 +124,7 @@ export interface Notification extends BaseEntity {
   recipientUid: string;
   status: 'unread' | 'read';
   severity: NotificationSeverity;
-  resource?: string; // e.g. 'projects'
+  resource?: string; 
   resourceId?: string;
   channels: NotificationChannel[];
 }
@@ -143,9 +174,9 @@ export interface InvoiceLineItem {
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
-  amount: number; // Subtotal
+  amount: number; 
   tax: number;
-  total: number; // Total with tax
+  total: number; 
   amountPaid: number;
   balance: number;
   dueDate: string;
@@ -198,12 +229,12 @@ export interface Project extends BaseEntity {
   actualCompletionDate?: any;
   productionUrl?: string;
   priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
-  team: string[]; // Array of Staff Member UIDs
-  progress: number; // 0-100
-  blueprint?: string; // Narrative/Technical details
+  team: string[]; 
+  progress: number; 
+  blueprint?: string; 
   desktopPreviewUrl?: string;
   mobilePreviewUrl?: string;
-  assets: string[]; // Array of media mesh URLs
+  assets: string[]; 
   internalNotes?: string;
   clientNotes?: string;
   status: ProjectStatus;
@@ -240,7 +271,7 @@ export interface TimeEntry extends BaseEntity {
   userId: string;
   taskId: string;
   projectId: string;
-  date: string; // YYYY-MM-DD
+  date: string; 
   totalSeconds: number;
   status: 'RUNNING' | 'IDLE';
   activeStartTime: any | null; 
@@ -340,8 +371,8 @@ export interface Document extends BaseEntity {
 export interface PortfolioEntry extends BaseEntity {
   projectId: string;
   title: string;
-  clientName: string; // Public display name
-  description: string; // Summary/Narrative
+  clientName: string; 
+  description: string; 
   serviceId?: string;
   images?: string[];
   desktopPreviewUrl?: string;

@@ -66,7 +66,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const isClient = profile?.roles?.includes('CLIENT');
 
-  // Close mobile nav on path change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -85,6 +84,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       label: "Operations",
       items: [
         { icon: LayoutDashboard, label: 'Hub', href: '/dashboard', permission: null },
+        { icon: MessageSquare, label: 'Chat Mesh', href: '/dashboard/chat', permission: null },
         { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
@@ -189,7 +189,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
-      {/* Desktop Sidebar */}
       <aside 
         className={cn(
           "hidden lg:flex transition-all duration-500 border-r glass-card flex-col z-[60]",
@@ -199,7 +198,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <NavContent />
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
       {mobileOpen && (
         <div 
           className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden"
@@ -207,7 +205,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         />
       )}
 
-      {/* Mobile Sidebar */}
       <aside 
         className={cn(
           "fixed inset-y-0 left-0 w-72 bg-card border-r z-[80] lg:hidden transition-transform duration-300 flex flex-col",
@@ -222,7 +219,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <NavContent />
       </aside>
 
-      {/* Main Command Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         <header className="h-20 glass-nav px-4 lg:px-8 flex items-center justify-between z-50 gap-4">
           <div className="flex items-center gap-4 flex-1">
@@ -323,7 +319,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-12 custom-scrollbar liquid-mesh">
           <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
-            {/* Breadcrumb Logic */}
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
               <Link href="/dashboard" className="hover:text-primary transition-colors">OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
