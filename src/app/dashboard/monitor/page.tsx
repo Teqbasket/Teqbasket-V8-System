@@ -25,7 +25,10 @@ import {
   Layers,
   Lock,
   Zap,
-  Layout
+  Layout,
+  RefreshCcw,
+  Wifi,
+  ShieldAlert
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -135,6 +138,27 @@ export default function WebsiteMonitorHub() {
     }
   };
 
+  const handleScan = async (id: string) => {
+    setIsProcessing(id);
+    try {
+      const res = await fetch('/api/monitoring/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domainId: id })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: "Forensic Scan Stabilized", description: "Node telemetry updated in registry." });
+      } else {
+        toast({ variant: "destructive", title: "Scan Failed", description: data.error });
+      }
+    } catch (e) {
+      toast({ variant: "destructive", title: "Engine Timeout" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handlePurge = async (id: string) => {
     if (!user) return;
     setIsProcessing(id);
@@ -221,45 +245,73 @@ export default function WebsiteMonitorHub() {
             const daysLeft = item.expiryDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 365;
             const isCritical = daysLeft < 30;
             const clientNode = clients.find((c: any) => c.id === item.clientId);
-            const projectNode = projects.find((p: any) => p.id === item.projectId);
+            
+            const telemetry = item.monitoringTelemetry;
+            const isUp = telemetry?.status === 'UP';
+            const isDown = telemetry?.status === 'DOWN';
 
             return (
               <Card key={item.id} className={cn(
                 "border-none glass-card group hover:bg-secondary/5 transition-all overflow-hidden",
-                isCritical && "border-l-4 border-orange-500"
+                isCritical && "border-l-4 border-orange-500",
+                isDown && "border-l-4 border-destructive"
               )}>
                 <CardContent className="p-8 flex flex-col lg:flex-row items-center justify-between gap-8">
                   <div className="flex items-center gap-8 flex-1 min-w-0">
                     <div className={cn(
                       "w-16 h-16 rounded-[1.5rem] flex items-center justify-center border transition-all duration-500",
-                      isCritical ? "bg-orange-500/10 border-orange-500/20 text-orange-500" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
+                      isDown ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                      isCritical ? "bg-orange-500/10 border-orange-500/20 text-orange-500" : 
+                      "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
                     )}>
-                      <Globe className="w-8 h-8" />
+                      {isDown ? <ShieldAlert className="w-8 h-8" /> : <Globe className="w-8 h-8" />}
                     </div>
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-3">
                         <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate">{item.domain}</h3>
                         <Badge variant="outline" className="font-mono text-[8px] opacity-60">{item.displayId}</Badge>
-                        <StatusIndicator status={item.monitoringStatus === 'ACTIVE' ? 'success' : 'pending'} label={item.monitoringStatus} />
+                        <StatusIndicator 
+                          status={isUp ? 'success' : isDown ? 'error' : 'pending'} 
+                          label={telemetry?.status || 'INITIALIZING'} 
+                        />
                       </div>
                       <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                         <span className="flex items-center gap-2"><Server className="w-3.5 h-3.5" /> {item.hostingProvider}</span>
-                        <span className="flex items-center gap-2"><CreditCard className="w-3.5 h-3.5" /> {item.registrar}</span>
                         <span className="flex items-center gap-2 text-primary/80"><Briefcase className="w-3.5 h-3.5" /> {clientNode?.company || 'Internal Asset'}</span>
+                        {telemetry?.lastLatency && (
+                          <span className="flex items-center gap-2"><Zap className="w-3.5 h-3.5 text-accent" /> {telemetry.lastLatency}ms</span>
+                        )}
+                        {telemetry?.sslValid !== undefined && (
+                          <span className={cn("flex items-center gap-2", telemetry.sslValid ? "text-green-500" : "text-destructive")}>
+                            <Lock className="w-3.5 h-3.5" /> SSL {telemetry.sslValid ? 'Verified' : 'Invalid'}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-12 shrink-0">
                     <div className="text-center space-y-1">
-                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">SSL Expiry</p>
-                      <p className="text-sm font-bold">{item.sslMetadata?.expiry ? format(item.sslMetadata.expiry.toDate(), 'MMM dd, yyyy') : 'N/A'}</p>
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">HTTP Status</p>
+                      <p className={cn("text-sm font-bold", isUp ? "text-green-500" : isDown ? "text-destructive" : "")}>
+                        {telemetry?.lastResponseCode || '---'}
+                      </p>
                     </div>
                     <div className="text-center space-y-1">
                       <p className={cn("text-[9px] font-black uppercase tracking-[0.2em]", isCritical ? "text-orange-500" : "text-muted-foreground")}>Domain Terminus</p>
                       <p className={cn("text-sm font-black", isCritical ? "text-orange-600" : "")}>{item.expiryDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'N/A'}</p>
                     </div>
                     <div className="flex items-center gap-3">
+                       <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleScan(item.id)} 
+                        disabled={isProcessing === item.id}
+                        className="rounded-xl h-11 w-11 hover:bg-primary/10"
+                        title="Forensic Scan"
+                       >
+                          {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5 text-primary" />}
+                       </Button>
                        <Button variant="ghost" size="icon" onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl h-11 w-11"><ExternalLink className="w-5 h-5" /></Button>
                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(item)} className="rounded-xl h-11 w-11"><Edit3 className="w-5 h-5" /></Button>
                        <Button variant="ghost" size="icon" onClick={() => handlePurge(item.id)} disabled={isProcessing === item.id} className="rounded-xl h-11 w-11 hover:text-destructive">

@@ -61,6 +61,30 @@ export async function stabilizeDomainNode(adminUid: string, data: any) {
   }
 }
 
+export async function recordScanTelemetry(domainId: string, telemetry: any) {
+  try {
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await adminDb.collection('domains').doc(domainId).update({
+      monitoringTelemetry: {
+        ...telemetry,
+        lastChecked: timestamp
+      },
+      updatedAt: timestamp
+    });
+
+    // Sub-collection for historical uptime mesh
+    await adminDb.collection('domains').doc(domainId).collection('scan_history').add({
+      ...telemetry,
+      timestamp
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[DEVOPS MESH] Telemetry Record Failure:', error);
+    return { success: false };
+  }
+}
+
 export async function purgeDomainNode(adminUid: string, id: string) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);

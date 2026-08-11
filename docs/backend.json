@@ -74,6 +74,17 @@
             "type": { "type": "string" }
           }
         },
+        "monitoringTelemetry": {
+          "type": "object",
+          "properties": {
+            "status": { "type": "string", "enum": ["UP", "DOWN", "DEGRADED", "INITIALIZING"] },
+            "lastResponseCode": { "type": "number" },
+            "lastLatency": { "type": "number" },
+            "lastChecked": { "type": "timestamp" },
+            "sslValid": { "type": "boolean" },
+            "uptimeScore": { "type": "number" }
+          }
+        },
         "productionUrl": { "type": "string" },
         "monitoringStatus": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "ALERT"] },
         "createdAt": { "type": "timestamp" },

@@ -521,6 +521,16 @@ export interface Document extends BaseEntity {
 // CMS & DEVOPS MESH
 // =========================================================================
 
+export interface MonitoringTelemetry {
+  status: 'UP' | 'DOWN' | 'DEGRADED' | 'INITIALIZING';
+  lastResponseCode: number;
+  lastLatency: number;
+  lastChecked: any;
+  sslValid: boolean;
+  sslExpiry?: any;
+  uptimeScore: number;
+}
+
 export interface DevOpsDomain extends BaseEntity {
   projectId: string;
   clientId: string;
@@ -539,6 +549,7 @@ export interface DevOpsDomain extends BaseEntity {
   };
   productionUrl: string;
   monitoringStatus: 'ACTIVE' | 'INACTIVE' | 'ALERT';
+  monitoringTelemetry?: MonitoringTelemetry;
 }
 
 export interface PortfolioEntry extends BaseEntity {
