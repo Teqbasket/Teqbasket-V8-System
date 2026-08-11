@@ -90,7 +90,7 @@
         "displayId": { "type": "string" },
         "projectId": { "type": "string" },
         "clientId": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "published"] }
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "HIDDEN"] }
       }
     },
     "DomainSchema": {

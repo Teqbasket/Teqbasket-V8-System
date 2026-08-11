@@ -29,7 +29,10 @@ import {
   PieChart,
   Briefcase,
   CreditCard,
-  DollarSign
+  DollarSign,
+  ThumbsUp,
+  ThumbsDown,
+  EyeOff
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -54,6 +57,9 @@ import { db } from '@/core/firebase/client';
 import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { moderateReview } from '@/app/actions/review-management';
+import { useUser } from '@/hooks/use-user';
+import type { ReviewStatus } from '@/types/domain';
 
 const ICON_OPTIONS = [
   { value: 'Zap', icon: Zap, label: 'Performance' },
@@ -68,7 +74,8 @@ const ICON_OPTIONS = [
 export default function CMSManager() {
   const [activeTab, setActiveTab] = useState('blogs');
   const { toast } = useToast();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const { user } = useUser();
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
   // Service Editor State
   const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
@@ -122,6 +129,19 @@ export default function CMSManager() {
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews');
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages');
 
+  const handleModerate = async (reviewId: string, status: ReviewStatus) => {
+    if (!user) return;
+    setIsProcessing(reviewId);
+    try {
+      const result = await moderateReview(user.uid, reviewId, status);
+      if (result.success) {
+        toast({ title: 'Moderation Synchronized', description: `Review is now clinically ${status}.` });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   // Service Logic
   const handleOpenServiceDialog = (service: any = null) => {
     if (service) {
@@ -147,7 +167,7 @@ export default function CMSManager() {
   };
 
   const handleSaveService = async () => {
-    setIsProcessing(true);
+    setIsProcessing('save-service');
     try {
       if (selectedService) {
         const serviceRef = doc(db, 'services', selectedService.id);
@@ -169,13 +189,13 @@ export default function CMSManager() {
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Operation Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
   const handleDeleteService = async (id: string) => {
     if (!confirm('Are you sure you want to clinically remove this service from the registry?')) return;
-    setIsProcessing(true);
+    setIsProcessing(id);
     try {
       await updateDoc(doc(db, 'services', id), {
         isDeleted: true,
@@ -185,7 +205,7 @@ export default function CMSManager() {
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
@@ -222,7 +242,7 @@ export default function CMSManager() {
   };
 
   const handleSaveIndustry = async () => {
-    setIsProcessing(true);
+    setIsProcessing('save-industry');
     try {
       const payload = {
         ...industryForm,
@@ -251,20 +271,20 @@ export default function CMSManager() {
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Sync Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
   const handleDeleteIndustry = async (id: string) => {
     if (!confirm('Clinical purge requested. Are you sure?')) return;
-    setIsProcessing(true);
+    setIsProcessing(id);
     try {
       await updateDoc(doc(db, 'industries', id), { isDeleted: true, updatedAt: serverTimestamp() });
       toast({ title: 'Industry Purged', description: 'Node removed from operational mesh.' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
@@ -303,7 +323,7 @@ export default function CMSManager() {
   };
 
   const handleSavePackage = async () => {
-    setIsProcessing(true);
+    setIsProcessing('save-package');
     try {
       const payload = {
         ...packageForm,
@@ -330,20 +350,20 @@ export default function CMSManager() {
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Operation Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
   const handleDeletePackage = async (id: string) => {
     if (!confirm('Are you sure you want to clinically purge this pricing node?')) return;
-    setIsProcessing(true);
+    setIsProcessing(id);
     try {
       await updateDoc(doc(db, 'packages', id), { isDeleted: true, updatedAt: serverTimestamp() });
       toast({ title: 'Package Purged', description: 'Tier removed from operational registry.' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
@@ -618,11 +638,11 @@ export default function CMSManager() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border/50 bg-secondary/10">
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Client</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Client Node</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Reputation Narrative</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Rating</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Actions</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Moderation Mesh</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/20">
@@ -634,8 +654,8 @@ export default function CMSManager() {
                             <img src={review.avatar || `https://picsum.photos/seed/${review.id}/100/100`} alt="Avatar" />
                           </div>
                           <div>
-                            <p className="font-bold">{review.clientName}</p>
-                            <p className="text-[9px] text-muted-foreground">{review.clientRole}</p>
+                            <p className="font-bold">{review.clientName || review.displayName}</p>
+                            <p className="text-[9px] text-muted-foreground uppercase font-black">{review.companyName || 'Corporate Node'}</p>
                           </div>
                         </div>
                       </td>
@@ -650,10 +670,47 @@ export default function CMSManager() {
                         </div>
                       </td>
                       <td className="p-6">
-                        <Badge variant={review.isApproved ? 'success' : 'warning'}>{review.isApproved ? 'Approved' : 'Pending'}</Badge>
+                        <StatusIndicator 
+                          status={review.status === 'APPROVED' ? 'success' : review.status === 'REJECTED' ? 'error' : review.status === 'HIDDEN' ? 'info' : 'pending'} 
+                          label={review.status} 
+                        />
                       </td>
                       <td className="p-6 text-right">
-                        <button className="p-2 rounded-xl hover:bg-background/50 transition-all"><Edit3 className="w-4 h-4" /></button>
+                        <div className="flex justify-end gap-2">
+                           {review.status !== 'APPROVED' && (
+                             <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleModerate(review.id, 'APPROVED')} 
+                              disabled={isProcessing === review.id}
+                              className="h-9 w-9 rounded-xl hover:bg-green-500/10 text-green-500"
+                             >
+                               {isProcessing === review.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ThumbsUp className="h-4 w-4" />}
+                             </Button>
+                           )}
+                           {review.status !== 'REJECTED' && (
+                             <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleModerate(review.id, 'REJECTED')} 
+                              disabled={isProcessing === review.id}
+                              className="h-9 w-9 rounded-xl hover:bg-destructive/10 text-destructive"
+                             >
+                               {isProcessing === review.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ThumbsDown className="h-4 w-4" />}
+                             </Button>
+                           )}
+                           {review.status !== 'HIDDEN' && (
+                             <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleModerate(review.id, 'HIDDEN')} 
+                              disabled={isProcessing === review.id}
+                              className="h-9 w-9 rounded-xl hover:bg-secondary/20"
+                             >
+                               <EyeOff className="h-4 w-4" />
+                             </Button>
+                           )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -683,7 +740,7 @@ export default function CMSManager() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Icon</label>
+                <label className="text-[10px) font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Icon</label>
                 <Select value={serviceForm.icon} onValueChange={v => setServiceForm({...serviceForm, icon: v})}>
                   <SelectTrigger className="rounded-2xl">
                     <SelectValue placeholder="Select icon" />
@@ -752,9 +809,9 @@ export default function CMSManager() {
           </div>
 
           <DialogFooter className="pt-6 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsServiceDialogOpen(false)} disabled={isProcessing}>Abort</Button>
-            <Button onClick={handleSaveService} disabled={isProcessing || !serviceForm.title} className="shadow-2xl px-12">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            <Button variant="ghost" onClick={() => setIsServiceDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
+            <Button onClick={handleSaveService} disabled={isProcessing !== null || !serviceForm.title} className="shadow-2xl px-12">
+              {isProcessing === 'save-service' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               {selectedService ? 'Stabilize Service' : 'Propagate Service'}
             </Button>
           </DialogFooter>
@@ -867,9 +924,9 @@ export default function CMSManager() {
           </div>
 
           <DialogFooter className="pt-6 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsIndustryDialogOpen(false)} disabled={isProcessing}>Abort</Button>
-            <Button onClick={handleSaveIndustry} disabled={isProcessing || !industryForm.title || !industryForm.slug} className="shadow-2xl px-12">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            <Button variant="ghost" onClick={() => setIsIndustryDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
+            <Button onClick={handleSaveIndustry} disabled={isProcessing !== null || !industryForm.title || !industryForm.slug} className="shadow-2xl px-12">
+              {isProcessing === 'save-industry' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               {selectedIndustry ? 'Stabilize Industry' : 'Propagate Industry'}
             </Button>
           </DialogFooter>
@@ -1034,9 +1091,9 @@ export default function CMSManager() {
           </div>
 
           <DialogFooter className="pt-6 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsPackageDialogOpen(false)} disabled={isProcessing}>Abort</Button>
-            <Button onClick={handleSavePackage} disabled={isProcessing || !packageForm.name || !packageForm.price} className="shadow-2xl px-12">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            <Button variant="ghost" onClick={() => setIsPackageDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
+            <Button onClick={handleSavePackage} disabled={isProcessing !== null || !packageForm.name || !packageForm.price} className="shadow-2xl px-12">
+              {isProcessing === 'save-package' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               {selectedPackage ? 'Stabilize Package' : 'Propagate Package'}
             </Button>
           </DialogFooter>

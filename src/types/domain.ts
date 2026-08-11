@@ -316,6 +316,8 @@ export interface PortfolioEntry extends BaseEntity {
   tags?: string[];
 }
 
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
+
 export interface ReviewEntry extends BaseEntity {
   projectId: string;
   clientId: string;
@@ -326,7 +328,7 @@ export interface ReviewEntry extends BaseEntity {
   content: string;
   rating: number;
   isApproved: boolean;
-  status: 'pending' | 'published';
+  status: ReviewStatus;
   token?: string;
   consentToPublish?: boolean;
 }

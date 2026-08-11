@@ -325,7 +325,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         ).catch(e => console.warn('[PROJECT KERNEL] Completion Email Failed', e));
       }
 
-      // C. Create Review Registry Placeholder
+      // C. Create Review Registry Placeholder (PENDING)
       const revSerial = Math.floor(Math.random() * 1000000);
       const revId = generateAPNId('REV', revSerial);
       await adminDb.collection('reviews').add({
@@ -334,7 +334,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         clientId: projectData.clientId,
         clientName: clientData.company || 'Unknown',
         token: reviewToken,
-        status: 'pending',
+        status: 'PENDING',
         isApproved: false,
         createdAt: timestamp,
         updatedAt: timestamp,

@@ -21,7 +21,9 @@ import {
   CheckCircle2,
   CreditCard,
   Target,
-  ArrowUpRight
+  ArrowUpRight,
+  Star,
+  Quote
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
@@ -48,6 +50,15 @@ export default function Home() {
     ]
   );
 
+  // Synchronize APPROVED Reviews for Testimonials Mesh
+  const { data: reviews, loading: loadingReviews } = useQueryMesh<any>(
+    'reviews',
+    [
+      where('status', '==', 'APPROVED'),
+      where('consentToPublish', '==', true)
+    ]
+  );
+
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground">
       {/* Liquid Navigation */}
@@ -64,7 +75,7 @@ export default function Home() {
           </div>
           
           <div className="hidden lg:flex items-center gap-10">
-            {['Solutions', 'Infrastructure', 'Team', 'Pricing'].map((item) => (
+            {['Solutions', 'Infrastructure', 'Team', 'Pricing', 'Reviews'].map((item) => (
               <Link 
                 key={item} 
                 href={item === 'Team' ? '/team' : item === 'Pricing' ? '/pricing' : `#${item.toLowerCase()}`} 
@@ -192,6 +203,46 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Testimonials Reputation Mesh */}
+      {reviews.length > 0 && (
+        <section className="py-32 bg-background relative overflow-hidden" id="reviews">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center space-y-4 mb-20">
+              <h2 className="text-sm font-black uppercase tracking-[0.4em] text-primary">Reputation Ledger</h2>
+              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Clinical Feedback</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {reviews.map((review: any) => (
+                <div key={review.id} className="p-10 rounded-[2.5rem] glass-card border border-border/50 relative group hover:bg-primary/5 transition-all duration-500">
+                  <Quote className="absolute top-8 right-10 w-12 h-12 text-primary/10 group-hover:text-primary/20 transition-colors" />
+                  
+                  <div className="flex gap-1 mb-6">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className={cn("w-4 h-4", i < review.rating ? "fill-primary text-primary" : "text-muted-foreground/30")} />
+                    ))}
+                  </div>
+
+                  <p className="text-lg font-medium leading-relaxed italic text-muted-foreground mb-8 line-clamp-4">
+                    "{review.content}"
+                  </p>
+
+                  <div className="flex items-center gap-4 pt-6 border-t border-border/20">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center font-black text-primary border border-primary/20">
+                      {review.displayName?.charAt(0) || 'U'}
+                    </div>
+                    <div>
+                      <p className="font-black text-sm">{review.displayName}</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{review.companyName || 'Corporate Partner'}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Pricing Mesh */}
       <section className="py-32 relative overflow-hidden" id="pricing">
         <div className="max-w-7xl mx-auto px-6">
@@ -247,7 +298,7 @@ export default function Home() {
                   </div>
 
                   {pkg.addOns?.length > 0 && (
-                    <div className="mb-10 p-6 bg-secondary/10 rounded-2xl border border-border/50">
+                    <div className="mb-10 p-6 bg-secondary/10 rounded-2xl border border-border/50 space-y-4">
                       <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3">Available Add-ons</p>
                       <ul className="space-y-2">
                         {pkg.addOns.map((addon: any, i: number) => (
