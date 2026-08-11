@@ -213,7 +213,7 @@ export interface TimeEntry extends BaseEntity {
 // AGREEMENT MODULE
 // =========================================================================
 
-export type AgreementStatus = 'DRAFT' | 'SENT' | 'SIGNED' | 'VOID' | 'EXPIRED';
+export type AgreementStatus = 'DRAFT' | 'SENT' | 'VIEWED' | 'SIGNED' | 'DECLINED' | 'COMPLETED' | 'VOID' | 'EXPIRED';
 
 export interface AgreementSections {
   scope: string;
@@ -232,7 +232,15 @@ export interface AgreementSignature {
   name: string;
   timestamp: any;
   ip?: string;
+  userAgent?: string;
   email?: string;
+  uid?: string;
+  signatureToken: string;
+}
+
+export interface AgreementViewEntry {
+  timestamp: any;
+  ip: string;
   uid?: string;
 }
 
@@ -247,6 +255,7 @@ export interface Agreement extends BaseEntity {
     client?: AgreementSignature;
     apn?: AgreementSignature;
   };
+  viewLog?: AgreementViewEntry[];
 }
 
 export interface AgreementTemplate extends BaseEntity {

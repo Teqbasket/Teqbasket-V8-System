@@ -21,7 +21,10 @@ import {
   ChevronRight,
   Users,
   Briefcase,
-  Target
+  Target,
+  Send,
+  Eye,
+  XCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -37,11 +40,19 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { createAgreementNode, updateAgreementStatus } from '@/app/actions/agreement-management';
+import { createAgreementNode, sendAgreementToClient } from '@/app/actions/agreement-management';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -49,7 +60,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 export default function AgreementRegistry() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useUser();
   const { toast } = useToast();
@@ -80,7 +91,7 @@ export default function AgreementRegistry() {
 
   const handleCreate = async () => {
     if (!user) return;
-    setIsProcessing(true);
+    setIsProcessing('create');
     try {
       const result = await createAgreementNode(user.uid, form);
       if (result.success) {
@@ -90,12 +101,27 @@ export default function AgreementRegistry() {
         toast({ variant: "destructive", title: "Propagation Failed", description: result.error });
       }
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
+    }
+  };
+
+  const handleSend = async (id: string) => {
+    if (!user) return;
+    setIsProcessing(id);
+    try {
+      const result = await sendAgreementToClient(user.uid, id);
+      if (result.success) {
+        toast({ title: "Document Propagated", description: "Agreement node sent for client execution." });
+      } else {
+        toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
     }
   };
 
   const handleTemplateSelect = (templateId: string) => {
-    const template = templates.find(t => t.id === templateId);
+    const template = templates.find((t: any) => t.id === templateId);
     if (template) {
       setForm({
         ...form,
@@ -105,7 +131,7 @@ export default function AgreementRegistry() {
     }
   };
 
-  const filteredAgreements = agreements.filter(a => 
+  const filteredAgreements = agreements.filter((a: any) => 
     a.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
     a.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -138,24 +164,46 @@ export default function AgreementRegistry() {
         <EmptyState icon={FileSignature} title="Registry Empty" description="No strategic agreements have been initialized." actionLabel="Create First Node" onAction={() => setIsDialogOpen(true)} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {filteredAgreements.map((agr) => (
+          {filteredAgreements.map((agr: any) => (
             <Card key={agr.id} className="border-none glass-card group hover:scale-[1.01] transition-all duration-500 overflow-hidden relative">
                <CardHeader className="p-10 pb-4 flex flex-row items-start justify-between space-y-0">
                   <div className="space-y-1">
                      <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">{agr.displayId}</p>
                      <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{agr.title}</CardTitle>
                   </div>
-                  <Badge variant={agr.status === 'SIGNED' ? 'success' : 'secondary'}>{agr.status}</Badge>
+                  <div className="flex items-center gap-2">
+                    <StatusIndicator status={['COMPLETED', 'SIGNED'].includes(agr.status) ? 'success' : agr.status === 'DECLINED' ? 'error' : 'pending'} label={agr.status} />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56 rounded-2xl glass-card p-2">
+                        <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2">Node Actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator className="bg-border/50" />
+                        <DropdownMenuItem onClick={() => router.push(`/dashboard/agreements/${agr.id}`)} className="rounded-xl px-4 py-2 font-bold gap-2">
+                           <Eye className="w-4 h-4" /> View Instrument
+                        </DropdownMenuItem>
+                        {agr.status === 'DRAFT' && (
+                          <DropdownMenuItem onClick={() => handleSend(agr.id)} className="rounded-xl px-4 py-2 font-bold gap-2 text-primary">
+                            <Send className="w-4 h-4" /> Propagate to Client
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-2 text-destructive">
+                           <XCircle className="w-4 h-4" /> Void Node
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                </CardHeader>
                <CardContent className="p-10 pt-6">
                   <div className="grid grid-cols-2 gap-8 mb-8">
                      <div className="space-y-1">
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Entity Hub</p>
-                        <p className="text-sm font-bold truncate">{clients.find(c => c.id === agr.clientId)?.company || 'Resolving...'}</p>
+                        <p className="text-sm font-bold truncate">{clients.find((c: any) => c.id === agr.clientId)?.company || 'Resolving...'}</p>
                      </div>
                      <div className="space-y-1 text-right">
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Production Link</p>
-                        <p className="text-sm font-bold truncate">{projects.find(p => p.id === agr.projectId)?.title || 'Direct Service'}</p>
+                        <p className="text-sm font-bold truncate">{projects.find((p: any) => p.id === agr.projectId)?.title || 'Direct Service'}</p>
                      </div>
                   </div>
 
@@ -163,6 +211,10 @@ export default function AgreementRegistry() {
                      <div className="flex items-center gap-3">
                         {agr.signatures?.client ? (
                           <Badge variant="success" className="gap-1.5"><ShieldCheck className="w-3 h-3" /> Client Signed</Badge>
+                        ) : agr.status === 'SENT' ? (
+                          <Badge variant="warning" className="gap-1.5 animate-pulse">Awaiting Signature</Badge>
+                        ) : agr.status === 'VIEWED' ? (
+                          <Badge variant="warning" className="gap-1.5">Viewed by Client</Badge>
                         ) : (
                           <Badge variant="outline" className="opacity-50">Pending Execution</Badge>
                         )}
@@ -196,7 +248,7 @@ export default function AgreementRegistry() {
                    <Select value={form.templateId} onValueChange={handleTemplateSelect}>
                       <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Standard Blueprint" /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                         {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                         {templates.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -208,7 +260,7 @@ export default function AgreementRegistry() {
                    <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
                       <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Client" /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                         {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -218,7 +270,7 @@ export default function AgreementRegistry() {
                       <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Project Link" /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
                          <SelectItem value="DIRECT">Direct Service (No Project)</SelectItem>
-                         {projects.filter(p => p.clientId === form.clientId).map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -250,9 +302,9 @@ export default function AgreementRegistry() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
-            <Button onClick={handleCreate} disabled={isProcessing || !form.title || !form.clientId} className="px-12 shadow-2xl">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileSignature className="w-4 h-4 mr-2" />}
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort Mission</Button>
+            <Button onClick={handleCreate} disabled={isProcessing !== null || !form.title || !form.clientId} className="px-12 shadow-2xl">
+              {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileSignature className="w-4 h-4 mr-2" />}
               Propagate Agreement
             </Button>
           </DialogFooter>

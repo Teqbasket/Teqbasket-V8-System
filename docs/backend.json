@@ -48,7 +48,7 @@
         "projectId": { "type": "string" },
         "templateId": { "type": "string" },
         "title": { "type": "string" },
-        "status": { "type": "string", "enum": ["DRAFT", "SENT", "SIGNED", "VOID", "EXPIRED"] },
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "VIEWED", "SIGNED", "DECLINED", "COMPLETED", "VOID", "EXPIRED"] },
         "sections": {
           "type": "object",
           "properties": {
@@ -73,7 +73,9 @@
                 "name": { "type": "string" },
                 "timestamp": { "type": "string", "format": "date-time" },
                 "ip": { "type": "string" },
-                "email": { "type": "string" }
+                "userAgent": { "type": "string" },
+                "email": { "type": "string" },
+                "signatureToken": { "type": "string" }
               }
             },
             "apn": {
@@ -81,8 +83,21 @@
               "properties": {
                 "name": { "type": "string" },
                 "timestamp": { "type": "string", "format": "date-time" },
-                "uid": { "type": "string" }
+                "uid": { "type": "string" },
+                "ip": { "type": "string" },
+                "signatureToken": { "type": "string" }
               }
+            }
+          }
+        },
+        "viewLog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": { "type": "string", "format": "date-time" },
+              "ip": { "type": "string" },
+              "uid": { "type": "string" }
             }
           }
         }
