@@ -7,6 +7,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
+import type { TaskStatus } from '@/types/domain';
 
 /**
  * APN Task Management Kernel
@@ -70,6 +71,107 @@ export async function createTaskNode(actorUid: string, data: any) {
     return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
     console.error('[TASK KERNEL] Initiation Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateTaskStatus(actorUid: string, taskId: string, status: TaskStatus) {
+  try {
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const taskDoc = await taskRef.get();
+
+    if (!taskDoc.exists) throw new Error('Task node not found');
+
+    const oldStatus = taskDoc.data()?.status;
+
+    await taskRef.update({
+      status,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'system-user',
+      action: 'TASK_STATUS_UPDATE',
+      resource: 'tasks',
+      resourceId: taskId,
+      status: 'success',
+      payload: { before: { status: oldStatus }, after: { status } }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function reviewTask(
+  adminUid: string, 
+  taskId: string, 
+  decision: 'approve' | 'request_changes', 
+  feedback: string
+) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.TASKS_REVIEW);
+    if (!isAuthorized) throw new Error('Insufficient privilege for mission adjudication.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const taskDoc = await taskRef.get();
+
+    if (!taskDoc.exists) throw new Error('Task node not found');
+    const taskData = taskDoc.data()!;
+
+    const status: TaskStatus = decision === 'approve' ? 'APPROVED' : 'CHANGES_REQUESTED';
+    const reviewState = decision === 'approve' ? 'APPROVED' : 'CHANGES_REQUESTED';
+
+    const batch = adminDb.batch();
+
+    // 1. Update Task Registry
+    batch.update(taskRef, {
+      status,
+      reviewState,
+      reviewFeedback: feedback,
+      reviewedBy: adminUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    // 2. Propagate Decision to Assignee Mesh
+    if (taskData.assignees && taskData.assignees.length > 0) {
+      taskData.assignees.forEach((uid: string) => {
+        const notifRef = adminDb.collection('notifications').doc();
+        batch.set(notifRef, {
+          type: 'TASK_REVIEW_DECISION',
+          title: decision === 'approve' ? 'Mission Approved' : 'Refinement Required',
+          message: `Decision recorded for ${taskData.displayId}: ${decision === 'approve' ? 'Node stabilized.' : 'Review feedback node injected.'}`,
+          resource: 'tasks',
+          resourceId: taskId,
+          recipientUid: uid,
+          status: 'unread',
+          severity: decision === 'approve' ? 'success' : 'warning',
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      });
+    }
+
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: `TASK_REVIEW_${decision.toUpperCase()}`,
+      resource: 'tasks',
+      resourceId: taskId,
+      status: 'success',
+      metadata: { feedback }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

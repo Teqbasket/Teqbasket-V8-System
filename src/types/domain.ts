@@ -189,7 +189,7 @@ export interface Project extends BaseEntity {
   startDate?: any;
   targetDate?: any;
   actualCompletionDate?: any;
-  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
   team: string[]; // Array of Staff Member UIDs
   progress: number; // 0-100
   blueprint?: string; // Narrative/Technical details
@@ -208,7 +208,7 @@ export interface Project extends BaseEntity {
 // TASK & MISSION MESH
 // =========================================================================
 
-export type TaskStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE' | 'BLOCKED' | 'CANCELLED';
+export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';
 export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
 export type TaskReviewState = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
 

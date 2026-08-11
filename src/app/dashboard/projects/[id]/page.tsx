@@ -39,7 +39,9 @@ import {
   X,
   Target,
   Timer,
-  TriangleAlert
+  TriangleAlert,
+  ThumbsUp,
+  RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -70,9 +72,12 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { createTaskNode } from '@/app/actions/task-management';
+import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task-management';
+import type { TaskStatus } from '@/types/domain';
 
 const WORKLOAD_THRESHOLD = 5;
+
+const STATUS_MESH: TaskStatus[] = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 export default function ProjectDetailNode() {
   const { id } = useParams();
@@ -93,19 +98,22 @@ export default function ProjectDetailNode() {
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   const { data: staff } = useQueryMesh<any>('staff_members');
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
-  const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'CANCELLED'])]);
-  const { data: activity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
+  const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'APPROVED'])]);
 
   // UI State
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [selectedTaskForReview, setSelectedTaskForReview] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showAllStaff, setShowStaff] = useState(false);
+  const [reviewDecision, setReviewDecision] = useState<'approve' | 'request_changes'>('approve');
+  const [reviewFeedback, setReviewFeedback] = useState('');
   
   const [taskForm, setTaskForm] = useState({
     title: '',
     description: '',
     priority: 'NORMAL',
-    status: 'TODO',
+    status: 'TODO' as TaskStatus,
     assignees: [] as string[],
     dueDate: '',
     estimatedHours: ''
@@ -159,6 +167,34 @@ export default function ProjectDetailNode() {
     }
   };
 
+  const handleStatusUpdate = async (taskId: string, status: TaskStatus) => {
+    if (!user) return;
+    try {
+      const result = await updateTaskStatus(user.uid, taskId, status);
+      if (result.success) {
+        toast({ title: "Registry Updated", description: `Task status clinically updated to ${status}.` });
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Update Failed", description: e.message });
+    }
+  };
+
+  const handleReviewTask = async () => {
+    if (!user || !selectedTaskForReview) return;
+    setIsProcessing(true);
+    try {
+      const result = await reviewTask(user.uid, selectedTaskForReview.id, reviewDecision, reviewFeedback);
+      if (result.success) {
+        toast({ title: "Decision Stabilized", description: "Review decision propagated to identity mesh." });
+        setIsReviewDialogOpen(false);
+        setSelectedTaskForReview(null);
+        setReviewFeedback('');
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const getUserWorkload = (uid: string) => {
     return allTasks.filter(t => t.assignees?.includes(uid)).length;
   };
@@ -185,11 +221,9 @@ export default function ProjectDetailNode() {
   };
 
   const sortedTasks = [...tasks].sort((a, b) => {
-    // Pin Urgent/Critical near top
     const weightA = priorityWeight[a.priority] || 0;
     const weightB = priorityWeight[b.priority] || 0;
     if (weightA !== weightB) return weightB - weightA;
-    // Then sort by due date
     if (a.dueDate && b.dueDate) return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     return 0;
   });
@@ -256,7 +290,6 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* Main Orchestration Mesh */}
       <Tabs defaultValue="overview" className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           {tabItems.map(item => (
@@ -274,7 +307,6 @@ export default function ProjectDetailNode() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">
               <ProjectHealthIndicator project={project} showExplanation />
-              
               <Card className="border-none glass-card p-10 space-y-8">
                 <div className="space-y-6">
                   <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -284,54 +316,8 @@ export default function ProjectDetailNode() {
                     {project.description || "No mission narrative established for this production node."}
                   </p>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-8 border-t border-border/20">
-                  <div className="space-y-6">
-                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Team Execution Mesh</h4>
-                    <div className="space-y-4">
-                      {project.team?.length > 0 ? project.team.map((uid: string) => {
-                        const m = staff.find((s: any) => s.uid === uid);
-                        return (
-                          <div key={uid} className="flex items-center gap-4 p-4 bg-secondary/10 rounded-2xl border border-border/50">
-                            <Avatar className="h-10 w-10 border border-primary/20">
-                              <AvatarFallback className="font-bold text-xs">{m?.name?.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-bold text-sm">{m?.name || 'Assigned Node'}</p>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-primary/70">{m?.designation || 'Specialist'}</p>
-                            </div>
-                          </div>
-                        );
-                      }) : <p className="text-xs font-bold text-muted-foreground italic">No personnel assigned to this node.</p>}
-                    </div>
-                  </div>
-
-                  <div className="space-y-6">
-                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Production Telemetry</h4>
-                    <div className="space-y-6">
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-end">
-                          <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Current Progress</span>
-                          <span className="text-xl font-black">{project.progress}%</span>
-                        </div>
-                        <Progress value={project.progress} className="h-3" />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Target Date</p>
-                          <p className="text-xs font-bold">{project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</p>
-                        </div>
-                        <div className="p-4 bg-accent/5 rounded-2xl border border-accent/10">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-accent mb-1">Priority Node</p>
-                          <p className="text-xs font-bold">{project.priority}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </Card>
             </div>
-
             <div className="space-y-8">
               <Card className="border-none glass-card bg-primary text-primary-foreground p-10 space-y-6 shadow-2xl shadow-primary/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
@@ -342,12 +328,7 @@ export default function ProjectDetailNode() {
                     <span className="text-[10px] font-black uppercase opacity-60">Status Phase</span>
                     <span className="text-sm font-black">{project.status}</span>
                   </div>
-                  <div className="flex justify-between border-b border-white/10 pb-4">
-                    <span className="text-[10px] font-black uppercase opacity-60">Capital Node</span>
-                    <span className="text-sm font-black">${project.cost?.toLocaleString()}</span>
-                  </div>
                 </div>
-                <Button variant="glass" className="w-full mt-4 h-12 font-black uppercase tracking-widest text-[10px]">Generate Telemetry Report</Button>
               </Card>
             </div>
           </div>
@@ -369,56 +350,47 @@ export default function ProjectDetailNode() {
           {tasksLoading ? (
              <div className="flex items-center justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : tasks.length === 0 ? (
-            <EmptyState 
-              icon={ClipboardCheck}
-              title="Task Registry Empty"
-              description="No granular mission items have been propagated for this project."
-              actionLabel="Create First Task"
-              onAction={() => setIsTaskDialogOpen(true)}
-            />
+            <EmptyState icon={ClipboardCheck} title="Task Registry Empty" description="No granular mission items have been propagated." actionLabel="Create First Task" onAction={() => setIsTaskDialogOpen(true)} />
           ) : (
             <div className="grid grid-cols-1 gap-4">
               {sortedTasks.map((task: any) => {
                 const isUrgent = task.priority === 'URGENT';
+                const canReview = hasPermission(APN_PERMISSIONS.TASKS_REVIEW);
+                const isSubmitted = task.status === 'SUBMITTED';
+
                 return (
                   <Card key={task.id} className={cn(
-                    "border-none glass-card group hover:bg-secondary/10 transition-all overflow-hidden relative",
+                    "border-none glass-card group transition-all overflow-hidden relative",
                     isUrgent && "border-2 border-destructive/20 animate-urgent-glow bg-destructive/5"
                   )}>
                     <CardContent className="p-6 flex items-center justify-between">
                       <div className="flex items-center gap-6 flex-1">
                         <div className={cn(
                           "w-12 h-12 rounded-2xl flex items-center justify-center border",
-                          task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-500" : 
+                          ['DONE', 'APPROVED'].includes(task.status) ? "bg-green-500/10 border-green-500/20 text-green-500" : 
                           isUrgent ? "bg-destructive/20 border-destructive/30 text-destructive" :
                           "bg-primary/5 border-primary/10 text-primary"
                         )}>
-                          {task.status === 'DONE' ? <CheckCircle2 className="w-6 h-6" /> : isUrgent ? <TriangleAlert className="w-6 h-6" /> : <Target className="w-6 h-6" />}
+                          {['DONE', 'APPROVED'].includes(task.status) ? <CheckCircle2 className="w-6 h-6" /> : isUrgent ? <TriangleAlert className="w-6 h-6" /> : <Target className="w-6 h-6" />}
                         </div>
                         <div className="space-y-1">
                           <div className="flex items-center gap-3">
                             <p className="font-bold text-lg group-hover:text-primary transition-colors">{task.title}</p>
-                            <Badge variant={isUrgent || task.priority === 'CRITICAL' ? 'destructive' : 'default'} className="text-[8px]">
-                              {task.priority}
-                            </Badge>
+                            <Badge variant={isUrgent ? 'destructive' : 'default'} className="text-[8px]">{task.priority}</Badge>
+                            {task.reviewFeedback && <Badge variant="warning" className="text-[7px]">Feedback Logged</Badge>}
                           </div>
                           <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
                             <span className="font-mono text-primary/60">{task.displayId}</span>
-                            <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> {task.estimatedHours}h Est.</span>
                             {task.dueDate && (
-                              <span className={cn(
-                                "flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border/50",
-                                isUrgent && "text-destructive border-destructive/30 bg-destructive/5 font-black"
-                              )}>
-                                <Calendar className="w-3 h-3" /> 
-                                {isUrgent ? `ACTION REQUIRED: ${getCountdown(task.dueDate)}` : `Due ${format(new Date(task.dueDate), 'MMM dd')}`}
+                              <span className={cn("flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border/50", isUrgent && "text-destructive border-destructive/30 bg-destructive/5 font-black")}>
+                                <Calendar className="w-3 h-3" /> {getCountdown(task.dueDate)}
                               </span>
                             )}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-8">
+                      <div className="flex items-center gap-6">
                          <div className="flex -space-x-2">
                             {task.assignees?.map((uid: string) => {
                               const m = staff.find((s: any) => s.uid === uid);
@@ -429,8 +401,27 @@ export default function ProjectDetailNode() {
                               );
                             })}
                          </div>
-                         <StatusIndicator status={task.status === 'DONE' ? 'success' : isUrgent ? 'error' : 'pending'} label={task.status} />
-                         <Button variant="ghost" size="icon" className="rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
+
+                         <div className="flex items-center gap-2">
+                           <Select value={task.status} onValueChange={(v: TaskStatus) => handleStatusUpdate(task.id, v)}>
+                             <SelectTrigger className="w-32 h-9 rounded-xl text-[9px] font-black uppercase tracking-widest">
+                               <SelectValue />
+                             </SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                               {STATUS_MESH.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                             </SelectContent>
+                           </Select>
+
+                           {isSubmitted && canReview && (
+                             <Button 
+                               onClick={() => { setSelectedTaskForReview(task); setIsReviewDialogOpen(true); }}
+                               size="sm" 
+                               className="h-9 px-4 rounded-xl gap-2 text-[10px] font-black uppercase tracking-widest bg-orange-500 hover:bg-orange-600"
+                             >
+                               <RotateCcw className="w-3.5 h-3.5" /> Review Mission
+                             </Button>
+                           )}
+                         </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -443,13 +434,7 @@ export default function ProjectDetailNode() {
         {/* Fallback for other tabs */}
         {tabItems.filter(t => !['overview', 'tasks', 'activity'].includes(t.id)).map(item => (
           <TabsContent key={item.id} value={item.id} className="animate-fade-in-up">
-            <EmptyState 
-              icon={item.icon}
-              title={`${item.label} Mesh`}
-              description={`The ${item.label.toLowerCase()} orchestration node is currently being stabilized within the ecosystem.`}
-              actionLabel={`Initialize ${item.label}`}
-              onAction={() => {}}
-            />
+            <EmptyState icon={item.icon} title={`${item.label} Mesh`} description="Node stabilization in progress." actionLabel={`Initialize ${item.label}`} onAction={() => {}} />
           </TabsContent>
         ))}
       </Tabs>
@@ -458,136 +443,88 @@ export default function ProjectDetailNode() {
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <DialogTitle className="text-3xl font-black tracking-tight">Initialize Mission Task</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Orchestrate a granular mission node for project personnel.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight">Initialize Task</DialogTitle>
+          </DialogHeader>
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</label><Input placeholder="e.g. V8 Kernel Mesh" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority</label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v as any})}><SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl"><SelectItem value="URGENT">URGENT</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="LOW">LOW</SelectItem></SelectContent></Select></div>
+              <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Date</label><Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} /></div>
+            </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel</label></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {availableAssignees.map((member: any) => (
+                  <div key={member.id} onClick={() => {const exists = taskForm.assignees.includes(member.uid); setTaskForm({...taskForm, assignees: exists ? taskForm.assignees.filter(id => id !== member.uid) : [...taskForm.assignees, member.uid]});}} className={cn("flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all", taskForm.assignees.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50")}>
+                    <Checkbox checked={taskForm.assignees.includes(member.uid)} className="rounded-full" />
+                    <div className="flex items-center gap-3 flex-1"><Avatar className="h-8 w-8"><AvatarFallback className="text-[10px] font-bold">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-xs font-bold">{member.name}</p></div></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button>
+            <Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="px-12 shadow-2xl">Stabilize Task</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Review Dialog */}
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4 text-center">
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20">
+                <RotateCcw className="w-8 h-8 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight">Mission Adjudication</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Record clinical decision for mission node {selectedTaskForReview?.displayId}.</DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</label>
-              <Input 
-                placeholder="e.g. Establish V8 Kernel Mesh" 
-                value={taskForm.title} 
-                onChange={e => setTaskForm({...taskForm, title: e.target.value})}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Phase</label>
-                <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
-                  <SelectTrigger className={cn("rounded-2xl", taskForm.priority === 'URGENT' && "border-destructive text-destructive font-black")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                    <SelectItem value="URGENT">URGENT (P0)</SelectItem>
-                    <SelectItem value="CRITICAL">CRITICAL</SelectItem>
-                    <SelectItem value="HIGH">HIGH</SelectItem>
-                    <SelectItem value="NORMAL">NORMAL</SelectItem>
-                    <SelectItem value="LOW">LOW</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Date</label>
-                <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} />
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Assignment</label>
-                <button 
-                   onClick={() => setShowStaff(!showAllStaff)}
-                   className="text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
-                >
-                  {showAllStaff ? 'Show Project Team' : 'Authorized Global Override'}
-                </button>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {availableAssignees.map((member: any) => {
-                  const workload = getUserWorkload(member.uid);
-                  const isOverloaded = workload >= WORKLOAD_THRESHOLD;
-                  
-                  return (
-                    <div 
-                      key={member.id} 
-                      onClick={() => {
-                        const exists = taskForm.assignees.includes(member.uid);
-                        setTaskForm({...taskForm, assignees: exists ? taskForm.assignees.filter(id => id !== member.uid) : [...taskForm.assignees, member.uid]});
-                      }}
-                      className={cn(
-                        "flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all",
-                        taskForm.assignees.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Checkbox checked={taskForm.assignees.includes(member.uid)} className="rounded-full" />
-                        <div className="flex items-center gap-3 flex-1">
-                          <Avatar className="h-8 w-8 border border-primary/10">
-                            <AvatarFallback className="text-[10px] font-bold">{member.name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-xs font-bold leading-none">{member.name}</p>
-                            <p className="text-[8px] font-black uppercase opacity-50 mt-1">{member.designation}</p>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {taskForm.assignees.includes(member.uid) && (
-                        <div className="mt-3 pt-3 border-t border-primary/10 flex items-center justify-between">
-                           <div className="flex items-center gap-1.5">
-                              <Target className={cn("w-3 h-3", isOverloaded ? "text-orange-500" : "text-primary")} />
-                              <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Active Load: {workload} Nodes</span>
-                           </div>
-                           {isOverloaded && (
-                             <Badge variant="warning" className="text-[7px] gap-1 py-0 px-1.5">
-                               <AlertCircle className="w-2 h-2" /> Peak Capacity
-                             </Badge>
-                           )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {availableAssignees.length === 0 && !showAllStaff && (
-                <p className="p-8 text-center text-xs font-bold text-muted-foreground border-2 border-dashed border-border/30 rounded-2xl italic">
-                  No project personnel assigned. Use override to select from global mesh.
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-               <div className="space-y-2">
-                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Estimated Hours</label>
-                 <div className="relative">
-                    <Timer className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input className="pl-12" placeholder="0.0" type="number" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} />
-                 </div>
-               </div>
+          <div className="py-8 space-y-8">
+            <div className="grid grid-cols-2 gap-4">
+               <button 
+                onClick={() => setReviewDecision('approve')}
+                className={cn(
+                  "p-8 rounded-[2rem] border-2 transition-all flex flex-col items-center gap-4 text-center",
+                  reviewDecision === 'approve' ? "bg-green-500/10 border-green-500 shadow-xl" : "bg-secondary/5 border-transparent grayscale opacity-60"
+                )}
+               >
+                 <ThumbsUp className={cn("w-8 h-8", reviewDecision === 'approve' ? "text-green-500" : "text-muted-foreground")} />
+                 <p className="text-xs font-black uppercase tracking-widest">Approve Work</p>
+               </button>
+               <button 
+                onClick={() => setReviewDecision('request_changes')}
+                className={cn(
+                  "p-8 rounded-[2rem] border-2 transition-all flex flex-col items-center gap-4 text-center",
+                  reviewDecision === 'request_changes' ? "bg-orange-500/10 border-orange-500 shadow-xl" : "bg-secondary/5 border-transparent grayscale opacity-60"
+                )}
+               >
+                 <AlertCircle className={cn("w-8 h-8", reviewDecision === 'request_changes' ? "text-orange-500" : "text-muted-foreground")} />
+                 <p className="text-xs font-black uppercase tracking-widest">Request Refinement</p>
+               </button>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Requirements</label>
-              <Textarea 
-                placeholder="Deep dive into technical requirements..." 
-                className="min-h-[120px]"
-                value={taskForm.description}
-                onChange={e => setTaskForm({...taskForm, description: e.target.value})}
-              />
+               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Review Feedback Mesh</label>
+               <Textarea 
+                placeholder="Document technical feedback or approval notes..." 
+                className="min-h-[120px] rounded-3xl"
+                value={reviewFeedback}
+                onChange={e => setReviewFeedback(e.target.value)}
+               />
             </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+            <Button variant="ghost" onClick={() => setIsReviewDialogOpen(false)} disabled={isProcessing}>Abort</Button>
             <Button 
-              onClick={handleCreateTask} 
-              disabled={isProcessing || !taskForm.title || taskForm.assignees.length === 0} 
-              className={cn("px-12 shadow-2xl", taskForm.priority === 'URGENT' && "bg-destructive hover:bg-destructive/90")}
+              onClick={handleReviewTask} 
+              disabled={isProcessing || !reviewFeedback}
+              className={cn("px-12 shadow-2xl", reviewDecision === 'approve' ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600')}
             >
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
-              {taskForm.priority === 'URGENT' ? 'Deploy Urgent Node' : 'Propagate Task Node'}
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              Synchronize Decision
             </Button>
           </DialogFooter>
         </DialogContent>
