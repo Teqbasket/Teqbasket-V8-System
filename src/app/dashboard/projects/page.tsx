@@ -1,7 +1,7 @@
-
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   Briefcase, 
   Layers, 
@@ -25,7 +25,8 @@ import {
   ShieldCheck,
   ClipboardCheck,
   CreditCard,
-  FileSearch
+  FileSearch,
+  ArrowUpRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -285,7 +286,7 @@ export default function ProjectDesk() {
                       )}
                     </div>
                     <button 
-                      onClick={() => { setSelectedProject(project); setEditTeam(project.team || []); setIsTeamDialogOpen(true); }}
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedProject(project); setEditTeam(project.team || []); setIsTeamDialogOpen(true); }}
                       className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"
                       title="Manage Team"
                     >
@@ -296,7 +297,7 @@ export default function ProjectDesk() {
                   <div className="flex items-center gap-4 w-full sm:w-auto">
                     {project.status === 'PLANNING' && (
                       <Button 
-                        onClick={() => openActivationCheck(project)}
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); openActivationCheck(project); }}
                         variant="outline" 
                         className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary hover:bg-primary/5"
                       >
@@ -304,9 +305,12 @@ export default function ProjectDesk() {
                         Activate Node
                       </Button>
                     )}
-                    <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary hover:gap-3 transition-all">
-                      Control Node <ArrowRight className="w-4 h-4" />
-                    </button>
+                    <Link 
+                      href={`/dashboard/projects/${project.id}`}
+                      className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary hover:gap-3 transition-all"
+                    >
+                      Control Node <ArrowUpRight className="w-4 h-4" />
+                    </Link>
                   </div>
                 </div>
               </CardContent>
@@ -537,7 +541,7 @@ export default function ProjectDesk() {
 
           <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-3">
              <div className="flex items-center gap-3">
-                <Info className="w-4 h-4 text-primary" />
+                <AlertCircle className="w-4 h-4 text-primary" />
                 <p className="text-xs font-black uppercase tracking-widest text-primary">Activation Impact</p>
              </div>
              <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
