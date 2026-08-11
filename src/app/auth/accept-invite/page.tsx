@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
@@ -6,18 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { verifyInviteToken, finalizeOnboarding } from '@/app/actions/user-management';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/core/firebase/client';
 
 /**
- * APN Team Invitation Handshake Node
- * Handles the secure onboarding of new staff identities.
+ * APN Team & Client Invitation Handshake Node
+ * Handles the secure onboarding of new identities into the mesh.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,14 +52,29 @@ function AcceptInviteContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token || !acceptedTerms) return;
     
     setIsSubmitting(true);
     try {
       const result = await finalizeOnboarding(token, password);
       if (result.success) {
-        toast({ title: "Identity Stabilized", description: "Your account is now pending administrative approval." });
-        router.push('/auth/login');
+        toast({ title: "Identity Stabilized", description: "Verifying your email node..." });
+        
+        // Auto-login to establish session for OTP verification
+        await signInWithEmailAndPassword(auth, tokenData.email, password);
+        
+        // Sync session cookie
+        const user = auth.currentUser;
+        if (user) {
+          const idToken = await user.getIdToken();
+          await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
+          });
+        }
+
+        router.push('/auth/otp');
       } else {
         toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
       }
@@ -88,6 +106,8 @@ function AcceptInviteContent() {
     );
   }
 
+  const isClient = tokenData.roles?.includes('CLIENT');
+
   return (
     <div className="w-full max-w-md space-y-8 animate-fade-in-up">
       <div className="text-center space-y-4">
@@ -96,7 +116,7 @@ function AcceptInviteContent() {
         </div>
         <h1 className="text-4xl font-black tracking-tighter text-gradient">Identity Setup</h1>
         <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
-          Registry Handshake: {tokenData.email}
+          {isClient ? 'Enterprise Portal Handshake' : 'Registry Handshake'}: {tokenData.email}
         </p>
       </div>
 
@@ -104,11 +124,11 @@ function AcceptInviteContent() {
         <CardHeader className="p-8 pb-4">
           <CardTitle className="text-2xl font-black tracking-tight">Initialize Credentials</CardTitle>
           <CardDescription className="font-medium">
-            Greetings, {tokenData.name}. Set your access key to join the APN mesh.
+            Greetings, {tokenData.name}. Set your access key and accept the ecosystem terms to join the APN mesh.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-8 space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
                 Access Key (Password)
@@ -134,15 +154,26 @@ function AcceptInviteContent() {
               </div>
             </div>
 
-            <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isSubmitting || password.length < 8}>
+            <div className="flex items-start space-x-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
+              <Checkbox 
+                id="terms" 
+                checked={acceptedTerms} 
+                onCheckedChange={(checked) => setAcceptedTerms(checked === true)} 
+              />
+              <label htmlFor="terms" className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest cursor-pointer">
+                I accept the APN WebWorks Terms of Service and data propagation protocols.
+              </label>
+            </div>
+
+            <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2 shadow-2xl" disabled={isSubmitting || password.length < 8 || !acceptedTerms}>
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Complete Handshake"}
             </Button>
           </form>
 
-          <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
+          <div className="flex items-center gap-2 p-4 bg-primary/5 rounded-2xl border border-primary/20">
             <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
             <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-              Identity auditing active. Upon stabilization, your account will require administrative activation.
+              Identity auditing active. {isClient ? 'Portal access will be granted upon email verification.' : 'Account activation pending administrative verification.'}
             </p>
           </div>
         </CardContent>

@@ -5,24 +5,33 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Mail, Loader2, Lock, AlertCircle, RefreshCcw } from 'lucide-react';
+import { Mail, Loader2, Lock, AlertCircle, RefreshCcw, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { verifyEmailOtp, initiateEmailOtp } from '@/app/actions/otp';
 
 /**
  * APN OTP Challenge Node
- * Secondary identity gate for email verification.
+ * Secondary identity gate for email verification during onboarding and sensitive operations.
  */
 export default function EmailOtpPage() {
   const [token, setToken] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [initialSent, setInitialSent] = useState(false);
   
   const router = useRouter();
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
+
+  // Initial OTP Dispatch
+  useEffect(() => {
+    if (!userLoading && user && !initialSent) {
+      handleResend(true);
+      setInitialSent(true);
+    }
+  }, [user, userLoading, initialSent]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -40,7 +49,7 @@ export default function EmailOtpPage() {
     try {
       const result = await verifyEmailOtp(user.uid, token);
       if (result.success) {
-        toast({ title: "Identity Confirmed", description: "Verification complete." });
+        toast({ title: "Identity Confirmed", description: "Email node stabilized. Redirecting to hub..." });
         router.push('/dashboard');
         router.refresh();
       } else {
@@ -57,24 +66,32 @@ export default function EmailOtpPage() {
     }
   };
 
-  const handleResend = async () => {
-    if (!user || cooldown > 0) return;
+  const handleResend = async (silent = false) => {
+    if (!user || (!silent && cooldown > 0)) return;
     
-    setIsResending(true);
+    if (!silent) setIsResending(true);
     try {
       const result = await initiateEmailOtp(user.uid, user.email!);
       if (result.success) {
-        toast({ title: "Token Sent", description: "Check your corporate inbox." });
+        if (!silent) toast({ title: "Token Dispatched", description: "Check your corporate inbox." });
         setCooldown(60);
-      } else {
+      } else if (!silent) {
         toast({ variant: "destructive", title: "Resend Blocked", description: result.error });
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "System Error", description: "Could not dispatch token." });
+      if (!silent) toast({ variant: "destructive", title: "System Error", description: "Could not dispatch token." });
     } finally {
-      setIsResending(false);
+      if (!silent) setIsResending(false);
     }
   };
+
+  if (userLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden">
@@ -87,14 +104,14 @@ export default function EmailOtpPage() {
           </div>
           <h1 className="text-4xl font-black tracking-tighter text-gradient">Email Sync</h1>
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
-            Phase 3: Digital Handshake
+            Phase 3: Digital Handshake • {user?.email}
           </p>
         </div>
 
         <Card className="border-none glass-card shadow-2xl">
           <CardHeader className="p-8 pb-4">
             <CardTitle className="text-2xl font-black tracking-tight">One-Time Token</CardTitle>
-            <CardDescription className="font-medium">Enter the 6-digit code sent to your email.</CardDescription>
+            <CardDescription className="font-medium">Enter the 6-digit code sent to your email to verify your identity node.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-6">
             <form onSubmit={handleVerify} className="space-y-5">
@@ -117,7 +134,7 @@ export default function EmailOtpPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isLoading || token.length < 6}>
+              <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2 shadow-2xl" disabled={isLoading || token.length < 6}>
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Verify Token"}
               </Button>
             </form>
@@ -125,7 +142,7 @@ export default function EmailOtpPage() {
             <div className="space-y-4">
               <Button 
                 variant="ghost" 
-                onClick={handleResend} 
+                onClick={() => handleResend()} 
                 disabled={isResending || cooldown > 0}
                 className="w-full text-[10px] font-black uppercase tracking-widest"
               >
@@ -137,10 +154,10 @@ export default function EmailOtpPage() {
                 {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend Verification Token"}
               </Button>
 
-              <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
-                <AlertCircle className="w-4 h-4 text-primary shrink-0" />
+              <div className="flex items-center gap-2 p-4 bg-primary/5 rounded-2xl border border-primary/20">
+                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                 <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                  Token expires in 5 minutes. Audit telemetry active.
+                  Initial token dispatched to {user?.email}. Registry auditing active.
                 </p>
               </div>
             </div>

@@ -7,10 +7,12 @@ import * as admin from 'firebase-admin';
 
 /**
  * APN Privileged OTP Actions
+ * 
+ * Synchronized with the Universal Identity Mesh (users collection).
  */
 
 export async function initiateEmailOtp(uid: string, email: string) {
-  const userRef = adminDb.collection('staff_members').doc(uid);
+  const userRef = adminDb.collection('users').doc(uid);
   const otpRef = userRef.collection('otp_challenges').doc('current');
 
   // 1. Check for resend cooldown
@@ -57,7 +59,7 @@ export async function initiateEmailOtp(uid: string, email: string) {
 }
 
 export async function verifyEmailOtp(uid: string, token: string) {
-  const otpRef = adminDb.collection('staff_members').doc(uid).collection('otp_challenges').doc('current');
+  const otpRef = adminDb.collection('users').doc(uid).collection('otp_challenges').doc('current');
   const otpDoc = await otpRef.get();
 
   if (!otpDoc.exists) return { success: false, error: 'No active verification session.' };
@@ -76,7 +78,6 @@ export async function verifyEmailOtp(uid: string, token: string) {
   // 2. Check Attempts
   if (attempts >= OTP_CONFIG.maxAttempts) {
     await otpRef.delete();
-    // In a real app, this might trigger an account lock
     return { success: false, error: 'Too many failed attempts. Session terminated.' };
   }
 
