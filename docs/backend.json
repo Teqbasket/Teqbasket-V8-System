@@ -20,7 +20,8 @@
     "CRM": {
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
       "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" },
-      "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" }
+      "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" },
+      "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
@@ -59,6 +60,33 @@
         "internalNotes": { "type": "string" }
       },
       "required": ["displayId", "status", "title"]
+    },
+    "ProjectSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "displayId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "packageId": { "type": "string" },
+        "cost": { "type": "number" },
+        "budget": { "type": "number" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "targetDate": { "type": "string", "format": "date-time" },
+        "completionDate": { "type": "string", "format": "date-time" },
+        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL"] },
+        "team": { "type": "array", "items": { "type": "string" } },
+        "progress": { "type": "number", "minimum": 0, "maximum": 100 },
+        "blueprint": { "type": "string", "description": "Technical narrative or JSON structure." },
+        "desktopPreviewUrl": { "type": "string" },
+        "mobilePreviewUrl": { "type": "string" },
+        "assets": { "type": "array", "items": { "type": "string" } },
+        "internalNotes": { "type": "string" },
+        "clientNotes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNING", "APPROVED", "ACTIVE", "DEVELOPMENT", "TESTING", "CLIENT_REVIEW", "COMPLETED", "PUBLISHED", "ARCHIVED", "ON_HOLD", "CANCELLED"] }
+      },
+      "required": ["clientId", "title", "status"]
     },
     "ClientSchema": {
       "properties": {

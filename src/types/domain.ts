@@ -112,6 +112,8 @@ export interface Client extends BaseEntity {
   status: ClientStatus;
   createdBy: string;
   tags: string[];
+  followUpDate?: string;
+  internalNotes?: string;
 }
 
 export type BookingStatus = 
@@ -141,6 +143,46 @@ export interface Booking extends BaseEntity {
   email: string;
   name: string;
   company?: string;
+}
+
+// =========================================================================
+// PROJECT & PRODUCTION MESH
+// =========================================================================
+
+export type ProjectStatus = 
+  | 'PLANNING' 
+  | 'APPROVED' 
+  | 'ACTIVE' 
+  | 'DEVELOPMENT' 
+  | 'TESTING' 
+  | 'CLIENT_REVIEW' 
+  | 'COMPLETED' 
+  | 'PUBLISHED' 
+  | 'ARCHIVED' 
+  | 'ON_HOLD' 
+  | 'CANCELLED';
+
+export interface Project extends BaseEntity {
+  clientId: string;
+  title: string;
+  description: string;
+  serviceId?: string;
+  packageId?: string;
+  cost: number;
+  budget: number;
+  startDate?: any;
+  targetDate?: any;
+  actualCompletionDate?: any;
+  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+  team: string[]; // Array of Staff Member UIDs
+  progress: number; // 0-100
+  blueprint?: string; // Narrative/Technical details
+  desktopPreviewUrl?: string;
+  mobilePreviewUrl?: string;
+  assets: string[]; // Array of media mesh URLs
+  internalNotes?: string;
+  clientNotes?: string;
+  status: ProjectStatus;
 }
 
 export interface AuditEvent extends BaseEntity {
