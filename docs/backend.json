@@ -7,6 +7,14 @@
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." }
     },
+    "CMS": {
+      "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
+      "portfolio": { "description": "Showcase of high-performance project nodes.", "schema": "PortfolioSchema" },
+      "services": { "description": "Clinical service offerings and capabilities.", "schema": "ServiceSchema" },
+      "industries": { "description": "Strategic target industries and solutions.", "schema": "IndustrySchema" },
+      "packages": { "description": "Pricing and service tier propagation.", "schema": "PackageSchema" },
+      "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" }
+    },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
       "sessions": { "description": "Active device and user authentication sessions." },
@@ -14,50 +22,74 @@
     }
   },
   "entities": {
-    "UserProfile": {
+    "BlogSchema": {
       "properties": {
-        "uid": { "type": "string" },
-        "email": { "type": "string" },
-        "roles": { "type": "array", "items": { "type": "string" } },
-        "permissions": { "type": "array", "items": { "type": "string" } },
-        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding", "suspended"] },
-        "identityVerified": { "type": "boolean" }
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "authorId": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "coverImage": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
       },
-      "required": ["uid", "email", "roles"]
+      "required": ["title", "slug", "content", "status"]
     },
-    "StaffProfile": {
+    "PortfolioSchema": {
       "properties": {
-        "uid": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "designation": { "type": "string" },
-        "category": { "type": "string", "enum": ["leadership", "core-team", "advisory"] },
-        "photoURL": { "type": "string" },
-        "bio": { "type": "string" },
-        "socialLinks": {
-          "type": "object",
-          "properties": {
-            "linkedin": { "type": "string" },
-            "twitter": { "type": "string" },
-            "github": { "type": "string" }
-          }
-        },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "client": { "type": "string" },
+        "image": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "url": { "type": "string" },
         "displayOrder": { "type": "number" },
-        "isPublic": { "type": "boolean" },
-        "status": { "type": "string" }
+        "isPublic": { "type": "boolean" }
       },
-      "required": ["uid", "name", "email"]
+      "required": ["title", "description"]
     },
-    "IdentityVerification": {
+    "ServiceSchema": {
       "properties": {
-        "uid": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "verifying", "approved", "rejected", "expired"] },
-        "consentGiven": { "type": "boolean" },
-        "documentType": { "type": "string" },
-        "documentUrl": { "type": "string" },
-        "reviewedBy": { "type": "string" }
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "displayOrder": { "type": "number" }
       },
-      "required": ["uid", "status", "consentGiven"]
+      "required": ["title", "description"]
+    },
+    "IndustrySchema": {
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "image": { "type": "string" },
+        "displayOrder": { "type": "number" }
+      },
+      "required": ["title", "description"]
+    },
+    "PackageSchema": {
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "string" },
+        "period": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "isPopular": { "type": "boolean" },
+        "displayOrder": { "type": "number" }
+      },
+      "required": ["name", "price"]
+    },
+    "ReviewSchema": {
+      "properties": {
+        "clientName": { "type": "string" },
+        "clientRole": { "type": "string" },
+        "content": { "type": "string" },
+        "rating": { "type": "number" },
+        "avatar": { "type": "string" },
+        "isApproved": { "type": "boolean" }
+      },
+      "required": ["clientName", "content", "rating"]
     }
   }
 }
