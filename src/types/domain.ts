@@ -152,6 +152,7 @@ export interface Project extends BaseEntity {
   description: string;
   serviceId?: string;
   packageId?: string;
+  category?: string;
   cost: number;
   budget: number;
   startDate?: any;
@@ -301,10 +302,17 @@ export interface Document extends BaseEntity {
 export interface PortfolioEntry extends BaseEntity {
   projectId: string;
   title: string;
-  description: string;
+  clientName: string; // Public display name
+  description: string; // Summary/Narrative
+  serviceId?: string;
+  images?: string[];
+  desktopPreviewUrl?: string;
+  mobilePreviewUrl?: string;
+  productionUrl?: string;
+  category?: string;
+  completionDate?: any;
   isPublic: boolean;
   status: 'draft' | 'published';
-  image?: string;
   tags?: string[];
 }
 

@@ -336,14 +336,22 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       });
     }
 
-    // D. Create Portfolio & Blog Draft Nodes
+    // D. Create Portfolio Draft Node
     const portSerial = Math.floor(Math.random() * 1000000);
     const portId = generateAPNId('DOC', portSerial);
     await adminDb.collection('portfolio').add({
       displayId: portId,
       projectId,
       title: projectData.title,
-      description: projectData.description,
+      clientName: clientData?.company || 'Confidential Client', // public display name
+      description: projectData.description, // summary/narrative
+      serviceId: projectData.serviceId || null,
+      images: projectData.assets || [],
+      desktopPreviewUrl: projectData.desktopPreviewUrl || null,
+      mobilePreviewUrl: projectData.mobilePreviewUrl || null,
+      productionUrl: productionUrl,
+      category: projectData.category || 'Technical Discovery',
+      completionDate: timestamp,
       isPublic: false,
       status: 'draft',
       createdAt: timestamp,
