@@ -6,6 +6,8 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { createInvoiceCheckoutSession } from '@/services/billing';
+import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
@@ -115,6 +117,105 @@ export async function updateInvoiceStatus(adminUid: string, invoiceId: string, s
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+export async function initializeInvoicePayment(invoiceId: string) {
+  try {
+    const invoiceDoc = await adminDb.collection('invoices').doc(invoiceId).get();
+    if (!invoiceDoc.exists) throw new Error('Invoice node not found.');
+
+    const invoice = invoiceDoc.data()!;
+    const clientDoc = await adminDb.collection('clients').doc(invoice.clientId).get();
+    const client = clientDoc.data();
+
+    if (!client) throw new Error('Client identity not synchronized.');
+
+    const session = await createInvoiceCheckoutSession({
+      invoiceId,
+      displayId: invoice.displayId,
+      customerEmail: client.email,
+      amount: invoice.balance,
+      companyName: client.company
+    });
+
+    if (!session) throw new Error('Stripe initialization failed.');
+
+    return { success: true, url: session.url };
+  } catch (error: any) {
+    console.error('[FINANCE KERNEL] Payment Init Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
+  try {
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+    const invoiceDoc = await invoiceRef.get();
+
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
+    const invoice = invoiceDoc.data()!;
+
+    // 1. Update Invoice Registry
+    await invoiceRef.update({
+      status: 'PAID',
+      amountPaid: invoice.total,
+      balance: 0,
+      stripeSessionId,
+      paymentIntentId,
+      updatedAt: timestamp
+    });
+
+    // 2. Propagate to Global Income Mesh
+    const incomeSerial = Math.floor(Math.random() * 1000000);
+    const incomeId = generateAPNId('INC', incomeSerial);
+
+    await adminDb.collection('income').add({
+      displayId: incomeId,
+      invoiceId,
+      projectId: invoice.projectId || null,
+      amount: invoice.amount,
+      taxAmount: invoice.tax,
+      status: 'APPROVED',
+      category: 'Invoiced Revenue',
+      description: `Payment for Invoice ${invoice.displayId}`,
+      paymentMethod: 'Stripe',
+      createdBy: 'stripe-webhook',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 3. Dispatch Notification to Admin Mesh
+    await adminDb.collection('notifications').add({
+      type: 'PAYMENT_RECEIVED',
+      title: 'Capital Node Verified',
+      message: `Invoice ${invoice.displayId} has been settled via Stripe. Total: $${invoice.total.toLocaleString()}`,
+      resource: 'invoices',
+      resourceId: invoiceId,
+      status: 'unread',
+      severity: 'success',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 4. Forensic Logging
+    await logAuditEvent({
+      actorUid: 'stripe-webhook',
+      actorEmail: 'billing@apn.com',
+      action: 'INVOICE_SETTLEMENT_SUCCESS',
+      resource: 'invoices',
+      resourceId: invoiceId,
+      status: 'success',
+      metadata: { stripeSessionId, amount: invoice.total }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[FINANCE KERNEL] Finalization Failure:', error);
+    throw error;
   }
 }
 

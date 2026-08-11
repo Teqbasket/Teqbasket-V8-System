@@ -1,8 +1,8 @@
 
 'use client';
 
-import React, { useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useRef, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { 
   ArrowLeft, 
   Download, 
@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  AlertCircle
 } from 'lucide-react';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,6 +25,8 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { initializeInvoicePayment } from '@/app/actions/finance';
+import { useToast } from '@/hooks/use-toast';
 
 /**
  * APN Branded Invoice View Node
@@ -32,7 +35,10 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 export default function InvoiceDocument() {
   const { id } = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
   const printRef = useRef<HTMLDivElement>(null);
+  const [isPaying, setIsPaying] = useState(false);
   
   const { data: invoice, loading: invoiceLoading } = useDocMesh<any>('invoices', id as string);
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
@@ -40,6 +46,23 @@ export default function InvoiceDocument() {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handlePay = async () => {
+    setIsPaying(true);
+    try {
+      const result = await initializeInvoicePayment(id as string);
+      if (result.success && result.url) {
+        toast({ title: "Gateway Initialized", description: "Redirecting to secure banking mesh..." });
+        window.location.href = result.url;
+      } else {
+        toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "System Error", description: e.message });
+    } finally {
+      setIsPaying(false);
+    }
   };
 
   if (invoiceLoading || clientLoading) {
@@ -60,8 +83,26 @@ export default function InvoiceDocument() {
     );
   }
 
+  const isSuccess = searchParams.get('success') === 'true';
+
   return (
     <div className="space-y-12 pb-32">
+      {/* Success Banner */}
+      {isSuccess && (
+        <Card className="border-none bg-green-500/10 border-green-500/20 p-6 flex items-center justify-between animate-fade-in-up">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center shadow-lg shadow-green-500/20">
+              <CheckCircle2 className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <p className="font-black text-green-600 uppercase tracking-widest text-xs">Payment Verified</p>
+              <p className="text-sm font-medium text-green-700/80">Capital node has been stabilized in the global ledger.</p>
+            </div>
+          </div>
+          <Button variant="ghost" onClick={() => router.replace(`/dashboard/finances/invoices/${id}`)} className="text-green-600 font-black text-[10px] uppercase">Dismiss</Button>
+        </Card>
+      )}
+
       {/* Action Mesh - Hidden on Print */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 print:hidden">
         <div className="space-y-2">
@@ -111,7 +152,9 @@ export default function InvoiceDocument() {
               </div>
 
               <div className="text-right space-y-4">
-                <h2 className="text-6xl font-black tracking-tighter text-muted-foreground/10 uppercase select-none">INVOICE</h2>
+                <h2 className="text-6xl font-black tracking-tighter text-muted-foreground/10 uppercase select-none">
+                  {invoice.status === 'PAID' ? 'RECEIPT' : 'INVOICE'}
+                </h2>
                 <div className="space-y-1">
                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Registry Token</p>
                   <p className="text-2xl font-black tracking-tight">{invoice.displayId}</p>
@@ -121,10 +164,18 @@ export default function InvoiceDocument() {
                     <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Initialization</p>
                     <p className="font-bold">{format(invoice.createdAt.toDate(), 'MMM dd, yyyy')}</p>
                   </div>
-                  <div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Terminus (Due)</p>
-                    <p className="font-bold text-destructive">{format(new Date(invoice.dueDate), 'MMM dd, yyyy')}</p>
-                  </div>
+                  {invoice.status !== 'PAID' && (
+                    <div>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Terminus (Due)</p>
+                      <p className="font-bold text-destructive">{format(new Date(invoice.dueDate), 'MMM dd, yyyy')}</p>
+                    </div>
+                  )}
+                  {invoice.status === 'PAID' && (
+                    <div>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Settlement Date</p>
+                      <p className="font-bold text-green-500">{format(invoice.updatedAt.toDate(), 'MMM dd, yyyy')}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -160,8 +211,10 @@ export default function InvoiceDocument() {
                   )}
                   <div className="flex items-center gap-4">
                     <StatusIndicator status={invoice.status === 'PAID' ? 'success' : invoice.status === 'OVERDUE' ? 'error' : 'warning'} label={invoice.status} />
-                    {invoice.status !== 'PAID' && (
-                       <Badge variant="outline" className="rounded-xl border-primary/20 text-primary">Awaiting Capital Stabilization</Badge>
+                    {invoice.status === 'PAID' && (
+                       <Badge variant="success" className="rounded-xl gap-1.5">
+                         <ShieldCheck className="w-3 h-3" /> Capital Verified
+                       </Badge>
                     )}
                   </div>
                 </div>
@@ -225,10 +278,12 @@ export default function InvoiceDocument() {
                     <span className="font-bold text-muted-foreground">Tax Liability ({invoice.taxRate}%)</span>
                     <span className="font-black">${invoice.tax.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="font-bold text-muted-foreground">Capital Transferred</span>
-                    <span className="font-black text-green-500">-${invoice.amountPaid.toLocaleString()}</span>
-                  </div>
+                  {invoice.amountPaid > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="font-bold text-muted-foreground">Capital Transferred</span>
+                      <span className="font-black text-green-500">-${invoice.amountPaid.toLocaleString()}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="p-6 bg-secondary/10 rounded-[2.5rem] space-y-4 border border-border/50">
                   <div className="flex justify-between items-end">
@@ -242,7 +297,12 @@ export default function InvoiceDocument() {
                 </div>
 
                 {invoice.status !== 'PAID' && (
-                  <Button className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-widest shadow-2xl shadow-primary/30 group print:hidden">
+                  <Button 
+                    onClick={handlePay}
+                    disabled={isPaying}
+                    className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-widest shadow-2xl shadow-primary/30 group print:hidden"
+                  >
+                    {isPaying ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <CreditCard className="w-5 h-5 mr-2" />}
                     Initialize Secure Payment <ChevronRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 )}
