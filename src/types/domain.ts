@@ -124,7 +124,7 @@ export type BookingStatus =
   | 'CONVERTED';
 
 export interface Booking extends BaseEntity {
-  clientId: string;
+  clientId?: string;
   serviceId?: string;
   status: BookingStatus;
   title: string;
@@ -134,6 +134,13 @@ export interface Booking extends BaseEntity {
   currency: string;
   notes?: string;
   internalNotes?: string;
+  // Financial Mesh
+  advancePayment?: boolean;
+  paymentStatus?: 'pending' | 'succeeded' | 'failed';
+  stripeSessionId?: string;
+  email: string;
+  name: string;
+  company?: string;
 }
 
 export interface AuditEvent extends BaseEntity {

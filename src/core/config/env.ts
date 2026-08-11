@@ -1,3 +1,4 @@
+
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
@@ -21,6 +22,7 @@ const serverEnvSchema = z.object({
   
   // Stripe Integration
   STRIPE_SECRET_KEY: z.string().min(1).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
   
   // Mail Infrastructure
   SMTP_HOST: z.string().min(1).optional(),
@@ -45,6 +47,7 @@ const processEnv = {
   FIREBASE_ADMIN_CLIENT_EMAIL: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
   FIREBASE_ADMIN_PRIVATE_KEY: process.env.FIREBASE_ADMIN_PRIVATE_KEY,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
   SMTP_HOST: process.env.SMTP_HOST,
   SMTP_PORT: process.env.SMTP_PORT,
   SMTP_USER: process.env.SMTP_USER,

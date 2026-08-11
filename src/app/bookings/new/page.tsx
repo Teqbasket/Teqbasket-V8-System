@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -24,7 +25,7 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -104,8 +105,14 @@ export default function BookingEngine() {
 
       if (result.success) {
         localStorage.removeItem(STORAGE_KEY);
-        toast({ title: "Mission Synchronized", description: `Your booking ${result.displayId} has been propagated.` });
-        router.push('/');
+        
+        if (result.checkoutUrl) {
+          toast({ title: "Redirecting to Stripe", description: "Stabilizing secure payment node..." });
+          window.location.href = result.checkoutUrl;
+        } else {
+          toast({ title: "Mission Synchronized", description: `Your booking ${result.displayId} has been propagated.` });
+          router.push('/');
+        }
       } else {
         toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
@@ -142,7 +149,7 @@ export default function BookingEngine() {
                <p className="text-2xl font-black text-primary">{Math.round(progress)}%</p>
              </div>
              <div className="w-16 h-16 rounded-full border-4 border-primary/10 flex items-center justify-center p-1">
-                <div className="w-full h-full rounded-full border-4 border-primary animate-pulse" style={{ clipPath: `inset(${100 - progress}% 0 0 0)` }} />
+                <div className="w-full h-full rounded-full border-4 border-primary" style={{ clipPath: `inset(${100 - progress}% 0 0 0)` }} />
              </div>
           </div>
         </div>
