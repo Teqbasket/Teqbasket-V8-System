@@ -8,6 +8,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
+import crypto from 'crypto';
 
 /**
  * APN Project Management Kernel
@@ -266,6 +267,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
     const clientData = clientDoc.data();
 
     // 3. Post-Completion Automation Mesh
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     
     // A. Notify Master Admin Node & Team
     const adminEmail = 'teqbasketcanada@gmail.com';
@@ -298,6 +300,9 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
 
     // B. Client Thank-You & Review Request
     if (clientData) {
+      const reviewToken = crypto.randomUUID();
+      const reviewLink = `${appUrl}/reviews/${reviewToken}`;
+
       await adminDb.collection('notifications').add({
         type: 'PROJECT_STABILIZED',
         title: 'Project Successfully Delivered',
@@ -316,7 +321,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         await sendEmail(
           clientData.email,
           `APN WebWorks: Mission Accomplished [${projectData.displayId}]`,
-          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks. We have initialized a review request in your portal; we would value your feedback on the execution mesh.`
+          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks. We value your feedback on the execution mesh. Please provide a brief review of your experience:\n\n${reviewLink}\n\nTechnical Delivery Registry: ${projectData.displayId}`
         ).catch(e => console.warn('[PROJECT KERNEL] Completion Email Failed', e));
       }
 
@@ -328,6 +333,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         projectId,
         clientId: projectData.clientId,
         clientName: clientData.company || 'Unknown',
+        token: reviewToken,
         status: 'pending',
         isApproved: false,
         createdAt: timestamp,

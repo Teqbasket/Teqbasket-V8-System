@@ -321,10 +321,14 @@ export interface ReviewEntry extends BaseEntity {
   clientId: string;
   clientName: string;
   clientRole?: string;
+  companyName?: string;
+  displayName?: string;
   content: string;
   rating: number;
   isApproved: boolean;
   status: 'pending' | 'published';
+  token?: string;
+  consentToPublish?: boolean;
 }
 
 export interface DevOpsDomain extends BaseEntity {
