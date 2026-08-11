@@ -32,41 +32,52 @@
         "health": { "type": "string", "enum": ["good", "warning", "critical"] }
       }
     },
-    "Lead": {
-      "title": "Lead",
-      "description": "CRM lead management for potential client conversion.",
+    "Task": {
+      "title": "Task",
+      "description": "Granular task within a project.",
       "type": "object",
       "properties": {
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "company": { "type": "string" },
-        "source": { "type": "string" },
-        "status": { "type": "string", "enum": ["new", "contacted", "qualified", "lost", "converted"] }
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "assigneeId": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in-progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] }
       }
     },
     "FinanceEntry": {
       "title": "Finance Entry",
-      "description": "Income and expense tracking for profit analysis.",
+      "description": "Income and expense tracking.",
       "type": "object",
       "properties": {
         "type": { "type": "string", "enum": ["income", "expense"] },
         "amount": { "type": "number" },
         "category": { "type": "string" },
         "projectId": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" }
+        "date": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "cleared", "disputed"] }
       }
     },
-    "CMSContent": {
-      "title": "CMS Content",
-      "description": "Unified content management for blog, portfolio, and services.",
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Billing document for clients.",
       "type": "object",
       "properties": {
-        "type": { "type": "string", "enum": ["blog", "portfolio", "service"] },
-        "title": { "type": "string" },
-        "slug": { "type": "string" },
-        "content": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "published": { "type": "boolean" }
+        "clientId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["draft", "sent", "paid", "overdue"] }
+      }
+    },
+    "DomainRenewal": {
+      "title": "Domain Renewal",
+      "description": "Tracking domain and hosting renewals.",
+      "type": "object",
+      "properties": {
+        "domain": { "type": "string" },
+        "provider": { "type": "string" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "autoRenew": { "type": "boolean" }
       }
     }
   },
@@ -76,27 +87,27 @@
   "firestore": {
     "/users/{userId}": {
       "schema": "UserProfile",
-      "description": "Registered users of the Business OS."
-    },
-    "/leads/{leadId}": {
-      "schema": "Lead",
-      "description": "Prospective clients and inquiries."
+      "description": "Ecosystem users."
     },
     "/projects/{projectId}": {
       "schema": "Project",
-      "description": "Active and legacy client projects."
+      "description": "Active client projects."
     },
     "/projects/{projectId}/tasks/{taskId}": {
-      "schema": "object",
-      "description": "Granular task management within projects."
+      "schema": "Task",
+      "description": "Tasks within a specific project."
     },
     "/finances/{financeId}": {
       "schema": "FinanceEntry",
-      "description": "Financial transaction ledger."
+      "description": "Global ledger."
     },
-    "/content/{contentId}": {
-      "schema": "CMSContent",
-      "description": "Public website content registry."
+    "/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Billing records."
+    },
+    "/renewals/{renewalId}": {
+      "schema": "DomainRenewal",
+      "description": "Infrastructure monitoring."
     }
   }
 }
