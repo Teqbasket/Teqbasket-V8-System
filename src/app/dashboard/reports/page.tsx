@@ -26,7 +26,12 @@ import {
   Clock,
   Layout,
   RefreshCcw,
-  Target
+  Target,
+  Sparkles,
+  SearchCode,
+  ShieldCheck,
+  TriangleAlert,
+  Download
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -53,7 +58,7 @@ import {
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import type { ExecutiveSynthesis, ExecutiveSynthesisMetric } from '@/types/domain';
+import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } from '@/types/domain';
 
 type Period = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
 
@@ -338,6 +343,41 @@ export default function IntelligenceHub() {
             </div>
           ) : synthesis && (
             <div className="space-y-12">
+               {/* Explainable Insights Mesh */}
+               <div className="space-y-6">
+                  <h3 className="text-sm font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3 ml-1">
+                    <Sparkles className="w-5 h-5" /> Explainable Trend Intelligence
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {synthesis.insights.map((insight, i) => (
+                      <Card key={i} className={cn(
+                        "border-none glass-card p-6 flex flex-col justify-between group hover:scale-[1.02] transition-all duration-500",
+                        insight.severity === 'critical' ? "bg-destructive/5 border-l-4 border-destructive" : 
+                        insight.severity === 'warning' ? "bg-orange-500/5 border-l-4 border-orange-500" :
+                        insight.severity === 'success' ? "bg-green-500/5 border-l-4 border-green-500" :
+                        "bg-primary/5 border-l-4 border-primary"
+                      )}>
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="text-[8px] font-black tracking-widest">{insight.category}</Badge>
+                            {insight.severity === 'critical' ? <TriangleAlert className="w-4 h-4 text-destructive" /> : 
+                             insight.severity === 'warning' ? <AlertCircle className="w-4 h-4 text-orange-500" /> :
+                             insight.severity === 'success' ? <ShieldCheck className="w-4 h-4 text-green-500" /> :
+                             <Info className="w-4 h-4 text-primary" />}
+                          </div>
+                          <p className="text-[11px] font-black uppercase tracking-widest opacity-60">{insight.label}</p>
+                          <p className="text-sm font-medium leading-relaxed text-foreground/90">{insight.statement}</p>
+                        </div>
+                      </Card>
+                    ))}
+                    {synthesis.insights.length === 0 && (
+                      <div className="col-span-full p-12 text-center border-2 border-dashed border-border/30 rounded-[2rem]">
+                        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Ecosystem stabilized. No anomalous trends detected.</p>
+                      </div>
+                    )}
+                  </div>
+               </div>
+
                {/* Executive Quadrants */}
                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* 1. Capital Mesh */}
@@ -495,5 +535,3 @@ export default function IntelligenceHub() {
     </div>
   );
 }
-
-import { Download } from 'lucide-react';

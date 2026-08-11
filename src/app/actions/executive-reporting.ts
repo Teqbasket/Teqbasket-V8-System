@@ -14,7 +14,7 @@ import {
   differenceInDays 
 } from 'date-fns';
 import * as admin from 'firebase-admin';
-import type { ExecutiveSynthesis, ExecutiveSynthesisMetric } from '@/types/domain';
+import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } from '@/types/domain';
 
 /**
  * APN Executive Synthesis Kernel
@@ -89,10 +89,70 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'ARCHIVED'])
       .get()).docs.filter(d => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(now))).length;
 
+    const prevOverdueCount = (await adminDb.collection('projects')
+      .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'ARCHIVED'])
+      .get()).docs.filter(d => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(subMonths(now, 1)))).length;
+
     const renewalRisksCount = allDomains.docs.filter(d => {
       const expiry = d.data().expiryDate?.toDate();
       return expiry && differenceInDays(expiry, now) <= 30 && differenceInDays(expiry, now) >= 0;
     }).length;
+
+    const insights: ExecutiveInsight[] = [];
+
+    // Revenue Insight
+    if (currRev !== prevRev) {
+      const trend = ((currRev - prevRev) / Math.max(prevRev, 1)) * 100;
+      insights.push({
+        label: 'Capital Velocity',
+        statement: `Revenue ${trend >= 0 ? 'increased' : 'decreased'} by ${Math.abs(trend).toFixed(1)}% ($${currRev.toLocaleString()} vs $${prevRev.toLocaleString()} prev).`,
+        severity: trend >= 0 ? 'success' : 'warning',
+        category: 'CAPITAL'
+      });
+    }
+
+    // Client Insight
+    const clientDelta = currClients.size - prevClients.size;
+    if (clientDelta !== 0) {
+      insights.push({
+        label: 'Identity Propagation',
+        statement: `Client registry delta is ${clientDelta > 0 ? '+' : ''}${clientDelta} units (${currClients.size} nodes active in current cycle).`,
+        severity: clientDelta >= 0 ? 'success' : 'warning',
+        category: 'GROWTH'
+      });
+    }
+
+    // Production Insight
+    const projectCompletionDelta = (currProjects.size > 0 ? (currProjects.docs.filter(d => d.data().status === 'COMPLETED').length) : 0);
+    if (overdueProjectsCount > prevOverdueCount) {
+      insights.push({
+        label: 'Production Throughput',
+        statement: `Critical adjacency alert: Overdue project nodes increased to ${overdueProjectsCount} (+${overdueProjectsCount - prevOverdueCount} from previous cycle).`,
+        severity: 'critical',
+        category: 'PRODUCTION'
+      });
+    }
+
+    // Utilization Insight
+    const utilizationTrend = prevHours > 0 ? ((currHours - prevHours) / prevHours) * 100 : (currHours > 0 ? 100 : 0);
+    if (utilizationTrend !== 0) {
+      insights.push({
+        label: 'Team Utilization',
+        statement: `Personnel load mesh shifted by ${utilizationTrend.toFixed(1)}% (${currHours.toFixed(0)}h total vs ${prevHours.toFixed(0)}h prev).`,
+        severity: 'info',
+        category: 'OPERATIONS'
+      });
+    }
+
+    // Risk Insight
+    if (renewalRisksCount > 0) {
+      insights.push({
+        label: 'Infrastructure Risk',
+        statement: `Registry terminus alert: ${renewalRisksCount} digital asset(s) are within a 30-day expiration window.`,
+        severity: 'warning',
+        category: 'RISK'
+      });
+    }
 
     const synthesis: ExecutiveSynthesis = {
       period: format(now, 'MMMM yyyy'),
@@ -124,7 +184,8 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       risks: {
         renewalRisks: renewalRisksCount,
         websiteIncidents: incidents.size
-      }
+      },
+      insights
     };
 
     return { success: true, data: synthesis };

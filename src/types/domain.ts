@@ -609,6 +609,13 @@ export interface ExecutiveSynthesisMetric {
   trend: number; // percentage
 }
 
+export interface ExecutiveInsight {
+  label: string;
+  statement: string;
+  severity: NotificationSeverity;
+  category: 'CAPITAL' | 'PRODUCTION' | 'GROWTH' | 'OPERATIONS' | 'RISK';
+}
+
 export interface ExecutiveSynthesis {
   period: string;
   capital: {
@@ -637,4 +644,5 @@ export interface ExecutiveSynthesis {
     renewalRisks: number;
     websiteIncidents: number;
   };
+  insights: ExecutiveInsight[];
 }
