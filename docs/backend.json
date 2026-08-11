@@ -7,6 +7,7 @@
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
       "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
+      "notificationTemplates": { "description": "Dynamic blueprints for communication nodes.", "schema": "NotificationTemplateSchema" },
       "deadlineAlerts": { "description": "Tracking ledger for processed deadline milestones to prevent duplicate notifications." },
       "agreements": { "description": "Legal instruments and strategic contracts.", "schema": "AgreementSchema" },
       "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" },
@@ -56,6 +57,16 @@
         "severity": { "type": "string", "enum": ["info", "success", "warning", "critical"] },
         "resource": { "type": "string" },
         "resourceId": { "type": "string" }
+      }
+    },
+    "NotificationTemplateSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "description": "The event key (e.g. PROJECT_STABILIZED)" },
+        "titleTemplate": { "type": "string" },
+        "messageTemplate": { "type": "string" },
+        "category": { "type": "string", "enum": ["OPERATIONAL", "FINANCIAL", "SECURITY"] },
+        "isActive": { "type": "boolean" }
       }
     },
     "DocumentSchema": {

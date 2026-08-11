@@ -31,7 +31,8 @@ import {
   Clock,
   BarChart3,
   FileSignature,
-  Paperclip
+  Paperclip,
+  Code
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -104,6 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: BarChart3, label: 'Intelligence Hub', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Code, label: 'Communication Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     }
   ];
@@ -327,4 +329,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
-

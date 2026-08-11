@@ -88,6 +88,14 @@ export interface Notification extends BaseEntity {
   channels: NotificationChannel[];
 }
 
+export interface NotificationTemplate extends BaseEntity {
+  name: NotificationEvent;
+  titleTemplate: string;
+  messageTemplate: string;
+  category: 'OPERATIONAL' | 'FINANCIAL' | 'SECURITY';
+  isActive: boolean;
+}
+
 // =========================================================================
 // FINANCE MODULE
 // =========================================================================

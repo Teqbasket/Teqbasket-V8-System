@@ -3,6 +3,7 @@ import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { sendEmail } from '@/services/mail';
 import { NOTIFICATION_TEMPLATES } from './templates';
+import { parseTemplate } from '@/lib/template-parser';
 import type { NotificationEvent, NotificationChannel, NotificationSeverity } from '@/types/domain';
 import * as admin from 'firebase-admin';
 
@@ -35,14 +36,27 @@ export async function dispatchNotification(
     const profile = userDoc.data()!;
     const prefs = profile.notificationPreferences || { email: true, inApp: true, sms: false };
 
-    // 2. Resolve Branded Template
-    const templateFn = NOTIFICATION_TEMPLATES[event];
-    if (!templateFn) {
-      console.error(`[NOTIFICATION KERNEL] Unhandled event type: ${event}`);
-      return;
+    // 2. Resolve Template (Dynamic DB Registry -> Static Fallback)
+    let title = '';
+    let message = '';
+
+    const templateSnap = await adminDb.collection('notificationTemplates').doc(event).get();
+    
+    if (templateSnap.exists && templateSnap.data()?.isActive) {
+      const t = templateSnap.data()!;
+      title = parseTemplate(t.titleTemplate, payload);
+      message = parseTemplate(t.messageTemplate, payload);
+    } else {
+      const templateFn = NOTIFICATION_TEMPLATES[event];
+      if (!templateFn) {
+        console.error(`[NOTIFICATION KERNEL] Unhandled event type: ${event}`);
+        return;
+      }
+      const staticContent = templateFn(payload);
+      title = staticContent.title;
+      message = staticContent.message;
     }
 
-    const { title, message } = templateFn(payload);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const channelsUsed: NotificationChannel[] = [];
 
@@ -79,13 +93,8 @@ export async function dispatchNotification(
     // C. SMS NODE (Infrastructure Placeholder)
     if (prefs.sms && profile.phone) {
       channelsUsed.push('SMS');
-      // Twilio or AWS SNS integration logic would propagate here
       console.log(`[SMS DISPATCH] To: ${profile.phone}, Message: ${message}`);
     }
-
-    // D. FUTURE: PUSH, WHATSAPP placeholders
-    // if (prefs.push) { ... }
-    // if (prefs.whatsapp) { ... }
 
     await Promise.all(dispatchMesh);
 
