@@ -204,6 +204,46 @@ export interface Project extends BaseEntity {
   lastDeadlineNotificationMilestone?: number; // Days remaining at last notification
 }
 
+// =========================================================================
+// TASK & MISSION MESH
+// =========================================================================
+
+export type TaskStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE' | 'BLOCKED' | 'CANCELLED';
+export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+export type TaskReviewState = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+
+export interface TaskComment {
+  id: string;
+  authorId: string;
+  content: string;
+  createdAt: any;
+}
+
+export interface TaskAttachment {
+  name: string;
+  url: string;
+  type: string;
+  size: number;
+}
+
+export interface Task extends BaseEntity {
+  projectId: string;
+  title: string;
+  description: string;
+  assignees: string[]; // Array of personnel UIDs
+  creatorId: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  startDate?: any;
+  dueDate?: any;
+  estimatedHours?: number;
+  trackedHours?: number;
+  dependencies: string[]; // Array of Task IDs
+  attachments: TaskAttachment[];
+  comments: TaskComment[];
+  reviewState: TaskReviewState;
+}
+
 export interface AuditEvent extends BaseEntity {
   actorUid: string;
   actorEmail: string;

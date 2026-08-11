@@ -22,7 +22,8 @@
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
       "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" },
       "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" },
-      "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" }
+      "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" },
+      "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
@@ -82,6 +83,26 @@
         },
         "targetDate": { "type": "string", "format": "date-time" }
       }
+    },
+    "TaskSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "displayId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "assignees": { "type": "array", "items": { "type": "string" } },
+        "creatorId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", "BLOCKED", "CANCELLED"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "estimatedHours": { "type": "number" },
+        "trackedHours": { "type": "number" },
+        "dependencies": { "type": "array", "items": { "type": "string" } },
+        "reviewState": { "type": "string", "enum": ["PENDING", "APPROVED", "CHANGES_REQUESTED"] }
+      },
+      "required": ["projectId", "title", "status", "priority"]
     }
   }
 }
