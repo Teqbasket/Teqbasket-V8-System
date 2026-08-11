@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Globe, 
   Plus, 
@@ -16,19 +16,16 @@ import {
   CheckCircle2,
   AlertTriangle,
   Server,
-  CreditCard,
-  Target,
-  MoreVertical,
   Activity,
   Briefcase,
-  Users,
-  Layers,
-  Lock,
   Zap,
-  Layout,
+  Lock,
   RefreshCcw,
-  Wifi,
-  ShieldAlert
+  ShieldAlert,
+  AlertCircle,
+  TrendingUp,
+  X,
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -86,6 +83,24 @@ export default function WebsiteMonitorHub() {
       type: 'DV'
     }
   });
+
+  // Intelligence Aggregator Mesh
+  const telemetry = useMemo(() => {
+    const total = domains.length;
+    const down = domains.filter(d => d.monitoringTelemetry?.status === 'DOWN').length;
+    const critical = domains.filter(d => 
+      (d.monitoringTelemetry?.status === 'DEGRADED') || 
+      (d.monitoringTelemetry?.sslValid === false)
+    ).length;
+    const warning = domains.filter(d => {
+      const days = d.expiryDate ? differenceInDays(d.expiryDate.toDate(), new Date()) : 100;
+      const sslDays = d.sslMetadata?.expiry ? differenceInDays(d.sslMetadata.expiry.toDate(), new Date()) : 100;
+      return (days > 0 && days < 30) || (sslDays > 0 && sslDays < 15);
+    }).length;
+    const healthy = total - down - critical - warning;
+
+    return { healthy, warning, critical, down, total };
+  }, [domains]);
 
   const handleOpenDialog = (domain: any = null) => {
     if (domain) {
@@ -161,6 +176,7 @@ export default function WebsiteMonitorHub() {
 
   const handlePurge = async (id: string) => {
     if (!user) return;
+    if (!confirm('Executive purge request. Permanent asset removal?')) return;
     setIsProcessing(id);
     try {
       const result = await purgeDomainNode(user.uid, id);
@@ -182,10 +198,10 @@ export default function WebsiteMonitorHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Infrastructure Monitor
+            DevOps Command
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Central command node for corporate domains, production endpoints, and asset lifecycles.
+            Real-time infrastructure pulse and digital asset lifecycle management.
           </p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="gap-2 h-14 rounded-2xl shadow-2xl">
@@ -193,28 +209,39 @@ export default function WebsiteMonitorHub() {
         </Button>
       </div>
 
+      {/* Strategic Status Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-         <Card className="border-none glass-card p-8 bg-primary text-primary-foreground">
-            <Globe className="w-8 h-8 mb-6 opacity-60" />
-            <p className="text-4xl font-black tracking-tighter">{domains.length}</p>
-            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Managed Domain Assets</p>
+         <Card className="border-none glass-card p-8 border-l-4 border-green-500 bg-green-500/5">
+            <div className="flex justify-between items-start mb-6">
+              <CheckCircle2 className="w-8 h-8 text-green-500" />
+              <Badge variant="success" className="font-black">Optimal</Badge>
+            </div>
+            <p className="text-4xl font-black tracking-tighter text-green-600">{telemetry.healthy}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Healthy Nodes</p>
          </Card>
-         <Card className="border-none glass-card p-8">
-            <ShieldCheck className="w-8 h-8 mb-6 text-green-500" />
-            <p className="text-4xl font-black tracking-tighter">100%</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">SSL Coverage Mesh</p>
+         <Card className="border-none glass-card p-8 border-l-4 border-orange-500 bg-orange-500/5">
+            <div className="flex justify-between items-start mb-6">
+              <AlertTriangle className="w-8 h-8 text-orange-500" />
+              <Badge variant="warning" className="font-black">Action Required</Badge>
+            </div>
+            <p className="text-4xl font-black tracking-tighter text-orange-600">{telemetry.warning}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Warning Status</p>
          </Card>
-         <Card className="border-none glass-card p-8">
-            <Activity className="w-8 h-8 mb-6 text-accent" />
-            <p className="text-4xl font-black tracking-tighter">99.98%</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Aggregated Uptime</p>
+         <Card className="border-none glass-card p-8 border-l-4 border-destructive bg-destructive/5">
+            <div className="flex justify-between items-start mb-6">
+              <ShieldAlert className="w-8 h-8 text-destructive" />
+              <Badge variant="destructive" className="font-black">Critical Anomaly</Badge>
+            </div>
+            <p className="text-4xl font-black tracking-tighter text-destructive">{telemetry.critical}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Critical Failures</p>
          </Card>
-         <Card className="border-none glass-card p-8">
-            <Clock className="w-8 h-8 mb-6 text-orange-500" />
-            <p className="text-4xl font-black tracking-tighter">
-               {domains.filter((d: any) => d.expiryDate && differenceInDays(d.expiryDate.toDate(), new Date()) < 30).length}
-            </p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Critical Expiry Nodes</p>
+         <Card className="border-none glass-card p-8 border-l-4 border-slate-900 dark:border-white bg-secondary/10">
+            <div className="flex justify-between items-start mb-6">
+              <ShieldAlert className="w-8 h-8 text-foreground" />
+              <Badge variant="secondary" className="font-black">Offline</Badge>
+            </div>
+            <p className="text-4xl font-black tracking-tighter text-foreground">{telemetry.down}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Down Handshakes</p>
          </Card>
       </div>
 
@@ -222,101 +249,139 @@ export default function WebsiteMonitorHub() {
         <div className="relative w-full lg:max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Query Asset Mesh..." 
-            className="pl-12 h-12"
+            placeholder="Search infrastructure mesh..." 
+            className="pl-12 h-12 rounded-2xl"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <div className="flex gap-4">
-           <Button variant="outline" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-              <Filter className="w-4 h-4" /> Filter Infrastructure
-           </Button>
-        </div>
       </div>
 
+      {/* Infrastructure Node List */}
       <div className="grid grid-cols-1 gap-6">
         {loadingDomains ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : filteredDomains.length === 0 ? (
-          <EmptyState icon={Globe} title="Infrastructure Empty" description="No digital domain assets have been stabilized in the registry." />
+          <EmptyState icon={Globe} title="Registry Empty" description="No domain nodes have been clinically stabilized." />
         ) : (
           filteredDomains.map((item: any) => {
-            const daysLeft = item.expiryDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 365;
-            const isCritical = daysLeft < 30;
+            const m = item.monitoringTelemetry || {};
             const clientNode = clients.find((c: any) => c.id === item.clientId);
+            const projectNode = projects.find((p: any) => p.id === item.projectId);
             
-            const telemetry = item.monitoringTelemetry;
-            const isUp = telemetry?.status === 'UP';
-            const isDown = telemetry?.status === 'DOWN';
+            const daysLeft = item.expiryDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 0;
+            const sslDays = item.sslMetadata?.expiry ? differenceInDays(item.sslMetadata.expiry.toDate(), new Date()) : 0;
+            
+            const isDown = m.status === 'DOWN';
+            const isCritical = m.status === 'DEGRADED' || m.sslValid === false;
+            const isWarning = (daysLeft > 0 && daysLeft < 30) || (sslDays > 0 && sslDays < 15);
 
             return (
               <Card key={item.id} className={cn(
                 "border-none glass-card group hover:bg-secondary/5 transition-all overflow-hidden",
-                isCritical && "border-l-4 border-orange-500",
-                isDown && "border-l-4 border-destructive"
+                isDown && "border-l-4 border-destructive",
+                isCritical && "border-l-4 border-red-500",
+                isWarning && "border-l-4 border-orange-500",
+                !isDown && !isCritical && !isWarning && "border-l-4 border-green-500"
               )}>
-                <CardContent className="p-8 flex flex-col lg:flex-row items-center justify-between gap-8">
-                  <div className="flex items-center gap-8 flex-1 min-w-0">
-                    <div className={cn(
-                      "w-16 h-16 rounded-[1.5rem] flex items-center justify-center border transition-all duration-500",
-                      isDown ? "bg-destructive/10 border-destructive/20 text-destructive" :
-                      isCritical ? "bg-orange-500/10 border-orange-500/20 text-orange-500" : 
-                      "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
-                    )}>
-                      {isDown ? <ShieldAlert className="w-8 h-8" /> : <Globe className="w-8 h-8" />}
-                    </div>
-                    <div className="space-y-1.5 flex-1 min-w-0">
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate">{item.domain}</h3>
-                        <Badge variant="outline" className="font-mono text-[8px] opacity-60">{item.displayId}</Badge>
-                        <StatusIndicator 
-                          status={isUp ? 'success' : isDown ? 'error' : 'pending'} 
-                          label={telemetry?.status || 'INITIALIZING'} 
-                        />
+                <CardContent className="p-8">
+                  <div className="flex flex-col xl:flex-row gap-12">
+                    {/* Identity Node */}
+                    <div className="flex items-center gap-8 flex-1 min-w-0">
+                      <div className={cn(
+                        "w-16 h-16 rounded-[1.5rem] flex items-center justify-center border shrink-0 transition-all duration-500",
+                        isDown ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                        isCritical ? "bg-red-500/10 border-red-500/20 text-red-500" :
+                        isWarning ? "bg-orange-500/10 border-orange-500/20 text-orange-500" :
+                        "bg-green-500/5 border-green-500/20 text-green-500 group-hover:scale-110"
+                      )}>
+                        <Globe className="w-8 h-8" />
                       </div>
-                      <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                        <span className="flex items-center gap-2"><Server className="w-3.5 h-3.5" /> {item.hostingProvider}</span>
-                        <span className="flex items-center gap-2 text-primary/80"><Briefcase className="w-3.5 h-3.5" /> {clientNode?.company || 'Internal Asset'}</span>
-                        {telemetry?.lastLatency && (
-                          <span className="flex items-center gap-2"><Zap className="w-3.5 h-3.5 text-accent" /> {telemetry.lastLatency}ms</span>
-                        )}
-                        {telemetry?.sslValid !== undefined && (
-                          <span className={cn("flex items-center gap-2", telemetry.sslValid ? "text-green-500" : "text-destructive")}>
-                            <Lock className="w-3.5 h-3.5" /> SSL {telemetry.sslValid ? 'Verified' : 'Invalid'}
-                          </span>
-                        )}
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <div className="flex items-center gap-3">
+                          <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase">{item.domain}</h3>
+                          <Badge variant="outline" className="font-mono text-[8px] opacity-60">{item.displayId}</Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Internal'}</span>
+                           <span className="flex items-center gap-2"><Briefcase className="w-3.5 h-3.5 text-accent" /> {projectNode?.title || 'Standalone'}</span>
+                           <span className="flex items-center gap-2"><Server className="w-3.5 h-3.5" /> {item.hostingProvider || 'N/A'}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-12 shrink-0">
-                    <div className="text-center space-y-1">
-                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">HTTP Status</p>
-                      <p className={cn("text-sm font-bold", isUp ? "text-green-500" : isDown ? "text-destructive" : "")}>
-                        {telemetry?.lastResponseCode || '---'}
-                      </p>
+                    {/* Telemetry Matrix */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-12 shrink-0 border-l border-border/30 pl-12">
+                       <div className="space-y-1">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Uptime Pulse</p>
+                          <div className="flex items-end gap-2">
+                             <p className="text-xl font-black">{m.uptimeScore || 0}%</p>
+                             <div className="h-1 w-12 bg-secondary/20 rounded-full overflow-hidden mb-1.5">
+                                <div className="h-full bg-green-500" style={{ width: `${m.uptimeScore || 0}%` }} />
+                             </div>
+                          </div>
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Lat. Telemetry</p>
+                          <p className={cn("text-xl font-black", (m.lastLatency || 0) > 800 ? "text-orange-500" : "text-foreground")}>
+                             {m.lastLatency ? `${m.lastLatency}ms` : '---'}
+                          </p>
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">SSL Expiry</p>
+                          <p className={cn("text-xs font-bold", sslDays < 15 ? "text-destructive" : "")}>
+                             {item.sslMetadata?.expiry ? format(item.sslMetadata.expiry.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                          </p>
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Domain Terminus</p>
+                          <p className={cn("text-xs font-bold", daysLeft < 30 ? "text-orange-500" : "")}>
+                             {item.expiryDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                          </p>
+                       </div>
                     </div>
-                    <div className="text-center space-y-1">
-                      <p className={cn("text-[9px] font-black uppercase tracking-[0.2em]", isCritical ? "text-orange-500" : "text-muted-foreground")}>Domain Terminus</p>
-                      <p className={cn("text-sm font-black", isCritical ? "text-orange-600" : "")}>{item.expiryDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'N/A'}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                       <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleScan(item.id)} 
-                        disabled={isProcessing === item.id}
-                        className="rounded-xl h-11 w-11 hover:bg-primary/10"
-                        title="Forensic Scan"
-                       >
-                          {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5 text-primary" />}
-                       </Button>
-                       <Button variant="ghost" size="icon" onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl h-11 w-11"><ExternalLink className="w-5 h-5" /></Button>
-                       <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(item)} className="rounded-xl h-11 w-11"><Edit3 className="w-5 h-5" /></Button>
-                       <Button variant="ghost" size="icon" onClick={() => handlePurge(item.id)} disabled={isProcessing === item.id} className="rounded-xl h-11 w-11 hover:text-destructive">
-                          {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
-                       </Button>
+
+                    {/* Check & Actions */}
+                    <div className="flex items-center gap-8 shrink-0 border-l border-border/30 pl-12">
+                       <div className="space-y-1 text-right">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Last Forensic Check</p>
+                          <p className="text-[10px] font-bold">
+                             {m.lastChecked ? format(m.lastChecked.toDate(), 'HH:mm:ss O') : 'NEVER'}
+                          </p>
+                          <div className="flex justify-end mt-1">
+                             <StatusIndicator status={isDown ? 'error' : isCritical ? 'error' : isWarning ? 'warning' : 'success'} label={m.status || 'OFFLINE'} />
+                          </div>
+                       </div>
+                       <div className="flex gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleScan(item.id)} 
+                            disabled={isProcessing === item.id}
+                            className="rounded-xl h-12 w-12 hover:bg-primary/10 transition-all"
+                            title="Trigger Forensic Scan"
+                          >
+                             {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5 text-primary" />}
+                          </Button>
+                          <DropdownMenu>
+                             <DropdownMenuTrigger asChild>
+                               <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
+                             </DropdownMenuTrigger>
+                             <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Node Ops</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl gap-3 font-bold px-4 py-2">
+                                   <ExternalLink className="w-4 h-4" /> Open Endpoint
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold px-4 py-2">
+                                   <Edit3 className="w-4 h-4" /> Modify Registry
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator className="bg-border/50" />
+                                <DropdownMenuItem onClick={() => handlePurge(item.id)} className="rounded-xl gap-3 font-bold px-4 py-2 text-destructive focus:text-destructive">
+                                   <Trash2 className="w-4 h-4" /> Purge Asset
+                                </DropdownMenuItem>
+                             </DropdownMenuContent>
+                          </DropdownMenu>
+                       </div>
                     </div>
                   </div>
                 </CardContent>
@@ -326,7 +391,7 @@ export default function WebsiteMonitorHub() {
         )}
       </div>
 
-      {/* Domain Stabilization Dialog */}
+      {/* Domain Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -334,7 +399,7 @@ export default function WebsiteMonitorHub() {
                <Globe className="w-10 h-10 text-primary" />
             </div>
             <DialogTitle className="text-3xl font-black tracking-tight">{selectedDomain ? 'Synchronize Asset' : 'Initialize Domain Asset'}</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Orchestrate digital infrastructure and ownership parameters within the DevOps mesh.</DialogDescription>
+            <DialogDescription className="text-lg font-medium">Orchestrate infrastructure and ownership parameters for the DevOps mesh.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
@@ -429,7 +494,7 @@ export default function WebsiteMonitorHub() {
                    <p className="text-[10px] font-black uppercase tracking-widest">Security Protocol Notice</p>
                 </div>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                  Registrar passwords and executive secrets are clinically prohibited from this registry. Please utilize the designated corporate vault for credential management.
+                  Sensitive registrar credentials and private keys are clinically prohibited from this registry. Please utilize the designated corporate vault for secret management.
                 </p>
              </div>
           </div>
@@ -446,3 +511,12 @@ export default function WebsiteMonitorHub() {
     </div>
   );
 }
+
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
