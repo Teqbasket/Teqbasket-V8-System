@@ -6,8 +6,8 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
-import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
@@ -187,19 +187,18 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       isDeleted: false
     });
 
-    // 3. Dispatch Notification to Admin Mesh
-    await adminDb.collection('notifications').add({
-      type: 'PAYMENT_RECEIVED',
-      title: 'Capital Node Verified',
-      message: `Invoice ${invoice.displayId} has been settled via Stripe. Total: $${invoice.total.toLocaleString()}`,
-      resource: 'invoices',
-      resourceId: invoiceId,
-      status: 'unread',
-      severity: 'success',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    });
+    // 3. Dispatch Notifications via Mesh
+    const adminEmail = 'teqbasketcanada@gmail.com';
+    const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
+    if (!adminSnap.empty) {
+      await dispatchNotification('PAYMENT_RECEIVED', adminSnap.docs[0].id, {
+        displayId: invoice.displayId,
+        total: invoice.total,
+        resource: 'invoices',
+        resourceId: invoiceId,
+        severity: 'success'
+      });
+    }
 
     // 4. Forensic Logging
     await logAuditEvent({

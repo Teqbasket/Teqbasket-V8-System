@@ -6,11 +6,11 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
-import { sendEmail } from '@/services/mail';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import { headers } from 'next/headers';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
-import type { AgreementStatus, AgreementSections } from '@/types/domain';
+import type { AgreementStatus } from '@/types/domain';
 
 /**
  * APN Agreement Management Kernel
@@ -68,42 +68,19 @@ export async function sendAgreementToClient(adminUid: string, agreementId: strin
     if (!agrDoc.exists) throw new Error('Agreement node not found.');
     const agrData = agrDoc.data()!;
 
-    const clientDoc = await adminDb.collection('clients').doc(agrData.clientId).get();
-    const clientData = clientDoc.data();
-
-    if (!clientData) throw new Error('Client identity not resolved.');
-
     // 1. Update Status
     await agrRef.update({
       status: 'SENT',
       updatedAt: timestamp
     });
 
-    // 2. Dispatch Intelligence Notifications
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
-    const link = `${appUrl}/dashboard/agreements/${agreementId}`;
-
-    await adminDb.collection('notifications').add({
-      type: 'AGREEMENT_SENT',
-      title: 'New Strategic Instrument Ready',
-      message: `An agreement node (${agrData.displayId}) has been initialized for your execution.`,
+    // 2. Dispatch Intelligence Notifications via Mesh
+    await dispatchNotification('AGREEMENT_SENT', agrData.clientId, {
+      displayId: agrData.displayId,
       resource: 'agreements',
       resourceId: agreementId,
-      recipientUid: agrData.clientId,
-      status: 'unread',
-      severity: 'critical',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
+      severity: 'critical'
     });
-
-    if (clientData.email) {
-      await sendEmail(
-        clientData.email,
-        `APN WebWorks: Agreement Ready for Signature [${agrData.displayId}]`,
-        `Greetings,\n\nA new strategic instrument (${agrData.title}) is ready for your review and digital execution.\n\nYou can review and sign this document securely in your portal: ${link}\n\nRegistry Node: ${agrData.displayId}`
-      );
-    }
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -176,7 +153,6 @@ export async function executeAgreementSignature(
     if (!agrDoc.exists) throw new Error('Agreement node not found');
     const agrData = agrDoc.data()!;
 
-    // Capture Forensic Evidence
     const signaturePayload = {
       name: signerName,
       email,
@@ -195,7 +171,6 @@ export async function executeAgreementSignature(
         updatedAt: timestamp
       });
     } else {
-      // Internal APN Signatory
       const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.AGREEMENTS_CREATE);
       if (!isAuthorized) throw new Error('Unauthorized');
 
@@ -203,6 +178,19 @@ export async function executeAgreementSignature(
         'signatures.apn': { ...signaturePayload, uid },
         status: agrData.signatures?.client ? 'COMPLETED' : 'SIGNED',
         updatedAt: timestamp
+      });
+    }
+
+    // Notify other party of execution
+    const recipient = isClient ? 'teqbasketcanada@gmail.com' : agrData.clientId;
+    const recipientSnap = await adminDb.collection('users').where(isClient ? 'email' : 'uid', '==', recipient).limit(1).get();
+    if (!recipientSnap.empty) {
+      await dispatchNotification('AGREEMENT_SIGN', recipientSnap.docs[0].id, {
+        signerName,
+        displayId: agrData.displayId,
+        resource: 'agreements',
+        resourceId: agreementId,
+        severity: 'success'
       });
     }
 

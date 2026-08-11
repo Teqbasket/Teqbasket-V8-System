@@ -1,0 +1,65 @@
+
+import { NotificationEvent } from '@/types/domain';
+
+/**
+ * APN Notification Template Registry
+ * Maps clinical events to branded titles and narratives.
+ */
+export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { title: string; message: string }> = {
+  PROJECT_CREATED: (d) => ({
+    title: 'New Mission Initialized',
+    message: `Production node "${d.title}" (${d.displayId}) has been successfully propagated to the registry.`
+  }),
+  PROJECT_ASSIGNMENT: (d) => ({
+    title: 'New Mission Assignment',
+    message: `You have been clinically assigned to project: "${d.title}" (${d.displayId}).`
+  }),
+  PROJECT_ACTIVATED: (d) => ({
+    title: 'Project Live Propagation',
+    message: `Mission "${d.title}" is now ACTIVE and visible to the client identity node.`
+  }),
+  PROJECT_INITIALIZED: (d) => ({
+    title: 'Project Node Online',
+    message: `Your project "${d.title}" has been clinically activated. Production telemetry is now available in your portal.`
+  }),
+  PROJECT_STABILIZED: (d) => ({
+    title: 'Mission Successfully Stabilized',
+    message: `Mission "${d.title}" (${d.displayId}) has reached the COMPLETED state. Final delivery artifacts are being generated.`
+  }),
+  BOOKING_SUBMITTED: (d) => ({
+    title: 'New Service Request Initialized',
+    message: `A new intake node (${d.displayId}) has been propagated by ${d.company || d.name}. ${d.advancePayment ? '[PRIORITY DEPOSIT PENDING]' : ''}`
+  }),
+  PAYMENT_VERIFIED: (d) => ({
+    title: 'Priority Deposit Synchronized',
+    message: `Capital node verified for ${d.company || d.name} (${d.displayId}).`
+  }),
+  PAYMENT_RECEIVED: (d) => ({
+    title: 'Capital Node Verified',
+    message: `Invoice ${d.displayId} has been settled via Stripe. Total: $${d.total?.toLocaleString()}`
+  }),
+  AGREEMENT_SENT: (d) => ({
+    title: 'New Strategic Instrument Ready',
+    message: `An agreement node (${d.displayId}) has been initialized for your digital execution.`
+  }),
+  AGREEMENT_SIGN: (d) => ({
+    title: 'Instrument Executed',
+    message: `Strategic instrument ${d.displayId} has been signed by ${d.signerName}.`
+  }),
+  DEADLINE_ALERT: (d) => ({
+    title: `Deadline Alert: ${d.title}`,
+    message: `Production node ${d.displayId} has reached the ${d.label} milestone. Operational attention required.`
+  }),
+  TASK_ASSIGNMENT: (d) => ({
+    title: d.priority === 'URGENT' ? 'URGENT MISSION ASSIGNMENT' : 'New Mission Task',
+    message: `You have been assigned to task: ${d.title} [${d.displayId}] within Project: ${d.projectTitle}.`
+  }),
+  TASK_REVIEW_DECISION: (d) => ({
+    title: d.decision === 'approve' ? 'Mission Node Approved' : 'Mission Node Refinement Required',
+    message: `Decision recorded for ${d.displayId}: ${d.decision === 'approve' ? 'Node stabilized.' : 'Review feedback node injected.'}`
+  }),
+  SECURITY_ALERT: (d) => ({
+    title: 'Security Handshake Anomaly',
+    message: `A security event has been logged for identity node ${d.email}: ${d.reason}`
+  })
+};

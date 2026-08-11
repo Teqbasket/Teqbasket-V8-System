@@ -26,6 +26,9 @@ export type ApnRole =
 export interface NotificationPreferences {
   email: boolean;
   inApp: boolean;
+  sms: boolean;
+  push: boolean;
+  whatsapp: boolean;
   deadlineThresholds: number[]; // e.g. [14, 7, 3, 1]
 }
 
@@ -49,23 +52,40 @@ export interface UserProfile extends BaseEntity {
   notificationPreferences: NotificationPreferences;
 }
 
-export interface StaffMember extends BaseEntity {
-  uid: string;
-  email: string;
-  name: string;
-  designation: string;
-  category: 'leadership' | 'core-team' | 'advisory';
-  photoURL?: string;
-  bio?: string;
-  socialLinks?: {
-    linkedin?: string;
-    twitter?: string;
-    github?: string;
-  };
-  displayOrder: number;
-  isPublic: boolean;
-  status: 'active' | 'suspended' | 'pending_approval';
-  roles: string[];
+// =========================================================================
+// NOTIFICATION MESH
+// =========================================================================
+
+export type NotificationChannel = 'IN_APP' | 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP';
+
+export type NotificationEvent = 
+  | 'PROJECT_CREATED'
+  | 'PROJECT_ASSIGNMENT'
+  | 'PROJECT_ACTIVATED'
+  | 'PROJECT_INITIALIZED'
+  | 'PROJECT_STABILIZED'
+  | 'BOOKING_SUBMITTED'
+  | 'PAYMENT_VERIFIED'
+  | 'PAYMENT_RECEIVED'
+  | 'AGREEMENT_SENT'
+  | 'AGREEMENT_SIGN'
+  | 'DEADLINE_ALERT'
+  | 'TASK_ASSIGNMENT'
+  | 'TASK_REVIEW_DECISION'
+  | 'SECURITY_ALERT';
+
+export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
+
+export interface Notification extends BaseEntity {
+  type: NotificationEvent;
+  title: string;
+  message: string;
+  recipientUid: string;
+  status: 'unread' | 'read';
+  severity: NotificationSeverity;
+  resource?: string; // e.g. 'projects'
+  resourceId?: string;
+  channels: NotificationChannel[];
 }
 
 // =========================================================================
@@ -340,4 +360,15 @@ export interface DevOpsDomain extends BaseEntity {
   status: 'ACTIVE' | 'INACTIVE';
   healthStatus?: string;
   lastMonitored?: any;
+}
+
+export interface AuditEvent extends BaseEntity {
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  resource: string;
+  resourceId: string;
+  status: 'success' | 'failure';
+  metadata: Record<string, any>;
+  payload?: any;
 }

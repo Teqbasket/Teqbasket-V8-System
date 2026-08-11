@@ -2,7 +2,7 @@
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
-import { sendEmail } from '@/services/mail';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import * as admin from 'firebase-admin';
 import { differenceInDays, startOfDay } from 'date-fns';
@@ -51,7 +51,7 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
         const alertDoc = await alertRef.get();
 
         if (!alertDoc.exists) {
-          // Propagate Milestone
+          // Propagate Milestone via Notification Mesh
           await propagateDeadlineAlert(projectDoc.id, project, milestone);
           
           // Log completion to prevent duplicates
@@ -84,49 +84,20 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
 }
 
 async function propagateDeadlineAlert(projectId: string, project: any, milestone: number | 'OVERDUE') {
-  const timestamp = admin.firestore.FieldValue.serverTimestamp();
-  
-  // 1. Resolve Recipient Mesh (Team + Client)
   const recipients = new Set<string>(project.team || []);
   if (project.clientId) recipients.add(project.clientId);
 
   const severity = milestone === 'OVERDUE' || milestone <= 1 ? 'critical' : 'warning';
   const label = milestone === 'OVERDUE' ? 'OVERDUE' : `${milestone} days remaining`;
-  
-  const title = `Deadline Alert: ${project.title}`;
-  const message = `Production node ${project.displayId} has reached the ${label} milestone. Operational attention required.`;
 
   for (const uid of recipients) {
-    const userDoc = await adminDb.collection('users').doc(uid).get();
-    if (!userDoc.exists) continue;
-    
-    const profile = userDoc.data()!;
-    const prefs = profile.notificationPreferences || { email: true, inApp: true };
-
-    // A. In-App Propagation
-    if (prefs.inApp) {
-      await adminDb.collection('notifications').add({
-        type: 'DEADLINE_ALERT',
-        title,
-        message,
-        resource: 'projects',
-        resourceId: projectId,
-        recipientUid: uid,
-        status: 'unread',
-        severity,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        isDeleted: false
-      });
-    }
-
-    // B. Email Propagation
-    if (prefs.email && profile.email) {
-      await sendEmail(
-        profile.email,
-        `APN OS: ${title} [${label}]`,
-        `Greetings,\n\nThis is an automated intelligence alert from the APN Business OS.\n\nProject: ${project.title}\nID: ${project.displayId}\nMilestone: ${label}\n\nPlease review your production telemetry in the dashboard.`
-      ).catch(e => console.warn(`[DEADLINE KERNEL] Email failed for ${uid}`, e));
-    }
+    await dispatchNotification('DEADLINE_ALERT', uid, {
+      title: project.title,
+      displayId: project.displayId,
+      label,
+      resource: 'projects',
+      resourceId: projectId,
+      severity
+    });
   }
 }

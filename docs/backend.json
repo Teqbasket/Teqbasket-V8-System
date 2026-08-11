@@ -39,12 +39,25 @@
       "siteMonitors": { "description": "Uptime and latency telemetry nodes." }
     },
     "Security": {
-      "auditLogs": { "description": "Immutable record of all privileged system actions." },
+      "auditLogs": { "description": "Immutable record of all privileged system actions.", "schema": "AuditEventSchema" },
       "sessions": { "description": "Active device and user authentication sessions." },
       "securityEvents": { "description": "Potential threat detection and access anomaly logs." }
     }
   },
   "entities": {
+    "NotificationSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "read"] },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "critical"] },
+        "resource": { "type": "string" },
+        "resourceId": { "type": "string" }
+      }
+    },
     "DocumentSchema": {
       "properties": {
         "id": { "type": "string" },
@@ -61,47 +74,6 @@
         "tags": { "type": "array", "items": { "type": "string" } }
       },
       "required": ["title", "category", "url", "clientId"]
-    },
-    "AgreementSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "clientId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "templateId": { "type": "string" },
-        "title": { "type": "string" },
-        "status": { "type": "string", "enum": ["DRAFT", "SENT", "VIEWED", "SIGNED", "DECLINED", "COMPLETED", "VOID", "EXPIRED"] }
-      }
-    },
-    "PortfolioSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "isPublic": { "type": "boolean" },
-        "status": { "type": "string", "enum": ["draft", "published"] }
-      }
-    },
-    "ReviewSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "clientId": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "HIDDEN"] }
-      }
-    },
-    "DomainSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "domain": { "type": "string" },
-        "url": { "type": "string" },
-        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] }
-      }
     }
   }
 }

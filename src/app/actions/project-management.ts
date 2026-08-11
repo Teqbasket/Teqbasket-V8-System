@@ -6,7 +6,7 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
-import { sendEmail } from '@/services/mail';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -40,26 +40,16 @@ export async function createProjectNode(adminUid: string, data: any) {
 
     const docRef = await adminDb.collection('projects').add(projectPayload);
 
-    // 1. Notify Team Members of Assignment
+    // 1. Notify Team Members of Assignment via Notification Mesh
     if (data.team && data.team.length > 0) {
-      const batch = adminDb.batch();
-      data.team.forEach((uid: string) => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'PROJECT_ASSIGNMENT',
-          title: 'New Mission Assignment',
-          message: `You have been assigned to project: ${data.title} (${displayId})`,
+      for (const uid of data.team) {
+        await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
+          title: data.title,
+          displayId,
           resource: 'projects',
-          resourceId: docRef.id,
-          recipientUid: uid,
-          status: 'unread',
-          severity: 'info',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          resourceId: docRef.id
         });
-      });
-      await batch.commit();
+      }
     }
 
     await logAuditEvent({
@@ -100,26 +90,16 @@ export async function updateProjectTeam(adminUid: string, projectId: string, tea
       updatedAt: timestamp
     });
 
-    // 2. Notify NEW Team Members
+    // 2. Notify NEW Team Members via Mesh
     if (newMembers.length > 0) {
-      const batch = adminDb.batch();
-      newMembers.forEach(uid => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'PROJECT_ASSIGNMENT',
-          title: 'New Mission Assignment',
-          message: `You have been assigned to project: ${projectData.title} (${projectData.displayId})`,
+      for (const uid of newMembers) {
+        await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
+          title: projectData.title,
+          displayId: projectData.displayId,
           resource: 'projects',
-          resourceId: projectId,
-          recipientUid: uid,
-          status: 'unread',
-          severity: 'info',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          resourceId: projectId
         });
-      });
-      await batch.commit();
+      }
     }
 
     await logAuditEvent({
@@ -166,8 +146,6 @@ export async function activateProjectNode(adminUid: string, projectId: string) {
     if (!projectDoc.exists) throw new Error('Project node not found in registry.');
     
     const projectData = projectDoc.data()!;
-    const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
-    const clientData = clientDoc.data();
 
     // 1. Promote status to ACTIVE (Makes it client-visible)
     await projectRef.update({
@@ -178,49 +156,25 @@ export async function activateProjectNode(adminUid: string, projectId: string) {
 
     // 2. Notify Assigned Team Mesh
     if (projectData.team && projectData.team.length > 0) {
-      const batch = adminDb.batch();
-      projectData.team.forEach((uid: string) => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'PROJECT_ACTIVATED',
-          title: 'Project Live Propagation',
-          message: `Mission "${projectData.title}" is now ACTIVE and visible to the client node.`,
+      for (const uid of projectData.team) {
+        await dispatchNotification('PROJECT_ACTIVATED', uid, {
+          title: projectData.title,
+          displayId: projectData.displayId,
           resource: 'projects',
           resourceId: projectId,
-          recipientUid: uid,
-          status: 'unread',
-          severity: 'success',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          severity: 'success'
         });
-      });
-      await batch.commit();
+      }
     }
 
     // 3. Notify Client Node
-    if (clientData) {
-      await adminDb.collection('notifications').add({
-        type: 'PROJECT_INITIALIZED',
-        title: 'Project Node Online',
-        message: `Your project "${projectData.title}" has been clinically activated. Production telemetry is now available in your portal.`,
+    if (projectData.clientId) {
+      await dispatchNotification('PROJECT_INITIALIZED', projectData.clientId, {
+        title: projectData.title,
+        displayId: projectData.displayId,
         resource: 'projects',
-        resourceId: projectId,
-        recipientUid: projectData.clientId, // Assumes clientId is the user UID for the portal
-        status: 'unread',
-        severity: 'info',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        isDeleted: false
+        resourceId: projectId
       });
-
-      if (clientData.email) {
-        await sendEmail(
-          clientData.email,
-          `APN OS: Project Activation [${projectData.displayId}]`,
-          `Greetings,\n\nYour project node "${projectData.title}" has been successfully activated within the APN WebWorks mesh.\n\nProduction status, blueprints, and timeline events are now visible in your secure portal.\n\nRegistry Node: ${projectData.displayId}`
-        ).catch(e => console.warn('[PROJECT KERNEL] Client Alert Failed', e));
-      }
     }
 
     // 4. Forensic Logging
@@ -269,62 +223,45 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
     // 3. Post-Completion Automation Mesh
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     
-    // A. Notify Master Admin Node & Team
+    // A. Notify Master Admin Node & Team via Mesh
     const adminEmail = 'teqbasketcanada@gmail.com';
-    await sendEmail(
-      adminEmail,
-      `APN OS: Project Stabilized [${projectData.displayId}]`,
-      `Greetings,\n\nThe production node "${projectData.title}" has been clinically finalized and marked as COMPLETED.\n\nProduction URL: ${productionUrl}\n\nAutomated post-completion sequence initiated.`
-    ).catch(e => console.warn('[PROJECT KERNEL] Owner alert failed', e));
+    const masterAdminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
+    if (!masterAdminSnap.empty) {
+      await dispatchNotification('PROJECT_STABILIZED', masterAdminSnap.docs[0].id, {
+        title: projectData.title,
+        displayId: projectData.displayId,
+        resource: 'projects',
+        resourceId: projectId,
+        severity: 'success'
+      });
+    }
 
     if (projectData.team && projectData.team.length > 0) {
-      const batch = adminDb.batch();
-      projectData.team.forEach((uid: string) => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'PROJECT_COMPLETED',
-          title: 'Mission Successfully Stabilized',
-          message: `Mission "${projectData.title}" has been marked as COMPLETED. Final telemetry recorded.`,
+      for (const uid of projectData.team) {
+        await dispatchNotification('PROJECT_STABILIZED', uid, {
+          title: projectData.title,
+          displayId: projectData.displayId,
           resource: 'projects',
           resourceId: projectId,
-          recipientUid: uid,
-          status: 'unread',
-          severity: 'success',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          severity: 'success'
         });
-      });
-      await batch.commit();
+      }
     }
 
     // B. Client Thank-You & Review Request
-    if (clientData) {
+    if (projectData.clientId) {
       const reviewToken = crypto.randomUUID();
       const reviewLink = `${appUrl}/reviews/${reviewToken}`;
 
-      await adminDb.collection('notifications').add({
-        type: 'PROJECT_STABILIZED',
-        title: 'Project Successfully Delivered',
-        message: `Your mission "${projectData.title}" is now COMPLETED. We appreciate your partnership.`,
+      await dispatchNotification('PROJECT_STABILIZED', projectData.clientId, {
+        title: projectData.title,
+        displayId: projectData.displayId,
         resource: 'projects',
         resourceId: projectId,
-        recipientUid: projectData.clientId,
-        status: 'unread',
-        severity: 'success',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        isDeleted: false
+        reviewLink,
+        severity: 'success'
       });
       
-      if (clientData.email) {
-        await sendEmail(
-          clientData.email,
-          `APN WebWorks: Mission Accomplished [${projectData.displayId}]`,
-          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks. We value your feedback on the execution mesh. Please provide a brief review of your experience:\n\n${reviewLink}\n\nTechnical Delivery Registry: ${projectData.displayId}`
-        ).catch(e => console.warn('[PROJECT KERNEL] Completion Email Failed', e));
-      }
-
       // C. Create Review Registry Placeholder (PENDING)
       const revSerial = Math.floor(Math.random() * 1000000);
       const revId = generateAPNId('REV', revSerial);
@@ -332,7 +269,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         displayId: revId,
         projectId,
         clientId: projectData.clientId,
-        clientName: clientData.company || 'Unknown',
+        clientName: clientData?.company || 'Unknown',
         token: reviewToken,
         status: 'PENDING',
         isApproved: false,

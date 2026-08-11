@@ -6,6 +6,7 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
 import type { TaskStatus } from '@/types/domain';
 
@@ -35,26 +36,19 @@ export async function createTaskNode(actorUid: string, data: any) {
     // 1. Stabilize Task Registry
     const docRef = await adminDb.collection('tasks').add(taskPayload);
 
-    // 2. Propagate Notifications to Assignee Mesh
+    // 2. Propagate Notifications via Mesh
     if (data.assignees && data.assignees.length > 0) {
-      const batch = adminDb.batch();
-      data.assignees.forEach((uid: string) => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'TASK_ASSIGNMENT',
-          title: data.priority === 'URGENT' ? 'URGENT MISSION ASSIGNMENT' : 'New Mission Task',
-          message: `You have been assigned to task: ${data.title} [${displayId}] within Project: ${data.projectTitle}`,
+      for (const uid of data.assignees) {
+        await dispatchNotification('TASK_ASSIGNMENT', uid, {
+          title: data.title,
+          displayId,
+          projectTitle: data.projectTitle,
+          priority: data.priority,
           resource: 'tasks',
           resourceId: docRef.id,
-          recipientUid: uid,
-          status: 'unread',
-          severity: ['URGENT', 'CRITICAL', 'HIGH'].includes(data.priority) ? 'critical' : 'info',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          severity: ['URGENT', 'CRITICAL', 'HIGH'].includes(data.priority) ? 'critical' : 'info'
         });
-      });
-      await batch.commit();
+      }
     }
 
     // 3. Forensic Logging
@@ -138,27 +132,20 @@ export async function reviewTask(
       updatedAt: timestamp
     });
 
-    // 2. Propagate Decision to Assignee Mesh
+    await batch.commit();
+
+    // 2. Propagate Decision via Notification Mesh
     if (taskData.assignees && taskData.assignees.length > 0) {
-      taskData.assignees.forEach((uid: string) => {
-        const notifRef = adminDb.collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'TASK_REVIEW_DECISION',
-          title: decision === 'approve' ? 'Mission Approved' : 'Refinement Required',
-          message: `Decision recorded for ${taskData.displayId}: ${decision === 'approve' ? 'Node stabilized.' : 'Review feedback node injected.'}`,
+      for (const uid of taskData.assignees) {
+        await dispatchNotification('TASK_REVIEW_DECISION', uid, {
+          decision,
+          displayId: taskData.displayId,
           resource: 'tasks',
           resourceId: taskId,
-          recipientUid: uid,
-          status: 'unread',
-          severity: decision === 'approve' ? 'success' : 'warning',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
+          severity: decision === 'approve' ? 'success' : 'warning'
         });
-      });
+      }
     }
-
-    await batch.commit();
 
     await logAuditEvent({
       actorUid: adminUid,
