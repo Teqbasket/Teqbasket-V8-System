@@ -156,15 +156,25 @@ export interface Booking extends BaseEntity {
 // FINANCE MODULE
 // =========================================================================
 
+export type FinancialStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
 export interface FinancialEntry extends BaseEntity {
   amount: number;
   currency: string;
   category: string;
   date: string;
   description: string;
-  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  status: FinancialStatus;
   taxAmount: number;
+  taxRate?: number;
   type: 'INCOME' | 'EXPENSE';
+  paymentMethod?: string;
+  projectId?: string;
+  attachments?: string[];
+  notes?: string;
+  createdBy: string;
+  approvedBy?: string;
+  approvedAt?: any;
 }
 
 export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'VOID';

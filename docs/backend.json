@@ -45,9 +45,17 @@
         "category": { "type": "string" },
         "date": { "type": "string", "format": "date" },
         "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "CANCELLED"] },
-        "taxAmount": { "type": "number" }
-      }
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
+        "taxAmount": { "type": "number" },
+        "taxRate": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "projectId": { "type": "string" },
+        "attachments": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "approvedBy": { "type": "string" }
+      },
+      "required": ["amount", "date", "description", "category"]
     },
     "InvoiceSchema": {
       "properties": {
@@ -55,6 +63,7 @@
         "projectId": { "type": "string" },
         "amount": { "type": "number" },
         "tax": { "type": "number" },
+        "total": { "type": "number" },
         "dueDate": { "type": "string", "format": "date" },
         "status": { "type": "string", "enum": ["DRAFT", "SENT", "PAID", "OVERDUE", "VOID"] }
       }
