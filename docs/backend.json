@@ -5,7 +5,8 @@
     "Core": {
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
-      "identityVerifications": { "description": "Secure identity assurance requests and metadata." }
+      "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
+      "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -28,6 +29,20 @@
     }
   },
   "entities": {
+    "NotificationSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "resource": { "type": "string" },
+        "resourceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "read", "archived"] },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "status"]
+    },
     "BookingSchema": {
       "properties": {
         "id": { "type": "string" },

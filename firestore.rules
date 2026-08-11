@@ -30,6 +30,11 @@ service cloud.firestore {
       allow delete: if false; // Immutable ledger
     }
 
+    // System Notifications
+    match /notifications/{id=**} {
+      allow read, write: if isAdmin();
+    }
+
     // CMS & Operational Nodes
     match /blogs/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /portfolio/{id=**} { allow read: if true; allow write: if isAdmin(); }
