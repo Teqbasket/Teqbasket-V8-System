@@ -82,6 +82,38 @@ export interface MailAccount extends BaseEntity {
 }
 
 // =========================================================================
+// MAIL MESH (BUSINESS COMMUNICATIONS)
+// =========================================================================
+
+export type EmailFolder = 'INBOX' | 'SENT' | 'DRAFTS' | 'ARCHIVE' | 'TRASH';
+
+export interface EmailMessage extends BaseEntity {
+  mailboxId: string;
+  from: {
+    email: string;
+    name?: string;
+  };
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  folder: EmailFolder;
+  isRead: boolean;
+  isStarred: boolean;
+  hasAttachments: boolean;
+  attachments: {
+    fileName: string;
+    url: string;
+    size: number;
+    mimeType: string;
+  }[];
+  threadId?: string;
+  replyToId?: string;
+  timestamp: any;
+}
+
+// =========================================================================
 // CHAT MESH
 // =========================================================================
 
