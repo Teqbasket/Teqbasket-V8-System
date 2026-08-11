@@ -173,6 +173,24 @@ export interface NewsletterTemplate extends BaseEntity {
   isActive: boolean;
 }
 
+export type CampaignStatus = 'DRAFT' | 'SCHEDULED' | 'SENDING' | 'COMPLETED' | 'CANCELLED';
+
+export interface NewsletterCampaign extends BaseEntity {
+  subject: string;
+  mailboxId: string;
+  segment: NewsletterSegment;
+  templateId: string;
+  status: CampaignStatus;
+  scheduledAt?: any;
+  sentAt?: any;
+  metrics: {
+    sent: number;
+    opened: number;
+    clicked: number;
+    bounced: number;
+  };
+}
+
 // =========================================================================
 // CHAT MESH
 // =========================================================================

@@ -25,7 +25,8 @@
       "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" },
       "newsletter_contacts": { "description": "Segmented mailing list nodes.", "schema": "NewsletterContactSchema" },
       "newsletter_suppressions": { "description": "Compliant suppression ledger for unsubscribes and bounces." },
-      "newsletterTemplates": { "description": "High-fidelity HTML blueprints for audience propagation.", "schema": "NewsletterTemplateSchema" }
+      "newsletterTemplates": { "description": "High-fidelity HTML blueprints for audience propagation.", "schema": "NewsletterTemplateSchema" },
+      "newsletter_campaigns": { "description": "Coordinated multi-channel dispatch missions.", "schema": "NewsletterCampaignSchema" }
     },
     "CRM": {
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
@@ -80,6 +81,31 @@
         "imapHost": { "type": "string" },
         "imapPort": { "type": "number" },
         "imapPassword": { "type": "string", "description": "Encrypted server-side" }
+      }
+    },
+    "NewsletterCampaignSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "displayId": { "type": "string" },
+        "subject": { "type": "string" },
+        "mailboxId": { "type": "string" },
+        "segment": { "type": "string", "enum": ["SUBSCRIBER", "LEAD", "ACTIVE_CLIENT", "PREVIOUS_CLIENT", "CUSTOM"] },
+        "templateId": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SCHEDULED", "SENDING", "COMPLETED", "CANCELLED"] },
+        "scheduledAt": { "type": "timestamp" },
+        "sentAt": { "type": "timestamp" },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "sent": { "type": "number" },
+            "opened": { "type": "number" },
+            "clicked": { "type": "number" },
+            "bounced": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" },
+        "isDeleted": { "type": "boolean" }
       }
     }
   }

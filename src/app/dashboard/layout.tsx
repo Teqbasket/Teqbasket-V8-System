@@ -37,7 +37,8 @@ import {
   VolumeX,
   Zap,
   Mailbox,
-  Radio
+  Radio,
+  SendHorizontal
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -64,7 +65,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isSearching, setIsSearching] = useState(false);
   const pathname = usePathname();
   const { hasPermission, profile } = usePermissions();
-  const { user } = useUser();
+  const { user, logout } = useUser();
   const { preferences, updatePreferences } = useAudio();
 
   const isClient = profile?.roles?.includes('CLIENT');
@@ -105,6 +106,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mailbox, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Radio, label: 'Newsletter Hub', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: SendHorizontal, label: 'Campaign Mesh', href: '/dashboard/mail/newsletter/campaigns', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Code, label: 'Comm. Blueprints', href: '/dashboard/mail/newsletter/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Zap, label: 'Mail Health Hub', href: '/dashboard/mail/health', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Settings, label: 'Mail Settings', href: '/dashboard/mail/settings', permission: APN_PERMISSIONS.MAIL_SEND },
@@ -124,7 +126,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const NavContent = () => (
     <>
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-        <div className="flex items-center gap-3 group cursor-pointer">
+        <Link href="/" className="flex items-center gap-3 group cursor-pointer">
           <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
@@ -134,7 +136,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">WebWorks</span>
             </div>
           )}
-        </div>
+        </Link>
       </div>
 
       <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
@@ -316,7 +318,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <ExternalLink className="w-4 h-4" /> Public Profile
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border/50" />
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3">
+                <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3">
                   <LogOut className="w-4 h-4" /> Terminate Session
                 </DropdownMenuItem>
               </DropdownMenuContent>
