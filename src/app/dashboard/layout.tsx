@@ -27,7 +27,8 @@ import {
   LogOut,
   User,
   ExternalLink,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Clock
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -76,6 +77,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: LayoutDashboard, label: 'Hub', href: '/dashboard', permission: null },
         { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
         { icon: Wallet, label: 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings', permission: null },
       ]
@@ -102,7 +104,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <>
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
+          <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
           {(!collapsed || mobileOpen) && (

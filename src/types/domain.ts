@@ -244,6 +244,34 @@ export interface Task extends BaseEntity {
   reviewState: TaskReviewState;
 }
 
+// =========================================================================
+// TIME & TELEMETRY MESH
+// =========================================================================
+
+export type TimeEntryStatus = 'RUNNING' | 'PAUSED' | 'IDLE' | 'COMPLETED';
+
+export interface TimeEntryAuditLog {
+  timestamp: any;
+  actorUid: string;
+  oldSeconds: number;
+  newSeconds: number;
+  reason: string;
+}
+
+export interface TimeEntry extends BaseEntity {
+  userId: string;
+  taskId: string;
+  projectId: string;
+  date: string; // YYYY-MM-DD
+  totalSeconds: number;
+  status: 'RUNNING' | 'IDLE';
+  activeStartTime: any | null; // Firestore Timestamp
+  isManual: boolean;
+  isOvertime: boolean;
+  notes?: string;
+  editHistory: TimeEntryAuditLog[];
+}
+
 export interface AuditEvent extends BaseEntity {
   actorUid: string;
   actorEmail: string;

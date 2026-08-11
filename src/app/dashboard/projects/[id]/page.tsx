@@ -41,7 +41,10 @@ import {
   Timer,
   TriangleAlert,
   ThumbsUp,
-  RotateCcw
+  RotateCcw,
+  Play,
+  Pause,
+  StopCircle
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -73,6 +76,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task-management';
+import { toggleTimer } from '@/app/actions/time-tracking';
 import type { TaskStatus } from '@/types/domain';
 
 const WORKLOAD_THRESHOLD = 5;
@@ -99,6 +103,7 @@ export default function ProjectDetailNode() {
   const { data: staff } = useQueryMesh<any>('staff_members');
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
   const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'APPROVED'])]);
+  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('projectId', '==', id)]);
 
   // UI State
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
@@ -192,6 +197,17 @@ export default function ProjectDetailNode() {
       }
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleToggleTimer = async (taskId: string) => {
+    if (!user) return;
+    const result = await toggleTimer(user.uid, taskId, id as string);
+    if (result.success) {
+      toast({ 
+        title: result.status === 'RUNNING' ? "Timer Initialized" : "Timer Stabilized", 
+        description: result.status === 'RUNNING' ? "Time tracking mesh is active." : "Duration recorded in registry." 
+      });
     }
   };
 
@@ -357,6 +373,9 @@ export default function ProjectDetailNode() {
                 const isUrgent = task.priority === 'URGENT';
                 const canReview = hasPermission(APN_PERMISSIONS.TASKS_REVIEW);
                 const isSubmitted = task.status === 'SUBMITTED';
+                
+                const activeTimeEntry = timeEntries.find((e: any) => e.taskId === task.id && e.userId === user?.uid && e.status === 'RUNNING');
+                const isTimerRunning = !!activeTimeEntry;
 
                 return (
                   <Card key={task.id} className={cn(
@@ -386,11 +405,28 @@ export default function ProjectDetailNode() {
                                 <Calendar className="w-3 h-3" /> {getCountdown(task.dueDate)}
                               </span>
                             )}
+                            <span className="flex items-center gap-1.5">
+                              <Timer className="w-3 h-3" /> {(task.trackedHours || 0).toFixed(2)}h / {task.estimatedHours || 0}h
+                            </span>
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-6">
+                         {/* Timer Control Node */}
+                         {task.assignees?.includes(user?.uid || '') && (
+                           <div className="flex items-center bg-secondary/10 rounded-2xl p-1 border border-border/50">
+                              <Button 
+                                variant={isTimerRunning ? "destructive" : "ghost"} 
+                                size="sm" 
+                                className="h-8 w-8 p-0 rounded-xl"
+                                onClick={() => handleToggleTimer(task.id)}
+                              >
+                                {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-primary text-primary" />}
+                              </Button>
+                           </div>
+                         )}
+
                          <div className="flex -space-x-2">
                             {task.assignees?.map((uid: string) => {
                               const m = staff.find((s: any) => s.uid === uid);
@@ -450,6 +486,12 @@ export default function ProjectDetailNode() {
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority</label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v as any})}><SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl"><SelectItem value="URGENT">URGENT</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="LOW">LOW</SelectItem></SelectContent></Select></div>
               <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Date</label><Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-6">
+               <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Estimated Intensity (Hours)</label>
+                 <Input type="number" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} placeholder="e.g. 12" />
+               </div>
             </div>
             <div className="space-y-4">
               <div className="flex items-center justify-between"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel</label></div>
@@ -532,3 +574,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+

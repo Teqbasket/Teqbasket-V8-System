@@ -23,7 +23,8 @@
       "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" },
       "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" },
       "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" },
-      "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" }
+      "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" },
+      "timeEntries": { "description": "Forensic time-tracking telemetry for personnel nodes.", "schema": "TimeEntrySchema" }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
@@ -32,6 +33,35 @@
     }
   },
   "entities": {
+    "TimeEntrySchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "totalSeconds": { "type": "number" },
+        "status": { "type": "string", "enum": ["RUNNING", "IDLE"] },
+        "activeStartTime": { "type": "string", "format": "date-time" },
+        "isManual": { "type": "boolean" },
+        "isOvertime": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "editHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": { "type": "string", "format": "date-time" },
+              "actorUid": { "type": "string" },
+              "oldSeconds": { "type": "number" },
+              "newSeconds": { "type": "number" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["userId", "taskId", "date", "status"]
+    },
     "NotificationSchema": {
       "properties": {
         "id": { "type": "string" },
