@@ -26,6 +26,11 @@
       "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" },
       "timeEntries": { "description": "Forensic time-tracking telemetry for personnel nodes.", "schema": "TimeEntrySchema" }
     },
+    "Finance": {
+      "income": { "description": "Global revenue registry.", "schema": "FinancialEntrySchema" },
+      "expenses": { "description": "Operational expenditure registry.", "schema": "FinancialEntrySchema" },
+      "invoices": { "description": "Billing and collection nodes.", "schema": "InvoiceSchema" }
+    },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
       "sessions": { "description": "Active device and user authentication sessions." },
@@ -33,6 +38,27 @@
     }
   },
   "entities": {
+    "FinancialEntrySchema": {
+      "properties": {
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "default": "USD" },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "CANCELLED"] },
+        "taxAmount": { "type": "number" }
+      }
+    },
+    "InvoiceSchema": {
+      "properties": {
+        "clientId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "amount": { "type": "number" },
+        "tax": { "type": "number" },
+        "dueDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "PAID", "OVERDUE", "VOID"] }
+      }
+    },
     "TimeEntrySchema": {
       "properties": {
         "id": { "type": "string" },

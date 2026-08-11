@@ -153,6 +153,35 @@ export interface Booking extends BaseEntity {
 }
 
 // =========================================================================
+// FINANCE MODULE
+// =========================================================================
+
+export interface FinancialEntry extends BaseEntity {
+  amount: number;
+  currency: string;
+  category: string;
+  date: string;
+  description: string;
+  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  taxAmount: number;
+  type: 'INCOME' | 'EXPENSE';
+}
+
+export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'VOID';
+
+export interface Invoice extends BaseEntity {
+  clientId: string;
+  projectId?: string;
+  amount: number;
+  tax: number;
+  total: number;
+  dueDate: string;
+  status: InvoiceStatus;
+  notes?: string;
+  paymentId?: string;
+}
+
+// =========================================================================
 // PROJECT & PRODUCTION MESH
 // =========================================================================
 
@@ -289,4 +318,14 @@ export interface AuditEvent extends BaseEntity {
     before?: any;
     after?: any;
   };
+}
+
+export interface SecurityEvent extends BaseEntity {
+  type: string;
+  email: string;
+  uid?: string;
+  ip?: string;
+  userAgent?: string;
+  reason?: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
 }
