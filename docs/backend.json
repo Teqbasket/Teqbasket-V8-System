@@ -7,7 +7,9 @@
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
       "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
-      "deadlineAlerts": { "description": "Tracking ledger for processed deadline milestones to prevent duplicate notifications." }
+      "deadlineAlerts": { "description": "Tracking ledger for processed deadline milestones to prevent duplicate notifications." },
+      "agreements": { "description": "Legal instruments and strategic contracts.", "schema": "AgreementSchema" },
+      "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -38,136 +40,54 @@
     }
   },
   "entities": {
-    "FinancialEntrySchema": {
-      "properties": {
-        "amount": { "type": "number" },
-        "currency": { "type": "string", "default": "USD" },
-        "category": { "type": "string" },
-        "date": { "type": "string", "format": "date" },
-        "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
-        "taxAmount": { "type": "number" },
-        "taxRate": { "type": "number" },
-        "paymentMethod": { "type": "string" },
-        "projectId": { "type": "string" },
-        "attachments": { "type": "array", "items": { "type": "string" } },
-        "notes": { "type": "string" },
-        "createdBy": { "type": "string" },
-        "approvedBy": { "type": "string" }
-      },
-      "required": ["amount", "date", "description", "category"]
-    },
-    "InvoiceSchema": {
-      "properties": {
-        "clientId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "amount": { "type": "number" },
-        "tax": { "type": "number" },
-        "total": { "type": "number" },
-        "dueDate": { "type": "string", "format": "date" },
-        "status": { "type": "string", "enum": ["DRAFT", "SENT", "PAID", "OVERDUE", "VOID"] }
-      }
-    },
-    "TimeEntrySchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "taskId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "date": { "type": "string", "format": "date" },
-        "totalSeconds": { "type": "number" },
-        "status": { "type": "string", "enum": ["RUNNING", "IDLE"] },
-        "activeStartTime": { "type": "string", "format": "date-time" },
-        "isManual": { "type": "boolean" },
-        "isOvertime": { "type": "boolean" },
-        "notes": { "type": "string" },
-        "editHistory": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "timestamp": { "type": "string", "format": "date-time" },
-              "actorUid": { "type": "string" },
-              "oldSeconds": { "type": "number" },
-              "newSeconds": { "type": "number" },
-              "reason": { "type": "string" }
-            }
-          }
-        }
-      },
-      "required": ["userId", "taskId", "date", "status"]
-    },
-    "NotificationSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string" },
-        "title": { "type": "string" },
-        "message": { "type": "string" },
-        "resource": { "type": "string" },
-        "resourceId": { "type": "string" },
-        "recipientUid": { "type": "string", "description": "Target identity for the notification." },
-        "status": { "type": "string", "enum": ["unread", "read", "archived"] },
-        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "message", "status"]
-    },
-    "UserProfile": {
-      "properties": {
-        "notificationPreferences": {
-          "type": "object",
-          "properties": {
-            "email": { "type": "boolean", "default": true },
-            "inApp": { "type": "boolean", "default": true },
-            "deadlineThresholds": {
-              "type": "array",
-              "items": { "type": "integer" },
-              "default": [14, 7, 3, 1]
-            }
-          }
-        }
-      }
-    },
-    "ProjectSchema": {
+    "AgreementSchema": {
       "properties": {
         "id": { "type": "string" },
         "displayId": { "type": "string" },
         "clientId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "templateId": { "type": "string" },
         "title": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["PLANNING", "APPROVED", "ACTIVE", "DEVELOPMENT", "TESTING", "CLIENT_REVIEW", "COMPLETED", "PUBLISHED", "ARCHIVED", "ON_HOLD", "CANCELLED"] },
-        "health": { "type": "string", "enum": ["GREEN", "YELLOW", "RED"] },
-        "taskStats": {
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "SIGNED", "VOID", "EXPIRED"] },
+        "sections": {
           "type": "object",
           "properties": {
-            "total": { "type": "integer" },
-            "completed": { "type": "integer" },
-            "blocked": { "type": "integer" },
-            "overdue": { "type": "integer" }
+            "scope": { "type": "string" },
+            "deliverables": { "type": "string" },
+            "timeline": { "type": "string" },
+            "paymentTerms": { "type": "string" },
+            "revisions": { "type": "string" },
+            "maintenance": { "type": "string" },
+            "confidentiality": { "type": "string" },
+            "ipOwnership": { "type": "string" },
+            "termination": { "type": "string" },
+            "serviceTerms": { "type": "string" }
           }
         },
-        "targetDate": { "type": "string", "format": "date-time" }
-      }
-    },
-    "TaskSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "assignees": { "type": "array", "items": { "type": "string" } },
-        "creatorId": { "type": "string" },
-        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL", "URGENT"] },
-        "status": { "type": "string", "enum": ["TODO", "READY", "IN_PROGRESS", "BLOCKED", "SUBMITTED", "CHANGES_REQUESTED", "APPROVED", "DONE"] },
-        "startDate": { "type": "string", "format": "date-time" },
-        "dueDate": { "type": "string", "format": "date-time" },
-        "estimatedHours": { "type": "number" },
-        "trackedHours": { "type": "number" },
-        "dependencies": { "type": "array", "items": { "type": "string" } },
-        "reviewState": { "type": "string", "enum": ["PENDING", "APPROVED", "CHANGES_REQUESTED"] }
+        "signatures": {
+          "type": "object",
+          "properties": {
+            "client": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "timestamp": { "type": "string", "format": "date-time" },
+                "ip": { "type": "string" },
+                "email": { "type": "string" }
+              }
+            },
+            "apn": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "timestamp": { "type": "string", "format": "date-time" },
+                "uid": { "type": "string" }
+              }
+            }
+          }
+        }
       },
-      "required": ["projectId", "title", "status", "priority"]
+      "required": ["clientId", "title", "status"]
     }
   }
 }

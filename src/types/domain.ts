@@ -193,6 +193,7 @@ export interface Task extends BaseEntity {
   trackedHours?: number;
   dependencies: string[];
   reviewState: TaskReviewState;
+  reviewFeedback?: string;
 }
 
 export interface TimeEntry extends BaseEntity {
@@ -206,4 +207,52 @@ export interface TimeEntry extends BaseEntity {
   isManual: boolean;
   isOvertime: boolean;
   editHistory: any[];
+}
+
+// =========================================================================
+// AGREEMENT MODULE
+// =========================================================================
+
+export type AgreementStatus = 'DRAFT' | 'SENT' | 'SIGNED' | 'VOID' | 'EXPIRED';
+
+export interface AgreementSections {
+  scope: string;
+  deliverables: string;
+  timeline: string;
+  paymentTerms: string;
+  revisions: string;
+  maintenance: string;
+  confidentiality: string;
+  ipOwnership: string;
+  termination: string;
+  serviceTerms: string;
+}
+
+export interface AgreementSignature {
+  name: string;
+  timestamp: any;
+  ip?: string;
+  email?: string;
+  uid?: string;
+}
+
+export interface Agreement extends BaseEntity {
+  clientId: string;
+  projectId: string;
+  templateId?: string;
+  title: string;
+  status: AgreementStatus;
+  sections: AgreementSections;
+  signatures: {
+    client?: AgreementSignature;
+    apn?: AgreementSignature;
+  };
+}
+
+export interface AgreementTemplate extends BaseEntity {
+  name: string;
+  type: string;
+  description: string;
+  defaultSections: AgreementSections;
+  isActive: boolean;
 }
