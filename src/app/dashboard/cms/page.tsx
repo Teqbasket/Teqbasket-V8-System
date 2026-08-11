@@ -27,7 +27,9 @@ import {
   Smartphone,
   Globe,
   PieChart,
-  Briefcase
+  Briefcase,
+  CreditCard,
+  DollarSign
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -96,12 +98,29 @@ export default function CMSManager() {
     }
   });
 
+  // Package Editor State
+  const [isPackageDialogOpen, setIsPackageDialogOpen] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState<any>(null);
+  const [packageForm, setPackageForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    period: '/mo',
+    features: [''],
+    addOns: [{ name: '', price: '' }],
+    ctaText: 'Get Started',
+    isPopular: false,
+    displayOrder: 0,
+    status: 'draft'
+  });
+
   // Unified CMS Telemetry Mesh
   const { data: blogs, loading: loadingBlogs } = useQueryMesh<any>('blogs');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('portfolio');
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services');
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('industries');
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews');
+  const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages');
 
   // Service Logic
   const handleOpenServiceDialog = (service: any = null) => {
@@ -249,6 +268,85 @@ export default function CMSManager() {
     }
   };
 
+  // Package Logic
+  const handleOpenPackageDialog = (pkg: any = null) => {
+    if (pkg) {
+      setSelectedPackage(pkg);
+      setPackageForm({
+        name: pkg.name,
+        description: pkg.description || '',
+        price: pkg.price,
+        period: pkg.period || '/mo',
+        features: pkg.features || [''],
+        addOns: pkg.addOns || [{ name: '', price: '' }],
+        ctaText: pkg.ctaText || 'Get Started',
+        isPopular: pkg.isPopular || false,
+        displayOrder: pkg.displayOrder || 0,
+        status: pkg.status || 'draft'
+      });
+    } else {
+      setSelectedPackage(null);
+      setPackageForm({
+        name: '',
+        description: '',
+        price: '',
+        period: '/mo',
+        features: [''],
+        addOns: [{ name: '', price: '' }],
+        ctaText: 'Get Started',
+        isPopular: false,
+        displayOrder: packages.length,
+        status: 'draft'
+      });
+    }
+    setIsPackageDialogOpen(true);
+  };
+
+  const handleSavePackage = async () => {
+    setIsProcessing(true);
+    try {
+      const payload = {
+        ...packageForm,
+        features: packageForm.features.filter(Boolean),
+        addOns: packageForm.addOns.filter(a => a.name && a.price)
+      };
+
+      if (selectedPackage) {
+        await updateDoc(doc(db, 'packages', selectedPackage.id), {
+          ...payload,
+          updatedAt: serverTimestamp()
+        });
+        toast({ title: 'Package Stabilized', description: 'Pricing tier updated successfully.' });
+      } else {
+        await addDoc(collection(db, 'packages'), {
+          ...payload,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          isDeleted: false
+        });
+        toast({ title: 'Package Propagated', description: 'New pricing tier added to mesh.' });
+      }
+      setIsPackageDialogOpen(false);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Operation Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDeletePackage = async (id: string) => {
+    if (!confirm('Are you sure you want to clinically purge this pricing node?')) return;
+    setIsProcessing(true);
+    try {
+      await updateDoc(doc(db, 'packages', id), { isDeleted: true, updatedAt: serverTimestamp() });
+      toast({ title: 'Package Purged', description: 'Tier removed from operational registry.' });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -264,6 +362,7 @@ export default function CMSManager() {
           onClick={() => {
             if (activeTab === 'services') handleOpenServiceDialog();
             else if (activeTab === 'industries') handleOpenIndustryDialog();
+            else if (activeTab === 'packages') handleOpenPackageDialog();
           }}
           className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25"
         >
@@ -285,6 +384,9 @@ export default function CMSManager() {
           </TabsTrigger>
           <TabsTrigger value="industries" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
             <Briefcase className="w-4 h-4" /> Industries
+          </TabsTrigger>
+          <TabsTrigger value="packages" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
+            <CreditCard className="w-4 h-4" /> Packages
           </TabsTrigger>
           <TabsTrigger value="reviews" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all gap-2">
             <Star className="w-4 h-4" /> Reviews
@@ -379,7 +481,7 @@ export default function CMSManager() {
             {services.length === 0 ? (
               <div className="col-span-3">
                 <Card className="border-none glass-card p-12 text-center">
-                  <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No service nodes registered.</p>
+                  <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">No service nodes registered.</p>
                 </Card>
               </div>
             ) : (
@@ -445,6 +547,65 @@ export default function CMSManager() {
                       <span>SEO: {industry.seoMetadata?.title ? 'Configured' : 'Missing'}</span>
                     </div>
                   </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="packages" className="animate-fade-in-up">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {packages.length === 0 ? (
+              <div className="col-span-3">
+                <Card className="border-none glass-card p-12 text-center">
+                  <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No pricing tiers established.</p>
+                </Card>
+              </div>
+            ) : (
+              packages.map((pkg: any) => (
+                <Card key={pkg.id} className={cn(
+                  "border-none glass-card p-8 group relative flex flex-col",
+                  pkg.isPopular && "border-2 border-primary/20 shadow-primary/10"
+                )}>
+                  <div className="absolute top-4 right-4 flex gap-2">
+                    <button onClick={() => handleOpenPackageDialog(pkg)} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all">
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => handleDeletePackage(pkg.id)} className="p-2 rounded-xl hover:bg-destructive/10 text-destructive transition-all">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  
+                  {pkg.isPopular && (
+                    <Badge className="w-fit mb-4 bg-primary text-primary-foreground">Popular Node</Badge>
+                  )}
+                  
+                  <div className="mb-6">
+                    <h3 className="text-2xl font-black tracking-tight">{pkg.name}</h3>
+                    <p className="text-sm text-muted-foreground font-medium mt-1">{pkg.description}</p>
+                  </div>
+
+                  <div className="mb-8">
+                    <span className="text-4xl font-black tracking-tighter">{pkg.price}</span>
+                    <span className="text-muted-foreground text-sm font-bold uppercase tracking-widest ml-1">{pkg.period}</span>
+                  </div>
+
+                  <div className="flex-1 space-y-4 mb-8">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Core Features</p>
+                    <ul className="space-y-2">
+                      {pkg.features?.map((feat: string, i: number) => (
+                        <li key={i} className="flex items-center gap-2 text-xs font-bold">
+                          <CheckCircle2 className="w-3 h-3 text-primary" />
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-6 border-t border-border/10 flex justify-between items-center">
+                    <StatusIndicator status={pkg.status === 'published' ? 'success' : 'pending'} label={pkg.status} />
+                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">ORDER: {pkg.displayOrder}</span>
+                  </div>
                 </Card>
               ))
             )}
@@ -710,6 +871,173 @@ export default function CMSManager() {
             <Button onClick={handleSaveIndustry} disabled={isProcessing || !industryForm.title || !industryForm.slug} className="shadow-2xl px-12">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               {selectedIndustry ? 'Stabilize Industry' : 'Propagate Industry'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Package Editor Dialog */}
+      <Dialog open={isPackageDialogOpen} onOpenChange={setIsPackageDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">{selectedPackage ? 'Edit Package Node' : 'Initialize Package Node'}</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate a pricing tier for the global ecosystem mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Package Name</label>
+                <Input 
+                  placeholder="e.g. Enterprise Mesh" 
+                  value={packageForm.name} 
+                  onChange={e => setPackageForm({...packageForm, name: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Node Status</label>
+                <Select value={packageForm.status} onValueChange={v => setPackageForm({...packageForm, status: v})}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft Node</SelectItem>
+                    <SelectItem value="published">Live Propagation</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Base Price</label>
+                <div className="relative">
+                  <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="999" 
+                    className="pl-12"
+                    value={packageForm.price} 
+                    onChange={e => setPackageForm({...packageForm, price: e.target.value})}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Billing Period</label>
+                <Input 
+                  placeholder="/mo, /yr, or one-time" 
+                  value={packageForm.period} 
+                  onChange={e => setPackageForm({...packageForm, period: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Tier Narrative</label>
+              <Textarea 
+                placeholder="Brief description of the value proposition..." 
+                value={packageForm.description}
+                onChange={e => setPackageForm({...packageForm, description: e.target.value})}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-primary/5 rounded-2xl border border-primary/10">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-black uppercase tracking-widest">Featured Node</Label>
+                <p className="text-xs text-muted-foreground font-medium">Highlight this tier as the "Popular" choice.</p>
+              </div>
+              <Switch checked={packageForm.isPopular} onCheckedChange={(c) => setPackageForm({...packageForm, isPopular: c})} />
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Core Features</label>
+                <Button variant="ghost" size="sm" onClick={() => setPackageForm({...packageForm, features: [...packageForm.features, '']})} className="h-8 text-[10px] font-black">
+                  <Plus className="w-3 h-3 mr-1" /> Add Feature
+                </Button>
+              </div>
+              <div className="space-y-3">
+                {packageForm.features.map((feat, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input 
+                      placeholder={`Feature ${idx + 1}`} 
+                      value={feat} 
+                      onChange={e => {
+                        const newF = [...packageForm.features];
+                        newF[idx] = e.target.value;
+                        setPackageForm({...packageForm, features: newF});
+                      }}
+                    />
+                    {packageForm.features.length > 1 && (
+                      <Button variant="ghost" size="icon" onClick={() => setPackageForm({...packageForm, features: packageForm.features.filter((_, i) => i !== idx)})}>
+                        <X className="w-4 h-4 text-muted-foreground" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Tier Add-ons</label>
+                <Button variant="ghost" size="sm" onClick={() => setPackageForm({...packageForm, addOns: [...packageForm.addOns, { name: '', price: '' }]})} className="h-8 text-[10px] font-black">
+                  <Plus className="w-3 h-3 mr-1" /> Add Add-on
+                </Button>
+              </div>
+              <div className="space-y-3">
+                {packageForm.addOns.map((addon, idx) => (
+                  <div key={idx} className="grid grid-cols-2 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 relative">
+                    <div className="space-y-1">
+                      <Label className="text-[9px] font-black uppercase">Name</Label>
+                      <Input 
+                        placeholder="e.g. 24/7 Support" 
+                        value={addon.name} 
+                        onChange={e => {
+                          const newA = [...packageForm.addOns];
+                          newA[idx].name = e.target.value;
+                          setPackageForm({...packageForm, addOns: newA});
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[9px] font-black uppercase">Price</Label>
+                      <Input 
+                        placeholder="+ $99" 
+                        value={addon.price} 
+                        onChange={e => {
+                          const newA = [...packageForm.addOns];
+                          newA[idx].price = e.target.value;
+                          setPackageForm({...packageForm, addOns: newA});
+                        }}
+                      />
+                    </div>
+                    {packageForm.addOns.length > 1 && (
+                      <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 bg-background border border-border rounded-full h-6 w-6" onClick={() => setPackageForm({...packageForm, addOns: packageForm.addOns.filter((_, i) => i !== idx)})}>
+                        <X className="w-3 h-3" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">CTA Label</label>
+                <Input value={packageForm.ctaText} onChange={e => setPackageForm({...packageForm, ctaText: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Display Order</label>
+                <Input type="number" value={packageForm.displayOrder} onChange={e => setPackageForm({...packageForm, displayOrder: parseInt(e.target.value)})} />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsPackageDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button onClick={handleSavePackage} disabled={isProcessing || !packageForm.name || !packageForm.price} className="shadow-2xl px-12">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              {selectedPackage ? 'Stabilize Package' : 'Propagate Package'}
             </Button>
           </DialogFooter>
         </DialogContent>

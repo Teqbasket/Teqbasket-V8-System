@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -16,12 +17,16 @@ import {
   Users,
   Smartphone,
   Code,
-  Loader2
+  Loader2,
+  CheckCircle2,
+  CreditCard,
+  Target,
+  ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { orderBy } from 'firebase/firestore';
+import { orderBy, where } from 'firebase/firestore';
 
 const ICON_MAP: Record<string, any> = {
   Zap, Shield, PieChart, Layout, Globe, Smartphone, Code
@@ -32,6 +37,15 @@ export default function Home() {
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'services',
     [orderBy('displayOrder', 'asc')]
+  );
+
+  // Synchronize Packages from Firestore Mesh
+  const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
+    'packages',
+    [
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
   );
 
   return (
@@ -53,7 +67,7 @@ export default function Home() {
             {['Solutions', 'Infrastructure', 'Team', 'Pricing'].map((item) => (
               <Link 
                 key={item} 
-                href={item === 'Team' ? '/team' : `#${item.toLowerCase()}`} 
+                href={item === 'Team' ? '/team' : item === 'Pricing' ? '/pricing' : `#${item.toLowerCase()}`} 
                 className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors tracking-tight"
               >
                 {item}
@@ -150,7 +164,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {services.map((service: any, i: number) => (
+              {services.map((service: any) => (
                 <div key={service.id} className="group p-10 rounded-[2rem] glass-card border border-border/50 hover:shadow-2xl transition-all duration-500 hover:-translate-y-2">
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500 shadow-inner bg-primary/10">
                     {(() => {
@@ -171,6 +185,92 @@ export default function Home() {
                   <div className="mt-8 pt-8 border-t border-border/20 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-all">
                     Deep Dive Node <ArrowRight className="w-3 h-3" />
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Pricing Mesh */}
+      <section className="py-32 relative overflow-hidden" id="pricing">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center space-y-4 mb-20">
+            <h2 className="text-sm font-black uppercase tracking-[0.4em] text-primary">Strategic Investment</h2>
+            <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Subscription Mesh</p>
+            <p className="text-muted-foreground font-medium max-w-2xl mx-auto text-lg mt-6">
+              Clinical pricing tiers designed for planetary scale and operational precision.
+            </p>
+          </div>
+
+          {loadingPackages ? (
+            <div className="flex items-center justify-center py-24">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+            </div>
+          ) : packages.length === 0 ? (
+            <div className="text-center py-24 border-2 border-dashed border-border/30 rounded-[3rem]">
+              <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">No pricing nodes stabilized.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {packages.map((pkg: any) => (
+                <div key={pkg.id} className={cn(
+                  "relative p-10 rounded-[2.5rem] glass-card border transition-all duration-500 hover:-translate-y-2 flex flex-col",
+                  pkg.isPopular ? "border-primary shadow-2xl shadow-primary/10 scale-[1.02]" : "border-border/50"
+                )}>
+                  {pkg.isPopular && (
+                    <div className="absolute -top-5 left-1/2 -translate-x-1/2 px-6 py-2 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg">
+                      Recommended Node
+                    </div>
+                  )}
+
+                  <div className="mb-10">
+                    <h3 className="text-3xl font-black tracking-tight mb-2">{pkg.name}</h3>
+                    <p className="text-muted-foreground text-sm font-medium line-clamp-2">{pkg.description}</p>
+                  </div>
+
+                  <div className="mb-10 flex items-baseline">
+                    <span className="text-5xl font-black tracking-tighter text-gradient">{pkg.price}</span>
+                    <span className="text-muted-foreground font-bold text-sm uppercase tracking-widest ml-2">{pkg.period}</span>
+                  </div>
+
+                  <div className="space-y-4 flex-1 mb-10">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60">Registry Features</p>
+                    <ul className="space-y-3">
+                      {pkg.features?.map((feat: string, i: number) => (
+                        <li key={i} className="flex items-center gap-3 text-sm font-bold">
+                          <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {pkg.addOns?.length > 0 && (
+                    <div className="mb-10 p-6 bg-secondary/10 rounded-2xl border border-border/50">
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3">Available Add-ons</p>
+                      <ul className="space-y-2">
+                        {pkg.addOns.map((addon: any, i: number) => (
+                          <li key={i} className="flex justify-between text-[11px] font-bold">
+                            <span>{addon.name}</span>
+                            <span className="text-primary">{addon.price}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <Link 
+                    href="/dashboard"
+                    className={cn(
+                      "w-full py-5 rounded-2xl text-center font-black uppercase tracking-widest text-xs transition-all shadow-xl",
+                      pkg.isPopular 
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/20" 
+                        : "bg-secondary/50 hover:bg-secondary/80 text-foreground"
+                    )}
+                  >
+                    {pkg.ctaText}
+                  </Link>
                 </div>
               ))}
             </div>
