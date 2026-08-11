@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// =========================================================================
+// APN STORAGE SECURITY KERNEL
+// =========================================================================
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // --- HELPER HANDSHAKES ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getStaffData() {
+      return firestore.get(/databases/(default)/documents/staff_members/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return isSignedIn() && firestore.exists(/databases/(default)/documents/staff_members/$(request.auth.uid));
+    }
+
+    function hasRole(role) {
+      return isStaff() && (role in getStaffData().roles);
+    }
+
+    function isAdmin() {
+      return hasRole('OWNER') || hasRole('SUPER_ADMIN') || (request.auth.token.email == 'teqbasketcanada@gmail.com');
+    }
+
+    // --- INTEGRITY GUARDS ---
+
+    function isStandardImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isDocument() {
+      return request.resource.contentType.matches('application/pdf') || 
+             request.resource.contentType.matches('image/.*');
+    }
+
+    function validateSize(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024;
+    }
+
+    // =========================================================================
+    // REGISTRY PATHS
+    // =========================================================================
+
+    // 1. PUBLIC MEDIA MESH (CMS/Blogs/Portfolio)
+    match /media/{fileId} {
+      allow read: if true; // Public discovery for CMS assets
+      allow write: if isStaff() && isStandardImage() && validateSize(10);
+      allow delete: if isAdmin();
+    }
+
+    // 2. CLIENT DOCUMENT MESH (Private Enterprise Artifacts)
+    match /clients/{clientId}/{fileId} {
+      allow read: if isOwner(clientId) || isStaff();
+      // Only staff can propagate documents to the client mesh
+      allow write: if isStaff() && isDocument() && validateSize(20);
+      allow delete: if isAdmin();
+    }
+
+    // 3. IDENTITY VERIFICATION MESH (Highly Restricted)
+    match /identity/verifications/{uid}/{fileId} {
+      // Access restricted to the user or specialized identity reviewers
+      allow read: if isOwner(uid) || 
+                  (isStaff() && 'identity.verify.review' in firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.permissions) ||
+                  isAdmin();
+      
+      // Users can only create their verification nodes once. No updates/overwrites.
+      allow create: if isOwner(uid) && isDocument() && validateSize(5);
+      allow update, delete: if false; // Immutable forensic record
+    }
+
+    // 4. PROFILE ASSET MESH (Avatars)
+    match /profile/{uid}/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid) && isStandardImage() && validateSize(2);
+    }
+
+    // DENY BY DEFAULT
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
