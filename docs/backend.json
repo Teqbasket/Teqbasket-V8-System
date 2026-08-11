@@ -70,6 +70,16 @@
         "title": { "type": "string" },
         "description": { "type": "string" },
         "status": { "type": "string", "enum": ["PLANNING", "APPROVED", "ACTIVE", "DEVELOPMENT", "TESTING", "CLIENT_REVIEW", "COMPLETED", "PUBLISHED", "ARCHIVED", "ON_HOLD", "CANCELLED"] },
+        "health": { "type": "string", "enum": ["GREEN", "YELLOW", "RED"] },
+        "taskStats": {
+          "type": "object",
+          "properties": {
+            "total": { "type": "integer" },
+            "completed": { "type": "integer" },
+            "blocked": { "type": "integer" },
+            "overdue": { "type": "integer" }
+          }
+        },
         "targetDate": { "type": "string", "format": "date-time" }
       }
     }

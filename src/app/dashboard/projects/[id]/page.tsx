@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -47,6 +48,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 
 export default function ProjectDetailNode() {
   const { id } = useParams();
@@ -119,6 +121,7 @@ export default function ProjectDetailNode() {
                 status={project.status === 'ACTIVE' ? 'success' : project.status === 'PLANNING' ? 'pending' : 'info'} 
                 label={project.status} 
               />
+              <ProjectHealthIndicator project={project} />
             </div>
             <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
               {project.title}
@@ -157,6 +160,8 @@ export default function ProjectDetailNode() {
         <TabsContent value="overview" className="animate-fade-in-up space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">
+              <ProjectHealthIndicator project={project} showExplanation />
+              
               <Card className="border-none glass-card p-10 space-y-8">
                 <div className="space-y-6">
                   <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">

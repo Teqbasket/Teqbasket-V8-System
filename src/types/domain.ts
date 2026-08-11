@@ -169,6 +169,15 @@ export type ProjectStatus =
   | 'ON_HOLD' 
   | 'CANCELLED';
 
+export type ProjectHealth = 'GREEN' | 'YELLOW' | 'RED';
+
+export interface ProjectTaskStats {
+  total: number;
+  completed: number;
+  blocked: number;
+  overdue: number;
+}
+
 export interface Project extends BaseEntity {
   clientId: string;
   title: string;
@@ -190,6 +199,8 @@ export interface Project extends BaseEntity {
   internalNotes?: string;
   clientNotes?: string;
   status: ProjectStatus;
+  health: ProjectHealth;
+  taskStats?: ProjectTaskStats;
   lastDeadlineNotificationMilestone?: number; // Days remaining at last notification
 }
 

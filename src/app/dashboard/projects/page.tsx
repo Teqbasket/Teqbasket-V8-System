@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -51,6 +52,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { createProjectNode, updateProjectTeam, activateProjectNode } from '@/app/actions/project-management';
 import { format } from 'date-fns';
+import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -198,7 +200,10 @@ export default function ProjectDesk() {
           { label: 'Operational Nodes', value: projects.length.toString(), icon: Layers, color: 'text-primary' },
           { label: 'Planning Phase', value: projects.filter((p: any) => p.status === 'PLANNING').length.toString(), icon: Clock, color: 'text-orange-500' },
           { label: 'Stabilized Nodes', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
-          { label: 'Risk Telemetry', value: '0', icon: AlertCircle, color: 'text-destructive' },
+          { label: 'Risk Telemetry', value: projects.filter((p: any) => {
+            const days = p.targetDate ? differenceInDays(p.targetDate.toDate(), new Date()) : 100;
+            return days < 0 && p.status !== 'COMPLETED';
+          }).length.toString(), icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none glass-card p-6">
             <div className="flex items-center gap-4">
@@ -234,9 +239,12 @@ export default function ProjectDesk() {
                       {project.title}
                     </CardTitle>
                   </div>
-                  <Badge variant={project.status === 'PLANNING' ? 'secondary' : 'default'}>
-                    {project.status}
-                  </Badge>
+                  <div className="flex flex-col items-end gap-2">
+                    <Badge variant={project.status === 'PLANNING' ? 'secondary' : 'default'}>
+                      {project.status}
+                    </Badge>
+                    <ProjectHealthIndicator project={project} />
+                  </div>
                 </div>
                 
                 <div className="flex flex-wrap gap-6 mt-2">
