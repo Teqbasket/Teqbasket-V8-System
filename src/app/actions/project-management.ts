@@ -239,7 +239,54 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
     const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
     const clientData = clientDoc.data();
 
-    // 3. Post-Completion Automation Mesh
+    // 3. DevOps Integration: Create/Update Domain Asset & Enable Monitoring
+    if (productionUrl) {
+      try {
+        const urlObj = new URL(productionUrl.startsWith('http') ? productionUrl : `https://${productionUrl}`);
+        const hostname = urlObj.hostname;
+        
+        // Check for existing domain node to synchronize
+        const domainSnap = await adminDb.collection('domains')
+          .where('domain', '==', hostname)
+          .where('isDeleted', '==', false)
+          .limit(1)
+          .get();
+
+        if (domainSnap.empty) {
+          // Initialize New Domain Asset
+          const domSerial = Math.floor(Math.random() * 1000000);
+          const domId = generateAPNId('DOM', domSerial);
+          await adminDb.collection('domains').add({
+            displayId: domId,
+            projectId,
+            clientId: projectData.clientId,
+            domain: hostname,
+            productionUrl,
+            monitoringStatus: 'ACTIVE',
+            healthStatus: 'HEALTHY',
+            lastMonitored: timestamp,
+            hostingProvider: projectData.hostingProvider || 'APN Cloud',
+            registrar: projectData.registrar || 'System Managed',
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            isDeleted: false
+          });
+        } else {
+          // Update Existing Node
+          await domainSnap.docs[0].ref.update({
+            projectId,
+            clientId: projectData.clientId,
+            productionUrl,
+            monitoringStatus: 'ACTIVE',
+            updatedAt: timestamp
+          });
+        }
+      } catch (e) {
+        console.warn('[PROJECT KERNEL] DevOps Handshake Failed: Invalid Production URL', productionUrl);
+      }
+    }
+
+    // 4. Post-Completion Automation Mesh
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     
     // A. Notify Master Admin Node & Team via Mesh
@@ -376,30 +423,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       isDeleted: false
     });
 
-    // F. Register Production Domain (DevOps)
-    if (productionUrl) {
-      const domSerial = Math.floor(Math.random() * 1000000);
-      const domId = generateAPNId('DOM', domSerial);
-      try {
-        const urlObj = new URL(productionUrl.startsWith('http') ? productionUrl : `https://${productionUrl}`);
-        await adminDb.collection('domains').add({
-          displayId: domId,
-          projectId,
-          domain: urlObj.hostname,
-          url: productionUrl,
-          status: 'ACTIVE',
-          healthStatus: 'HEALTHY',
-          lastMonitored: timestamp,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          isDeleted: false
-        });
-      } catch (e) {
-        console.warn('[PROJECT KERNEL] Domain registration failed: Invalid URL', productionUrl);
-      }
-    }
-
-    // 4. Final Forensic Audit
+    // 5. Final Forensic Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
