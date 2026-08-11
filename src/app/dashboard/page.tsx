@@ -49,6 +49,7 @@ import { ProjectHealthIndicator } from '@/components/shared/project-health-indic
 import { Badge } from '@/components/ui/badge';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Progress } from '@/components/ui/progress';
 
 /**
  * APN Mission Hub (Personnel View)
@@ -195,7 +196,12 @@ function PersonnelHub({
         </div>
         <div className="space-y-8">
           <Card className="border-none glass-card">
-            <CardHeader className="p-8 pb-4"><CardTitle className="text-lg font-black flex items-center gap-3"><History className="w-5 h-5 text-primary" /> Identity Log</CardTitle></CardHeader>
+            <CardHeader className="p-8 pb-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-black flex items-center gap-3"><History className="w-5 h-5 text-primary" /> Identity Log</CardTitle>
+                <Link href="/dashboard/activity" className="text-[9px] font-black uppercase tracking-widest text-primary hover:underline">Full Ledger</Link>
+              </div>
+            </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
                {activity.slice(0, 5).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
@@ -335,7 +341,12 @@ function ExecutiveHub({
 
           {/* Live Activity Mesh */}
           <Card className="border-none glass-card">
-            <CardHeader className="p-8 pb-4"><CardTitle className="text-lg font-black flex items-center gap-3"><Activity className="w-5 h-5 text-primary" /> Live Operational Mesh</CardTitle></CardHeader>
+            <CardHeader className="p-8 pb-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-black flex items-center gap-3"><Activity className="w-5 h-5 text-primary" /> Live Operational Mesh</CardTitle>
+                <Link href="/dashboard/activity" className="text-[9px] font-black uppercase tracking-widest text-primary hover:underline">Full Ledger</Link>
+              </div>
+            </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
                {activity.slice(0, 8).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
@@ -346,7 +357,9 @@ function ExecutiveHub({
                     </div>
                  </div>
                ))}
-               <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-widest gap-2">Full Audit Ledger <ArrowRight className="w-3 h-3" /></Button>
+               <Link href="/dashboard/activity" className="w-full">
+                 <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-widest gap-2">Full Audit Ledger <ArrowRight className="w-3 h-3" /></Button>
+               </Link>
             </CardContent>
           </Card>
         </div>

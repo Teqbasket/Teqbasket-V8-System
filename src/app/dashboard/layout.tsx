@@ -38,7 +38,8 @@ import {
   Zap,
   Mailbox,
   Radio,
-  SendHorizontal
+  SendHorizontal,
+  Activity
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -121,6 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       label: "Intelligence",
       items: [
         { icon: BarChart3, label: 'Intelligence Hub', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
+        { icon: Activity, label: 'Activity Ledger', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Code, label: 'Event Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
