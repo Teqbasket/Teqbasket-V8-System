@@ -54,8 +54,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const pathname = usePathname();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, profile } = usePermissions();
   const { user } = useUser();
+
+  const isClient = profile?.roles?.includes('CLIENT');
 
   // Close mobile nav on path change
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
-        { icon: Wallet, label: 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: Wallet, label: isClient ? 'Billing & Invoices' : 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings', permission: null },
       ]
     },
