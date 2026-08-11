@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -81,7 +80,9 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task-management';
 import { toggleTimer } from '@/app/actions/time-tracking';
+import { createAgreementNode } from '@/app/actions/agreement-management';
 import type { TaskStatus } from '@/types/domain';
+import Link from 'next/link';
 
 const STATUS_MESH: TaskStatus[] = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
@@ -106,6 +107,7 @@ export default function ProjectDetailNode() {
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
   const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'APPROVED'])]);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('projectId', '==', id)]);
+  const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id)]);
 
   // Financial Mesh Queries
   const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
@@ -150,6 +152,7 @@ export default function ProjectDetailNode() {
   // UI State
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false);
   const [selectedTaskForReview, setSelectedTaskForReview] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showAllStaff, setShowStaff] = useState(false);
@@ -165,6 +168,36 @@ export default function ProjectDetailNode() {
     dueDate: '',
     estimatedHours: ''
   });
+
+  const [agreementForm, setAgreementForm] = useState({
+    title: '',
+    sections: {
+      scope: '',
+      deliverables: '',
+      timeline: '',
+      paymentTerms: '',
+      revisions: 'Standard 2 technical iteration cycles.',
+      maintenance: 'Standard 30-day post-propagation stability monitoring.',
+      confidentiality: 'Standard APN Confidentiality terms apply.',
+      ipOwnership: 'Upon capital stabilization, all rights propagate to the Client.',
+      termination: '30-day clinical notice required.',
+      serviceTerms: 'Standard APN Global Service Level Agreements synchronized.'
+    }
+  });
+
+  useEffect(() => {
+    if (project) {
+      setAgreementForm(prev => ({
+        ...prev,
+        title: `Master Agreement: ${project.title}`,
+        sections: {
+          ...prev.sections,
+          scope: project.description || '',
+          timeline: project.targetDate ? `Target Stabilization: ${format(project.targetDate.toDate(), 'MMM dd, yyyy')}` : ''
+        }
+      }));
+    }
+  }, [project]);
 
   if (projectLoading) {
     return (
@@ -208,6 +241,28 @@ export default function ProjectDetailNode() {
         });
       } else {
         toast({ variant: "destructive", title: "Task Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCreateAgreement = async () => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await createAgreementNode(user.uid, {
+        ...agreementForm,
+        clientId: project.clientId,
+        projectId: id,
+        status: 'DRAFT'
+      });
+
+      if (result.success) {
+        toast({ title: "Agreement Initialized", description: `Instrument ${result.displayId} synchronized with client node.` });
+        setIsAgreementDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
       }
     } finally {
       setIsProcessing(false);
@@ -595,8 +650,54 @@ export default function ProjectDetailNode() {
            </Card>
         </TabsContent>
 
+        <TabsContent value="agreement" className="animate-fade-in-up space-y-8">
+           <div className="flex justify-between items-center">
+              <div className="space-y-1">
+                 <h3 className="text-2xl font-black tracking-tight">Project Agreements</h3>
+                 <p className="text-sm text-muted-foreground font-medium">Strategic legal instruments and master service agreements.</p>
+              </div>
+              <Button onClick={() => setIsAgreementDialogOpen(true)} className="rounded-2xl gap-2 shadow-2xl shadow-primary/20">
+                 <Plus className="w-4 h-4" /> Initialize Instrument
+              </Button>
+           </div>
+
+           {agreements.length === 0 ? (
+             <EmptyState 
+              icon={FileSignature} 
+              title="No Agreements Synchronized" 
+              description="This project node currently has no legal instruments assigned." 
+              actionLabel="Initialize Master Agreement"
+              onAction={() => setIsAgreementDialogOpen(true)}
+             />
+           ) : (
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {agreements.map((agr: any) => (
+                  <Card key={agr.id} className="border-none glass-card p-8 group hover:scale-[1.02] transition-all">
+                     <div className="flex justify-between items-start mb-6">
+                        <div className="space-y-1">
+                           <p className="text-[10px] font-bold font-mono text-primary/60 uppercase tracking-widest">{agr.displayId}</p>
+                           <h4 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors">{agr.title}</h4>
+                        </div>
+                        <Badge variant={agr.status === 'SIGNED' ? 'success' : 'secondary'}>{agr.status}</Badge>
+                     </div>
+                     <div className="flex items-center justify-between pt-6 border-t border-border/20">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                          Stabilized: {format(agr.createdAt.toDate(), 'MMM dd, yyyy')}
+                        </p>
+                        <Link href={`/dashboard/agreements/${agr.id}`}>
+                           <Button variant="ghost" size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest">
+                              Review Node <ArrowUpRight className="w-4 h-4" />
+                           </Button>
+                        </Link>
+                     </div>
+                  </Card>
+                ))}
+             </div>
+           )}
+        </TabsContent>
+
         {/* Fallback for other tabs */}
-        {tabItems.filter(t => !['overview', 'tasks', 'activity', 'finance'].includes(t.id)).map(item => (
+        {tabItems.filter(t => !['overview', 'tasks', 'activity', 'finance', 'agreement'].includes(t.id)).map(item => (
           <TabsContent key={item.id} value={item.id} className="animate-fade-in-up">
             <EmptyState icon={item.icon} title={`${item.label} Mesh`} description="Node stabilization in progress." actionLabel={`Initialize ${item.label}`} onAction={() => {}} />
           </TabsContent>
@@ -636,6 +737,52 @@ export default function ProjectDetailNode() {
           <DialogFooter className="pt-8 border-t border-border/20">
             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button>
             <Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="px-12 shadow-2xl">Stabilize Task</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Agreement Initiation Dialog */}
+      <Dialog open={isAgreementDialogOpen} onOpenChange={setIsAgreementDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">Agreement Initiation</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Auto-generate a strategic instrument from project telemetry.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Agreement Title</label>
+                <Input value={agreementForm.title} onChange={e => setAgreementForm({...agreementForm, title: e.target.value})} />
+             </div>
+
+             <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Strategic Scope (Auto-populated)</label>
+                   <Textarea value={agreementForm.sections.scope} onChange={e => setAgreementForm({...agreementForm, sections: {...agreementForm.sections, scope: e.target.value}})} className="min-h-[100px]" />
+                </div>
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">High-Fidelity Deliverables</label>
+                   <Textarea placeholder="Define project outputs..." value={agreementForm.sections.deliverables} onChange={e => setAgreementForm({...agreementForm, sections: {...agreementForm.sections, deliverables: e.target.value}})} />
+                </div>
+                <div className="grid grid-cols-2 gap-6">
+                   <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Timeline Mesh</label>
+                      <Textarea value={agreementForm.sections.timeline} onChange={e => setAgreementForm({...agreementForm, sections: {...agreementForm.sections, timeline: e.target.value}})} />
+                   </div>
+                   <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Capital Stabilization Terms</label>
+                      <Textarea placeholder="Define payment structure..." value={agreementForm.sections.paymentTerms} onChange={e => setAgreementForm({...agreementForm, sections: {...agreementForm.sections, paymentTerms: e.target.value}})} />
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsAgreementDialogOpen(false)} disabled={isProcessing}>Abort Propagation</Button>
+            <Button onClick={handleCreateAgreement} disabled={isProcessing || !agreementForm.title} className="px-12 shadow-2xl">
+               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileSignature className="w-4 h-4 mr-2" />}
+               Initialize Instrument
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -702,4 +849,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
