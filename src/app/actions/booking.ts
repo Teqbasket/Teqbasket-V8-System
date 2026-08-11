@@ -1,9 +1,9 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createBookingCheckoutSession } from '@/services/billing';
 import * as admin from 'firebase-admin';
@@ -15,6 +15,12 @@ import * as admin from 'firebase-admin';
 
 export async function stabilizeBooking(data: any, actorUid?: string) {
   try {
+    // 1. IP-Based Rate Limiting: 3 bookings per hour to prevent intake mesh spam
+    const rateLimit = await checkRateLimit('service_booking', 3, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Intake threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('BKG', serial);

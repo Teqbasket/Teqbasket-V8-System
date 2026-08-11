@@ -1,10 +1,10 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
@@ -22,6 +22,12 @@ export async function inviteTeamMember(
   if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
 
   try {
+    // Rate limit: 20 invitations per hour per admin IP
+    const rateLimit = await checkRateLimit('invite_member', 20, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Invitation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
     const token = crypto.randomUUID();
     const expiry = new Date();
     expiry.setHours(expiry.getHours() + 48); // 48-hour window

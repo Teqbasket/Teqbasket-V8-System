@@ -1,7 +1,7 @@
-
 'use server';
 
 import { adminAuth, adminDb } from '@/core/firebase/admin';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import * as admin from 'firebase-admin';
 
 const LOCKOUT_THRESHOLD = 5;
@@ -13,6 +13,12 @@ const LOCKOUT_DURATION_MINUTES = 30;
 
 export async function checkAccountLock(email: string) {
   try {
+    // 1. IP-Based Rate Limiting (10 attempts per 15 mins)
+    const rateLimit = await checkRateLimit('login_check', 10, 900);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Too many attempts. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) return { locked: false };
@@ -38,9 +44,9 @@ export async function checkAccountLock(email: string) {
     });
 
     return { locked: false };
-  } catch (error) {
+  } catch (error: any) {
     console.error('[SECURITY KERNEL] Lock Check Error:', error);
-    return { locked: false };
+    return { locked: false, error: error.message };
   }
 }
 
@@ -143,5 +149,25 @@ export async function reportAuthSuccess(uid: string) {
     });
   } catch (error) {
     console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error);
+  }
+}
+
+export async function requestPasswordResetLink(email: string) {
+  try {
+    // Rate limit: 3 requests per 1 hour per IP
+    const rateLimit = await checkRateLimit('password_reset', 3, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Password reset attempts restricted. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
+    const link = await adminAuth.generatePasswordResetLink(email);
+    
+    // In production, you would email this link via sendEmail
+    // For this Business OS node, we log it for audit (and future email dispatcher integration)
+    console.log(`[SECURITY KERNEL] Password Reset Link for ${email}: ${link}`);
+    
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
   }
 }

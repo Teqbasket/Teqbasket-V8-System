@@ -1,8 +1,8 @@
-
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { sendEmail } from '@/services/mail';
 import { dispatchSms } from '@/services/sms/kernel';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import { NOTIFICATION_TEMPLATES } from './templates';
 import { parseTemplate } from '@/lib/template-parser';
 import type { NotificationEvent, NotificationChannel, NotificationSeverity, SmsEvent } from '@/types/domain';
@@ -12,7 +12,6 @@ import * as admin from 'firebase-admin';
  * APN Business OS - Event-Driven Notification Kernel
  * 
  * Orchestrates clinical propagation of system alerts across multiple channels.
- * Abstraction layer ensures primary business flows remain agnostic of delivery logic.
  */
 
 export interface NotificationPayload extends Record<string, any> {
@@ -27,7 +26,14 @@ export async function dispatchNotification(
   payload: NotificationPayload
 ) {
   try {
-    // 1. Resolve Identity Profile & Preferences
+    // 1. Unified Dispatch Rate Limiting: 50 per hour per recipient identity node
+    const rateLimit = await checkRateLimit('dispatch_notification', 50, 3600, recipientUid);
+    if (!rateLimit.allowed) {
+      console.warn(`[NOTIFICATION KERNEL] Propagation throttled for identity ${recipientUid}.`);
+      return;
+    }
+
+    // 2. Resolve Identity Profile & Preferences
     const userDoc = await adminDb.collection('users').doc(recipientUid).get();
     if (!userDoc.exists) {
       console.warn(`[NOTIFICATION KERNEL] Target identity node ${recipientUid} not resolved.`);
@@ -37,7 +43,7 @@ export async function dispatchNotification(
     const profile = userDoc.data()!;
     const prefs = profile.notificationPreferences || { email: true, inApp: true, sms: false };
 
-    // 2. Synthesize Secure Deep-Link if missing
+    // 3. Synthesize Secure Deep-Link if missing
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     if (!payload.secure_link && payload.resource && payload.resourceId) {
       let path = '/dashboard';
@@ -50,7 +56,7 @@ export async function dispatchNotification(
       payload.secure_link = `${appUrl}${path}`;
     }
 
-    // 3. Resolve Template (Dynamic DB Registry -> Static Fallback)
+    // 4. Resolve Template (Dynamic DB Registry -> Static Fallback)
     let title = '';
     let message = '';
 
@@ -75,7 +81,7 @@ export async function dispatchNotification(
     const channelsUsed: NotificationChannel[] = [];
     const dispatchMesh: Promise<any>[] = [];
 
-    // A. IN-APP REGISTRY (Primary History)
+    // A. IN-APP REGISTRY
     if (prefs.inApp) {
       channelsUsed.push('IN_APP');
       dispatchMesh.push(adminDb.collection('notifications').add({
@@ -107,9 +113,8 @@ export async function dispatchNotification(
       ).catch(e => console.warn(`[NOTIFICATION KERNEL] Email dispatch failed for ${profile.email}`, e)));
     }
 
-    // C. SMS NODE (Synchronized with SMS Kernel)
+    // C. SMS NODE
     if (prefs.sms && profile.phone) {
-      // Map notification event to clinical SMS event
       let smsEvent: SmsEvent = 'GENERAL_NOTIFICATION';
       if (event === 'DEADLINE_ALERT') smsEvent = 'CRITICAL_PROJECT_ALERT';
       if (event === 'PAYMENT_RECEIVED') smsEvent = 'TRANSACTIONAL';

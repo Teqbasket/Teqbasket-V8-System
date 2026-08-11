@@ -1,10 +1,10 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import * as admin from 'firebase-admin';
 import type { ReviewStatus } from '@/types/domain';
 
@@ -48,6 +48,12 @@ export async function submitPublicReview(token: string, payload: {
   consentToPublish: boolean;
 }) {
   try {
+    // 1. IP-Based Rate Limiting: 5 per hour
+    const rateLimit = await checkRateLimit('public_review', 5, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Submission threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
     const snap = await adminDb.collection('reviews')
       .where('token', '==', token)
       .limit(1)

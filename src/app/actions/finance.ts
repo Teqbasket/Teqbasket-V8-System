@@ -4,6 +4,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
+import { checkRateLimit } from '@/lib/rate-limiter';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
@@ -64,6 +65,12 @@ export async function createInvoiceNode(adminUid: string, data: any) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for invoice generation.');
+
+    // Rate limit: 20 per hour for internal invoice creation
+    const rateLimit = await checkRateLimit('invoice_create', 20, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Propagation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
@@ -178,6 +185,12 @@ export async function updateInvoiceStatus(adminUid: string, invoiceId: string, s
 
 export async function initializeInvoicePayment(invoiceId: string) {
   try {
+    // 1. IP-Based Rate Limiting: 10 per hour per IP for payment initialization
+    const rateLimit = await checkRateLimit('payment_init', 10, 3600);
+    if (!rateLimit.allowed) {
+      throw new Error(`Security Protocol: Capital gateway threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+    }
+
     const invoiceDoc = await adminDb.collection('invoices').doc(invoiceId).get();
     if (!invoiceDoc.exists) throw new Error('Invoice node not found.');
 
@@ -273,7 +286,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
     console.error('[FINANCE KERNEL] Finalization Failure:', error);
     throw error;
   }
