@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   TrendingUp, 
   Users, 
@@ -32,7 +32,9 @@ import {
   ArrowDownRight,
   ShieldAlert,
   Activity,
-  ArrowRight
+  ArrowRight,
+  Sparkles,
+  Search
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -44,12 +46,74 @@ import { where } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { synchronizeDeadlineMesh } from '@/app/actions/deadline-kernel';
+import { getSyncHighlights, SyncHighlight } from '@/app/actions/sync-brief';
 import { format, isToday, isTomorrow, isAfter, isBefore, addDays, startOfDay, endOfDay, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { Badge } from '@/components/ui/badge';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
+
+/**
+ * Sync Intelligence Component
+ * Surfaces high-value events occurred since previous session.
+ */
+function SyncIntelligenceBrief({ userId }: { userId: string }) {
+  const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      const result = await getSyncHighlights(userId);
+      if (result.success) setHighlights(result.highlights);
+      setLoading(false);
+    }
+    load();
+  }, [userId]);
+
+  if (loading || highlights.length === 0) return null;
+
+  return (
+    <Card className="border-none glass-card bg-primary/[0.03] border border-primary/20 overflow-hidden animate-fade-in-up">
+      <CardContent className="p-8">
+        <div className="flex flex-col md:flex-row gap-10 items-start">
+          <div className="space-y-4 max-w-xs shrink-0">
+             <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                <Sparkles className="w-8 h-8 text-primary" />
+             </div>
+             <div>
+                <h3 className="text-xl font-black tracking-tight">Sync Intelligence</h3>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Events since last session</p>
+             </div>
+             <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                The ecosystem has stabilized several meaningful nodes since your previous identity handshake.
+             </p>
+          </div>
+
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+             {highlights.map((h) => (
+               <Link key={h.id} href={h.resource === 'projects' ? `/dashboard/projects/${h.resourceId}` : '#'}>
+                 <div className="p-5 bg-background/50 rounded-2xl border border-border/50 hover:border-primary/40 hover:bg-background transition-all group">
+                    <div className="flex justify-between items-start mb-2">
+                       <Badge variant="outline" className="text-[7px] font-black tracking-[0.2em]">{h.action.replace(/_/g, ' ')}</Badge>
+                       <span className="text-[8px] font-bold text-muted-foreground uppercase">{format(h.timestamp, 'MMM dd, HH:mm')}</span>
+                    </div>
+                    <p className="text-sm font-bold text-foreground/90 leading-tight group-hover:text-primary transition-colors">{h.summary}</p>
+                 </div>
+               </Link>
+             ))}
+          </div>
+
+          <div className="shrink-0 flex items-center h-full pt-12 md:pt-0">
+             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full border border-border/50 hover:bg-primary/10 hover:text-primary transition-all">
+                <ArrowRight className="w-6 h-6" />
+             </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 /**
  * APN Mission Hub (Personnel View)
@@ -83,6 +147,8 @@ function PersonnelHub({
 
   return (
     <div className="space-y-12">
+      <SyncIntelligenceBrief userId={user.uid} />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
           <CardContent className="pt-8 pb-6 px-8 relative z-10">
@@ -225,9 +291,9 @@ function PersonnelHub({
  * APN Executive Command Hub (Owner/Admin View)
  */
 function ExecutiveHub({ 
-  projects, clients, staff, income, expenses, invoices, security, activity 
+  projects, clients, staff, income, expenses, invoices, security, activity, user
 }: { 
-  projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[];
+  projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any;
 }) {
   const revenue = income.reduce((acc, curr) => acc + (curr.amount || 0), 0) + invoices.filter(i => i.status === 'PAID').reduce((acc, curr) => acc + (curr.amount || 0), 0);
   const totalExpenses = expenses.reduce((acc, curr) => acc + (curr.amount || 0), 0);
@@ -239,6 +305,8 @@ function ExecutiveHub({
 
   return (
     <div className="space-y-12">
+      <SyncIntelligenceBrief userId={user.uid} />
+
       {/* Financial Matrix */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-none glass-card bg-primary text-primary-foreground shadow-2xl shadow-primary/20">
@@ -444,7 +512,7 @@ export default function DashboardHub() {
         <ExecutiveHub 
           projects={projects} clients={clients} staff={staff} 
           income={income} expenses={expenses} invoices={invoices}
-          security={security} activity={activity} 
+          security={security} activity={activity} user={user}
         />
       ) : (
         <PersonnelHub 

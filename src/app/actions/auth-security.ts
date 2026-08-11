@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminAuth, adminDb } from '@/core/firebase/admin';
@@ -102,17 +103,43 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 export async function reportAuthSuccess(uid: string) {
   try {
-    await adminDb.collection('staff_members').doc(uid).update({
-      failedAttempts: 0,
-      lockedUntil: null,
-      lastLogin: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    const staffRef = adminDb.collection('staff_members').doc(uid);
+    const userRef = adminDb.collection('users').doc(uid);
     
+    const [staffDoc, userDoc] = await Promise.all([staffRef.get(), userRef.get()]);
+    
+    const previousLogin = userDoc.exists ? userDoc.data()?.lastLogin : null;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    const batch = adminDb.batch();
+
+    // 1. Update Identity Mesh
+    batch.update(userRef, {
+      previousLogin,
+      lastLogin: timestamp,
+      updatedAt: timestamp
+    });
+
+    // 2. Update Staff Registry if exists
+    if (staffDoc.exists) {
+      batch.update(staffRef, {
+        failedAttempts: 0,
+        lockedUntil: null,
+        lastLogin: timestamp,
+        updatedAt: timestamp
+      });
+    }
+    
+    await batch.commit();
+
+    // 3. Audit Log
     await adminDb.collection('auditLogs').add({
       uid,
       action: 'LOGIN_SUCCESS',
-      timestamp: admin.firestore.FieldValue.serverTimestamp()
+      timestamp: timestamp,
+      resource: 'users',
+      resourceId: uid,
+      status: 'success'
     });
   } catch (error) {
     console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error);
