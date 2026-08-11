@@ -20,7 +20,12 @@ import {
   FileText,
   UserPlus,
   X,
-  Edit3
+  Edit3,
+  Zap,
+  ShieldCheck,
+  ClipboardCheck,
+  CreditCard,
+  FileSearch
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -43,12 +48,13 @@ import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { createProjectNode, updateProjectTeam } from '@/app/actions/project-management';
+import { createProjectNode, updateProjectTeam, activateProjectNode } from '@/app/actions/project-management';
 import { format } from 'date-fns';
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
+  const [isActivationDialogOpen, setIsActivationDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -113,16 +119,47 @@ export default function ProjectDesk() {
     }
   };
 
-  const openTeamManager = (project: any) => {
+  const handleActivate = async () => {
+    if (!user || !selectedProject) return;
+    setIsProcessing(true);
+    try {
+      const result = await activateProjectNode(user.uid, selectedProject.id);
+      if (result.success) {
+        toast({ title: "Mesh Synchronized", description: `Project ${selectedProject.displayId} is now live and client-visible.` });
+        setIsActivationDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Activation Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const openActivationCheck = (project: any) => {
     setSelectedProject(project);
-    setEditTeam(project.team || []);
-    setIsTeamDialogOpen(true);
+    setIsActivationDialogOpen(true);
   };
 
   const filteredProjects = projects.filter((p: any) => 
     p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
     p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const getChecklist = (project: any) => {
+    if (!project) return [];
+    const client = clients.find((c: any) => c.id === project.clientId);
+    
+    return [
+      { id: 'client_active', label: 'Client Node Active', status: client?.status === 'ACTIVE', detail: client?.status || 'N/A' },
+      { id: 'payment', label: 'Financial Handshake', status: project.cost > 0, detail: project.cost > 0 ? 'Cost Stabilized' : 'Missing Capital Node' },
+      { id: 'blueprint', label: 'Blueprint & Assets', status: !!project.blueprint || (project.assets?.length > 0), detail: project.blueprint ? 'Ready' : 'Narrative Pending' },
+      { id: 'team', label: 'Team Mesh Assigned', status: project.team?.length > 0, detail: `${project.team?.length || 0} Assigned` },
+      { id: 'timeline', label: 'Target Date Established', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
+    ];
+  };
+
+  const activationChecklist = getChecklist(selectedProject);
+  const isReadyForActivation = activationChecklist.every(c => c.status);
 
   return (
     <div className="space-y-12 pb-12">
@@ -230,7 +267,7 @@ export default function ProjectDesk() {
                   </div>
                 </div>
 
-                <div className="mt-10 pt-8 border-t border-border/20 flex items-center justify-between">
+                <div className="mt-10 pt-8 border-t border-border/20 flex flex-col sm:flex-row items-center justify-between gap-6">
                   <div className="flex items-center gap-4">
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => {
@@ -248,16 +285,29 @@ export default function ProjectDesk() {
                       )}
                     </div>
                     <button 
-                      onClick={() => openTeamManager(project)}
+                      onClick={() => { setSelectedProject(project); setEditTeam(project.team || []); setIsTeamDialogOpen(true); }}
                       className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"
                       title="Manage Team"
                     >
                       <UserPlus className="w-4 h-4" />
                     </button>
                   </div>
-                  <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-primary hover:gap-3 transition-all">
-                    Open Control Node <ArrowRight className="w-4 h-4" />
-                  </button>
+
+                  <div className="flex items-center gap-4 w-full sm:w-auto">
+                    {project.status === 'PLANNING' && (
+                      <Button 
+                        onClick={() => openActivationCheck(project)}
+                        variant="outline" 
+                        className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary hover:bg-primary/5"
+                      >
+                        <Zap className="w-3.5 h-3.5" />
+                        Activate Node
+                      </Button>
+                    )}
+                    <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary hover:gap-3 transition-all">
+                      Control Node <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -425,10 +475,9 @@ export default function ProjectDesk() {
                   >
                     <Checkbox checked={editTeam.includes(member.uid)} className="rounded-full" />
                     <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10 border border-primary/10">
-                        <AvatarImage src={member.photoURL} />
-                        <AvatarFallback className="font-bold text-xs">{member.name?.charAt(0)}</AvatarFallback>
-                      </Avatar>
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-xs">
+                        {member.name?.charAt(0)}
+                      </div>
                       <div>
                         <p className="text-sm font-bold leading-tight">{member.name}</p>
                         <p className="text-[9px] uppercase font-black text-muted-foreground mt-1">{member.designation}</p>
@@ -448,6 +497,64 @@ export default function ProjectDesk() {
             >
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               Synchronize Team
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Activation Readiness Dialog */}
+      <Dialog open={isActivationDialogOpen} onOpenChange={setIsActivationDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-2">
+              <ShieldCheck className="w-8 h-8 text-primary" />
+            </div>
+            <DialogTitle className="text-3xl font-black tracking-tight">Activation Readiness</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Verify all clinical parameters before promoting mission to client portal.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-4">
+            {activationChecklist.map((check) => (
+              <div key={check.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                <div className="flex items-center gap-4">
+                  <div className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center border",
+                    check.status ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-orange-500/10 border-orange-500/20 text-orange-500"
+                  )}>
+                    {check.status ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">{check.label}</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{check.detail}</p>
+                  </div>
+                </div>
+                {!check.status && (
+                  <Badge variant="warning" className="text-[8px] animate-pulse">Action Required</Badge>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-3">
+             <div className="flex items-center gap-3">
+                <Info className="w-4 h-4 text-primary" />
+                <p className="text-xs font-black uppercase tracking-widest text-primary">Activation Impact</p>
+             </div>
+             <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
+                By activating this node, the project becomes immediately visible to the client portal. 
+                Assigned team members and the client will receive automated notification handshakes.
+             </p>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsActivationDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button 
+              onClick={handleActivate} 
+              disabled={isProcessing || !isReadyForActivation} 
+              className="px-12 shadow-2xl bg-primary"
+            >
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
+              Synchronize Live Mesh
             </Button>
           </DialogFooter>
         </DialogContent>

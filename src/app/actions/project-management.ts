@@ -6,6 +6,7 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
@@ -148,6 +149,93 @@ export async function updateProjectStatus(adminUid: string, projectId: string, s
 
     return { success: true };
   } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function activateProjectNode(adminUid: string, projectId: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_ACTIVATE);
+    if (!isAuthorized) throw new Error('Insufficient privilege level for Project Activation.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+    
+    if (!projectDoc.exists) throw new Error('Project node not found in registry.');
+    
+    const projectData = projectDoc.data()!;
+    const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
+    const clientData = clientDoc.data();
+
+    // 1. Promote status to ACTIVE (Makes it client-visible)
+    await projectRef.update({
+      status: 'ACTIVE',
+      activatedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    // 2. Notify Assigned Team Mesh
+    if (projectData.team && projectData.team.length > 0) {
+      const batch = adminDb.batch();
+      projectData.team.forEach((uid: string) => {
+        const notifRef = adminDb.collection('notifications').doc();
+        batch.set(notifRef, {
+          type: 'PROJECT_ACTIVATED',
+          title: 'Project Live Propagation',
+          message: `Mission "${projectData.title}" is now ACTIVE and visible to the client node.`,
+          resource: 'projects',
+          resourceId: projectId,
+          recipientUid: uid,
+          status: 'unread',
+          severity: 'success',
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      });
+      await batch.commit();
+    }
+
+    // 3. Notify Client Node
+    if (clientData) {
+      await adminDb.collection('notifications').add({
+        type: 'PROJECT_INITIALIZED',
+        title: 'Project Node Online',
+        message: `Your project "${projectData.title}" has been clinically activated. Production telemetry is now available in your portal.`,
+        resource: 'projects',
+        resourceId: projectId,
+        recipientUid: projectData.clientId, // Assumes clientId is the user UID for the portal
+        status: 'unread',
+        severity: 'info',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+
+      if (clientData.email) {
+        await sendEmail(
+          clientData.email,
+          `APN OS: Project Activation [${projectData.displayId}]`,
+          `Greetings,\n\nYour project node "${projectData.title}" has been successfully activated within the APN WebWorks mesh.\n\nProduction status, blueprints, and timeline events are now visible in your secure portal.\n\nRegistry Node: ${projectData.displayId}`
+        ).catch(e => console.warn('[PROJECT KERNEL] Client Alert Failed', e));
+      }
+    }
+
+    // 4. Forensic Logging
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_ACTIVATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { displayId: projectData.displayId, title: projectData.title }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[PROJECT KERNEL] Activation Error:', error);
     return { success: false, error: error.message };
   }
 }
