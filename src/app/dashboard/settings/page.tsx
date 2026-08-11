@@ -4,35 +4,32 @@
 import React, { useState } from 'react';
 import { 
   Users, 
-  Shield, 
-  Settings, 
-  UserPlus, 
-  Key, 
-  Activity,
-  ChevronRight,
-  UserCheck,
+  Settings2, 
+  MoreVertical, 
+  Loader2, 
+  Send, 
+  UserCheck2,
   Lock,
   Unlock,
-  AlertCircle,
-  Loader2,
-  MoreVertical,
-  ShieldCheck,
-  Settings2,
+  UserCheck,
   UserMinus,
   Mail,
-  Fingerprint,
-  Send,
-  UserCheck2
+  Edit3,
+  Globe,
+  Eye,
+  EyeOff,
+  Link as LinkIcon,
+  Linkedin,
+  Twitter,
+  Github
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS, ROLE_PERMISSIONS } from '@/core/security/permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useUser } from '@/hooks/use-user';
 import { unlockUserAccount, lockUserAccount } from '@/app/actions/account-management';
 import { 
-  updateUserRoles, 
-  createUserNode, 
   deactivateUserNode, 
   reactivateUserNode,
   updateUserPermissions,
@@ -63,14 +60,21 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 
 export default function SystemSettings() {
-  const { hasPermission, profile: currentProfile } = usePermissions();
+  const { hasPermission } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
+  const [isTeamEditOpen, setIsTeamEditOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
   // Invitation Form State
@@ -79,6 +83,15 @@ export default function SystemSettings() {
     name: '',
     designation: '',
     roles: ['CORE_TEAM']
+  });
+
+  // Team Member Public Edit State
+  const [teamEdit, setTeamEdit] = useState<any>({
+    bio: '',
+    category: 'core-team',
+    isPublic: false,
+    displayOrder: 0,
+    socialLinks: { linkedin: '', twitter: '', github: '' }
   });
 
   // Permission Overrides State
@@ -121,6 +134,40 @@ export default function SystemSettings() {
     setSelectedUser(member);
     setOverrides(member.permissions || []);
     setIsManageDialogOpen(true);
+  };
+
+  const handleEditPublicProfile = (member: any) => {
+    setSelectedUser(member);
+    setTeamEdit({
+      bio: member.bio || '',
+      category: member.category || 'core-team',
+      isPublic: member.isPublic || false,
+      displayOrder: member.displayOrder || 0,
+      socialLinks: {
+        linkedin: member.socialLinks?.linkedin || '',
+        twitter: member.socialLinks?.twitter || '',
+        github: member.socialLinks?.github || ''
+      }
+    });
+    setIsTeamEditOpen(true);
+  };
+
+  const handleSavePublicProfile = async () => {
+    if (!selectedUser || !currentUser) return;
+    setIsProcessing(selectedUser.id);
+    try {
+      const staffRef = doc(db, 'staff_members', selectedUser.id);
+      await updateDoc(staffRef, {
+        ...teamEdit,
+        updatedAt: new Date()
+      });
+      toast({ title: "Profile Stabilized", description: "Public team identity has been updated." });
+      setIsTeamEditOpen(false);
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Sync Failed", description: error.message });
+    } finally {
+      setIsProcessing(null);
+    }
   };
 
   const handleUpdateOverrides = async () => {
@@ -177,14 +224,19 @@ export default function SystemSettings() {
             Identity Registry
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Command node for identity propagation, privilege escalation, and security auditing.
+            Command node for identity propagation, privilege escalation, and public team management.
           </p>
         </div>
-        {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
-          <Button onClick={() => setIsInviteDialogOpen(true)} className="gap-2 shadow-2xl">
-            <Send className="w-5 h-5" /> Dispatch Invitation
+        <div className="flex gap-4">
+          <Button variant="outline" onClick={() => window.open('/team', '_blank')} className="gap-2">
+            <Globe className="w-4 h-4" /> View Public Team
           </Button>
-        )}
+          {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
+            <Button onClick={() => setIsInviteDialogOpen(true)} className="gap-2 shadow-2xl">
+              <Send className="w-5 h-5" /> Dispatch Invitation
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs defaultValue="personnel" className="space-y-8">
@@ -217,14 +269,13 @@ export default function SystemSettings() {
                         <div>
                           <div className="flex items-center gap-3">
                             <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
+                            {member.isPublic && <Badge variant="success" className="gap-1"><Globe className="w-2.5 h-2.5" /> Public</Badge>}
                             <div className="flex gap-1">
                               {member.roles?.map((role: string) => (
                                 <Badge key={role} variant="outline" className="text-[8px]">{role}</Badge>
                               ))}
                             </div>
                             {member.status === 'pending_approval' && <Badge variant="warning" className="animate-pulse">Pending Approval</Badge>}
-                            {member.lockedUntil && <Badge variant="destructive">Locked</Badge>}
-                            {member.status === 'suspended' && <Badge variant="secondary">Suspended</Badge>}
                           </div>
                           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-2">{member.designation} • {member.email}</p>
                         </div>
@@ -244,8 +295,12 @@ export default function SystemSettings() {
                           </Button>
                         )}
                         
+                        <Button variant="ghost" size="sm" onClick={() => handleEditPublicProfile(member)} className="text-[10px] font-black uppercase tracking-widest gap-2 border border-border/30">
+                          <Edit3 className="w-3.5 h-3.5" /> Team Manager
+                        </Button>
+                        
                         <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="text-[10px] font-black uppercase tracking-widest gap-2">
-                          <Settings2 className="w-3.5 h-3.5" /> Manage
+                          <Settings2 className="w-3.5 h-3.5" /> Security
                         </Button>
                         
                         <DropdownMenu>
@@ -314,6 +369,96 @@ export default function SystemSettings() {
         </TabsContent>
       </Tabs>
 
+      {/* Team Manager Dialog */}
+      <Dialog open={isTeamEditOpen} onOpenChange={setIsTeamEditOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-8">
+          <DialogHeader>
+            <DialogTitle className="text-3xl font-black tracking-tight">Team Manager</DialogTitle>
+            <DialogDescription className="font-medium">Orchestrate the public persona for {selectedUser?.name}.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="flex items-center justify-between p-4 bg-primary/5 rounded-2xl border border-primary/10">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-black uppercase tracking-widest">Public Visibility</Label>
+                <p className="text-xs text-muted-foreground font-medium">Allow this identity to propagate to the public team page.</p>
+              </div>
+              <Switch checked={teamEdit.isPublic} onCheckedChange={(c) => setTeamEdit({...teamEdit, isPublic: c})} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Leadership Category</Label>
+                <Select value={teamEdit.category} onValueChange={(v) => setTeamEdit({...teamEdit, category: v})}>
+                  <SelectTrigger className="rounded-2xl h-11">
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    <SelectItem value="leadership">Leadership</SelectItem>
+                    <SelectItem value="core-team">Core Team</SelectItem>
+                    <SelectItem value="advisory">Advisory</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Display Order</Label>
+                <Input type="number" value={teamEdit.displayOrder} onChange={e => setTeamEdit({...teamEdit, displayOrder: parseInt(e.target.value)})} />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Professional Bio</Label>
+              <Textarea 
+                placeholder="Brief professional narrative..." 
+                className="rounded-2xl min-h-[100px]"
+                value={teamEdit.bio}
+                onChange={e => setTeamEdit({...teamEdit, bio: e.target.value})}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Social Mesh Links</Label>
+              <div className="space-y-3">
+                <div className="relative">
+                  <Linkedin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    className="pl-12" 
+                    placeholder="LinkedIn URL" 
+                    value={teamEdit.socialLinks.linkedin}
+                    onChange={e => setTeamEdit({...teamEdit, socialLinks: {...teamEdit.socialLinks, linkedin: e.target.value}})}
+                  />
+                </div>
+                <div className="relative">
+                  <Twitter className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    className="pl-12" 
+                    placeholder="Twitter URL" 
+                    value={teamEdit.socialLinks.twitter}
+                    onChange={e => setTeamEdit({...teamEdit, socialLinks: {...teamEdit.socialLinks, twitter: e.target.value}})}
+                  />
+                </div>
+                <div className="relative">
+                  <Github className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    className="pl-12" 
+                    placeholder="GitHub URL" 
+                    value={teamEdit.socialLinks.github}
+                    onChange={e => setTeamEdit({...teamEdit, socialLinks: {...teamEdit.socialLinks, github: e.target.value}})}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsTeamEditOpen(false)}>Abort</Button>
+            <Button onClick={handleSavePublicProfile} disabled={isProcessing === selectedUser?.id} className="shadow-xl">
+              {isProcessing === selectedUser?.id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Profile"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Invite User Dialog */}
       <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-8">
@@ -344,7 +489,7 @@ export default function SystemSettings() {
         </DialogContent>
       </Dialog>
 
-      {/* Manage User Drawer/Dialog */}
+      {/* Manage User Security Dialog */}
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-8">
           <DialogHeader>

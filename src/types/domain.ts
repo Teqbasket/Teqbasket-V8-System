@@ -1,3 +1,4 @@
+
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -41,6 +42,25 @@ export interface UserProfile extends BaseEntity {
   identityVerified?: boolean;
 }
 
+export interface StaffMember extends BaseEntity {
+  uid: string;
+  email: string;
+  name: string;
+  designation: string;
+  category: 'leadership' | 'core-team' | 'advisory';
+  photoURL?: string;
+  bio?: string;
+  socialLinks?: {
+    linkedin?: string;
+    twitter?: string;
+    github?: string;
+  };
+  displayOrder: number;
+  isPublic: boolean;
+  status: 'active' | 'suspended' | 'pending_approval';
+  roles: string[];
+}
+
 export interface Session extends BaseEntity {
   uid: string;
   email: string;
@@ -82,7 +102,6 @@ export interface Client extends BaseEntity {
   totalContractValue?: number;
 }
 
-// ... remaining domain interfaces ...
 export interface AuditEvent extends BaseEntity {
   actorUid: string;
   actorEmail: string;

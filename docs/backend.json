@@ -1,9 +1,10 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
     "Core": {
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
-      "staff_members": { "description": "Internal staff member profiles and departmental data." },
+      "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." }
     },
     "Security": {
@@ -19,10 +20,33 @@
         "email": { "type": "string" },
         "roles": { "type": "array", "items": { "type": "string" } },
         "permissions": { "type": "array", "items": { "type": "string" } },
-        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding"] },
+        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding", "suspended"] },
         "identityVerified": { "type": "boolean" }
       },
       "required": ["uid", "email", "roles"]
+    },
+    "StaffProfile": {
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "designation": { "type": "string" },
+        "category": { "type": "string", "enum": ["leadership", "core-team", "advisory"] },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "socialLinks": {
+          "type": "object",
+          "properties": {
+            "linkedin": { "type": "string" },
+            "twitter": { "type": "string" },
+            "github": { "type": "string" }
+          }
+        },
+        "displayOrder": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "status": { "type": "string" }
+      },
+      "required": ["uid", "name", "email"]
     },
     "IdentityVerification": {
       "properties": {

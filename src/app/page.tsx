@@ -1,8 +1,9 @@
+
 'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRight, Shield, BarChart3, Globe, Zap, Cpu, ArrowRight, Layout, PieChart, Lock } from 'lucide-react';
+import { ChevronRight, Shield, BarChart3, Globe, Zap, Cpu, ArrowRight, Layout, PieChart, Lock, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
 
@@ -23,10 +24,10 @@ export default function Home() {
           </div>
           
           <div className="hidden lg:flex items-center gap-10">
-            {['Solutions', 'Infrastructure', 'Pricing', 'Resources'].map((item) => (
+            {['Solutions', 'Infrastructure', 'Team', 'Pricing'].map((item) => (
               <Link 
                 key={item} 
-                href={`#${item.toLowerCase()}`} 
+                href={item === 'Team' ? '/team' : `#${item.toLowerCase()}`} 
                 className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors tracking-tight"
               >
                 {item}
@@ -79,8 +80,8 @@ export default function Home() {
             <Link href="/dashboard" className="w-full sm:w-auto px-10 py-5 bg-primary text-primary-foreground rounded-2xl font-black shadow-2xl shadow-primary/30 hover:scale-[1.05] active:scale-[0.95] transition-all text-lg tracking-tight">
               Start Transformation
             </Link>
-            <Link href="#solutions" className="w-full sm:w-auto px-10 py-5 bg-secondary/50 backdrop-blur-md border border-border/50 rounded-2xl font-black hover:bg-secondary/80 transition-all text-lg tracking-tight">
-              Review Architecture
+            <Link href="/team" className="w-full sm:w-auto px-10 py-5 bg-secondary/50 backdrop-blur-md border border-border/50 rounded-2xl font-black hover:bg-secondary/80 transition-all text-lg tracking-tight flex items-center justify-center gap-2">
+              Meet the Neural Mesh <Users className="w-5 h-5" />
             </Link>
           </div>
 
