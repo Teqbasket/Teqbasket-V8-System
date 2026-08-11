@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/navigation';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -28,7 +28,8 @@ import {
   User,
   ExternalLink,
   Image as ImageIcon,
-  Clock
+  Clock,
+  BarChart3
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -94,6 +95,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     {
       label: "Intelligence",
       items: [
+        { icon: BarChart3, label: 'Intelligence Hub', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
       ]
@@ -103,7 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const NavContent = () => (
     <>
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 group cursor-pointer">
           <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
