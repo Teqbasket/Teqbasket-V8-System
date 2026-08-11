@@ -91,6 +91,7 @@ export async function finalizeOnboarding(token: string, password: string) {
   if (!inviteResult.valid) throw new Error(inviteResult.error);
 
   const inviteData = inviteResult.data!;
+  const isClient = inviteData.roles?.includes('CLIENT');
 
   try {
     // 1. Create Firebase Auth Node
@@ -102,31 +103,36 @@ export async function finalizeOnboarding(token: string, password: string) {
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // 2. Initialize Identity Mesh (Status: pending_approval)
+    // 2. Initialize Identity Mesh
     await adminDb.collection('users').doc(authUser.uid).set({
       uid: authUser.uid,
       email: inviteData.email,
       roles: inviteData.roles,
       permissions: [],
-      status: 'pending_approval',
+      status: 'active', // Clients are active immediately upon completion, staff pending approval
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     });
 
-    // 3. Initialize Staff Registry
-    await adminDb.collection('staff_members').doc(authUser.uid).set({
-      uid: authUser.uid,
-      email: inviteData.email,
-      name: inviteData.name,
-      designation: inviteData.designation,
-      roles: inviteData.roles,
-      status: 'pending_approval',
-      failedAttempts: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
-    });
+    // 3. Initialize Staff Registry only if NOT a client
+    if (!isClient) {
+      await adminDb.collection('staff_members').doc(authUser.uid).set({
+        uid: authUser.uid,
+        email: inviteData.email,
+        name: inviteData.name,
+        designation: inviteData.designation,
+        roles: inviteData.roles,
+        status: 'pending_approval',
+        failedAttempts: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false,
+      });
+
+      // Staff status remains pending_approval
+      await adminDb.collection('users').doc(authUser.uid).update({ status: 'pending_approval' });
+    }
 
     // 4. Mark Invite as Stabilized
     await adminDb.collection('invitations').doc(token).update({
@@ -176,8 +182,6 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     return { success: false, error: error.message };
   }
 }
-
-// ... rest of existing functions (updateUserRoles, etc.) ...
 
 export async function createUserNode(
   adminUid: string,

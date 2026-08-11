@@ -155,11 +155,13 @@ export default function CRMPage() {
     try {
       const result = await promoteClientToActive(clientId, user.uid);
       if (result.success) {
-        toast({ title: 'Promotion Success', description: 'Entity has been stabilized as an ACTIVE node.' });
+        toast({ title: 'Promotion Success', description: 'Invitation node propagated and welcome email dispatched.' });
         setIsClientDialogOpen(false);
       } else {
         toast({ variant: 'destructive', title: 'Promotion Failed', description: result.error });
       }
+    } catch (err: any) {
+       toast({ variant: 'destructive', title: 'System Error', description: err.message });
     } finally {
       setIsProcessing(false);
     }
@@ -184,7 +186,7 @@ export default function CRMPage() {
   const filteredClients = clients.filter((c: any) => 
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     c.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.displayId.toLowerCase().includes(searchQuery.toLowerCase())
+    c.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -307,8 +309,12 @@ export default function CRMPage() {
                         ))}
                       </div>
                       {client.status === 'PLANNED' ? (
-                        <button onClick={() => handlePromote(client.id)} className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 hover:scale-105 transition-all">
-                          Promote <Zap className="w-3.5 h-3.5 fill-primary" />
+                        <button 
+                          onClick={() => handlePromote(client.id)} 
+                          disabled={isProcessing}
+                          className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 hover:scale-105 transition-all disabled:opacity-50"
+                        >
+                          {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <>Activate Portal <Zap className="w-3.5 h-3.5 fill-primary" /></>}
                         </button>
                       ) : (
                         <button className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 hover:translate-x-1 transition-transform">
@@ -548,7 +554,7 @@ export default function CRMPage() {
                     disabled={isProcessing}
                     className="gap-2 border-primary/40 text-primary hover:bg-primary/10 rounded-2xl"
                   >
-                   <Zap className="w-4 h-4" /> Stabilize as Active Node
+                   {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />} Stabilize as Active Node
                  </Button>
               ) : <div />}
               <div className="flex gap-3">
