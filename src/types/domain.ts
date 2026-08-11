@@ -1,3 +1,4 @@
+
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -54,6 +55,7 @@ export interface UserProfile extends BaseEntity {
   phoneVerified?: boolean;
   smsOptOut?: boolean;
   lastLogin?: any;
+  previousLogin?: any;
   failedAttempts?: number;
   lockedUntil?: any;
   lockReason?: string;
@@ -81,6 +83,43 @@ export interface MailAccount extends BaseEntity {
   imapHost: string;
   imapPort: number;
   imapPassword?: string; // Encrypted on server
+}
+
+// =========================================================================
+// AUTOMATION MESH
+// =========================================================================
+
+export type AutomationTrigger = 
+  | 'PROJECT_CREATED'
+  | 'PROJECT_ACTIVATED'
+  | 'PROJECT_COMPLETED'
+  | 'TASK_ASSIGNED'
+  | 'TASK_OVERDUE'
+  | 'CLIENT_ACTIVATED'
+  | 'INVOICE_DUE'
+  | 'PAYMENT_RECEIVED'
+  | 'DOMAIN_EXPIRING'
+  | 'SSL_EXPIRING'
+  | 'REVIEW_RECEIVED';
+
+export type AutomationActionType = 
+  | 'CREATE_NOTIFICATION'
+  | 'SEND_EMAIL'
+  | 'SEND_SMS'
+  | 'CREATE_TASK'
+  | 'CREATE_DOCUMENT'
+  | 'UPDATE_STATUS';
+
+export interface AutomationAction {
+  type: AutomationActionType;
+  params: Record<string, any>;
+}
+
+export interface AutomationRule extends BaseEntity {
+  name: string;
+  trigger: AutomationTrigger;
+  actions: AutomationAction[];
+  isActive: boolean;
 }
 
 // =========================================================================

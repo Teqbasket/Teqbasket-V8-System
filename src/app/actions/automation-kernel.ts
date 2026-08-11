@@ -1,0 +1,145 @@
+
+'use server';
+
+import { adminDb } from '@/core/firebase/admin';
+import { dispatchNotification } from '@/services/notifications/kernel';
+import { sendEmail } from '@/services/mail';
+import { dispatchSms } from '@/services/sms/kernel';
+import { createTaskNode } from '@/app/actions/task-management';
+import { logAuditEvent } from '@/core/security/audit-kernel';
+import * as admin from 'firebase-admin';
+import type { AutomationTrigger, AutomationRule, AutomationActionType } from '@/types/domain';
+
+/**
+ * APN Automation Intelligence Kernel
+ * Orchestrates clinical event-driven responses across the ecosystem.
+ */
+
+export async function processAutomationTrigger(trigger: AutomationTrigger, resource: string, resourceId: string, context: any) {
+  try {
+    // 1. Synchronize Active Rules for this Trigger
+    const rulesSnap = await adminDb.collection('automationRules')
+      .where('trigger', '==', trigger)
+      .where('isActive', '==', true)
+      .where('isDeleted', '==', false)
+      .get();
+
+    if (rulesSnap.empty) return;
+
+    console.log(`[AUTOMATION] Processing trigger ${trigger} for ${resource}:${resourceId}. ${rulesSnap.size} rule(s) resolved.`);
+
+    for (const ruleDoc of rulesSnap.docs) {
+      const rule = ruleDoc.data() as AutomationRule;
+      await executeAutomationRule(rule, resource, resourceId, context);
+    }
+  } catch (error) {
+    console.error('[AUTOMATION KERNEL] Trigger Process Failure:', error);
+  }
+}
+
+async function executeAutomationRule(rule: AutomationRule, resource: string, resourceId: string, context: any) {
+  const actions = rule.actions || [];
+  
+  for (const action of actions) {
+    try {
+      switch (action.type) {
+        case 'CREATE_NOTIFICATION':
+          await dispatchNotification(action.params.event, action.params.recipientUid || context.userId, {
+            ...action.params,
+            resource,
+            resourceId,
+            ...context
+          });
+          break;
+
+        case 'SEND_EMAIL':
+          await sendEmail(
+            action.params.to || context.email,
+            action.params.subject,
+            action.params.body
+          );
+          break;
+
+        case 'SEND_SMS':
+          await dispatchSms(
+            action.params.recipientUid || context.userId,
+            action.params.event,
+            { ...action.params, ...context }
+          );
+          break;
+
+        case 'CREATE_TASK':
+          await createTaskNode('system-automation', {
+            ...action.params,
+            projectId: context.projectId || resourceId,
+            status: 'TODO',
+            priority: action.params.priority || 'NORMAL'
+          });
+          break;
+
+        case 'UPDATE_STATUS':
+          await adminDb.collection(resource).doc(resourceId).update({
+            status: action.params.status,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          break;
+
+        case 'CREATE_DOCUMENT':
+          await adminDb.collection('documents').add({
+            title: action.params.title,
+            category: action.params.category || 'OTHER',
+            url: action.params.url,
+            clientId: context.clientId,
+            projectId: context.projectId,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            isDeleted: false
+          });
+          break;
+      }
+    } catch (e) {
+      console.warn(`[AUTOMATION] Action ${action.type} failed in rule ${rule.displayId}`, e);
+    }
+  }
+
+  // Forensic Audit
+  await logAuditEvent({
+    actorUid: 'system-automation',
+    actorEmail: 'kernel@apn.com',
+    action: 'AUTOMATION_RULE_EXECUTED',
+    resource: 'automationRules',
+    resourceId: rule.id,
+    status: 'success',
+    metadata: { trigger: rule.trigger, targetResource: resource, targetId: resourceId }
+  });
+}
+
+export async function stabilizeAutomationRule(adminUid: string, data: any) {
+  try {
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const docId = data.id || adminDb.collection('automationRules').doc().id;
+    const ruleRef = adminDb.collection('automationRules').doc(docId);
+
+    const isNew = !data.id;
+    const payload = {
+      ...data,
+      id: docId,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      const { generateAPNId } = await import('@/lib/id-generator');
+      payload.displayId = generateAPNId('DOC', serial); // Using DOC type for logic nodes
+      payload.createdAt = timestamp;
+      await ruleRef.set(payload);
+    } else {
+      await ruleRef.update(payload);
+    }
+
+    return { success: true, id: docId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}

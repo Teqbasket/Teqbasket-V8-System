@@ -13,7 +13,8 @@
       "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" },
       "documents": { "description": "Unified document registry for reports, blueprints, and artifacts.", "schema": "DocumentSchema" },
       "chatRooms": { "description": "Real-time communication channels.", "schema": "ChatRoomSchema" },
-      "mail_accounts": { "description": "Authorized mail server configurations for identity nodes.", "schema": "MailAccountSchema" }
+      "mail_accounts": { "description": "Authorized mail server configurations for identity nodes.", "schema": "MailAccountSchema" },
+      "automationRules": { "description": "Event-driven orchestration rules for ecosystem automation.", "schema": "AutomationRuleSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -52,75 +53,26 @@
     }
   },
   "entities": {
-    "DomainSchema": {
+    "AutomationRuleSchema": {
       "properties": {
         "id": { "type": "string" },
         "displayId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "clientId": { "type": "string" },
-        "domain": { "type": "string" },
-        "registrar": { "type": "string" },
-        "purchaseDate": { "type": "timestamp" },
-        "expiryDate": { "type": "timestamp" },
-        "renewalPrice": { "type": "number" },
-        "autoRenew": { "type": "boolean" },
-        "hostingProvider": { "type": "string" },
-        "hostingExpiry": { "type": "timestamp" },
-        "sslMetadata": {
-          "type": "object",
-          "properties": {
-            "provider": { "type": "string" },
-            "expiry": { "type": "timestamp" },
-            "type": { "type": "string" }
+        "name": { "type": "string" },
+        "trigger": { "type": "string", "enum": ["PROJECT_CREATED", "PROJECT_ACTIVATED", "PROJECT_COMPLETED", "TASK_ASSIGNED", "TASK_OVERDUE", "CLIENT_ACTIVATED", "INVOICE_DUE", "PAYMENT_RECEIVED", "DOMAIN_EXPIRING", "SSL_EXPIRING", "REVIEW_RECEIVED"] },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["CREATE_NOTIFICATION", "SEND_EMAIL", "SEND_SMS", "CREATE_TASK", "CREATE_DOCUMENT", "UPDATE_STATUS"] },
+              "params": { "type": "object" }
+            }
           }
         },
-        "monitoringTelemetry": {
-          "type": "object",
-          "properties": {
-            "status": { "type": "string", "enum": ["UP", "DOWN", "DEGRADED", "INITIALIZING"] },
-            "lastResponseCode": { "type": "number" },
-            "lastLatency": { "type": "number" },
-            "lastChecked": { "type": "timestamp" },
-            "sslValid": { "type": "boolean" },
-            "uptimeScore": { "type": "number" }
-          }
-        },
-        "productionUrl": { "type": "string" },
-        "monitoringStatus": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "ALERT"] },
+        "isActive": { "type": "boolean" },
         "createdAt": { "type": "timestamp" },
         "updatedAt": { "type": "timestamp" },
         "isDeleted": { "type": "boolean" }
-      }
-    },
-    "ChatRoomSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string", "enum": ["DM", "GROUP", "PROJECT", "LEADERSHIP", "INTERNAL"] },
-        "participants": { "type": "array", "items": { "type": "string" } },
-        "title": { "type": "string" },
-        "projectId": { "type": "string" },
-        "lastMessage": { "type": "object" },
-        "createdAt": { "type": "timestamp" },
-        "updatedAt": { "type": "timestamp" }
-      }
-    },
-    "MailAccountSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "ownerUid": { "type": "string" },
-        "authorizedUids": { "type": "array", "items": { "type": "string" } },
-        "type": { "type": "string", "enum": ["PERSONAL", "COMPANY", "SHARED"] },
-        "category": { "type": "string", "enum": ["CEO", "CTO", "CFO", "COO", "INFO", "SUPPORT", "SALES", "GENERAL"] },
-        "displayName": { "type": "string" },
-        "email": { "type": "string" },
-        "smtpHost": { "type": "string" },
-        "smtpPort": { "type": "number" },
-        "smtpUsername": { "type": "string" },
-        "smtpPassword": { "type": "string", "description": "Encrypted server-side" },
-        "encryption": { "type": "string", "enum": ["TLS", "SSL", "NONE"] },
-        "imapHost": { "type": "string" },
-        "imapPort": { "type": "number" },
-        "imapPassword": { "type": "string", "description": "Encrypted server-side" }
       }
     }
   }

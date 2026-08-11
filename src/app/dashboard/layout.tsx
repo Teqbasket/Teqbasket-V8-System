@@ -27,7 +27,7 @@ import {
   LogOut,
   User,
   ExternalLink,
-  Image as ImageIcon,
+  ImageIcon,
   Clock,
   BarChart3,
   FileSignature,
@@ -125,6 +125,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Activity, label: 'Activity Ledger', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Code, label: 'Event Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     }
