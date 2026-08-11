@@ -68,90 +68,6 @@ export interface StaffMember extends BaseEntity {
   roles: string[];
 }
 
-export interface Session extends BaseEntity {
-  uid: string;
-  email: string;
-  ip: string;
-  userAgent: string;
-  device: string;
-  browser: string;
-  lastActivity: any;
-  status: 'active' | 'revoked';
-}
-
-export interface IdentityVerification extends BaseEntity {
-  uid: string;
-  email: string;
-  status: 'pending' | 'verifying' | 'approved' | 'rejected' | 'expired';
-  consentGiven: boolean;
-  consentTimestamp: any;
-  documentType: 'passport' | 'drivers_license' | 'national_id';
-  documentUrl: string; // Encrypted/Restricted storage link
-  selfieUrl?: string;
-  providerReference?: string;
-  reviewNote?: string;
-  reviewedBy?: string;
-  reviewedAt?: any;
-  expiresAt?: any;
-}
-
-// =========================================================================
-// CRM & SALES MODULE
-// =========================================================================
-
-export type ClientStatus = 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
-
-export interface ClientContact {
-  name: string;
-  email: string;
-  phone: string;
-  role: string;
-}
-
-export interface Client extends BaseEntity {
-  name: string;
-  company: string;
-  email: string;
-  phone: string;
-  address?: string;
-  contacts: ClientContact[];
-  notes?: string;
-  status: ClientStatus;
-  createdBy: string;
-  tags: string[];
-  followUpDate?: string;
-  internalNotes?: string;
-}
-
-export type BookingStatus = 
-  | 'DRAFT' 
-  | 'SUBMITTED' 
-  | 'UNDER_REVIEW' 
-  | 'QUOTED' 
-  | 'ACCEPTED' 
-  | 'REJECTED' 
-  | 'CONVERTED';
-
-export interface Booking extends BaseEntity {
-  clientId?: string;
-  serviceId?: string;
-  status: BookingStatus;
-  title: string;
-  description: string;
-  requestedDate: any;
-  quoteAmount?: number;
-  currency: string;
-  notes?: string;
-  internalNotes?: string;
-  // Financial Mesh
-  advancePayment?: boolean;
-  paymentStatus?: 'pending' | 'succeeded' | 'failed';
-  stripeSessionId?: string;
-  email: string;
-  name: string;
-  company?: string;
-}
-
 // =========================================================================
 // FINANCE MODULE
 // =========================================================================
@@ -179,16 +95,29 @@ export interface FinancialEntry extends BaseEntity {
 
 export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'VOID';
 
+export interface InvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
-  amount: number;
+  amount: number; // Subtotal
   tax: number;
-  total: number;
+  total: number; // Total with tax
+  amountPaid: number;
+  balance: number;
   dueDate: string;
   status: InvoiceStatus;
+  lineItems: InvoiceLineItem[];
+  taxRate: number;
   notes?: string;
+  terms?: string;
   paymentId?: string;
+  stripeLink?: string;
 }
 
 // =========================================================================
@@ -240,7 +169,6 @@ export interface Project extends BaseEntity {
   status: ProjectStatus;
   health: ProjectHealth;
   taskStats?: ProjectTaskStats;
-  lastDeadlineNotificationMilestone?: number; // Days remaining at last notification
 }
 
 // =========================================================================
@@ -251,25 +179,11 @@ export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITT
 export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
 export type TaskReviewState = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
 
-export interface TaskComment {
-  id: string;
-  authorId: string;
-  content: string;
-  createdAt: any;
-}
-
-export interface TaskAttachment {
-  name: string;
-  url: string;
-  type: string;
-  size: number;
-}
-
 export interface Task extends BaseEntity {
   projectId: string;
   title: string;
   description: string;
-  assignees: string[]; // Array of personnel UIDs
+  assignees: string[]; 
   creatorId: string;
   priority: TaskPriority;
   status: TaskStatus;
@@ -277,24 +191,8 @@ export interface Task extends BaseEntity {
   dueDate?: any;
   estimatedHours?: number;
   trackedHours?: number;
-  dependencies: string[]; // Array of Task IDs
-  attachments: TaskAttachment[];
-  comments: TaskComment[];
+  dependencies: string[];
   reviewState: TaskReviewState;
-}
-
-// =========================================================================
-// TIME & TELEMETRY MESH
-// =========================================================================
-
-export type TimeEntryStatus = 'RUNNING' | 'PAUSED' | 'IDLE' | 'COMPLETED';
-
-export interface TimeEntryAuditLog {
-  timestamp: any;
-  actorUid: string;
-  oldSeconds: number;
-  newSeconds: number;
-  reason: string;
 }
 
 export interface TimeEntry extends BaseEntity {
@@ -304,38 +202,8 @@ export interface TimeEntry extends BaseEntity {
   date: string; // YYYY-MM-DD
   totalSeconds: number;
   status: 'RUNNING' | 'IDLE';
-  activeStartTime: any | null; // Firestore Timestamp
+  activeStartTime: any | null; 
   isManual: boolean;
   isOvertime: boolean;
-  notes?: string;
-  editHistory: TimeEntryAuditLog[];
-}
-
-export interface AuditEvent extends BaseEntity {
-  actorUid: string;
-  actorEmail: string;
-  action: string;
-  resource: string;
-  resourceId: string;
-  status: 'success' | 'failure';
-  metadata?: {
-    ip?: string;
-    userAgent?: string;
-    reason?: string;
-    [key: string]: any;
-  };
-  payload?: {
-    before?: any;
-    after?: any;
-  };
-}
-
-export interface SecurityEvent extends BaseEntity {
-  type: string;
-  email: string;
-  uid?: string;
-  ip?: string;
-  userAgent?: string;
-  reason?: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
+  editHistory: any[];
 }
