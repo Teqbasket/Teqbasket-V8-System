@@ -1,72 +1,15 @@
-
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
     "Core": {
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
-      "roles": { "description": "System role definitions and metadata." },
-      "permissionGroups": { "description": "Bundled permission sets for easier assignment." },
-      "teamMembers": { "description": "Internal staff member profiles and departmental data." },
-      "invitations": { "description": "Secure, time-limited team invitation tokens." }
-    },
-    "CRM": {
-      "clients": { "description": "Corporate client entities." },
-      "clientContacts": { "description": "Individual contacts associated with client organizations." },
-      "leads": { "description": "Sales opportunities and prospects." },
-      "bookings": { "description": "Consultations and scheduled service appointments." },
-      "packages": { "description": "Defined service bundles and pricing models." }
-    },
-    "Operations": {
-      "projects": { "description": "Active client production nodes." },
-      "projectMembers": { "description": "Team members assigned to specific projects." },
-      "projectMilestones": { "description": "Key phase markers for project tracking." },
-      "tasks": { "description": "Granular work items within projects." },
-      "taskComments": { "description": "Discussion threads for specific tasks." },
-      "timeEntries": { "description": "Billable and non-billable hour tracking." },
-      "services": { "description": "Core business service offerings." },
-      "industries": { "description": "Target industry vertical metadata." }
-    },
-    "Finance": {
-      "income": { "description": "Revenue tracking records." },
-      "expenses": { "description": "Operational cost tracking." },
-      "transactions": { "description": "Low-level ledger entries for reconciliation." },
-      "invoices": { "description": "Billing documents for clients." },
-      "invoiceItems": { "description": "Line items for invoices." },
-      "payments": { "description": "Processed transaction records (Stripe/Manual)." },
-      "monthlyReports": { "description": "Aggregated financial and operational intelligence." }
-    },
-    "Communication": {
-      "notifications": { "description": "Real-time user alerts." },
-      "notificationTemplates": { "description": "Standardized messaging formats." },
-      "emailAccounts": { "description": "Integrated corporate mail identities." },
-      "emailThreads": { "description": "Synchronized mail conversations." },
-      "emailMessages": { "description": "Individual mail items." },
-      "newsletterContacts": { "description": "Marketing mailing list subscribers." },
-      "newsletterCampaigns": { "description": "Outbound marketing communications." },
-      "smsMessages": { "description": "Transactional SMS logs." },
-      "chatRooms": { "description": "Internal team communication channels." },
-      "chatMessages": { "description": "Real-time messages within channels." }
-    },
-    "CMS": {
-      "portfolio": { "description": "Case studies and past work." },
-      "blogs": { "description": "Thought leadership and news items." },
-      "categories": { "description": "Taxonomy for CMS content." },
-      "reviews": { "description": "Client testimonials and feedback." },
-      "media": { "description": "Registry for assets stored in Firebase Storage." }
-    },
-    "DevOps": {
-      "domains": { "description": "Managed client and internal domain registries." },
-      "hostingAssets": { "description": "Infrastructure nodes and server tracking." },
-      "siteMonitors": { "description": "Health check endpoints and history." },
-      "renewals": { "description": "Critical upcoming domain/hosting expiration events." }
+      "staff_members": { "description": "Internal staff member profiles and departmental data." },
+      "identityVerifications": { "description": "Secure identity assurance requests and metadata." }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
       "sessions": { "description": "Active device and user authentication sessions." },
-      "securityEvents": { "description": "Potential threat detection and access anomaly logs." },
-      "systemSettings": { "description": "Global OS configurations." },
-      "automationRules": { "description": "Trigger-action logic for the automation engine." },
-      "automationRuns": { "description": "Execution history for automated workflows." }
+      "securityEvents": { "description": "Potential threat detection and access anomaly logs." }
     }
   },
   "entities": {
@@ -76,9 +19,21 @@
         "email": { "type": "string" },
         "roles": { "type": "array", "items": { "type": "string" } },
         "permissions": { "type": "array", "items": { "type": "string" } },
-        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding"] }
+        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding"] },
+        "identityVerified": { "type": "boolean" }
       },
       "required": ["uid", "email", "roles"]
+    },
+    "IdentityVerification": {
+      "properties": {
+        "uid": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "verifying", "approved", "rejected", "expired"] },
+        "consentGiven": { "type": "boolean" },
+        "documentType": { "type": "string" },
+        "documentUrl": { "type": "string" },
+        "reviewedBy": { "type": "string" }
+      },
+      "required": ["uid", "status", "consentGiven"]
     }
   }
 }

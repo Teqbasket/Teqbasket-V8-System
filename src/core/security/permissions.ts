@@ -31,6 +31,8 @@ export const APN_PERMISSIONS = {
   CMS_MANAGE: 'cms.manage',
   REPORTS_READ: 'reports.read',
   SECURITY_AUDIT_READ: 'security.audit.read',
+  IDENTITY_VERIFY_SUBMIT: 'identity.verify.submit',
+  IDENTITY_VERIFY_REVIEW: 'identity.verify.review',
 } as const;
 
 export type ApnPermission = typeof APN_PERMISSIONS[keyof typeof APN_PERMISSIONS];
@@ -75,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.TASKS_CREATE,
     APN_PERMISSIONS.TASKS_ASSIGN,
     APN_PERMISSIONS.MAIL_SEND,
+    APN_PERMISSIONS.IDENTITY_VERIFY_SUBMIT,
   ],
   FINANCE: [
     APN_PERMISSIONS.FINANCE_READ,

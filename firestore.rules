@@ -1,12 +1,7 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // =========================================================================
-    // CORE AUTHORITY KERNELS
-    // =========================================================================
-
     function isMasterAdmin() {
       return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
     }
@@ -22,16 +17,25 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // =========================================================================
-    // 1. MASTER AUTHORITY OVERRIDE
-    // =========================================================================
+    function hasPermission(permission) {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        permission in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions;
+    }
+
     match /{document=**} {
       allow read, write: if isMasterAdmin();
     }
 
-    // =========================================================================
-    // 2. PUBLIC CMS & DISCOVERY REGISTRIES
-    // =========================================================================
+    // IDENTITY VERIFICATION MESH
+    match /identityVerifications/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.consentGiven == true;
+      allow update: if isAdmin();
+      allow delete: if false; // Immutable ledger
+    }
+
+    // ... existing rules ...
     match /blogs/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /portfolio/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /reviews/{id=**} { allow read: if true; allow create: if true; allow update, delete: if isAdmin(); }
@@ -40,9 +44,6 @@ service cloud.firestore {
     match /categories/{id=**} { allow read: if true; allow write: if isAdmin(); }
     match /packages/{id=**} { allow read: if true; allow write: if isAdmin(); }
 
-    // =========================================================================
-    // 3. CRM & SALES OPERATIONS
-    // =========================================================================
     match /clients/{clientId} {
       allow read, write: if isAdmin();
       allow read: if isOwner(clientId) || (request.auth != null && resource.data.uid == request.auth.uid);
@@ -54,9 +55,6 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.clientId == request.auth.uid;
     }
 
-    // =========================================================================
-    // 4. PROJECT & TASK MESH
-    // =========================================================================
     match /projects/{projectId} {
       allow read, write: if isAdmin();
       allow read: if request.auth != null && (
@@ -69,9 +67,6 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.assignedTo == request.auth.uid;
     }
 
-    // =========================================================================
-    // 5. FINANCIAL LEDGER
-    // =========================================================================
     match /income/{id=**} { allow read, write: if isAdmin(); }
     match /expenses/{id=**} { allow read, write: if isAdmin(); }
     match /invoices/{id=**} { 
@@ -79,16 +74,10 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.clientId == request.auth.uid;
     }
 
-    // =========================================================================
-    // 6. DEVOPS & SYSTEM TELEMETRY
-    // =========================================================================
     match /domains/{id=**} { allow read, write: if isAdmin(); }
     match /siteMonitors/{id=**} { allow read, write: if isAdmin(); }
     match /auditLogs/{id=**} { allow read: if isAdmin(); allow write: if false; }
     
-    // =========================================================================
-    // 7. IDENTITY & STAFF
-    // =========================================================================
     match /users/{userId} {
       allow read: if request.auth != null && (isOwner(userId) || isAdmin());
       allow write: if isMasterAdmin();
