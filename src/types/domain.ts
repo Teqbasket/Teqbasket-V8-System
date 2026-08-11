@@ -41,6 +41,17 @@ export interface UserProfile extends BaseEntity {
   mfaEnabled?: boolean;
 }
 
+export interface Session extends BaseEntity {
+  uid: string;
+  email: string;
+  ip: string;
+  userAgent: string;
+  device: string;
+  browser: string;
+  lastActivity: any;
+  status: 'active' | 'revoked';
+}
+
 // =========================================================================
 // CRM & SALES MODULE
 // =========================================================================
