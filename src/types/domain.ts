@@ -32,6 +32,15 @@ export interface NotificationPreferences {
   deadlineThresholds: number[]; // e.g. [14, 7, 3, 1]
 }
 
+export interface AudioPreferences {
+  masterMute: boolean;
+  volume: number; // 0 to 1
+  enableSent: boolean;
+  enableReceived: boolean;
+  enableNotifications: boolean;
+  enableUrgent: boolean;
+}
+
 export interface UserProfile extends BaseEntity {
   uid: string;
   email: string;
@@ -50,6 +59,7 @@ export interface UserProfile extends BaseEntity {
   mfaEnabled?: boolean;
   identityVerified?: boolean;
   notificationPreferences: NotificationPreferences;
+  audioPreferences: AudioPreferences;
 }
 
 // =========================================================================

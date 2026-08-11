@@ -32,7 +32,9 @@ import {
   BarChart3,
   FileSignature,
   Paperclip,
-  Code
+  Code,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -50,6 +52,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
+import { useAudio } from '@/hooks/use-audio';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -59,6 +62,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const { hasPermission, profile } = usePermissions();
   const { user } = useUser();
+  const { preferences, updatePreferences } = useAudio();
 
   const isClient = profile?.roles?.includes('CLIENT');
 
@@ -258,6 +262,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <div className="flex items-center gap-2 lg:gap-6">
             <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="rounded-2xl border border-transparent hover:border-border/50"
+                onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
+                title={preferences.masterMute ? "Unmute Nodes" : "Mute Nodes"}
+              >
+                {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
+              </Button>
               <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
