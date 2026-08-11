@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -7,15 +8,15 @@ import {
   Settings, 
   UserPlus, 
   Key, 
-  Mail, 
   Activity,
   ChevronRight,
   UserCheck,
   Lock,
   Unlock,
   AlertCircle,
-  ShieldAlert,
-  Loader2
+  Loader2,
+  MoreVertical,
+  ShieldCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -23,21 +24,28 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useUser } from '@/hooks/use-user';
 import { unlockUserAccount } from '@/app/actions/account-management';
+import { updateUserRoles } from '@/app/actions/user-management';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
+import { useQueryMesh } from '@/hooks/use-db-client';
 
 export default function SystemSettings() {
-  const { hasPermission } = usePermissions();
+  const { hasPermission, profile: currentProfile } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  // Mock data - in production this would be real-time from Firestore
-  const [team, setTeam] = useState([
-    { uid: '1', name: 'Alex Rivera', role: 'Master Executive', email: 'a.rivera@apn.com', status: 'Online', designation: 'CEO', locked: false },
-    { uid: '2', name: 'Sarah Chen', role: 'Strategic Architect', email: 's.chen@apn.com', status: 'Online', designation: 'CTO', locked: true, lockReason: 'Brute force suspected' },
-    { uid: '3', name: 'Marcus Bell', role: 'Core Member', email: 'm.bell@apn.com', status: 'Away', designation: 'ENGINEERING', locked: false },
-  ]);
+  // Synchronize with the Identity Mesh
+  const { data: team, loading } = useQueryMesh<any>('staff_members');
 
   const handleUnlock = async (uid: string) => {
     if (!currentUser) return;
@@ -46,12 +54,28 @@ export default function SystemSettings() {
       const result = await unlockUserAccount(uid, currentUser.uid);
       if (result.success) {
         toast({ title: "Node Restored", description: "Account access has been clinically re-established." });
-        setTeam(prev => prev.map(m => m.uid === uid ? { ...m, locked: false } : m));
       } else {
         toast({ variant: "destructive", title: "Action Failed", description: result.error });
       }
     } catch (error) {
       toast({ variant: "destructive", title: "System Error", description: "Security Kernel timeout." });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleRoleChange = async (uid: string, newRole: string) => {
+    if (!currentUser) return;
+    setIsProcessing(uid);
+    try {
+      const result = await updateUserRoles(currentUser.uid, uid, [newRole]);
+      if (result.success) {
+        toast({ title: "Identity Updated", description: "Privilege level synchronized successfully." });
+      } else {
+        toast({ variant: "destructive", title: "Update Failed", description: result.error });
+      }
+    } catch (error) {
+      toast({ variant: "destructive", title: "System Error", description: "Could not sync with identity registry." });
     } finally {
       setIsProcessing(null);
     }
@@ -77,9 +101,9 @@ export default function SystemSettings() {
               <div>
                 <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
                   <Users className="w-6 h-6 text-primary" />
-                  Team Identity Mesh
+                  Identity Registry
                 </CardTitle>
-                <CardDescription className="font-medium mt-2">Manage personnel access and departmental designations.</CardDescription>
+                <CardDescription className="font-medium mt-2">Manage internal personnel access and departmental designations.</CardDescription>
               </div>
               {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
                 <button className="p-3 bg-primary text-primary-foreground rounded-2xl hover:scale-110 transition-all shadow-lg shadow-primary/20">
@@ -88,53 +112,76 @@ export default function SystemSettings() {
               )}
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-2">
-              {team.map((member) => (
-                <div key={member.uid} className={cn(
-                  "group flex items-center justify-between p-4 rounded-2xl transition-all border border-transparent hover:border-border/50 cursor-pointer",
-                  member.locked ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-secondary/30"
-                )}>
-                  <div className="flex items-center gap-4">
-                    <Avatar className={cn("h-12 w-12 border-2", member.locked ? "border-destructive/40" : "border-primary/10")}>
-                      <AvatarFallback>{member.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-bold text-lg leading-none">{member.name}</p>
-                        <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 bg-primary/10 text-primary rounded-full">
-                          {member.designation}
-                        </span>
-                        {member.locked && (
-                          <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 bg-destructive/10 text-destructive rounded-full flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" /> LOCKED
-                          </span>
-                        )}
+              {loading ? (
+                <div className="flex items-center justify-center p-12">
+                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                </div>
+              ) : (
+                team.map((member: any) => (
+                  <div key={member.id} className={cn(
+                    "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
+                    member.lockedUntil ? "bg-destructive/5" : "hover:bg-secondary/20"
+                  )}>
+                    <div className="flex items-center gap-6 mb-4 sm:mb-0">
+                      <Avatar className={cn("h-14 w-14 border-2", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
+                        <AvatarFallback className="font-black">{member.name?.charAt(0) || 'U'}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
+                          {member.roles?.map((role: string) => (
+                            <Badge key={role} variant="default" className="text-[9px]">{role}</Badge>
+                          ))}
+                          {member.lockedUntil && (
+                            <Badge variant="destructive" className="flex items-center gap-1">
+                              <Lock className="w-2.5 h-2.5" /> Locked
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm font-medium text-muted-foreground mt-2">{member.designation || 'Operational Staff'}</p>
                       </div>
-                      <p className="text-sm font-medium text-muted-foreground mt-1">{member.role}</p>
+                    </div>
+
+                    <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+                      {member.lockedUntil ? (
+                        <button 
+                          onClick={() => handleUnlock(member.id)}
+                          disabled={isProcessing === member.id}
+                          className="flex items-center gap-2 px-6 py-2 bg-destructive text-destructive-foreground rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
+                        >
+                          {isProcessing === member.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
+                          Restore Node
+                        </button>
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button className="p-3 rounded-2xl hover:bg-background/80 transition-all border border-transparent hover:border-border group/btn">
+                              <MoreVertical className="w-5 h-5 text-muted-foreground group-hover/btn:text-primary" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3 text-muted-foreground">Manage Privileges</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {['SUPER_ADMIN', 'CEO', 'CTO', 'CORE_TEAM', 'SUPPORT'].map(role => (
+                              <DropdownMenuItem 
+                                key={role}
+                                onClick={() => handleRoleChange(member.id, role)}
+                                className="rounded-xl px-4 py-2 text-xs font-bold hover:bg-primary/10"
+                              >
+                                Promote to {role}
+                              </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="rounded-xl px-4 py-2 text-xs font-bold text-destructive hover:bg-destructive/10">
+                              Suspended Node
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-8">
-                    {member.locked ? (
-                      <button 
-                        onClick={() => handleUnlock(member.uid)}
-                        disabled={isProcessing === member.uid}
-                        className="flex items-center gap-2 px-4 py-2 bg-destructive text-destructive-foreground rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-destructive/90 transition-all"
-                      >
-                        {isProcessing === member.uid ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
-                        Restore Access
-                      </button>
-                    ) : (
-                      <div className="text-right hidden sm:block">
-                        <p className="text-xs font-bold">{member.email}</p>
-                        <div className="flex items-center justify-end gap-1.5 mt-1">
-                          <div className={cn("w-1.5 h-1.5 rounded-full", member.status === 'Online' ? 'bg-green-500' : 'bg-orange-500')} />
-                          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{member.status}</span>
-                        </div>
-                      </div>
-                    )}
-                    {!member.locked && <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-all translate-x-[-10px] group-hover:translate-x-0" />}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -142,18 +189,21 @@ export default function SystemSettings() {
             <Card className="border-none glass-card">
               <CardHeader className="p-8">
                 <CardTitle className="text-xl font-black flex items-center gap-3">
-                  <Shield className="w-5 h-5 text-accent" />
+                  <ShieldCheck className="w-5 h-5 text-accent" />
                   Access Kernel
                 </CardTitle>
-                <CardDescription className="font-medium">Role and Permission mapping protocols.</CardDescription>
+                <CardDescription className="font-medium">Global Role and Permission mapping protocols.</CardDescription>
               </CardHeader>
-              <CardContent className="p-8 pt-0 space-y-4">
-                {['Executive Master', 'Strategic Lead', 'Operational Staff', 'Client Node'].map(role => (
-                  <div key={role} className="flex items-center justify-between p-4 bg-secondary/20 rounded-2xl border border-transparent hover:border-accent/20 transition-all cursor-pointer group">
-                    <span className="font-bold text-sm group-hover:text-accent transition-colors">{role}</span>
-                    <Key className="w-4 h-4 text-muted-foreground group-hover:text-accent" />
+              <CardContent className="p-8 pt-0 space-y-3">
+                {Object.keys(APN_PERMISSIONS).slice(0, 5).map(perm => (
+                  <div key={perm} className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl group cursor-pointer hover:bg-secondary/20 transition-all">
+                    <span className="font-bold text-xs uppercase tracking-widest opacity-80">{perm}</span>
+                    <Badge variant="outline" className="text-[8px]">Active</Badge>
                   </div>
                 ))}
+                <button className="w-full mt-4 py-3 border-2 border-dashed border-border/50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:bg-secondary/10 transition-all">
+                  Manage Full Registry
+                </button>
               </CardContent>
             </Card>
 
@@ -161,23 +211,21 @@ export default function SystemSettings() {
               <CardHeader className="p-8">
                 <CardTitle className="text-xl font-black flex items-center gap-3">
                   <Settings className="w-5 h-5 text-orange-500" />
-                  Global Variables
+                  OS Variables
                 </CardTitle>
                 <CardDescription className="font-medium">System-wide operational parameters.</CardDescription>
               </CardHeader>
-              <CardContent className="p-8 pt-0 space-y-4">
-                <div className="p-4 bg-secondary/20 rounded-2xl space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold">Auto-Invoice</span>
-                    <div className="w-10 h-5 bg-primary/20 rounded-full relative">
+              <CardContent className="p-8 pt-0 space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl">
+                    <span className="text-xs font-bold uppercase tracking-widest">Global MFA Lock</span>
+                    <div className="w-10 h-5 bg-primary/20 rounded-full relative cursor-pointer">
                       <div className="absolute right-0.5 top-0.5 w-4 h-4 bg-primary rounded-full shadow-lg" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold">Neural Optimization</span>
-                    <div className="w-10 h-5 bg-secondary rounded-full relative">
-                      <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow-lg" />
-                    </div>
+                  <div className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl">
+                    <span className="text-xs font-bold uppercase tracking-widest">Audit Verbosity</span>
+                    <Badge variant="secondary">L3 High</Badge>
                   </div>
                 </div>
               </CardContent>
@@ -186,28 +234,19 @@ export default function SystemSettings() {
         </div>
 
         <div className="space-y-8">
-          <Card className="border-none glass-card bg-primary text-primary-foreground overflow-hidden relative group">
-            <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
+          <Card className="border-none glass-card bg-primary text-primary-foreground overflow-hidden relative">
             <CardHeader className="p-8">
               <CardTitle className="text-xl font-black flex items-center gap-3">
-                <Lock className="w-6 h-6" />
-                Security Audit
+                <Key className="w-6 h-6" />
+                Security Overrides
               </CardTitle>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-white/60">
-                  <Activity className="w-4 h-4" /> Recent Handshakes
-                </div>
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="flex flex-col gap-1 border-l-2 border-white/10 pl-4 py-1">
-                    <p className="text-xs font-bold text-white">Privileged Access: HRID Update</p>
-                    <p className="text-[10px] font-medium text-white/50">4m ago • Node IP: 192.168.1.1</p>
-                  </div>
-                ))}
-              </div>
-              <button className="w-full py-4 bg-white text-primary rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-white/90 transition-all shadow-2xl">
-                Open Logs Node
+              <p className="text-xs font-bold text-primary-foreground/60 leading-relaxed uppercase tracking-widest">
+                Directly inject permissions into specific identity nodes for emergency or high-privilege operations.
+              </p>
+              <button className="w-full py-4 bg-white text-primary rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-white/90 transition-all">
+                Inject Overrides
               </button>
             </CardContent>
           </Card>
@@ -215,21 +254,18 @@ export default function SystemSettings() {
           <Card className="border-none glass-card">
             <CardHeader className="p-8 pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-green-500" />
-                Active Sessions
+                <Activity className="w-5 h-5 text-primary" />
+                Privileged Events
               </CardTitle>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
               {[
-                { device: 'Workstation Node (macOS)', browser: 'Chrome', time: 'Active Now' },
-                { device: 'Mobile Handheld (iOS)', browser: 'App Node', time: '12m ago' },
-              ].map((session, i) => (
-                <div key={i} className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl border border-transparent hover:border-border/50 transition-all">
-                  <div>
-                    <p className="text-sm font-bold">{session.device}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{session.browser}</p>
-                  </div>
-                  <span className="text-[9px] font-black uppercase tracking-widest text-primary">{session.time}</span>
+                { label: 'Identity Lock Cleared', time: '12m ago', user: 'Admin Node' },
+                { label: 'Role Escalation', time: '1h ago', user: 'System Hub' },
+              ].map((event, i) => (
+                <div key={i} className="flex flex-col gap-1 border-l-2 border-primary/20 pl-4 py-1">
+                  <p className="text-xs font-bold tracking-tight">{event.label}</p>
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">{event.time} • {event.user}</p>
                 </div>
               ))}
             </CardContent>

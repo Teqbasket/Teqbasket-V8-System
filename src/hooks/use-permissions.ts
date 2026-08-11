@@ -1,28 +1,62 @@
+
 'use client';
-/**
- * APN Business OS - Permission Auditing Hook
- */
-import { useMemo } from 'react';
+
+import { useMemo, useEffect, useState } from 'react';
 import { useUser } from './use-user';
 import { ROLE_PERMISSIONS, type ApnPermission } from '@/core/security/permissions';
+import { db } from '@/core/firebase/client';
+import { doc, onSnapshot } from 'firebase/firestore';
 
+/**
+ * APN Business OS - Real-time Permission Auditing Hook
+ * Synchronizes browser-side visibility with the Firestore Identity Registry.
+ */
 export function usePermissions() {
   const { user } = useUser();
-  
+  const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
+    // Subscribe to real-time profile updates for reactive UI permissions
+    const unsubscribe = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+      if (snap.exists()) {
+        setProfile(snap.data());
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   const userPermissions = useMemo(() => {
-    if (!user) return [];
+    if (!profile) return [];
     
-    // Simulation: In production, this pulls from Firestore UserProfile
-    const mockRoles = ['SUPER_ADMIN']; 
     const permissions = new Set<string>();
+    const roles = (profile.roles || []) as string[];
+    const overrides = (profile.permissions || []) as string[];
     
-    mockRoles.forEach(role => {
+    // 1. Master Override
+    if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) {
+      return Object.values(ROLE_PERMISSIONS.SUPER_ADMIN) as ApnPermission[];
+    }
+
+    // 2. Role-based Mapping
+    roles.forEach(role => {
       const perms = ROLE_PERMISSIONS[role] || [];
       perms.forEach(p => permissions.add(p));
     });
+
+    // 3. Direct Overrides
+    overrides.forEach(p => permissions.add(p));
     
     return Array.from(permissions) as ApnPermission[];
-  }, [user]);
+  }, [profile]);
 
   const hasPermission = (permission: ApnPermission) => {
     return userPermissions.includes(permission);
@@ -36,6 +70,7 @@ export function usePermissions() {
     permissions: userPermissions,
     hasPermission,
     hasAnyPermission,
-    isLoaded: !!user,
+    isLoaded: !loading && !!user,
+    profile
   };
 }

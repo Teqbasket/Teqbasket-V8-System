@@ -1,6 +1,9 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
 
 /**
@@ -9,8 +12,10 @@ import * as admin from 'firebase-admin';
 
 export async function unlockUserAccount(uid: string, adminUid: string) {
   try {
-    // 1. Verify Admin Permissions in a real app
-    // For this prototype, we check the staff member collection
+    // 1. Verify Admin Permissions
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UNLOCK);
+    if (!isAuthorized) throw new Error('Insufficient privilege level for identity restoration.');
+
     const staffDoc = await adminDb.collection('staff_members').doc(uid).get();
     
     if (!staffDoc.exists) throw new Error('Target node not found');

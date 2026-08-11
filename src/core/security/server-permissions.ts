@@ -1,0 +1,58 @@
+
+import 'server-only';
+import { adminDb } from '@/core/firebase/admin';
+import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
+
+/**
+ * APN Business OS - Server-Side Permission Kernel
+ * Clinically verifies identity rights before executing privileged operations.
+ */
+export async function verifyPermission(uid: string, permission: ApnPermission): Promise<boolean> {
+  try {
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    if (!userDoc.exists) return false;
+
+    const profile = userDoc.data();
+    if (!profile) return false;
+
+    // 1. Check direct overrides
+    const overrides = (profile.permissions || []) as string[];
+    if (overrides.includes(permission)) return true;
+
+    // 2. Check role-based permissions
+    const roles = (profile.roles || []) as string[];
+    
+    // Master Authority Check
+    if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) return true;
+
+    const hasRolePermission = roles.some(role => {
+      const perms = ROLE_PERMISSIONS[role] || [];
+      return (perms as string[]).includes(permission);
+    });
+
+    return hasRolePermission;
+  } catch (error) {
+    console.error('[SECURITY KERNEL] Permission Verification Error:', error);
+    return false;
+  }
+}
+
+/**
+ * Verifies if a user has at least one of the required roles.
+ */
+export async function verifyRole(uid: string, requiredRoles: string[]): Promise<boolean> {
+  try {
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    if (!userDoc.exists) return false;
+
+    const profile = userDoc.data();
+    if (!profile) return false;
+
+    const userRoles = (profile.roles || []) as string[];
+    if (userRoles.includes('SUPER_ADMIN')) return true;
+
+    return requiredRoles.some(role => userRoles.includes(role));
+  } catch (error) {
+    return false;
+  }
+}

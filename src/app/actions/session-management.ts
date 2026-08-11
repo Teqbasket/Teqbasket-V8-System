@@ -1,6 +1,9 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
 
 /**
@@ -9,6 +12,10 @@ import * as admin from 'firebase-admin';
 
 export async function revokeSession(sessionId: string, adminUid: string) {
   try {
+    // 1. Verify Audit/Security Permissions
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.SECURITY_AUDIT_READ);
+    if (!isAuthorized) throw new Error('Identity does not have revocation rights.');
+
     const sessionRef = adminDb.collection('sessions').doc(sessionId);
     const sessionDoc = await sessionRef.get();
 
@@ -16,14 +23,11 @@ export async function revokeSession(sessionId: string, adminUid: string) {
 
     const sessionData = sessionDoc.data()!;
 
-    // 1. Revoke in Firestore
+    // 2. Revoke in Firestore
     await sessionRef.update({
       status: 'revoked',
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
-
-    // 2. Optional: Revoke all tokens for the user if high-risk
-    // await adminAuth.revokeRefreshTokens(sessionData.uid);
 
     // 3. Log Audit Action
     await adminDb.collection('auditLogs').add({
@@ -44,6 +48,9 @@ export async function revokeSession(sessionId: string, adminUid: string) {
 
 export async function clearAllUserSessions(uid: string, adminUid: string) {
   try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
     const sessionsSnap = await adminDb.collection('sessions')
       .where('uid', '==', uid)
       .where('status', '==', 'active')
