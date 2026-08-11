@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from 'next/navigation';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -26,7 +26,8 @@ import {
   X,
   LogOut,
   User,
-  ExternalLink
+  ExternalLink,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       label: "Content & Sales",
       items: [
         { icon: FileText, label: 'CMS Manager', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: ImageIcon, label: 'Media Mesh', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
       ]
@@ -315,5 +317,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
-
-    

@@ -13,7 +13,8 @@
       "services": { "description": "Clinical service offerings and capabilities.", "schema": "ServiceSchema" },
       "industries": { "description": "Strategic target industries and solutions.", "schema": "IndustrySchema" },
       "packages": { "description": "Pricing and service tier propagation.", "schema": "PackageSchema" },
-      "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" }
+      "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" },
+      "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
@@ -22,6 +23,26 @@
     }
   },
   "entities": {
+    "MediaSchema": {
+      "properties": {
+        "fileName": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "url": { "type": "string" },
+        "altText": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "size": { "type": "number" },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          }
+        },
+        "uploadedBy": { "type": "string" },
+        "isDeleted": { "type": "boolean" }
+      },
+      "required": ["fileName", "storagePath", "url", "mimeType"]
+    },
     "BlogSchema": {
       "properties": {
         "title": { "type": "string" },
