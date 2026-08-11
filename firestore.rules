@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -58,8 +57,8 @@ service cloud.firestore {
     match /projects/{projectId} {
       allow read, write: if isAdmin();
       allow read: if request.auth != null && (
-        resource.data.clientId == request.auth.uid || 
-        exists(/databases/$(database)/documents/projects/$(projectId)/projectMembers/$(request.auth.uid))
+        (resource.data.status != 'PLANNING' && resource.data.clientId == request.auth.uid) || 
+        (request.auth.uid in resource.data.team)
       );
     }
     match /tasks/{taskId} {

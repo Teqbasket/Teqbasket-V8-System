@@ -1,0 +1,71 @@
+'use server';
+
+import { adminDb } from '@/core/firebase/admin';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { logAuditEvent } from '@/core/security/audit-kernel';
+import { generateAPNId } from '@/lib/id-generator';
+import * as admin from 'firebase-admin';
+
+/**
+ * APN Project Management Kernel
+ * Orchestrates the clinical stabilization and propagation of production nodes.
+ */
+
+export async function createProjectNode(adminUid: string, data: any) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Project Creation');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('PRJ', serial);
+
+    const projectPayload = {
+      ...data,
+      displayId,
+      status: data.status || 'PLANNING',
+      progress: 0,
+      cost: parseFloat(data.cost) || 0,
+      budget: parseFloat(data.budget) || 0,
+      startDate: data.startDate ? admin.firestore.Timestamp.fromDate(new Date(data.startDate)) : null,
+      targetDate: data.targetDate ? admin.firestore.Timestamp.fromDate(new Date(data.targetDate)) : null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    };
+
+    const docRef = await adminDb.collection('projects').add(projectPayload);
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_CREATE',
+      resource: 'projects',
+      resourceId: docRef.id,
+      status: 'success',
+      metadata: { displayId, clientId: data.clientId, title: data.title }
+    });
+
+    return { success: true, id: docRef.id, displayId };
+  } catch (error: any) {
+    console.error('[PROJECT KERNEL] Initiation Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectStatus(adminUid: string, projectId: string, status: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('projects').doc(projectId).update({
+      status,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}

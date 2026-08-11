@@ -1,7 +1,6 @@
-
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Briefcase, 
   Layers, 
@@ -14,21 +13,89 @@ import {
   MoreVertical,
   Calendar,
   Users,
-  ArrowRight
+  ArrowRight,
+  Loader2,
+  DollarSign,
+  FileText,
+  UserPlus,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { generateAPNId } from '@/lib/id-generator';
-
-const mockProjects = [
-  { id: 1, name: 'Global ERP Infrastructure', client: 'Nexus Corp', progress: 75, status: 'Active', team: 6, deadline: 'Dec 12, 2025', serial: 882 },
-  { id: 2, name: 'Fintech Mobile Interface', client: 'Apex Finance', progress: 32, status: 'At Risk', team: 4, deadline: 'Oct 05, 2025', serial: 914, risk: true },
-  { id: 3, name: 'Hyper-Scale Commerce', client: 'RetailFlow', progress: 95, status: 'Testing', team: 8, deadline: 'Nov 20, 2025', serial: 765 },
-  { id: 4, name: 'Blockchain Asset Vault', client: 'Crypta Inc', progress: 12, status: 'Onboarding', team: 3, deadline: 'Jan 15, 2026', serial: 991 },
-];
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
+import { createProjectNode } from '@/app/actions/project-management';
+import { format } from 'date-fns';
 
 export default function ProjectDesk() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const { user } = useUser();
+  const { toast } = useToast();
+
+  // Registry Synchronization
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
+  const { data: clients } = useQueryMesh<any>('clients');
+  const { data: staff } = useQueryMesh<any>('staff_members');
+
+  // Form State
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    clientId: '',
+    serviceId: '',
+    cost: '',
+    budget: '',
+    startDate: '',
+    targetDate: '',
+    priority: 'NORMAL',
+    status: 'PLANNING',
+    team: [] as string[]
+  });
+
+  const handleInitiate = async () => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await createProjectNode(user.uid, form);
+      if (result.success) {
+        toast({ title: "Node Stabilized", description: `Project ${result.displayId} has been propagated.` });
+        setIsDialogOpen(false);
+        setForm({
+          title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
+          startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: []
+        });
+      } else {
+        toast({ variant: "destructive", title: "Propagation Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const filteredProjects = projects.filter((p: any) => 
+    p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -41,11 +108,19 @@ export default function ProjectDesk() {
           </p>
         </div>
         <div className="flex gap-4">
-          <button className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl soft-shadow group">
-            <Filter className="w-4 h-4 mr-2 text-primary" />
-            Mesh Filter
-          </button>
-          <button className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25">
+          <div className="relative w-64">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search Mesh..." 
+              className="pl-12"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <button 
+            onClick={() => setIsDialogOpen(true)}
+            className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25"
+          >
             <Plus className="w-5 h-5" />
             Initiate Project
           </button>
@@ -54,10 +129,10 @@ export default function ProjectDesk() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Operational Nodes', value: '12', icon: Layers, color: 'text-primary' },
-          { label: 'Pending Delivery', value: '4', icon: Clock, color: 'text-orange-500' },
-          { label: 'Stabilized Nodes', value: '104', icon: CheckCircle2, color: 'text-green-500' },
-          { label: 'Risk Telemetry', value: '1', icon: AlertCircle, color: 'text-destructive' },
+          { label: 'Operational Nodes', value: projects.length.toString(), icon: Layers, color: 'text-primary' },
+          { label: 'Planning Phase', value: projects.filter((p: any) => p.status === 'PLANNING').length.toString(), icon: Clock, color: 'text-orange-500' },
+          { label: 'Stabilized Nodes', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
+          { label: 'Risk Telemetry', value: '0', icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none glass-card p-6">
             <div className="flex items-center gap-4">
@@ -73,83 +148,221 @@ export default function ProjectDesk() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {mockProjects.map((project) => (
-          <Card key={project.id} className="border-none glass-card hover:shadow-2xl transition-all duration-500 group relative overflow-hidden">
-            {project.risk && (
-              <div className="absolute top-0 right-0 p-4">
-                <div className="flex items-center gap-2 bg-destructive/10 text-destructive px-3 py-1.5 rounded-full border border-destructive/20 animate-pulse">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Risk Node Detected</span>
+      {loadingProjects ? (
+        <div className="flex items-center justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+      ) : filteredProjects.length === 0 ? (
+        <Card className="border-none glass-card p-24 text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">No project nodes synchronized.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {filteredProjects.map((project: any) => (
+            <Card key={project.id} className="border-none glass-card hover:shadow-2xl transition-all duration-500 group relative overflow-hidden">
+              <CardHeader className="p-10 pb-4">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">
+                      {project.displayId}
+                    </p>
+                    <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">
+                      {project.title}
+                    </CardTitle>
+                  </div>
+                  <Badge variant={project.status === 'PLANNING' ? 'secondary' : 'default'}>
+                    {project.status}
+                  </Badge>
                 </div>
-              </div>
-            )}
-            <CardHeader className="p-10 pb-4">
-              <div className="flex justify-between items-start mb-6">
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">
-                    {generateAPNId('PRJ', project.serial)}
-                  </p>
-                  <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">
-                    {project.name}
-                  </CardTitle>
+                
+                <div className="flex flex-wrap gap-6 mt-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                    <Briefcase className="w-4 h-4 text-primary" />
+                    {clients.find((c: any) => c.id === project.clientId)?.company || 'Unknown Client'}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                    <Users className="w-4 h-4 text-accent" />
+                    {project.team?.length || 0} Nodes
+                  </div>
+                  <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                    <Calendar className="w-4 h-4 text-orange-500" />
+                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Deadline'}
+                  </div>
                 </div>
-                <button className="p-2 rounded-xl hover:bg-secondary/50 transition-all opacity-0 group-hover:opacity-100">
-                  <MoreVertical className="w-5 h-5 text-muted-foreground" />
-                </button>
-              </div>
-              
-              <div className="flex flex-wrap gap-6 mt-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                  <Briefcase className="w-4 h-4 text-primary" />
-                  {project.client}
+              </CardHeader>
+              <CardContent className="p-10 pt-6">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-end">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-primary">Propagation Status</p>
+                    <p className="text-xl font-black tracking-tighter">{project.progress}%</p>
+                  </div>
+                  <div className="h-4 w-full bg-secondary/30 rounded-full overflow-hidden p-0.5 border border-border/30">
+                    <div 
+                      className="h-full rounded-full transition-all duration-1000 ease-in-out shadow-lg bg-primary" 
+                      style={{ width: `${project.progress}%` }} 
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                  <Users className="w-4 h-4 text-accent" />
-                  {project.team} Nodes
+
+                <div className="mt-10 pt-8 border-t border-border/20 flex items-center justify-between">
+                  <div className="flex -space-x-3">
+                    {project.team?.slice(0, 3).map((uid: string) => {
+                      const m = staff.find((s: any) => s.uid === uid);
+                      return (
+                        <div key={uid} className="w-10 h-10 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[10px] font-bold overflow-hidden" title={m?.name}>
+                          {m?.photoURL ? <img src={m.photoURL} alt="" /> : (m?.name?.charAt(0) || 'U')}
+                        </div>
+                      );
+                    })}
+                    {project.team?.length > 3 && (
+                      <div className="w-10 h-10 rounded-full border-2 border-background bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+                        +{project.team.length - 3}
+                      </div>
+                    )}
+                  </div>
+                  <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-primary hover:gap-3 transition-all">
+                    Open Control Node <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
-                <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                  <Calendar className="w-4 h-4 text-orange-500" />
-                  {project.deadline}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Initiation Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">Project Initiation</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate a clinical production node within the APN mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</label>
+                  <Input 
+                    placeholder="e.g. Global ERP Integration" 
+                    value={form.title} 
+                    onChange={e => setForm({...form, title: e.target.value})}
+                  />
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-10 pt-6">
-              <div className="space-y-4">
-                <div className="flex justify-between items-end">
-                  <p className="text-[11px] font-black uppercase tracking-widest text-primary">Propagation Status</p>
-                  <p className="text-xl font-black tracking-tighter">{project.progress}%</p>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</label>
+                  <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
+                    <SelectTrigger className="rounded-2xl">
+                      <SelectValue placeholder="Select existing client" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl">
+                      {clients.map((c: any) => (
+                        <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="h-4 w-full bg-secondary/30 rounded-full overflow-hidden p-0.5 border border-border/30">
-                  <div 
-                    className={cn(
-                      "h-full rounded-full transition-all duration-1000 ease-in-out shadow-lg",
-                      project.risk ? 'bg-destructive' : 'bg-primary'
-                    )} 
-                    style={{ width: `${project.progress}%` }} 
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative</label>
+                  <Textarea 
+                    placeholder="Describe mission objectives..." 
+                    className="min-h-[120px]"
+                    value={form.description}
+                    onChange={e => setForm({...form, description: e.target.value})}
                   />
                 </div>
               </div>
 
-              <div className="mt-10 pt-8 border-t border-border/20 flex items-center justify-between">
-                <div className="flex -space-x-3">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="w-10 h-10 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[10px] font-bold">
-                      SM
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Node Cost</label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input className="pl-12" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} />
                     </div>
-                  ))}
-                  <div className="w-10 h-10 rounded-full border-2 border-background bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
-                    +{project.team - 3}
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Allocated Budget</label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input className="pl-12" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} />
+                    </div>
                   </div>
                 </div>
-                <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-primary hover:gap-3 transition-all">
-                  Open Control Node <ArrowRight className="w-4 h-4" />
-                </button>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Date</label>
+                    <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Date</label>
+                    <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Operational Status</label>
+                  <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
+                    <SelectTrigger className="rounded-2xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl">
+                      <SelectItem value="PLANNING">PLANNING (Hidden from Client)</SelectItem>
+                      <SelectItem value="APPROVED">APPROVED</SelectItem>
+                      <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Team Execution Mesh</label>
+                <Badge variant="outline" className="text-[9px]">{form.team.length} Assigned</Badge>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {staff.map((member: any) => (
+                  <div 
+                    key={member.id} 
+                    onClick={() => {
+                      const exists = form.team.includes(member.uid);
+                      setForm({...form, team: exists ? form.team.filter(id => id !== member.uid) : [...form.team, member.uid]});
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-all",
+                      form.team.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
+                    )}
+                  >
+                    <Checkbox checked={form.team.includes(member.uid)} className="rounded-full" />
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold">
+                        {member.name?.charAt(0)}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold leading-none">{member.name}</p>
+                        <p className="text-[8px] uppercase font-black opacity-50 mt-1">{member.designation}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+            <Button 
+              onClick={handleInitiate} 
+              disabled={isProcessing || !form.title || !form.clientId} 
+              className="px-12 shadow-2xl"
+            >
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
+              Stabilize Project Node
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
