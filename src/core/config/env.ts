@@ -1,4 +1,3 @@
-
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
@@ -12,9 +11,13 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().min(1, "Firebase Storage Bucket is required"),
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().min(1, "Firebase Messaging Sender ID is required"),
   NEXT_PUBLIC_FIREBASE_APP_ID: z.string().min(1, "Firebase App ID is required"),
+  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
 });
 
 const serverEnvSchema = z.object({
+  // Security Registry
+  ENCRYPTION_SECRET: z.string().min(16, "Encryption secret must be at least 16 characters"),
+  
   // Firebase Admin SDK
   FIREBASE_ADMIN_PROJECT_ID: z.string().min(1).optional(),
   FIREBASE_ADMIN_CLIENT_EMAIL: z.string().email().optional(),
@@ -43,6 +46,8 @@ const processEnv = {
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET,
   FIREBASE_ADMIN_PROJECT_ID: process.env.FIREBASE_ADMIN_PROJECT_ID,
   FIREBASE_ADMIN_CLIENT_EMAIL: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
   FIREBASE_ADMIN_PRIVATE_KEY: process.env.FIREBASE_ADMIN_PRIVATE_KEY,
@@ -59,7 +64,6 @@ const processEnv = {
 const clientResult = clientEnvSchema.safeParse(processEnv);
 if (!clientResult.success) {
   console.error('❌ Invalid Client Environment Configuration:', clientResult.error.format());
-  // In development, we want to know immediately. In production, this prevents app startup.
   if (process.env.NODE_ENV !== 'production') {
     console.warn('Check your .env file for missing NEXT_PUBLIC_ variables.');
   }
