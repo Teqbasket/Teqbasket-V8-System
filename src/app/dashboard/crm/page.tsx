@@ -1,7 +1,7 @@
-
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   Users, 
   UserPlus, 
@@ -317,9 +317,12 @@ export default function CRMPage() {
                           {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <>Activate Portal <Zap className="w-3.5 h-3.5 fill-primary" /></>}
                         </button>
                       ) : (
-                        <button className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 hover:translate-x-1 transition-transform">
+                        <Link 
+                          href={`/dashboard/crm/${client.id}`}
+                          className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 hover:translate-x-1 transition-transform"
+                        >
                           Open Profile <ArrowUpRight className="w-3.5 h-3.5" />
-                        </button>
+                        </Link>
                       )}
                     </div>
                   </CardContent>

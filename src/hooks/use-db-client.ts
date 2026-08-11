@@ -7,6 +7,7 @@ import {
   where, 
   orderBy, 
   onSnapshot,
+  doc,
   limit as firestoreLimit,
   type QueryConstraint
 } from 'firebase/firestore';
@@ -61,6 +62,47 @@ export function useQueryMesh<T>(
       setLoading(false);
     }
   }, [collectionName, JSON.stringify(constraints), dataLimit]);
+
+  return { data, loading, error };
+}
+
+/**
+ * APN Business OS - Document Synchronization Node
+ * 
+ * Synchronizes a single document by ID with real-time updates.
+ */
+export function useDocMesh<T>(collectionName: string, docId: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (!docId) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    
+    const unsubscribe = onSnapshot(
+      doc(db, collectionName, docId),
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setData({ id: snapshot.id, ...snapshot.data() } as T);
+        } else {
+          setData(null);
+        }
+        setLoading(false);
+      },
+      (err) => {
+        console.error(`[MESH] Document Sync Error (${collectionName}/${docId}):`, err);
+        setError(err as Error);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [collectionName, docId]);
 
   return { data, loading, error };
 }
