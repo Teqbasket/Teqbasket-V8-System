@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -29,43 +30,45 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/lib/permissions';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const { hasPermission } = usePermissions();
 
   const navGroups = [
     {
       label: "Operations",
       items: [
-        { icon: LayoutDashboard, label: 'Hub', href: '/dashboard' },
-        { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm' },
-        { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects' },
-        { icon: Wallet, label: 'Finance Engine', href: '/dashboard/finances' },
-        { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings' },
+        { icon: LayoutDashboard, label: 'Hub', href: '/dashboard', permission: null },
+        { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
+        { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: Wallet, label: 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings', permission: null },
       ]
     },
     {
       label: "Content & Sales",
       items: [
-        { icon: FileText, label: 'CMS Manager', href: '/dashboard/cms' },
-        { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor' },
-        { icon: Mail, label: 'Mail Center', href: '/dashboard/mail' },
+        { icon: FileText, label: 'CMS Manager', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
       ]
     },
     {
       label: "Intelligence",
       items: [
-        { icon: BarChart4, label: 'Executive Reports', href: '/dashboard/reports' },
-        { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security' },
-        { icon: Settings, label: 'System Admin', href: '/dashboard/settings' },
+        { icon: BarChart4, label: 'Executive Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
+        { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
       ]
     }
   ];
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Sidebar - Liquid Design */}
       <aside 
         className={cn(
           "transition-all duration-500 border-r glass-card flex flex-col z-[60]",
@@ -87,44 +90,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar scroll-smooth">
-          {navGroups.map((group) => (
-            <div key={group.label} className="space-y-2">
-              {!collapsed && (
-                <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
-                  {group.label}
-                </h4>
-              )}
-              {group.items.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link 
-                    key={item.label}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
-                      isActive 
-                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
-                        : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <item.icon className={cn(
-                      "w-5 h-5 shrink-0 transition-all duration-300",
-                      isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
-                    )} />
-                    {!collapsed && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
-                    {collapsed && (
-                      <div className="absolute left-full ml-4 px-3 py-2 bg-popover text-popover-foreground text-xs font-bold rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none shadow-2xl border z-50 whitespace-nowrap">
-                        {item.label}
-                      </div>
-                    )}
-                    {isActive && !collapsed && (
-                      <div className="absolute right-3 w-1.5 h-1.5 bg-primary-foreground rounded-full" />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+          {navGroups.map((group) => {
+            const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.label} className="space-y-2">
+                {!collapsed && (
+                  <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
+                    {group.label}
+                  </h4>
+                )}
+                {visibleItems.map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link 
+                      key={item.label}
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
+                        isActive 
+                          ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
+                          : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <item.icon className={cn(
+                        "w-5 h-5 shrink-0 transition-all duration-300",
+                        isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
+                      )} />
+                      {!collapsed && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
+                      {collapsed && (
+                        <div className="absolute left-full ml-4 px-3 py-2 bg-popover text-popover-foreground text-xs font-bold rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none shadow-2xl border z-50 whitespace-nowrap">
+                          {item.label}
+                        </div>
+                      )}
+                      {isActive && !collapsed && (
+                        <div className="absolute right-3 w-1.5 h-1.5 bg-primary-foreground rounded-full" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-border/30 space-y-3">
@@ -145,9 +153,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      {/* Viewport Mesh */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Topbar - Glass Mesh */}
         <header className="h-20 glass-nav px-8 flex items-center justify-between z-50">
           <div className="flex items-center gap-6 flex-1">
             <div className="relative max-w-lg w-full hidden lg:block">
@@ -188,7 +194,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        {/* Global Viewport */}
         <main className="flex-1 overflow-y-auto p-8 lg:p-12 custom-scrollbar bg-[radial-gradient(circle_at_top_right,var(--tw-gradient-from),transparent_50%)] from-primary/5 to-transparent">
           <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
             {children}

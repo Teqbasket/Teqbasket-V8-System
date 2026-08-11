@@ -3,21 +3,29 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Extended user data including role and departmental assignment.",
+      "description": "Extended user data including role, departmental assignment, and granular permissions.",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "displayName": { "type": "string" },
         "photoURL": { "type": "string" },
-        "role": { 
-          "type": "string", 
-          "enum": ["super-admin", "owner", "ceo", "cto", "cfo", "coo", "team", "client"] 
+        "roles": { 
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["SUPER_ADMIN", "OWNER", "CEO", "CTO", "CFO", "COO", "CORE_TEAM", "FINANCE", "MARKETING", "SUPPORT", "CLIENT"]
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Granular capability keys assigned to this user."
         },
         "department": { "type": "string" },
         "status": { "type": "string", "enum": ["active", "away", "offline"] }
       },
-      "required": ["uid", "email", "role"]
+      "required": ["uid", "email", "roles"]
     },
     "Project": {
       "title": "Project",
