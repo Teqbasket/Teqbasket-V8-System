@@ -73,6 +73,8 @@ export interface ChatRoom extends BaseEntity {
   title?: string;
   projectId?: string;
   isInternalOnly: boolean;
+  unreadCounts: Record<string, number>; // UID -> count
+  typing: Record<string, boolean>; // UID -> isTyping
   lastMessage?: {
     content: string;
     senderId: string;
@@ -88,8 +90,13 @@ export interface ChatMessage extends BaseEntity {
   content: string;
   type: 'text' | 'system' | 'file';
   fileUrl?: string;
+  fileName?: string;
   timestamp: any;
   readBy: string[]; // UIDs
+  isPinned?: boolean;
+  replyTo?: string; // ID of message being replied to
+  reactions?: Record<string, string[]>; // Emoji -> UIDs
+  mentions?: string[]; // UIDs
 }
 
 // =========================================================================
