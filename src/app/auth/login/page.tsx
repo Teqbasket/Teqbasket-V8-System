@@ -1,24 +1,24 @@
-
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { 
-  signInWithEmailAndPassword, 
-  signInWithPopup, 
-  GoogleAuthProvider,
-  GithubAuthProvider 
-} from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Github } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
+/**
+ * APN Business OS - Identity Portal
+ * Enforces the "Neural Identity Handshake" protocol for internal staff.
+ */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,26 +48,10 @@ export default function LoginPage() {
       const { user } = await signInWithEmailAndPassword(auth, email, password);
       await handleSessionSync(user);
     } catch (error: any) {
+      // SECURITY: Generic error message to prevent account enumeration
       toast({
-        title: "Authentication Failed",
-        description: error.message || "Invalid credentials provided.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    try {
-      const provider = new GoogleAuthProvider();
-      const { user } = await signInWithPopup(auth, provider);
-      await handleSessionSync(user);
-    } catch (error: any) {
-      toast({
-        title: "Social Authentication Failed",
-        description: error.message,
+        title: "Access Denied",
+        description: "The identity provided could not be verified. Please check your credentials.",
         variant: "destructive",
       });
     } finally {
@@ -76,86 +60,102 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden">
-      {/* Background Mesh */}
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
+    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
+      {/* Background Neural Mesh */}
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
       
       <div className="w-full max-w-md space-y-8 animate-fade-in-up">
         <div className="text-center space-y-4">
-          <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
+          <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500">
             <Cpu className="w-8 h-8 text-primary-foreground" />
           </div>
           <h1 className="text-4xl font-black tracking-tighter text-gradient">APN Business OS</h1>
-          <p className="text-muted-foreground font-medium">Neural Identity Handshake Required</p>
+          <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
+            Neural Identity Handshake Protocol
+          </p>
         </div>
 
         <Card className="border-none glass-card shadow-2xl shadow-primary/5">
           <CardHeader className="p-8 pb-4">
-            <CardTitle className="text-2xl font-black tracking-tight">Access Portal</CardTitle>
-            <CardDescription>Authenticate your corporate identity to continue.</CardDescription>
+            <CardTitle className="text-2xl font-black tracking-tight">Portal Entry</CardTitle>
+            <CardDescription className="font-medium">Verify your corporate identity to continue.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-6">
-            <form onSubmit={handleEmailLogin} className="space-y-4">
+            <form onSubmit={handleEmailLogin} className="space-y-5">
               <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                  Corporate Email
+                </label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                   <Input 
                     type="email" 
-                    placeholder="Corporate Email" 
-                    className="pl-12"
+                    placeholder="email@apn.com" 
+                    className="pl-12 h-12"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
+                    autoComplete="email"
                   />
                 </div>
               </div>
+
               <div className="space-y-2">
+                <div className="flex justify-between items-center ml-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    Access Key
+                  </label>
+                  <Link 
+                    href="/auth/forgot-password" 
+                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:opacity-80 transition-opacity"
+                  >
+                    Lost Key?
+                  </Link>
+                </div>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                   <Input 
-                    type="password" 
-                    placeholder="Access Key" 
-                    className="pl-12"
+                    type={showPassword ? "text" : "password"} 
+                    placeholder="••••••••" 
+                    className="pl-12 pr-12 h-12"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    autoComplete="current-password"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Verify Identity"}
+
+              <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isLoading}>
+                {isLoading ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying...</span>
+                  </div>
+                ) : (
+                  "Initiate Handshake"
+                )}
               </Button>
             </form>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border/50"></span>
-              </div>
-              <div className="relative flex justify-center text-xs font-black uppercase tracking-widest">
-                <span className="bg-background px-4 text-muted-foreground">Mesh Auth</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Button variant="outline" className="gap-2" onClick={handleGoogleLogin} disabled={isLoading}>
-                <svg className="w-4 h-4" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.29.81-.55z" />
-                  <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                </svg>
-                Google
-              </Button>
-              <Button variant="outline" className="gap-2" disabled={isLoading}>
-                <Github className="w-4 h-4" />
-                GitHub
-              </Button>
+            <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
+              <AlertCircle className="w-4 h-4 text-primary shrink-0" />
+              <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+                Identity auditing active. Unauthorized access attempts are logged to the APN Security Kernel.
+              </p>
             </div>
           </CardContent>
         </Card>
 
         <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
-          Secure Session Monitoring Active • AES-256 GCM
+          AES-256 GCM • Session Encrypted • Registry Node 01
         </p>
       </div>
     </div>
