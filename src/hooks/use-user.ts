@@ -1,6 +1,7 @@
 'use client';
 /**
  * APN Identity Mesh Hook
+ * Provides real-time user authentication state to the ecosystem.
  */
 import { useState, useEffect } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';

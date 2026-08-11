@@ -1,6 +1,6 @@
 /**
  * APN Business OS - Firebase Configuration Node
- * Utilizes the Secure Environment Kernel for validated config.
+ * Utilizes the Secure Environment Kernel for validated technical tokens.
  */
 import { env } from '@/core/config/env';
 
