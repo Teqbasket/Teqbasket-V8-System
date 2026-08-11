@@ -8,11 +8,41 @@ import * as admin from 'firebase-admin';
 
 /**
  * APN Administrative Identity Controls
+ * Operations for account state stabilization and recovery.
  */
+
+export async function lockUserAccount(uid: string, adminUid: string, reason: string = 'Administrative Lock') {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_LOCK);
+    if (!isAuthorized) throw new Error('Unauthorized access attempt to identity lock.');
+
+    const lockUntil = new Date();
+    lockUntil.setFullYear(lockUntil.getFullYear() + 100); // Practical permanent lock
+
+    await adminDb.collection('staff_members').doc(uid).update({
+      lockedUntil: admin.firestore.Timestamp.fromDate(lockUntil),
+      lockReason: reason,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'ADMIN_LOCK_ACCOUNT',
+      resource: 'staff_members',
+      resourceId: uid,
+      status: 'success',
+      metadata: { reason }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
 
 export async function unlockUserAccount(uid: string, adminUid: string) {
   try {
-    // 1. Verify Admin Permissions
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UNLOCK);
     if (!isAuthorized) throw new Error('Insufficient privilege level for identity restoration.');
 
@@ -27,7 +57,6 @@ export async function unlockUserAccount(uid: string, adminUid: string) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // 2. High-Fidelity Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
@@ -40,15 +69,6 @@ export async function unlockUserAccount(uid: string, adminUid: string) {
     return { success: true };
   } catch (error: any) {
     console.error('[ADMIN OPS] Unlock Error:', error);
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'ADMIN_UNLOCK_ACCOUNT',
-      resource: 'staff_members',
-      resourceId: uid,
-      status: 'failure',
-      metadata: { error: error.message }
-    });
     return { success: false, error: error.message };
   }
 }

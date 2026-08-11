@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -16,15 +15,25 @@ import {
   AlertCircle,
   Loader2,
   MoreVertical,
-  ShieldCheck
+  ShieldCheck,
+  Settings2,
+  UserMinus,
+  Mail,
+  Fingerprint
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { APN_PERMISSIONS, ROLE_PERMISSIONS } from '@/core/security/permissions';
 import { useUser } from '@/hooks/use-user';
-import { unlockUserAccount } from '@/app/actions/account-management';
-import { updateUserRoles } from '@/app/actions/user-management';
+import { unlockUserAccount, lockUserAccount } from '@/app/actions/account-management';
+import { 
+  updateUserRoles, 
+  createUserNode, 
+  deactivateUserNode, 
+  reactivateUserNode,
+  updateUserPermissions 
+} from '@/app/actions/user-management';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -37,45 +46,104 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { useQueryMesh } from '@/hooks/use-db-client';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function SystemSettings() {
   const { hasPermission, profile: currentProfile } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
 
-  // Synchronize with the Identity Mesh
+  // New User Form State
+  const [newUser, setNewUser] = useState({
+    email: '',
+    name: '',
+    designation: '',
+    roles: ['CORE_TEAM']
+  });
+
+  // Permission Overrides State
+  const [overrides, setOverrides] = useState<string[]>([]);
+
   const { data: team, loading } = useQueryMesh<any>('staff_members');
 
-  const handleUnlock = async (uid: string) => {
+  const handleCreateUser = async () => {
     if (!currentUser) return;
-    setIsProcessing(uid);
+    setIsProcessing('create');
     try {
-      const result = await unlockUserAccount(uid, currentUser.uid);
+      const result = await createUserNode(currentUser.uid, newUser);
       if (result.success) {
-        toast({ title: "Node Restored", description: "Account access has been clinically re-established." });
+        toast({ title: "Identity Created", description: `${newUser.name} has been deployed to the registry.` });
+        setIsCreateDialogOpen(false);
+        setNewUser({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
       } else {
-        toast({ variant: "destructive", title: "Action Failed", description: result.error });
+        toast({ variant: "destructive", title: "Deployment Failed", description: result.error });
       }
-    } catch (error) {
-      toast({ variant: "destructive", title: "System Error", description: "Security Kernel timeout." });
     } finally {
       setIsProcessing(null);
     }
   };
 
-  const handleRoleChange = async (uid: string, newRole: string) => {
-    if (!currentUser) return;
-    setIsProcessing(uid);
+  const handleManageUser = (member: any) => {
+    setSelectedUser(member);
+    setOverrides(member.permissions || []);
+    setIsManageDialogOpen(true);
+  };
+
+  const handleUpdateOverrides = async () => {
+    if (!currentUser || !selectedUser) return;
+    setIsProcessing(selectedUser.id);
     try {
-      const result = await updateUserRoles(currentUser.uid, uid, [newRole]);
+      const result = await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
       if (result.success) {
-        toast({ title: "Identity Updated", description: "Privilege level synchronized successfully." });
-      } else {
-        toast({ variant: "destructive", title: "Update Failed", description: result.error });
+        toast({ title: "Overrides Synchronized", description: "Granular access controls updated." });
+        setIsManageDialogOpen(false);
       }
-    } catch (error) {
-      toast({ variant: "destructive", title: "System Error", description: "Could not sync with identity registry." });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleToggleLock = async (member: any) => {
+    if (!currentUser) return;
+    setIsProcessing(member.id);
+    try {
+      if (member.lockedUntil) {
+        await unlockUserAccount(member.id, currentUser.uid);
+        toast({ title: "Node Restored", description: "Security lock clinically removed." });
+      } else {
+        await lockUserAccount(member.id, currentUser.uid, 'Administrative Intervention');
+        toast({ title: "Node Isolated", description: "Identity access has been locked." });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleToggleStatus = async (member: any) => {
+    if (!currentUser) return;
+    setIsProcessing(member.id);
+    try {
+      if (member.status === 'suspended') {
+        await reactivateUserNode(currentUser.uid, member.id);
+        toast({ title: "Node Reactivated", description: "Identity node is now online." });
+      } else {
+        await deactivateUserNode(currentUser.uid, member.id);
+        toast({ title: "Node Deactivated", description: "Personnel access suspended." });
+      }
     } finally {
       setIsProcessing(null);
     }
@@ -86,192 +154,155 @@ export default function SystemSettings() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            System Admin
+            Identity Registry
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Configure neural access controls, team designations, and global OS settings.
+            Command node for identity propagation, privilege escalation, and security auditing.
           </p>
         </div>
+        {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
+          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2 shadow-2xl">
+            <UserPlus className="w-5 h-5" /> Deploy Identity
+          </Button>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <Card className="border-none glass-card overflow-hidden">
-            <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                  <Users className="w-6 h-6 text-primary" />
-                  Identity Registry
-                </CardTitle>
-                <CardDescription className="font-medium mt-2">Manage internal personnel access and departmental designations.</CardDescription>
-              </div>
-              {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
-                <button className="p-3 bg-primary text-primary-foreground rounded-2xl hover:scale-110 transition-all shadow-lg shadow-primary/20">
-                  <UserPlus className="w-5 h-5" />
-                </button>
-              )}
-            </CardHeader>
-            <CardContent className="p-8 pt-0 space-y-2">
-              {loading ? (
-                <div className="flex items-center justify-center p-12">
-                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                </div>
-              ) : (
-                team.map((member: any) => (
+      <div className="grid grid-cols-1 gap-8">
+        <Card className="border-none glass-card overflow-hidden">
+          <CardHeader className="p-8 pb-4">
+            <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
+              <Users className="w-6 h-6 text-primary" /> Personnel Mesh
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-8 pt-0">
+            {loading ? (
+              <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
+            ) : (
+              <div className="space-y-2">
+                {team.map((member: any) => (
                   <div key={member.id} className={cn(
                     "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
-                    member.lockedUntil ? "bg-destructive/5" : "hover:bg-secondary/20"
+                    member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
                   )}>
-                    <div className="flex items-center gap-6 mb-4 sm:mb-0">
+                    <div className="flex items-center gap-6">
                       <Avatar className={cn("h-14 w-14 border-2", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
+                        <AvatarImage src={member.photoURL} />
                         <AvatarFallback className="font-black">{member.name?.charAt(0) || 'U'}</AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="flex items-center gap-3">
                           <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
-                          {member.roles?.map((role: string) => (
-                            <Badge key={role} variant="default" className="text-[9px]">{role}</Badge>
-                          ))}
-                          {member.lockedUntil && (
-                            <Badge variant="destructive" className="flex items-center gap-1">
-                              <Lock className="w-2.5 h-2.5" /> Locked
-                            </Badge>
-                          )}
+                          <div className="flex gap-1">
+                            {member.roles?.map((role: string) => (
+                              <Badge key={role} variant="outline" className="text-[8px]">{role}</Badge>
+                            ))}
+                          </div>
+                          {member.lockedUntil && <Badge variant="destructive" className="animate-pulse">Locked</Badge>}
+                          {member.status === 'suspended' && <Badge variant="secondary">Suspended</Badge>}
                         </div>
-                        <p className="text-sm font-medium text-muted-foreground mt-2">{member.designation || 'Operational Staff'}</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-2">{member.designation} • {member.email}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
-                      {member.lockedUntil ? (
-                        <button 
-                          onClick={() => handleUnlock(member.id)}
-                          disabled={isProcessing === member.id}
-                          className="flex items-center gap-2 px-6 py-2 bg-destructive text-destructive-foreground rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
-                        >
-                          {isProcessing === member.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
-                          Restore Node
-                        </button>
-                      ) : (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button className="p-3 rounded-2xl hover:bg-background/80 transition-all border border-transparent hover:border-border group/btn">
-                              <MoreVertical className="w-5 h-5 text-muted-foreground group-hover/btn:text-primary" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3 text-muted-foreground">Manage Privileges</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            {['SUPER_ADMIN', 'CEO', 'CTO', 'CORE_TEAM', 'SUPPORT'].map(role => (
-                              <DropdownMenuItem 
-                                key={role}
-                                onClick={() => handleRoleChange(member.id, role)}
-                                className="rounded-xl px-4 py-2 text-xs font-bold hover:bg-primary/10"
-                              >
-                                Promote to {role}
-                              </DropdownMenuItem>
-                            ))}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="rounded-xl px-4 py-2 text-xs font-bold text-destructive hover:bg-destructive/10">
-                              Suspended Node
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                    <div className="flex items-center gap-3 mt-4 sm:mt-0">
+                      <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="text-[10px] font-black uppercase tracking-widest gap-2">
+                        <Settings2 className="w-3.5 h-3.5" /> Manage
+                      </Button>
+                      
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
+                          <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Identity Ops</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2">
+                            {member.lockedUntil ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                            {member.lockedUntil ? 'Release Node' : 'Isolate Node'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleToggleStatus(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2 text-destructive focus:text-destructive">
+                            {member.status === 'suspended' ? <UserCheck className="w-4 h-4" /> : <UserMinus className="w-4 h-4" />}
+                            {member.status === 'suspended' ? 'Reactivate' : 'Suspend Node'}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Card className="border-none glass-card">
-              <CardHeader className="p-8">
-                <CardTitle className="text-xl font-black flex items-center gap-3">
-                  <ShieldCheck className="w-5 h-5 text-accent" />
-                  Access Kernel
-                </CardTitle>
-                <CardDescription className="font-medium">Global Role and Permission mapping protocols.</CardDescription>
-              </CardHeader>
-              <CardContent className="p-8 pt-0 space-y-3">
-                {Object.keys(APN_PERMISSIONS).slice(0, 5).map(perm => (
-                  <div key={perm} className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl group cursor-pointer hover:bg-secondary/20 transition-all">
-                    <span className="font-bold text-xs uppercase tracking-widest opacity-80">{perm}</span>
-                    <Badge variant="outline" className="text-[8px]">Active</Badge>
                   </div>
                 ))}
-                <button className="w-full mt-4 py-3 border-2 border-dashed border-border/50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:bg-secondary/10 transition-all">
-                  Manage Full Registry
-                </button>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none glass-card">
-              <CardHeader className="p-8">
-                <CardTitle className="text-xl font-black flex items-center gap-3">
-                  <Settings className="w-5 h-5 text-orange-500" />
-                  OS Variables
-                </CardTitle>
-                <CardDescription className="font-medium">System-wide operational parameters.</CardDescription>
-              </CardHeader>
-              <CardContent className="p-8 pt-0 space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl">
-                    <span className="text-xs font-bold uppercase tracking-widest">Global MFA Lock</span>
-                    <div className="w-10 h-5 bg-primary/20 rounded-full relative cursor-pointer">
-                      <div className="absolute right-0.5 top-0.5 w-4 h-4 bg-primary rounded-full shadow-lg" />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl">
-                    <span className="text-xs font-bold uppercase tracking-widest">Audit Verbosity</span>
-                    <Badge variant="secondary">L3 High</Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div className="space-y-8">
-          <Card className="border-none glass-card bg-primary text-primary-foreground overflow-hidden relative">
-            <CardHeader className="p-8">
-              <CardTitle className="text-xl font-black flex items-center gap-3">
-                <Key className="w-6 h-6" />
-                Security Overrides
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-8 pt-0 space-y-6">
-              <p className="text-xs font-bold text-primary-foreground/60 leading-relaxed uppercase tracking-widest">
-                Directly inject permissions into specific identity nodes for emergency or high-privilege operations.
-              </p>
-              <button className="w-full py-4 bg-white text-primary rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-white/90 transition-all">
-                Inject Overrides
-              </button>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none glass-card">
-            <CardHeader className="p-8 pb-4">
-              <CardTitle className="text-lg font-black flex items-center gap-2">
-                <Activity className="w-5 h-5 text-primary" />
-                Privileged Events
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-8 pt-0 space-y-4">
-              {[
-                { label: 'Identity Lock Cleared', time: '12m ago', user: 'Admin Node' },
-                { label: 'Role Escalation', time: '1h ago', user: 'System Hub' },
-              ].map((event, i) => (
-                <div key={i} className="flex flex-col gap-1 border-l-2 border-primary/20 pl-4 py-1">
-                  <p className="text-xs font-bold tracking-tight">{event.label}</p>
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">{event.time} • {event.user}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-8">
+          <DialogHeader>
+            <DialogTitle className="text-3xl font-black tracking-tight">Deploy Identity Node</DialogTitle>
+            <DialogDescription className="font-medium">Initialize a new corporate identity in the APN Registry.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-6">
+            <div className="space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Full Identity Name</label>
+              <Input placeholder="Command Officer" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Corporate Email</label>
+              <Input type="email" placeholder="officer@apn.com" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Designation</label>
+              <Input placeholder="Executive Management" value={newUser.designation} onChange={e => setNewUser({...newUser, designation: e.target.value})} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsCreateDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleCreateUser} disabled={isProcessing === 'create' || !newUser.email}>
+              {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Deployment'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manage User Drawer/Dialog */}
+      <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-8">
+          <DialogHeader>
+            <DialogTitle className="text-3xl font-black tracking-tight">Identity Hardening</DialogTitle>
+            <DialogDescription className="font-medium">Managing access for {selectedUser?.name || selectedUser?.email}</DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="space-y-4">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Privilege Overrides</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {Object.values(APN_PERMISSIONS).map(perm => (
+                  <div key={perm} className="flex items-center space-x-3 p-3 bg-secondary/10 rounded-2xl hover:bg-secondary/20 transition-all">
+                    <Checkbox 
+                      id={perm} 
+                      checked={overrides.includes(perm)} 
+                      onCheckedChange={(checked) => {
+                        if (checked) setOverrides([...overrides, perm]);
+                        else setOverrides(overrides.filter(p => p !== perm));
+                      }}
+                    />
+                    <label htmlFor={perm} className="text-[10px] font-bold uppercase tracking-widest cursor-pointer flex-1">
+                      {perm.replace(/\./g, ' ')}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)}>Abort</Button>
+            <Button onClick={handleUpdateOverrides} disabled={isProcessing === selectedUser?.id}>
+              {isProcessing === selectedUser?.id ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Synchronize Node'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
