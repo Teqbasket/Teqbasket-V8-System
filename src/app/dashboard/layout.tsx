@@ -101,6 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: ImageIcon, label: 'Media Mesh', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Settings, label: 'Mail Settings', href: '/dashboard/mail/settings', permission: APN_PERMISSIONS.MAIL_SEND },
       ]
     },
     {

@@ -12,7 +12,8 @@
       "agreements": { "description": "Legal instruments and strategic contracts.", "schema": "AgreementSchema" },
       "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" },
       "documents": { "description": "Unified document registry for reports, blueprints, and artifacts.", "schema": "DocumentSchema" },
-      "chatRooms": { "description": "Real-time communication channels.", "schema": "ChatRoomSchema" }
+      "chatRooms": { "description": "Real-time communication channels.", "schema": "ChatRoomSchema" },
+      "mail_accounts": { "description": "Authorized mail server configurations for identity nodes.", "schema": "MailAccountSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -57,6 +58,21 @@
         "lastMessage": { "type": "object" },
         "createdAt": { "type": "timestamp" },
         "updatedAt": { "type": "timestamp" }
+      }
+    },
+    "MailAccountSchema": {
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "smtpHost": { "type": "string" },
+        "smtpPort": { "type": "number" },
+        "smtpUsername": { "type": "string" },
+        "smtpPassword": { "type": "string", "description": "Encrypted server-side" },
+        "encryption": { "type": "string", "enum": ["TLS", "SSL", "NONE"] },
+        "imapHost": { "type": "string" },
+        "imapPort": { "type": "number" },
+        "imapPassword": { "type": "string", "description": "Encrypted server-side" }
       }
     }
   }

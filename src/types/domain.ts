@@ -61,6 +61,20 @@ export interface UserProfile extends BaseEntity {
   audioPreferences: AudioPreferences;
 }
 
+export interface MailAccount extends BaseEntity {
+  uid: string;
+  displayName: string;
+  email: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUsername: string;
+  smtpPassword?: string; // Encrypted on server
+  encryption: 'TLS' | 'SSL' | 'NONE';
+  imapHost: string;
+  imapPort: number;
+  imapPassword?: string; // Encrypted on server
+}
+
 // =========================================================================
 // CHAT MESH
 // =========================================================================
