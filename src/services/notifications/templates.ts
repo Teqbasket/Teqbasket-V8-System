@@ -4,6 +4,7 @@ import { NotificationEvent } from '@/types/domain';
 /**
  * APN Notification Template Registry
  * Maps clinical events to branded titles and narratives.
+ * The kernel automatically appends secure_link to email dispatches.
  */
 export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { title: string; message: string }> = {
   PROJECT_CREATED: (d) => ({
@@ -24,7 +25,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   }),
   PROJECT_STABILIZED: (d) => ({
     title: 'Mission Successfully Stabilized',
-    message: `Mission "${d.title}" (${d.displayId}) has reached the COMPLETED state. Final delivery artifacts are being generated.`
+    message: `Mission "${d.title}" (${d.displayId}) has reached the COMPLETED state. Final delivery artifacts are being generated.\n\nPublic Feedback Request: ${d.reviewLink || 'N/A'}`
   }),
   BOOKING_SUBMITTED: (d) => ({
     title: 'New Service Request Initialized',

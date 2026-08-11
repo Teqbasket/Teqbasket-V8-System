@@ -36,7 +36,20 @@ export async function dispatchNotification(
     const profile = userDoc.data()!;
     const prefs = profile.notificationPreferences || { email: true, inApp: true, sms: false };
 
-    // 2. Resolve Template (Dynamic DB Registry -> Static Fallback)
+    // 2. Synthesize Secure Deep-Link if missing
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
+    if (!payload.secure_link && payload.resource && payload.resourceId) {
+      let path = '/dashboard';
+      if (payload.resource === 'projects') path = `/dashboard/projects/${payload.resourceId}`;
+      else if (payload.resource === 'invoices') path = `/dashboard/finances/invoices/${payload.resourceId}`;
+      else if (payload.resource === 'agreements') path = `/dashboard/agreements/${payload.resourceId}`;
+      else if (payload.resource === 'tasks' && payload.projectId) path = `/dashboard/projects/${payload.projectId}`;
+      else if (payload.resource === 'bookings') path = `/dashboard/bookings`;
+      
+      payload.secure_link = `${appUrl}${path}`;
+    }
+
+    // 3. Resolve Template (Dynamic DB Registry -> Static Fallback)
     let title = '';
     let message = '';
 
@@ -57,9 +70,13 @@ export async function dispatchNotification(
       message = staticContent.message;
     }
 
+    // Add secure link to the end of the email message if it exists
+    const emailBody = payload.secure_link 
+      ? `${message}\n\nSecure Access Node: ${payload.secure_link}`
+      : message;
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const channelsUsed: NotificationChannel[] = [];
-
     const dispatchMesh: Promise<any>[] = [];
 
     // A. IN-APP REGISTRY (Primary History)
@@ -86,7 +103,7 @@ export async function dispatchNotification(
       dispatchMesh.push(sendEmail(
         profile.email, 
         `APN OS: ${title}`, 
-        message
+        emailBody
       ).catch(e => console.warn(`[NOTIFICATION KERNEL] Email dispatch failed for ${profile.email}`, e)));
     }
 
@@ -97,7 +114,6 @@ export async function dispatchNotification(
     }
 
     await Promise.all(dispatchMesh);
-
     console.log(`[NOTIFICATION KERNEL] Event ${event} stabilized across: ${channelsUsed.join(', ')}`);
 
   } catch (error) {
