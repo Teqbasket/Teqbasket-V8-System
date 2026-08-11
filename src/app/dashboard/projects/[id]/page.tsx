@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -621,13 +620,22 @@ export default function ProjectDetailNode() {
                  <h3 className="text-2xl font-black tracking-tight">Project Stabilization Mesh</h3>
                  <p className="text-sm text-muted-foreground font-medium">Final validation of clinical parameters before completion.</p>
               </div>
-              <Button 
-                onClick={() => setIsCompletionDialogOpen(true)}
-                disabled={project.status === 'COMPLETED'}
-                className="rounded-2xl gap-2 h-12 shadow-2xl bg-green-500 hover:bg-green-600"
-              >
-                <CheckCircle2 className="w-5 h-5" /> Initialize Finalization
-              </Button>
+              <div className="flex gap-4">
+                {project.status === 'COMPLETED' && (
+                  <Link href={`/dashboard/projects/${id}/report`}>
+                    <Button variant="outline" className="rounded-2xl gap-2 h-12 border-primary/20 text-primary">
+                      <FileText className="w-5 h-5" /> View Completion Report
+                    </Button>
+                  </Link>
+                )}
+                <Button 
+                  onClick={() => setIsCompletionDialogOpen(true)}
+                  disabled={project.status === 'COMPLETED'}
+                  className="rounded-2xl gap-2 h-12 shadow-2xl bg-green-500 hover:bg-green-600"
+                >
+                  <CheckCircle2 className="w-5 h-5" /> Initialize Finalization
+                </Button>
+              </div>
            </div>
 
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
