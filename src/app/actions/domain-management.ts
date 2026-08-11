@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -7,6 +6,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
+import { addYears } from 'date-fns';
 
 /**
  * APN DevOps Domain Management Kernel
@@ -57,6 +57,44 @@ export async function stabilizeDomainNode(adminUid: string, data: any) {
 
     return { success: true, id: docId };
   } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function extendDomainTerminus(actorUid: string, domainId: string, type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE') {
+  try {
+    const domainRef = adminDb.collection('domains').doc(domainId);
+    const domainDoc = await domainRef.get();
+    
+    if (!domainDoc.exists) throw new Error('Domain node not resolved for extension.');
+    
+    const data = domainDoc.data()!;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const updateData: any = { updatedAt: timestamp };
+
+    if (type === 'DOMAIN' && data.expiryDate) {
+      const currentExpiry = (data.expiryDate as admin.firestore.Timestamp).toDate();
+      updateData.expiryDate = admin.firestore.Timestamp.fromDate(addYears(currentExpiry, 1));
+    } else if (type === 'HOSTING' && data.hostingExpiry) {
+      const currentExpiry = (data.hostingExpiry as admin.firestore.Timestamp).toDate();
+      updateData.hostingExpiry = admin.firestore.Timestamp.fromDate(addYears(currentExpiry, 1));
+    }
+
+    await domainRef.update(updateData);
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'automation-kernel',
+      action: `INFRASTRUCTURE_EXTENSION_${type}`,
+      resource: 'domains',
+      resourceId: domainId,
+      status: 'success',
+      metadata: { extendedTo: updateData.expiryDate || updateData.hostingExpiry }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[DEVOPS MESH] Extension Failure:', error);
     return { success: false, error: error.message };
   }
 }

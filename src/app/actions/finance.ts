@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -8,6 +7,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
+import { extendDomainTerminus } from '@/app/actions/domain-management';
 import * as admin from 'firebase-admin';
 import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
@@ -104,6 +104,62 @@ export async function createInvoiceNode(adminUid: string, data: any) {
   }
 }
 
+export async function initializeRenewalInvoice(adminUid: string, data: {
+  domainId: string;
+  clientId: string;
+  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
+  amount: number;
+  description: string;
+}) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const taxRate = 0.13; // Standard mesh tax
+    const tax = data.amount * taxRate;
+
+    const invoicePayload = {
+      clientId: data.clientId,
+      category: 'RENEWAL',
+      dueDate: new Date(Date.now() + 7 * 86400000).toISOString(), // 7 day terminus
+      amount: data.amount,
+      tax,
+      taxRate: 13,
+      lineItems: [
+        {
+          description: data.description,
+          quantity: 1,
+          unitPrice: data.amount,
+          total: data.amount
+        }
+      ],
+      metadata: {
+        nodeType: 'RENEWAL_INVOICE',
+        renewalTargetId: data.domainId,
+        renewalType: data.type
+      }
+    };
+
+    const result = await createInvoiceNode(adminUid, invoicePayload);
+    
+    if (result.success) {
+      await logAuditEvent({
+        actorUid: adminUid,
+        actorEmail: 'devops-finance',
+        action: 'RENEWAL_INVOICE_INIT',
+        resource: 'domains',
+        resourceId: data.domainId,
+        status: 'success',
+        metadata: { invoiceId: result.id }
+      });
+    }
+
+    return result;
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function updateInvoiceStatus(adminUid: string, invoiceId: string, status: InvoiceStatus) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_SEND);
@@ -167,7 +223,12 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       updatedAt: timestamp
     });
 
-    // 2. Propagate to Global Income Mesh
+    // 2. Automated Registry Extension (if Renewal)
+    if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
+      await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
+    }
+
+    // 3. Propagate to Global Income Mesh
     const incomeSerial = Math.floor(Math.random() * 1000000);
     const incomeId = generateAPNId('INC', incomeSerial);
 
@@ -178,7 +239,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       amount: invoice.amount,
       taxAmount: invoice.tax,
       status: 'APPROVED',
-      category: 'Invoiced Revenue',
+      category: invoice.category === 'RENEWAL' ? 'Recurring Revenue' : 'Invoiced Revenue',
       description: `Payment for Invoice ${invoice.displayId}`,
       paymentMethod: 'Stripe',
       createdBy: 'stripe-webhook',
@@ -187,7 +248,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       isDeleted: false
     });
 
-    // 3. Dispatch Notifications via Mesh
+    // 4. Dispatch Notifications via Mesh
     const adminEmail = 'teqbasketcanada@gmail.com';
     const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
     if (!adminSnap.empty) {
@@ -200,7 +261,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       });
     }
 
-    // 4. Forensic Logging
+    // 5. Forensic Logging
     await logAuditEvent({
       actorUid: 'stripe-webhook',
       actorEmail: 'billing@apn.com',
@@ -208,7 +269,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       resource: 'invoices',
       resourceId: invoiceId,
       status: 'success',
-      metadata: { stripeSessionId, amount: invoice.total }
+      metadata: { stripeSessionId, amount: invoice.total, isRenewal: invoice.category === 'RENEWAL' }
     });
 
     return { success: true };

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -25,7 +24,9 @@ import {
   AlertCircle,
   TrendingUp,
   X,
-  ChevronRight
+  ChevronRight,
+  CreditCard,
+  FilePlus2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,13 +47,23 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
+import { initializeRenewalInvoice } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDomain, setSelectedDomain] = useState<any>(null);
@@ -84,7 +95,12 @@ export default function WebsiteMonitorHub() {
     }
   });
 
-  // Intelligence Aggregator Mesh
+  const [renewalForm, setRenewalForm] = useState({
+    type: 'DOMAIN' as 'DOMAIN' | 'HOSTING' | 'MAINTENANCE',
+    amount: '',
+    description: ''
+  });
+
   const telemetry = useMemo(() => {
     const total = domains.length;
     const down = domains.filter(d => d.monitoringTelemetry?.status === 'DOWN').length;
@@ -134,6 +150,39 @@ export default function WebsiteMonitorHub() {
       });
     }
     setIsDialogOpen(true);
+  };
+
+  const handleOpenRenewal = (domain: any) => {
+    setSelectedDomain(domain);
+    setRenewalForm({
+      type: 'DOMAIN',
+      amount: domain.renewalPrice?.toString() || '25.00',
+      description: `Domain Renewal: ${domain.domain}`
+    });
+    setIsRenewalDialogOpen(true);
+  };
+
+  const handleCreateRenewalInvoice = async () => {
+    if (!user || !selectedDomain) return;
+    setIsProcessing('renewal');
+    try {
+      const result = await initializeRenewalInvoice(user.uid, {
+        domainId: selectedDomain.id,
+        clientId: selectedDomain.clientId,
+        type: renewalForm.type,
+        amount: parseFloat(renewalForm.amount),
+        description: renewalForm.description
+      });
+
+      if (result.success) {
+        toast({ title: "Renewal Initialized", description: "Payment request node propagated to client portal." });
+        setIsRenewalDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Propagation Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
   };
 
   const handleSave = async () => {
@@ -209,7 +258,6 @@ export default function WebsiteMonitorHub() {
         </Button>
       </div>
 
-      {/* Strategic Status Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
          <Card className="border-none glass-card p-8 border-l-4 border-green-500 bg-green-500/5">
             <div className="flex justify-between items-start mb-6">
@@ -257,7 +305,6 @@ export default function WebsiteMonitorHub() {
         </div>
       </div>
 
-      {/* Infrastructure Node List */}
       <div className="grid grid-cols-1 gap-6">
         {loadingDomains ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
@@ -286,7 +333,6 @@ export default function WebsiteMonitorHub() {
               )}>
                 <CardContent className="p-8">
                   <div className="flex flex-col xl:flex-row gap-12">
-                    {/* Identity Node */}
                     <div className="flex items-center gap-8 flex-1 min-w-0">
                       <div className={cn(
                         "w-16 h-16 rounded-[1.5rem] flex items-center justify-center border shrink-0 transition-all duration-500",
@@ -310,7 +356,6 @@ export default function WebsiteMonitorHub() {
                       </div>
                     </div>
 
-                    {/* Telemetry Matrix */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-12 shrink-0 border-l border-border/30 pl-12">
                        <div className="space-y-1">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Uptime Pulse</p>
@@ -341,7 +386,6 @@ export default function WebsiteMonitorHub() {
                        </div>
                     </div>
 
-                    {/* Check & Actions */}
                     <div className="flex items-center gap-8 shrink-0 border-l border-border/30 pl-12">
                        <div className="space-y-1 text-right">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Last Forensic Check</p>
@@ -372,6 +416,9 @@ export default function WebsiteMonitorHub() {
                                 <DropdownMenuItem onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl gap-3 font-bold px-4 py-2">
                                    <ExternalLink className="w-4 h-4" /> Open Endpoint
                                 </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenRenewal(item)} className="rounded-xl gap-3 font-bold px-4 py-2 text-primary">
+                                   <FilePlus2 className="w-4 h-4" /> Initialize Renewal
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold px-4 py-2">
                                    <Edit3 className="w-4 h-4" /> Modify Registry
                                 </DropdownMenuItem>
@@ -390,6 +437,58 @@ export default function WebsiteMonitorHub() {
           })
         )}
       </div>
+
+      {/* Renewal Dialog */}
+      <Dialog open={isRenewalDialogOpen} onOpenChange={setIsRenewalDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                <CreditCard className="w-10 h-10 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Renewal Handshake</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Generate a secure payment request for infrastructure maintenance.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Renewal Category</Label>
+                <Select value={renewalForm.type} onValueChange={(v: any) => setRenewalForm({...renewalForm, type: v, description: `${v === 'DOMAIN' ? 'Domain' : v === 'HOSTING' ? 'Hosting' : 'Service'} Renewal: ${selectedDomain?.domain}`})}>
+                   <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                   <SelectContent className="rounded-xl">
+                      <SelectItem value="DOMAIN">Domain Registry Extension</SelectItem>
+                      <SelectItem value="HOSTING">Hosting Terminus Renewal</SelectItem>
+                      <SelectItem value="MAINTENANCE">Maintenance Cycle Stabilization</SelectItem>
+                   </SelectContent>
+                </Select>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Stabilization Capital (Amount)</Label>
+                <Input type="number" value={renewalForm.amount} onChange={e => setRenewalForm({...renewalForm, amount: e.target.value})} className="h-14 text-2xl font-black rounded-2xl" />
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Line Item Narrative</Label>
+                <Input value={renewalForm.description} onChange={e => setRenewalForm({...renewalForm, description: e.target.value})} />
+             </div>
+
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                  Upon verified payment, the system will automatically advance the {renewalForm.type.toLowerCase()} expiry node by 1 year.
+                </p>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsRenewalDialogOpen(false)} disabled={isProcessing === 'renewal'}>Abort</Button>
+             <Button onClick={handleCreateRenewalInvoice} disabled={isProcessing === 'renewal' || !renewalForm.amount} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+                {isProcessing === 'renewal' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                Dispatch Payment Request
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Domain Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -511,12 +610,3 @@ export default function WebsiteMonitorHub() {
     </div>
   );
 }
-
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuLabel, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
