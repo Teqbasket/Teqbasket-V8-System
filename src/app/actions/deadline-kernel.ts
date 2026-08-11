@@ -8,20 +8,20 @@ import * as admin from 'firebase-admin';
 import { differenceInDays, startOfDay } from 'date-fns';
 
 /**
- * APN Deadline Intelligence Kernel
+ * APN Deadline & Renewal Intelligence Kernel
  * 
- * Clinically evaluates all production target dates and propagates 
- * multi-channel alerts based on a standardized priority schedule.
+ * Clinically evaluates all production target dates and infrastructure expiries,
+ * propagating multi-channel alerts based on a standardized priority schedule.
  */
 
-const DEADLINE_SCHEDULE = [14, 7, 3, 1, 0]; // Days before due
+const DEADLINE_SCHEDULE = [30, 14, 7, 3, 1, 0]; // Days before due
 
 export async function synchronizeDeadlineMesh(adminUid: string) {
   try {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = startOfDay(new Date());
 
-    // 1. Fetch all Active production nodes
+    // 1. Process Project Deadlines
     const projectsSnap = await adminDb.collection('projects')
       .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'CANCELLED', 'ARCHIVED'])
       .where('isDeleted', '==', false)
@@ -36,7 +36,6 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
       const targetDate = (project.targetDate as admin.firestore.Timestamp).toDate();
       const daysRemaining = differenceInDays(startOfDay(targetDate), now);
       
-      // Determine Milestone
       let milestone: number | 'OVERDUE' | null = null;
       if (daysRemaining < 0) {
         milestone = 'OVERDUE';
@@ -45,23 +44,60 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
       }
 
       if (milestone !== null) {
-        // Check if milestone has already been propagated
-        const alertId = `${projectDoc.id}_${milestone}`;
+        const alertId = `PRJ_${projectDoc.id}_${milestone}`;
         const alertRef = adminDb.collection('deadlineAlerts').doc(alertId);
         const alertDoc = await alertRef.get();
 
         if (!alertDoc.exists) {
-          // Propagate Milestone via Notification Mesh
           await propagateDeadlineAlert(projectDoc.id, project, milestone);
-          
-          // Log completion to prevent duplicates
-          await alertRef.set({
-            projectId: projectDoc.id,
-            milestone,
-            createdAt: timestamp
-          });
-          
+          await alertRef.set({ projectId: projectDoc.id, type: 'PROJECT', milestone, createdAt: timestamp });
           notificationCount++;
+        }
+      }
+    }
+
+    // 2. Process Domain & Hosting Renewals
+    const domainsSnap = await adminDb.collection('domains')
+      .where('isDeleted', '==', false)
+      .get();
+
+    // Resolve System Stakeholders for dispatches
+    const financeStaff = await adminDb.collection('users').where('roles', 'array-contains', 'FINANCE').get();
+    const owners = await adminDb.collection('users').where('roles', 'array-contains', 'OWNER').get();
+    const coreInternalRecipients = new Set([...financeStaff.docs.map(d => d.id), ...owners.docs.map(d => d.id)]);
+
+    for (const domainDoc of domainsSnap.docs) {
+      const domain = domainDoc.data();
+      
+      // A. Check Domain Registry Expiry
+      if (domain.expiryDate) {
+        const expiry = (domain.expiryDate as admin.firestore.Timestamp).toDate();
+        const days = differenceInDays(startOfDay(expiry), now);
+        
+        if (days >= 0 && DEADLINE_SCHEDULE.includes(days)) {
+          const alertId = `DOM_REG_${domainDoc.id}_${days}`;
+          const alertRef = adminDb.collection('deadlineAlerts').doc(alertId);
+          if (!(await alertRef.get()).exists) {
+            await propagateRenewalAlert('DOMAIN_RENEWAL_ALERT', domainDoc.id, domain, days, coreInternalRecipients);
+            await alertRef.set({ domainId: domainDoc.id, type: 'DOMAIN_REGISTRY', milestone: days, createdAt: timestamp });
+            notificationCount++;
+          }
+        }
+      }
+
+      // B. Check Hosting Terminus
+      if (domain.hostingExpiry) {
+        const expiry = (domain.hostingExpiry as admin.firestore.Timestamp).toDate();
+        const days = differenceInDays(startOfDay(expiry), now);
+        
+        if (days >= 0 && DEADLINE_SCHEDULE.includes(days)) {
+          const alertId = `DOM_HST_${domainDoc.id}_${days}`;
+          const alertRef = adminDb.collection('deadlineAlerts').doc(alertId);
+          if (!(await alertRef.get()).exists) {
+            await propagateRenewalAlert('HOSTING_RENEWAL_ALERT', domainDoc.id, domain, days, coreInternalRecipients);
+            await alertRef.set({ domainId: domainDoc.id, type: 'HOSTING_TERM', milestone: days, createdAt: timestamp });
+            notificationCount++;
+          }
         }
       }
     }
@@ -70,8 +106,8 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
       actorUid: adminUid,
       actorEmail: 'system-kernel',
       action: 'DEADLINE_MESH_SYNC',
-      resource: 'projects',
-      resourceId: 'global',
+      resource: 'global',
+      resourceId: 'all',
       status: 'success',
       metadata: { notificationCount }
     });
@@ -97,6 +133,31 @@ async function propagateDeadlineAlert(projectId: string, project: any, milestone
       label,
       resource: 'projects',
       resourceId: projectId,
+      severity
+    });
+  }
+}
+
+async function propagateRenewalAlert(
+  event: 'DOMAIN_RENEWAL_ALERT' | 'HOSTING_RENEWAL_ALERT', 
+  domainId: string, 
+  domain: any, 
+  days: number,
+  internalStaff: Set<string>
+) {
+  const recipients = new Set<string>(internalStaff);
+  if (domain.clientId) recipients.add(domain.clientId);
+
+  const severity = days <= 3 ? 'critical' : days <= 7 ? 'warning' : 'info';
+  const label = days === 0 ? 'TODAY' : `${days} days`;
+
+  for (const uid of recipients) {
+    await dispatchNotification(event, uid, {
+      domain: domain.domain,
+      displayId: domain.displayId,
+      label,
+      resource: 'domains',
+      resourceId: domainId,
       severity
     });
   }

@@ -266,7 +266,9 @@ export type NotificationEvent =
   | 'TASK_ASSIGNMENT'
   | 'TASK_REVIEW_DECISION'
   | 'SECURITY_ALERT'
-  | 'CHAT_MESSAGE';
+  | 'CHAT_MESSAGE'
+  | 'DOMAIN_RENEWAL_ALERT'
+  | 'HOSTING_RENEWAL_ALERT';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 

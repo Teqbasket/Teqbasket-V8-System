@@ -62,5 +62,17 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   SECURITY_ALERT: (d) => ({
     title: 'Security Handshake Anomaly',
     message: `A security event has been logged for identity node ${d.email}: ${d.reason}`
+  }),
+  DOMAIN_RENEWAL_ALERT: (d) => ({
+    title: `Domain Expiry Alert: ${d.domain}`,
+    message: `The domain registry for ${d.domain} reaches terminus in ${d.label}. Immediate capital stabilization required to prevent service disruption.`
+  }),
+  HOSTING_RENEWAL_ALERT: (d) => ({
+    title: `Hosting Expiry Alert: ${d.domain}`,
+    message: `The hosting environment for ${d.domain} reaches terminus in ${d.label}. Service isolation will occur if renewal is not synchronized.`
+  }),
+  CHAT_MESSAGE: (d) => ({
+    title: 'New Intelligence in Mesh',
+    message: `New communication node from ${d.senderName} in channel: ${d.channelName}.`
   })
 };
