@@ -7,6 +7,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { initializeChatRoom } from '@/app/actions/chat-ops';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -40,7 +41,16 @@ export async function createProjectNode(adminUid: string, data: any) {
 
     const docRef = await adminDb.collection('projects').add(projectPayload);
 
-    // 1. Notify Team Members of Assignment via Notification Mesh
+    // 1. Initialize Internal Team Chat Room
+    await initializeChatRoom({
+      type: 'INTERNAL',
+      participants: [...(data.team || []), adminUid],
+      title: `Team Sync: ${data.title}`,
+      projectId: docRef.id,
+      isInternalOnly: true
+    });
+
+    // 2. Notify Team Members of Assignment via Notification Mesh
     if (data.team && data.team.length > 0) {
       for (const uid of data.team) {
         await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
@@ -90,7 +100,16 @@ export async function updateProjectTeam(adminUid: string, projectId: string, tea
       updatedAt: timestamp
     });
 
-    // 2. Notify NEW Team Members via Mesh
+    // 2. Sync Chat Room Participants (Internal & Public)
+    const roomsSnap = await adminDb.collection('chatRooms').where('projectId', '==', projectId).get();
+    for (const roomDoc of roomsSnap.docs) {
+      const room = roomDoc.data();
+      const currentParticipants = room.participants || [];
+      const updatedParticipants = Array.from(new Set([...currentParticipants, ...teamUids]));
+      await roomDoc.ref.update({ participants: updatedParticipants });
+    }
+
+    // 3. Notify NEW Team Members via Mesh
     if (newMembers.length > 0) {
       for (const uid of newMembers) {
         await dispatchNotification('PROJECT_ASSIGNMENT', uid, {

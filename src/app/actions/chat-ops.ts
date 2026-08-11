@@ -19,19 +19,22 @@ export async function initializeChatRoom(data: {
   isInternalOnly?: boolean;
 }) {
   try {
-    // Prevent duplicate DMs
-    if (data.type === 'DM') {
-      const existing = await adminDb.collection('chatRooms')
-        .where('type', '==', 'DM')
-        .where('participants', 'array-contains', data.participants[0])
-        .get();
-      
-      const dm = existing.docs.find(doc => {
+    // Prevent duplicate DMs or Internal Project rooms
+    const queryBase = adminDb.collection('chatRooms')
+      .where('type', '==', data.type)
+      .where('projectId', '==', data.projectId || null);
+
+    if (data.type === 'DM' || (data.type === 'INTERNAL' && data.projectId)) {
+      const existing = await queryBase.get();
+      const match = existing.docs.find(doc => {
         const p = doc.data().participants;
-        return p.length === 2 && p.includes(data.participants[1]);
+        if (data.type === 'DM') {
+          return p.length === 2 && p.includes(data.participants[0]) && p.includes(data.participants[1]);
+        }
+        return doc.data().isInternalOnly === data.isInternalOnly;
       });
 
-      if (dm) return { success: true, roomId: dm.id };
+      if (match) return { success: true, roomId: match.id };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -50,6 +53,19 @@ export async function initializeChatRoom(data: {
     };
 
     const docRef = await adminDb.collection('chatRooms').add(roomPayload);
+
+    // Timeline Integration: Log the initialization of significant rooms
+    if (data.projectId) {
+      await logAuditEvent({
+        actorUid: 'system-chat',
+        actorEmail: 'chat-kernel@apn.com',
+        action: data.isInternalOnly ? 'INTERNAL_CHAT_INITIALIZED' : 'PROJECT_CHAT_INITIALIZED',
+        resource: 'projects',
+        resourceId: data.projectId,
+        status: 'success',
+        metadata: { roomId: docRef.id, displayId }
+      });
+    }
 
     return { success: true, roomId: docRef.id };
   } catch (error: any) {
@@ -105,6 +121,19 @@ export async function sendMessage(roomId: string, message: {
         timestamp
       }
     });
+
+    // Timeline Link: Only log high-priority event activity, not every message
+    if (message.type === 'file' && roomData.projectId) {
+      await logAuditEvent({
+        actorUid: message.senderId,
+        actorEmail: message.senderName,
+        action: 'TECHNICAL_ARTIFACT_SHARED',
+        resource: 'projects',
+        resourceId: roomData.projectId,
+        status: 'success',
+        metadata: { roomId, fileName: message.fileName }
+      });
+    }
 
     return { success: true, messageId: msgRef.id };
   } catch (error: any) {

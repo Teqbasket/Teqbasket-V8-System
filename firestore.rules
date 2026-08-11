@@ -33,12 +33,12 @@ service cloud.firestore {
     // Chat Mesh Rules
     match /chatRooms/{roomId} {
       allow read: if request.auth != null && (
-        request.auth.uid in resource.data.participants ||
+        (request.auth.uid in resource.data.participants && (!resource.data.isInternalOnly || isAdmin())) ||
         (resource.data.type == 'LEADERSHIP' && isAdmin()) ||
         (resource.data.type == 'INTERNAL' && isAdmin())
       );
       allow create: if request.auth != null;
-      allow update: if request.auth != null && request.auth.uid in resource.data.participants;
+      allow update: if request.auth != null && (request.auth.uid in resource.data.participants || isAdmin());
 
       match /messages/{messageId} {
         allow read: if request.auth != null && (

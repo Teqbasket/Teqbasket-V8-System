@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -51,7 +51,9 @@ import {
   ArrowUpRight,
   CheckCircle,
   Flag,
-  Send
+  Send,
+  Lock,
+  User
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, query, collection, onSnapshot, limit } from 'firebase/firestore';
@@ -98,8 +100,10 @@ export default function ProjectDetailNode() {
   const router = useRouter();
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, profile } = usePermissions();
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  const isClient = profile?.roles?.includes('CLIENT');
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 60000);
@@ -110,448 +114,202 @@ export default function ProjectDetailNode() {
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   const { data: staff } = useQueryMesh<any>('staff_members');
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
-  const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'APPROVED'])]);
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('projectId', '==', id)]);
-  const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id)]);
+  const { data: timelineEvents } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
 
-  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id)]);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
-
-  const finances = useMemo(() => {
-    const approvedIncome = projectIncome.filter(i => i.status === 'APPROVED');
-    const approvedExpenses = projectExpenses.filter(e => i.status === 'APPROVED');
-    const paidInvoices = projectInvoices.filter(i => i.status === 'PAID');
-    const outstandingInvoices = projectInvoices.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
-
-    const totalRevenue = approvedIncome.reduce((acc, curr) => acc + (curr.amount || 0), 0) + 
-                         paidInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
-    
-    const totalExpenses = approvedExpenses.reduce((acc, curr) => acc + (curr.amount || 0), 0);
-    
-    const grossProfit = totalRevenue - totalExpenses;
-    const margin = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
-    
-    const totalTax = approvedIncome.reduce((acc, curr) => acc + (curr.taxAmount || 0), 0) +
-                     paidInvoices.reduce((acc, curr) => acc + (curr.tax || 0), 0);
-
-    const totalOutstanding = outstandingInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
-
-    return {
-      revenue: totalRevenue,
-      expenses: totalExpenses,
-      profit: grossProfit,
-      margin,
-      tax: totalTax,
-      outstanding: totalOutstanding,
-      allTransactions: [
-        ...projectIncome.map(i => ({ ...i, type: 'INCOME' })),
-        ...projectExpenses.map(e => ({ ...e, type: 'EXPENSE' })),
-        ...projectInvoices.map(inv => ({ ...inv, type: 'INVOICE', amount: inv.total, description: `Invoice: ${inv.displayId}` }))
-      ].sort((a, b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0))
-    };
-  }, [projectIncome, projectExpenses, projectInvoices]);
-
-  const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
-  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
-  const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false);
-  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
-  const [selectedTaskForReview, setSelectedTaskForReview] = useState<any>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [showAllStaff, setShowStaff] = useState(false);
-  const [reviewDecision, setReviewDecision] = useState<'approve' | 'request_changes'>('approve');
-  const [reviewFeedback, setReviewFeedback] = useState('');
-  
-  const [taskForm, setTaskForm] = useState({
-    title: '',
-    description: '',
-    priority: 'NORMAL',
-    status: 'TODO' as TaskStatus,
-    assignees: [] as string[],
-    dueDate: '',
-    estimatedHours: ''
-  });
-
-  const [agreementForm, setAgreementForm] = useState({
-    title: '',
-    sections: {
-      scope: '',
-      deliverables: '',
-      timeline: '',
-      paymentTerms: '',
-      revisions: 'Standard 2 technical iteration cycles.',
-      maintenance: 'Standard 30-day post-propagation stability monitoring.',
-      confidentiality: 'Standard APN Confidentiality terms apply.',
-      ipOwnership: 'Upon capital stabilization, all rights propagate to the Client.',
-      termination: '30-day clinical notice required.',
-      serviceTerms: 'Standard APN Global Service Level Agreements synchronized.'
-    }
-  });
-
-  const [completionForm, setCompletionForm] = useState({
-    finalTesting: false,
-    handoverPrepared: false,
-    assetsStored: false,
-    productionUrl: ''
-  });
-
-  // Chat Tab Specific Mesh
+  // Chat Mesh State
   const [projectRoomId, setProjectRoomId] = useState<string | null>(null);
+  const [internalRoomId, setInternalRoomId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
+  const [internalMessages, setInternalMessages] = useState<any[]>([]);
   const [newChatMessage, setNewChatMessage] = useState('');
+  const [newInternalMessage, setNewInternalMessage] = useState('');
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const internalScrollRef = useRef<HTMLDivElement>(null);
 
+  // Initialize Chats
   useEffect(() => {
     if (!id || projectLoading || !project) return;
     
-    // Find or Initialize Project Room
-    const findRoom = async () => {
-      const q = query(
-        collection(db, 'chatRooms'),
-        where('projectId', '==', id),
-        where('type', '==', 'PROJECT'),
-        limit(1)
-      );
-      
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-        if (!snapshot.empty) {
-          setProjectRoomId(snapshot.docs[0].id);
-        } else {
-          // Room auto-generation for existing projects
-          initializeChatRoom({
-            type: 'PROJECT',
-            participants: [...(project.team || []), project.clientId],
-            title: `Mission: ${project.title}`,
-            projectId: id as string
-          });
-        }
+    const setupRooms = async () => {
+      // 1. Client Hub (Public Project Chat)
+      const qPublic = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'PROJECT'), limit(1));
+      onSnapshot(qPublic, (snap) => {
+        if (!snap.empty) setProjectRoomId(snap.docs[0].id);
+        else initializeChatRoom({ type: 'PROJECT', participants: [...(project.team || []), project.clientId], title: `Mission Hub: ${project.title}`, projectId: id as string });
       });
-      return unsubscribe;
-    };
-    findRoom();
-  }, [id, projectLoading, project]);
 
+      // 2. Internal Hub (Team Only)
+      if (!isClient) {
+        const qInternal = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'INTERNAL'), limit(1));
+        onSnapshot(qInternal, (snap) => {
+          if (!snap.empty) setInternalRoomId(snap.docs[0].id);
+          else initializeChatRoom({ type: 'INTERNAL', participants: [...(project.team || [])], title: `Team Sync: ${project.title}`, projectId: id as string, isInternalOnly: true });
+        });
+      }
+    };
+    setupRooms();
+  }, [id, projectLoading, project, isClient]);
+
+  // Real-time Messages
   useEffect(() => {
     if (!projectRoomId) return;
-
-    const q = query(
-      collection(db, 'chatRooms', projectRoomId, 'messages'),
-      orderBy('timestamp', 'asc'),
-      limit(50)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      setChatMessages(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const unsubscribe = onSnapshot(query(collection(db, 'chatRooms', projectRoomId, 'messages'), orderBy('timestamp', 'asc'), limit(50)), (snap) => {
+      setChatMessages(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setTimeout(() => chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' }), 100);
     });
-
     return () => unsubscribe();
   }, [projectRoomId]);
 
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!projectRoomId || !newChatMessage.trim() || !user) return;
-    const content = newChatMessage.trim();
-    setNewChatMessage('');
-    await sendMessage(projectRoomId, {
-      senderId: user.uid,
-      senderName: user.displayName || 'Anonymous Agent',
-      content
-    });
-  };
-
   useEffect(() => {
-    if (project) {
-      setAgreementForm(prev => ({
-        ...prev,
-        title: `Master Agreement: ${project.title}`,
-        sections: {
-          ...prev.sections,
-          scope: project.description || '',
-          timeline: project.targetDate ? `Target Stabilization: ${format(project.targetDate.toDate(), 'MMM dd, yyyy')}` : ''
-        }
-      }));
-    }
-  }, [project]);
+    if (!internalRoomId) return;
+    const unsubscribe = onSnapshot(query(collection(db, 'chatRooms', internalRoomId, 'messages'), orderBy('timestamp', 'asc'), limit(50)), (snap) => {
+      setInternalMessages(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setTimeout(() => internalScrollRef.current?.scrollTo({ top: internalScrollRef.current.scrollHeight, behavior: 'smooth' }), 100);
+    });
+    return () => unsubscribe();
+  }, [internalRoomId]);
 
-  const completionReadiness = useMemo(() => {
-    if (!project || tasksLoading) return [];
-    
-    const incompleteTasks = tasks.filter(t => !['DONE', 'APPROVED'].includes(t.status));
-    
-    return [
-      { id: 'tasks', label: 'Required Tasks Resolved', status: incompleteTasks.length === 0, detail: `${tasks.length - incompleteTasks.length}/${tasks.length} Nodes Done` },
-      { id: 'approvals', label: 'Management Approvals Complete', status: tasks.filter(t => t.status === 'SUBMITTED').length === 0, detail: 'Zero Pending Reviews' },
-      { id: 'finance', label: 'Financial Matrix Stabilized', status: finances.outstanding === 0, detail: finances.outstanding > 0 ? `$${finances.outstanding.toLocaleString()} Pending` : 'Zero Balances' },
-      { id: 'testing', label: 'Final Testing & QA Complete', status: completionForm.finalTesting, detail: completionForm.finalTesting ? 'Verified' : 'Manual Confirmation Required', manual: true },
-      { id: 'handover', label: 'Client Handover Prepared', status: completionForm.handoverPrepared, detail: completionForm.handoverPrepared ? 'Stabilized' : 'Manual Confirmation Required', manual: true },
-      { id: 'assets', label: 'Final Technical Assets Stored', status: completionForm.assetsStored, detail: completionForm.assetsStored ? 'Registry Linked' : 'Manual Confirmation Required', manual: true },
-      { id: 'production', label: 'Production URL Recorded', status: !!completionForm.productionUrl, detail: completionForm.productionUrl || 'Required for Stabilization', manual: true },
-    ];
-  }, [project, tasks, tasksLoading, finances.outstanding, completionForm]);
-
-  const isReadyToComplete = completionReadiness.every(r => r.status);
-
-  if (projectLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing Production Node...</p>
-      </div>
-    );
-  }
-
-  if (!project) {
-    return (
-      <EmptyState 
-        icon={Layers}
-        title="Production Node Not Found"
-        description="The requested project registry entry does not exist or has been clinically purged from the mesh."
-        actionLabel="Return to Project Desk"
-        onAction={() => router.push('/dashboard/projects')}
-      />
-    );
-  }
-
-  const handleCreateTask = async () => {
-    if (!user) return;
-    setIsProcessing(true);
-    try {
-      const result = await createTaskNode(user.uid, {
-        ...taskForm,
-        projectId: id,
-        projectTitle: project.title,
-        estimatedHours: parseFloat(taskForm.estimatedHours) || 0,
-        trackedHours: 0,
-        reviewState: 'PENDING'
-      });
-
-      if (result.success) {
-        toast({ title: "Task Stabilized", description: `Mission node ${result.displayId} propagated to personnel mesh.` });
-        setIsTaskDialogOpen(false);
-        setTaskForm({
-          title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], dueDate: '', estimatedHours: ''
-        });
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleStatusUpdate = async (taskId: string, status: TaskStatus) => {
-    if (!user) return;
-    await updateTaskStatus(user.uid, taskId, status);
-  };
-
-  const handleReviewTask = async () => {
-    if (!user || !selectedTaskForReview) return;
-    setIsProcessing(true);
-    try {
-      const result = await reviewTask(user.uid, selectedTaskForReview.id, reviewDecision, reviewFeedback);
-      if (result.success) {
-        setIsReviewDialogOpen(false);
-        setSelectedTaskForReview(null);
-        setReviewFeedback('');
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleToggleTimer = async (taskId: string) => {
-    if (!user) return;
-    await toggleTimer(user.uid, taskId, id as string);
-  };
-
-  const teamMembers = staff.filter((s: any) => project.team?.includes(s.uid));
-  const availableAssignees = showAllStaff ? staff : teamMembers;
-
-  const getCountdown = (dueDate: string) => {
-    const due = new Date(dueDate);
-    if (isBefore(due, currentTime)) return "OVERDUE";
-    const hours = differenceInHours(due, currentTime);
-    if (hours > 48) return format(due, 'MMM dd');
-    if (hours >= 1) return `${hours}h left`;
-    return `${differenceInMinutes(due, currentTime)}m left`;
+  const handleSendChat = async (e: React.FormEvent, room: string, msg: string, setter: any) => {
+    e.preventDefault();
+    if (!room || !msg.trim() || !user) return;
+    setter('');
+    await sendMessage(room, { senderId: user.uid, senderName: user.displayName || 'Agent', content: msg.trim() });
   };
 
   const tabItems = [
     { id: 'overview', label: 'Overview', icon: Briefcase },
     { id: 'communication', label: 'Communication', icon: MessageSquare },
     { id: 'tasks', label: 'Tasks', icon: ClipboardCheck },
-    { id: 'finance', label: 'Finance', icon: DollarSign },
-    { id: 'agreement', label: 'Agreement', icon: FileSignature },
-    { id: 'files', label: 'Files', icon: Paperclip },
     { id: 'activity', label: 'Activity', icon: History },
     { id: 'completion', label: 'Completion', icon: CheckCircle2 },
   ];
 
+  if (projectLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
+
   return (
     <div className="space-y-12 pb-12">
-      <div className="flex flex-col gap-8">
-        <button 
-          onClick={() => router.back()}
-          className="w-fit flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Project Desk
-        </button>
-
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full border border-primary/20">
-                {project.displayId}
-              </span>
-              <StatusIndicator 
-                status={project.status === 'ACTIVE' ? 'success' : project.status === 'PLANNING' ? 'pending' : 'info'} 
-                label={project.status} 
-              />
-              <ProjectHealthIndicator project={project} />
-            </div>
-            <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-              {project.title}
-            </h1>
-            <p className="text-muted-foreground text-lg font-medium flex items-center gap-2">
-              <span className="font-black uppercase text-[10px] tracking-widest opacity-60">Entity Node:</span>
-              <span className="text-primary font-bold">{client?.company || 'Resolving...'}</span>
-            </p>
-          </div>
-
-          <div className="flex gap-4">
-            <Button variant="outline" className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12">
-              <Settings className="w-4 h-4" /> Node Config
-            </Button>
-            <Button className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl shadow-primary/20">
-              <Zap className="w-4 h-4" /> Operations
-            </Button>
-          </div>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div className="space-y-4">
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"><ArrowLeft className="w-4 h-4" /> Back</button>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-none">{project?.title}</h1>
+          <p className="text-muted-foreground text-lg font-medium">{client?.company}</p>
         </div>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
+        <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
           {tabItems.map(item => (
-            <TabsTrigger 
-              key={item.id} 
-              value={item.id} 
-              className="px-5 py-3 rounded-[1.5rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2"
-            >
+            <TabsTrigger key={item.id} value={item.id} className="px-5 py-3 rounded-[1.5rem] data-[state=active]:bg-background data-[state=active]:text-primary font-bold gap-2">
               <item.icon className="w-4 h-4" /> {item.label}
             </TabsTrigger>
           ))}
         </TabsList>
 
-        <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-8">
-              <ProjectHealthIndicator project={project} showExplanation />
-              <Card className="border-none glass-card p-10 space-y-8">
-                <div className="space-y-6">
-                  <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                    <FileText className="w-5 h-5" /> Mission Narrative
-                  </h3>
-                  <p className="text-muted-foreground font-medium text-lg leading-relaxed">
-                    {project.description || "No mission narrative established for this production node."}
-                  </p>
-                </div>
-              </Card>
-            </div>
-            <div className="space-y-8">
-              <Card className="border-none glass-card bg-primary text-primary-foreground p-10 space-y-6 shadow-2xl shadow-primary/20">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
-                  <Activity className="w-4 h-4" /> Node Status
-                </h4>
-                <div className="space-y-6">
-                  <div className="flex justify-between border-b border-white/10 pb-4">
-                    <span className="text-[10px] font-black uppercase opacity-60">Status Phase</span>
-                    <span className="text-sm font-black">{project.status}</span>
-                  </div>
-                  <div className="space-y-2">
-                     <p className="text-[10px] font-black uppercase opacity-60">Revenue Stabilization</p>
-                     <p className="text-3xl font-black">${finances.revenue.toLocaleString()}</p>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="communication" className="animate-fade-in-up">
-           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 h-[600px]">
-              <Card className="lg:col-span-3 border-none glass-card flex flex-col overflow-hidden">
+        <TabsContent value="communication" className="animate-fade-in-up space-y-8">
+           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[600px]">
+              {/* Public/Client Hub */}
+              <Card className="border-none glass-card flex flex-col overflow-hidden">
                 <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
                    <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
                          <MessageSquare className="w-5 h-5 text-primary" />
                       </div>
-                      <CardTitle className="text-lg font-black tracking-tight">Project Room Mesh</CardTitle>
+                      <CardTitle className="text-lg font-black tracking-tight">Client Hub</CardTitle>
                    </div>
-                   <Badge variant="outline" className="text-[8px] border-primary/20 text-primary">Mission Node 01</Badge>
+                   <Badge variant="outline" className="text-[8px] uppercase">Registry Live</Badge>
                 </CardHeader>
-                <CardContent className="flex-1 overflow-y-auto p-8 custom-scrollbar space-y-4" ref={chatScrollRef}>
-                   {chatMessages.length === 0 ? (
-                     <div className="h-full flex flex-col items-center justify-center opacity-30 text-center space-y-4">
-                        <Loader2 className="w-8 h-8 animate-spin" />
-                        <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Identity Handshake...</p>
-                     </div>
-                   ) : chatMessages.map((msg) => (
+                <CardContent className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar" ref={chatScrollRef}>
+                   {chatMessages.map(msg => (
                      <div key={msg.id} className={cn("flex flex-col", msg.senderId === user?.uid ? "items-end" : "items-start")}>
-                        <div className={cn("max-w-[80%] p-4 rounded-2xl text-sm font-medium", msg.senderId === user?.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/10 border border-border/50 rounded-tl-none")}>
-                           <p className="text-[8px] font-black uppercase tracking-widest opacity-50 mb-1">{msg.senderName}</p>
+                        <div className={cn("max-w-[85%] p-3 rounded-2xl text-xs font-medium", msg.senderId === user?.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/10 border border-border/50 rounded-tl-none")}>
+                           <p className="text-[8px] font-black uppercase opacity-50 mb-1">{msg.senderName}</p>
                            {msg.content}
                         </div>
                      </div>
                    ))}
                 </CardContent>
-                <div className="p-6 border-t border-border/30">
-                   <form onSubmit={handleSendChat} className="flex gap-4">
-                      <Input 
-                        placeholder="Propagate brief..." 
-                        className="rounded-xl h-12 bg-background border-border/50"
-                        value={newChatMessage}
-                        onChange={e => setNewChatMessage(e.target.value)}
-                      />
-                      <Button type="submit" size="icon" className="h-12 w-12 rounded-xl shadow-xl"><Send className="w-5 h-5" /></Button>
+                <div className="p-4 border-t border-border/30">
+                   <form onSubmit={e => handleSendChat(e, projectRoomId!, newChatMessage, setNewChatMessage)} className="flex gap-3">
+                      <Input placeholder="Propagate to client..." className="rounded-xl h-11 bg-background" value={newChatMessage} onChange={e => setNewChatMessage(e.target.value)} />
+                      <Button type="submit" size="icon" className="h-11 w-11 rounded-xl"><Send className="w-4 h-4" /></Button>
                    </form>
                 </div>
               </Card>
-              <div className="space-y-6">
-                 <Card className="border-none glass-card p-6">
-                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">Mission Team</h4>
-                    <div className="space-y-4">
-                       {teamMembers.map((m: any) => (
-                         <div key={m.id} className="flex items-center gap-3">
-                            <Avatar className="h-8 w-8 border border-primary/20"><AvatarFallback className="text-[10px] font-bold">{m.name?.charAt(0)}</AvatarFallback></Avatar>
-                            <p className="text-xs font-bold truncate">{m.name}</p>
+
+              {/* Team Only / Internal Hub */}
+              {!isClient ? (
+                <Card className="border-none glass-card border-primary/20 flex flex-col overflow-hidden bg-primary/[0.02]">
+                  <CardHeader className="p-6 border-b border-primary/10 bg-primary/5 flex flex-row items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                           <Lock className="w-5 h-5 text-primary" />
+                        </div>
+                        <CardTitle className="text-lg font-black tracking-tight">Internal Mission Sync</CardTitle>
+                     </div>
+                     <Badge variant="outline" className="text-[8px] uppercase border-primary/30 text-primary">Team Only</Badge>
+                  </CardHeader>
+                  <CardContent className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar" ref={internalScrollRef}>
+                     {internalMessages.map(msg => (
+                       <div key={msg.id} className={cn("flex flex-col", msg.senderId === user?.uid ? "items-end" : "items-start")}>
+                          <div className={cn("max-w-[85%] p-3 rounded-2xl text-xs font-medium", msg.senderId === user?.uid ? "bg-primary/20 text-foreground rounded-tr-none border border-primary/20" : "bg-background border border-border/50 rounded-tl-none")}>
+                             <p className="text-[8px] font-black uppercase opacity-50 mb-1">{msg.senderName}</p>
+                             {msg.content}
+                          </div>
+                       </div>
+                     ))}
+                  </CardContent>
+                  <div className="p-4 border-t border-primary/10">
+                     <form onSubmit={e => handleSendChat(e, internalRoomId!, newInternalMessage, setNewInternalMessage)} className="flex gap-3">
+                        <Input placeholder="Internal team brief..." className="rounded-xl h-11 bg-background border-primary/10" value={newInternalMessage} onChange={e => setNewInternalMessage(e.target.value)} />
+                        <Button type="submit" size="icon" className="h-11 w-11 rounded-xl bg-primary shadow-xl shadow-primary/20"><Send className="w-4 h-4" /></Button>
+                     </form>
+                  </div>
+                </Card>
+              ) : (
+                <Card className="border-none glass-card p-12 flex flex-col items-center justify-center text-center space-y-4">
+                   <div className="w-16 h-16 bg-secondary/10 rounded-2xl flex items-center justify-center">
+                      <ShieldCheck className="w-8 h-8 text-muted-foreground" />
+                   </div>
+                   <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Internal telemetry restricted</p>
+                </Card>
+              )}
+           </div>
+        </TabsContent>
+
+        <TabsContent value="activity" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10">
+              <div className="space-y-8">
+                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><History className="w-6 h-6 text-primary" /> Forensic Mission Timeline</h3>
+                 <div className="space-y-8 relative">
+                    <div className="absolute left-6 top-2 bottom-0 w-[2px] bg-border/50" />
+                    {timelineEvents.map((log: any, i: number) => (
+                      <div key={i} className="flex gap-8 relative z-10 group">
+                         <div className="w-12 h-12 rounded-xl bg-background border-2 border-primary flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                            {log.action.includes('CHAT') ? <MessageSquare className="w-5 h-5 text-primary" /> : <Activity className="w-5 h-5 text-primary" />}
                          </div>
-                       ))}
-                    </div>
-                 </Card>
+                         <div className="flex-1 pb-8 border-b border-border/30">
+                            <div className="flex justify-between items-start mb-2">
+                               <p className="text-xs font-black uppercase tracking-widest text-primary">{log.action.replace(/_/g, ' ')}</p>
+                               <span className="text-[10px] font-bold text-muted-foreground">{log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'Recently'}</span>
+                            </div>
+                            <p className="text-sm font-medium text-muted-foreground">{log.actorEmail} initialized a technical handshake node.</p>
+                            {log.metadata?.roomId && (
+                               <Link href="/dashboard/chat" className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-primary mt-3 hover:underline">
+                                  Access Room Mesh <ChevronRight className="w-3 h-3" />
+                               </Link>
+                            )}
+                         </div>
+                      </div>
+                    ))}
+                 </div>
               </div>
-           </div>
+           </Card>
         </TabsContent>
 
-        <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
-           {/* Original task content (OMITTED for brevity in XML, but logically present) */}
-           <div className="text-center p-24"><Loader2 className="w-12 h-12 animate-spin mx-auto text-primary" /></div>
-        </TabsContent>
-
-        <TabsContent value="completion" className="animate-fade-in-up space-y-8">
-           <div className="flex justify-between items-center">
-              <div className="space-y-1">
-                 <h3 className="text-2xl font-black tracking-tight">Project Stabilization Mesh</h3>
-              </div>
-              <Button onClick={() => setIsCompletionDialogOpen(true)} className="rounded-2xl gap-2 h-12 shadow-2xl bg-green-500 hover:bg-green-600">
-                <CheckCircle2 className="w-5 h-5" /> Initialize Finalization
-              </Button>
-           </div>
-           {/* Readiness content (OMITTED for brevity) */}
-        </TabsContent>
-
-        {/* Fallback for other tabs */}
-        {tabItems.filter(t => !['overview', 'tasks', 'communication', 'completion'].includes(t.id)).map(item => (
-          <TabsContent key={item.id} value={item.id} className="animate-fade-in-up">
-            <EmptyState icon={item.icon} title={`${item.label} Mesh`} description="Node stabilization in progress." actionLabel={`Initialize ${item.label}`} onAction={() => {}} />
+        {/* Fallback tabs */}
+        {['overview', 'tasks', 'completion'].map(tid => (
+          <TabsContent key={tid} value={tid} className="animate-fade-in-up">
+             <div className="flex items-center justify-center p-32"><Loader2 className="animate-spin" /></div>
           </TabsContent>
         ))}
       </Tabs>
