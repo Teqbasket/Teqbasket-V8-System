@@ -1,0 +1,21 @@
+
+{
+  "hero": {
+    "url": "https://picsum.photos/seed/apn1/1920/1080",
+    "w": 1920,
+    "h": 1080,
+    "hint": "modern office tech"
+  },
+  "dashboard-preview": {
+    "url": "https://picsum.photos/seed/apn2/1200/800",
+    "w": 1200,
+    "h": 800,
+    "hint": "data visualization dashboard"
+  },
+  "team": {
+    "url": "https://picsum.photos/seed/apn3/800/600",
+    "w": 800,
+    "h": 600,
+    "hint": "professional team collaborating"
+  }
+}

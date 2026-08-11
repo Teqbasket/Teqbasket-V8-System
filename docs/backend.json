@@ -1,9 +1,102 @@
+
 {
-  "entities": {},
-  "auth": {
-    "providers": [
-      "google.com"
-    ]
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Extended user data including role and departmental assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { 
+          "type": "string", 
+          "enum": ["super-admin", "owner", "ceo", "cto", "cfo", "coo", "team", "client"] 
+        },
+        "department": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "away", "offline"] }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Core project entity for workload and profitability tracking.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "clientId": { "type": "string" },
+        "status": { "type": "string", "enum": ["discovery", "in-progress", "testing", "completed", "on-hold"] },
+        "budget": { "type": "number" },
+        "deadline": { "type": "string", "format": "date-time" },
+        "health": { "type": "string", "enum": ["good", "warning", "critical"] }
+      }
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "CRM lead management for potential client conversion.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "company": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "qualified", "lost", "converted"] }
+      }
+    },
+    "FinanceEntry": {
+      "title": "Finance Entry",
+      "description": "Income and expense tracking for profit analysis.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "projectId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      }
+    },
+    "CMSContent": {
+      "title": "CMS Content",
+      "description": "Unified content management for blog, portfolio, and services.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["blog", "portfolio", "service"] },
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "content": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "published": { "type": "boolean" }
+      }
+    }
   },
-  "firestore": {}
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Registered users of the Business OS."
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Prospective clients and inquiries."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Active and legacy client projects."
+    },
+    "/projects/{projectId}/tasks/{taskId}": {
+      "schema": "object",
+      "description": "Granular task management within projects."
+    },
+    "/finances/{financeId}": {
+      "schema": "FinanceEntry",
+      "description": "Financial transaction ledger."
+    },
+    "/content/{contentId}": {
+      "schema": "CMSContent",
+      "description": "Public website content registry."
+    }
+  }
 }
