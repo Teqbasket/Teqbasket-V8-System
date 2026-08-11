@@ -180,15 +180,20 @@ export interface Notification extends BaseEntity {
 }
 
 export interface AuditEvent extends BaseEntity {
-  userId: string;
-  userEmail: string;
+  actorUid: string;
+  actorEmail: string;
   action: string;
   resource: string;
   resourceId: string;
-  ipAddress?: string;
-  userAgent?: string;
-  changes?: {
-    before: any;
-    after: any;
+  status: 'success' | 'failure';
+  metadata?: {
+    ip?: string;
+    userAgent?: string;
+    reason?: string;
+    [key: string]: any;
+  };
+  payload?: {
+    before?: any;
+    after?: any;
   };
 }

@@ -1,9 +1,9 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { logAuditEvent } from '@/core/security/audit-kernel';
 import * as admin from 'firebase-admin';
 
 /**
@@ -12,7 +12,6 @@ import * as admin from 'firebase-admin';
 
 export async function revokeSession(sessionId: string, adminUid: string) {
   try {
-    // 1. Verify Audit/Security Permissions
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.SECURITY_AUDIT_READ);
     if (!isAuthorized) throw new Error('Identity does not have revocation rights.');
 
@@ -23,20 +22,20 @@ export async function revokeSession(sessionId: string, adminUid: string) {
 
     const sessionData = sessionDoc.data()!;
 
-    // 2. Revoke in Firestore
     await sessionRef.update({
       status: 'revoked',
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // 3. Log Audit Action
-    await adminDb.collection('auditLogs').add({
-      uid: adminUid,
-      targetUid: sessionData.uid,
-      targetSessionId: sessionId,
+    // High-Fidelity Audit
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
       action: 'ADMIN_REVOKE_SESSION',
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      metadata: { ip: sessionData.ip }
+      resource: 'sessions',
+      resourceId: sessionId,
+      status: 'success',
+      metadata: { targetUid: sessionData.uid, ip: sessionData.ip }
     });
 
     return { success: true };
@@ -69,11 +68,14 @@ export async function clearAllUserSessions(uid: string, adminUid: string) {
     // Force sign-out at the identity provider level
     await adminAuth.revokeRefreshTokens(uid);
 
-    await adminDb.collection('auditLogs').add({
-      uid: adminUid,
-      targetUid: uid,
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
       action: 'ADMIN_REVOKE_ALL_SESSIONS',
-      timestamp: admin.firestore.FieldValue.serverTimestamp()
+      resource: 'users',
+      resourceId: uid,
+      status: 'success',
+      metadata: { sessionCount: sessionsSnap.size }
     });
 
     return { success: true };
