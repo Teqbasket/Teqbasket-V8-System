@@ -48,6 +48,8 @@
           }
         },
         "notes": { "type": "string" },
+        "internalNotes": { "type": "string", "description": "Confidential sales follow-up data." },
+        "followUpDate": { "type": "string", "format": "date-time" },
         "status": { "type": "string", "enum": ["PLANNED", "ACTIVE", "INACTIVE", "ARCHIVED"] },
         "createdBy": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } }

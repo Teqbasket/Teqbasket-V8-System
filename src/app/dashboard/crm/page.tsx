@@ -21,7 +21,11 @@ import {
   Trash2,
   Edit3,
   MapPin,
-  Tag as TagIcon
+  Tag as TagIcon,
+  ShieldAlert,
+  CalendarDays,
+  StickyNote,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -47,6 +51,7 @@ import { collection, addDoc, updateDoc, doc, serverTimestamp, deleteDoc } from '
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { promoteClientToActive } from '@/app/actions/client-management';
 import type { Client, ClientStatus, ClientContact } from '@/types/domain';
 
 export default function CRMPage() {
@@ -58,7 +63,7 @@ export default function CRMPage() {
 
   // Client Dialog State
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [clientForm, setClientForm] = useState({
     name: '',
     company: '',
@@ -67,14 +72,16 @@ export default function CRMPage() {
     address: '',
     status: 'PLANNED' as ClientStatus,
     notes: '',
+    internalNotes: '',
+    followUpDate: '',
     tags: [] as string[],
     contacts: [] as ClientContact[]
   });
 
-  const { data: clients, loading: loadingClients } = useQueryMesh<Client>('clients');
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
   const { data: leads, loading: loadingLeads } = useQueryMesh<any>('leads');
 
-  const handleOpenClientDialog = (client: Client | null = null) => {
+  const handleOpenClientDialog = (client: any | null = null) => {
     if (client) {
       setSelectedClient(client);
       setClientForm({
@@ -85,6 +92,8 @@ export default function CRMPage() {
         address: client.address || '',
         status: client.status,
         notes: client.notes || '',
+        internalNotes: client.internalNotes || '',
+        followUpDate: client.followUpDate || '',
         tags: client.tags || [],
         contacts: client.contacts || []
       });
@@ -98,6 +107,8 @@ export default function CRMPage() {
         address: '',
         status: 'PLANNED',
         notes: '',
+        internalNotes: '',
+        followUpDate: '',
         tags: [],
         contacts: []
       });
@@ -120,7 +131,7 @@ export default function CRMPage() {
 
       if (selectedClient) {
         await updateDoc(doc(db, 'clients', selectedClient.id), payload);
-        toast({ title: 'Client Stabilized', description: 'Entity registry updated.' });
+        toast({ title: 'Client Registry Synchronized', description: 'Internal node updated.' });
       } else {
         await addDoc(collection(db, 'clients'), {
           ...payload,
@@ -128,25 +139,41 @@ export default function CRMPage() {
           createdAt: serverTimestamp(),
           isDeleted: false
         });
-        toast({ title: 'Client Propagated', description: 'New entity added to registry.' });
+        toast({ title: 'Client Node Propagated', description: 'New entity added to internal mesh.' });
       }
       setIsClientDialogOpen(false);
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Operation Failed', description: error.message });
+      toast({ variant: 'destructive', title: 'Registry Error', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handlePromote = async (clientId: string) => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await promoteClientToActive(clientId, user.uid);
+      if (result.success) {
+        toast({ title: 'Promotion Success', description: 'Entity has been stabilized as an ACTIVE node.' });
+        setIsClientDialogOpen(false);
+      } else {
+        toast({ variant: 'destructive', title: 'Promotion Failed', description: result.error });
+      }
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handleDeleteClient = async (id: string) => {
-    if (!confirm('Are you sure you want to clinically remove this client from the registry?')) return;
+    if (!confirm('Are you sure you want to clinically remove this client node?')) return;
     setIsProcessing(true);
     try {
       await updateDoc(doc(db, 'clients', id), {
         isDeleted: true,
         updatedAt: serverTimestamp()
       });
-      toast({ title: 'Client Purged', description: 'The entity has been soft-deleted.' });
+      toast({ title: 'Node Purged', description: 'The registry entry has been clinically removed.' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
     } finally {
@@ -154,7 +181,7 @@ export default function CRMPage() {
     }
   };
 
-  const filteredClients = clients.filter(c => 
+  const filteredClients = clients.filter((c: any) => 
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     c.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.displayId.toLowerCase().includes(searchQuery.toLowerCase())
@@ -165,10 +192,10 @@ export default function CRMPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Client Relations Mesh
+            Client Mesh
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Synchronized lead propagation and client lifecycle management.
+            Unified registry for internal pipeline nodes and active corporate entities.
           </p>
         </div>
         <div className="flex gap-4">
@@ -181,7 +208,7 @@ export default function CRMPage() {
             className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25"
           >
             <UserPlus className="w-5 h-5" />
-            New Entity
+            Initialize Node
           </button>
         </div>
       </div>
@@ -190,7 +217,7 @@ export default function CRMPage() {
         <div className="flex items-center justify-between">
           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
             <TabsTrigger value="clients" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
-              Active Clients
+              Enterprise Nodes
             </TabsTrigger>
             <TabsTrigger value="leads" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
               Sales Pipeline
@@ -200,7 +227,7 @@ export default function CRMPage() {
           <div className="relative w-64 hidden lg:block">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder={`Search ${activeTab}...`} 
+              placeholder={`Search Registry...`} 
               className="pl-12"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -217,11 +244,17 @@ export default function CRMPage() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredClients.map((client) => (
-                <Card key={client.id} className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden">
+              {filteredClients.map((client: any) => (
+                <Card key={client.id} className={cn(
+                  "border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden relative",
+                  client.status === 'PLANNED' && "border-l-4 border-primary/40"
+                )}>
                   <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between space-y-0">
-                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform duration-500">
-                      <BadgeCheck className="w-6 h-6 text-primary" />
+                    <div className={cn(
+                      "w-12 h-12 rounded-2xl flex items-center justify-center border transition-transform duration-500",
+                      client.status === 'PLANNED' ? "bg-secondary/10 border-border/50" : "bg-primary/10 border-primary/20 group-hover:scale-110"
+                    )}>
+                      {client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />}
                     </div>
                     <div className="flex gap-2">
                       <button onClick={() => handleOpenClientDialog(client)} className="p-2 rounded-xl hover:bg-secondary/50 text-muted-foreground hover:text-primary transition-colors">
@@ -235,42 +268,53 @@ export default function CRMPage() {
                   <CardContent className="p-8 pt-0">
                     <div className="space-y-1 mb-6">
                       <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{client.company}</h3>
-                      <p className="text-[10px] font-bold font-mono uppercase tracking-widest text-primary/70">
-                        {client.displayId}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-[10px] font-bold font-mono uppercase tracking-widest text-primary/70">
+                          {client.displayId}
+                        </p>
+                        {client.status === 'PLANNED' && (
+                          <Badge variant="outline" className="text-[8px] bg-primary/5 border-primary/20 text-primary">Internal Only</Badge>
+                        )}
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4 mb-8">
                       <div className="space-y-1">
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Industry</p>
-                        <p className="text-sm font-bold">{client.name}</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Sector</p>
+                        <p className="text-sm font-bold truncate">{client.name}</p>
                       </div>
                       <div className="space-y-1 text-right">
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</p>
-                        <StatusIndicator status={client.status === 'ACTIVE' ? 'success' : client.status === 'PLANNED' ? 'info' : 'warning'} label={client.status} showDot={false} />
+                        <StatusIndicator status={client.status === 'ACTIVE' ? 'success' : client.status === 'PLANNED' ? 'pending' : 'warning'} label={client.status} showDot={client.status !== 'PLANNED'} />
                       </div>
                     </div>
 
-                    <div className="space-y-4 mb-8">
+                    <div className="space-y-3 mb-8">
                        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                         <Mail className="w-3.5 h-3.5" /> {client.email}
                       </div>
-                      {client.phone && (
-                        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                          <Phone className="w-3.5 h-3.5" /> {client.phone}
-                        </div>
+                      {client.followUpDate && (
+                         <div className="flex items-center gap-2 text-[10px] font-black uppercase text-primary tracking-widest bg-primary/5 p-2 rounded-xl">
+                            <CalendarDays className="w-3.5 h-3.5" /> Follow-up: {new Date(client.followUpDate).toLocaleDateString()}
+                         </div>
                       )}
                     </div>
 
                     <div className="flex items-center justify-between pt-6 border-t border-border/20">
                       <div className="flex flex-wrap gap-1">
-                        {client.tags?.slice(0, 2).map(tag => (
+                        {client.tags?.slice(0, 2).map((tag: string) => (
                           <Badge key={tag} variant="outline" className="text-[8px]">{tag}</Badge>
                         ))}
                       </div>
-                      <button className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 hover:translate-x-1 transition-transform">
-                        Open Profile <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                      {client.status === 'PLANNED' ? (
+                        <button onClick={() => handlePromote(client.id)} className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 hover:scale-105 transition-all">
+                          Promote <Zap className="w-3.5 h-3.5 fill-primary" />
+                        </button>
+                      ) : (
+                        <button className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 hover:translate-x-1 transition-transform">
+                          Open Profile <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -285,8 +329,8 @@ export default function CRMPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border/50 bg-secondary/10">
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Lead Entity</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Primary Contact</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Entity</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Primary Handshake</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Propagation Stage</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Actions</th>
                   </tr>
@@ -336,14 +380,14 @@ export default function CRMPage() {
       <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
         <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <DialogTitle className="text-3xl font-black tracking-tight">{selectedClient ? 'Edit Client Node' : 'Initialize Client Node'}</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Orchestrate a clinical enterprise relationship for the APN mesh.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight">{selectedClient ? 'Modify Entity node' : 'Initialize Entity Node'}</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate a clinical enterprise relationship for the APN internal mesh.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Client Full Name</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Entity Name</label>
                 <Input 
                   placeholder="e.g. Solis Energy Hub" 
                   value={clientForm.company} 
@@ -351,9 +395,9 @@ export default function CRMPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Industry / Sector</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Market Sector</label>
                 <Input 
-                  placeholder="e.g. Sustainable Infrastructure" 
+                  placeholder="e.g. Infrastructure" 
                   value={clientForm.name} 
                   onChange={e => setClientForm({...clientForm, name: e.target.value})}
                 />
@@ -362,11 +406,11 @@ export default function CRMPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Primary Email</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Propagation Email</label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    placeholder="contact@client.com" 
+                    placeholder="contact@entity.com" 
                     className="pl-12"
                     value={clientForm.email} 
                     onChange={e => setClientForm({...clientForm, email: e.target.value})}
@@ -374,49 +418,66 @@ export default function CRMPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Corporate Phone</label>
-                <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    placeholder="+1 (555) 000-0000" 
-                    className="pl-12"
-                    value={clientForm.phone} 
-                    onChange={e => setClientForm({...clientForm, phone: e.target.value})}
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Registry Status</label>
+                <Select 
+                  value={clientForm.status} 
+                  onValueChange={(v: ClientStatus) => setClientForm({...clientForm, status: v})}
+                >
+                  <SelectTrigger className="rounded-2xl h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    <SelectItem value="PLANNED">INTERNAL (PLANNED)</SelectItem>
+                    <SelectItem value="ACTIVE">ACTIVE ENTITY</SelectItem>
+                    <SelectItem value="INACTIVE">INACTIVE NODE</SelectItem>
+                    <SelectItem value="ARCHIVED">ARCHIVED REGISTRY</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {clientForm.status === 'PLANNED' && (
+              <div className="bg-primary/5 p-8 rounded-[2rem] border border-primary/20 space-y-6">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4" /> Planned Client Orchestration
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Follow-up Target</label>
+                    <Input 
+                      type="date" 
+                      value={clientForm.followUpDate} 
+                      onChange={e => setClientForm({...clientForm, followUpDate: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Sales Propagation Tags</label>
+                     <Input 
+                        placeholder="WARM, ENTERPRISE, Q4" 
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const val = e.currentTarget.value.trim().toUpperCase();
+                            if (val && !clientForm.tags.includes(val)) {
+                              setClientForm({...clientForm, tags: [...clientForm.tags, val]});
+                              e.currentTarget.value = '';
+                            }
+                          }
+                        }}
+                      />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Internal Registry Narrative (Confidential)</label>
+                  <Textarea 
+                    placeholder="Document strategic pipeline data..." 
+                    className="bg-background min-h-[100px]"
+                    value={clientForm.internalNotes}
+                    onChange={e => setClientForm({...clientForm, internalNotes: e.target.value})}
                   />
                 </div>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Status</label>
-              <Select 
-                value={clientForm.status} 
-                onValueChange={(v: ClientStatus) => setClientForm({...clientForm, status: v})}
-              >
-                <SelectTrigger className="rounded-2xl h-12">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl">
-                  <SelectItem value="PLANNED">PLANNED NODE</SelectItem>
-                  <SelectItem value="ACTIVE">ACTIVE ENTITY</SelectItem>
-                  <SelectItem value="INACTIVE">INACTIVE NODE</SelectItem>
-                  <SelectItem value="ARCHIVED">ARCHIVED REGISTRY</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Physical Location (Optional)</label>
-              <div className="relative">
-                <MapPin className="absolute left-4 top-4 w-4 h-4 text-muted-foreground" />
-                <Textarea 
-                  placeholder="Headquarters address..." 
-                  className="pl-12 min-h-[80px]"
-                  value={clientForm.address}
-                  onChange={e => setClientForm({...clientForm, address: e.target.value})}
-                />
-              </div>
-            </div>
+            )}
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -442,42 +503,10 @@ export default function CRMPage() {
                       <X className="w-4 h-4 text-muted-foreground" />
                     </Button>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Input 
-                        placeholder="Contact Name" 
-                        value={contact.name} 
-                        onChange={e => {
-                          const newC = [...clientForm.contacts];
-                          newC[idx].name = e.target.value;
-                          setClientForm({...clientForm, contacts: newC});
-                        }}
-                      />
-                      <Input 
-                        placeholder="Role / Designation" 
-                        value={contact.role} 
-                        onChange={e => {
-                          const newC = [...clientForm.contacts];
-                          newC[idx].role = e.target.value;
-                          setClientForm({...clientForm, contacts: newC});
-                        }}
-                      />
-                      <Input 
-                        placeholder="Email" 
-                        value={contact.email} 
-                        onChange={e => {
-                          const newC = [...clientForm.contacts];
-                          newC[idx].email = e.target.value;
-                          setClientForm({...clientForm, contacts: newC});
-                        }}
-                      />
-                      <Input 
-                        placeholder="Phone" 
-                        value={contact.phone} 
-                        onChange={e => {
-                          const newC = [...clientForm.contacts];
-                          newC[idx].phone = e.target.value;
-                          setClientForm({...clientForm, contacts: newC});
-                        }}
-                      />
+                      <Input placeholder="Full Name" value={contact.name} onChange={e => { const c = [...clientForm.contacts]; c[idx].name = e.target.value; setClientForm({...clientForm, contacts: c}); }} />
+                      <Input placeholder="Designation" value={contact.role} onChange={e => { const c = [...clientForm.contacts]; c[idx].role = e.target.value; setClientForm({...clientForm, contacts: c}); }} />
+                      <Input placeholder="Email" value={contact.email} onChange={e => { const c = [...clientForm.contacts]; c[idx].email = e.target.value; setClientForm({...clientForm, contacts: c}); }} />
+                      <Input placeholder="Phone" value={contact.phone} onChange={e => { const c = [...clientForm.contacts]; c[idx].phone = e.target.value; setClientForm({...clientForm, contacts: c}); }} />
                     </div>
                   </Card>
                 ))}
@@ -485,11 +514,17 @@ export default function CRMPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Discovery Tags</label>
-              <div className="flex gap-2 mb-2">
-                <TagIcon className="w-4 h-4 text-muted-foreground mt-3 ml-1" />
-                <Input 
-                  placeholder="Add tag and press Enter" 
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Registry Discovery Tags</label>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {clientForm.tags.map(tag => (
+                  <Badge key={tag} className="gap-1 bg-secondary/30 text-muted-foreground border-border/50">
+                    {tag}
+                    <X className="w-3 h-3 cursor-pointer" onClick={() => setClientForm({...clientForm, tags: clientForm.tags.filter(t => t !== tag)})} />
+                  </Badge>
+                ))}
+              </div>
+              <Input 
+                  placeholder="Inject tag and press Enter" 
                   onKeyDown={e => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -501,34 +536,29 @@ export default function CRMPage() {
                     }
                   }}
                 />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {clientForm.tags.map(tag => (
-                  <Badge key={tag} className="gap-1">
-                    {tag}
-                    <X className="w-3 h-3 cursor-pointer" onClick={() => setClientForm({...clientForm, tags: clientForm.tags.filter(t => t !== tag)})} />
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Registry Narrative (Internal Notes)</label>
-              <Textarea 
-                placeholder="Strategic notes on the relationship..." 
-                className="min-h-[120px]"
-                value={clientForm.notes}
-                onChange={e => setClientForm({...clientForm, notes: e.target.value})}
-              />
             </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing}>Abort Handshake</Button>
-            <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company || !clientForm.name} className="px-12 shadow-2xl">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BadgeCheck className="w-4 h-4 mr-2" />}
-              {selectedClient ? 'Stabilize Entity' : 'Propagate Entity'}
-            </Button>
+            <div className="flex w-full justify-between items-center">
+              {selectedClient && selectedClient.status === 'PLANNED' ? (
+                 <Button 
+                    variant="outline" 
+                    onClick={() => handlePromote(selectedClient.id)} 
+                    disabled={isProcessing}
+                    className="gap-2 border-primary/40 text-primary hover:bg-primary/10 rounded-2xl"
+                  >
+                   <Zap className="w-4 h-4" /> Stabilize as Active Node
+                 </Button>
+              ) : <div />}
+              <div className="flex gap-3">
+                <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing}>Abort Handshake</Button>
+                <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company} className="px-12 shadow-2xl">
+                  {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BadgeCheck className="w-4 h-4 mr-2" />}
+                  {selectedClient ? 'Synchronize Registry' : 'Propagate Registry'}
+                </Button>
+              </div>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
