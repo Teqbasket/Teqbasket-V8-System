@@ -30,7 +30,8 @@ import {
   Image as ImageIcon,
   Clock,
   BarChart3,
-  FileSignature
+  FileSignature,
+  Paperclip
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
         { icon: Wallet, label: isClient ? 'Billing & Invoices' : 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: Paperclip, label: 'Document Center', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
         { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings', permission: null },
       ]
@@ -325,3 +327,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+

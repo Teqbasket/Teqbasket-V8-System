@@ -265,3 +265,30 @@ export interface AgreementTemplate extends BaseEntity {
   defaultSections: AgreementSections;
   isActive: boolean;
 }
+
+// =========================================================================
+// DOCUMENT CENTER MESH
+// =========================================================================
+
+export type DocumentCategory = 
+  | 'AGREEMENT' 
+  | 'INVOICE' 
+  | 'RECEIPT' 
+  | 'PROJECT_REPORT' 
+  | 'COMPLETION_REPORT' 
+  | 'BLUEPRINT' 
+  | 'ASSET' 
+  | 'OTHER';
+
+export interface Document extends BaseEntity {
+  title: string;
+  category: DocumentCategory;
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  projectId?: string;
+  clientId: string;
+  uploadedBy: string;
+  tags: string[];
+}

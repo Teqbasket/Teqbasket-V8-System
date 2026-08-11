@@ -9,7 +9,8 @@
       "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
       "deadlineAlerts": { "description": "Tracking ledger for processed deadline milestones to prevent duplicate notifications." },
       "agreements": { "description": "Legal instruments and strategic contracts.", "schema": "AgreementSchema" },
-      "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" }
+      "agreementTemplates": { "description": "Blueprints for agreement propagation.", "schema": "AgreementTemplateSchema" },
+      "documents": { "description": "Unified document registry for reports, blueprints, and artifacts.", "schema": "DocumentSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -40,6 +41,23 @@
     }
   },
   "entities": {
+    "DocumentSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "displayId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["AGREEMENT", "INVOICE", "RECEIPT", "PROJECT_REPORT", "COMPLETION_REPORT", "BLUEPRINT", "ASSET", "OTHER"] },
+        "url": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "size": { "type": "number" },
+        "projectId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["title", "category", "url", "clientId"]
+    },
     "AgreementSchema": {
       "properties": {
         "id": { "type": "string" },
