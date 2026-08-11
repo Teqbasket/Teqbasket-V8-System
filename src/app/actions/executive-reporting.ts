@@ -4,6 +4,8 @@
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { dispatchNotification } from '@/services/notifications/kernel';
+import { logAuditEvent } from '@/core/security/audit-kernel';
 import { 
   startOfMonth, 
   endOfMonth, 
@@ -192,6 +194,57 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
 
   } catch (error: any) {
     console.error('[REPORT KERNEL] Synthesis Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.REPORTS_READ);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const result = await getExecutiveSynthesis(adminUid);
+    if (!result.success || !result.data) throw new Error('Synthesis failed');
+
+    const synthesis = result.data;
+
+    // 1. Resolve Ownership Registry
+    const ownersSnap = await adminDb.collection('users')
+      .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
+      .get();
+
+    if (ownersSnap.empty) return { success: false, error: 'No active owners resolved in registry.' };
+
+    // 2. Policy-Compliant Dispatch Payload
+    // Omit client names and granular transaction IDs to satisfy configured policy.
+    const briefPayload = {
+      period: synthesis.period,
+      revenue: synthesis.capital.revenue.current.toLocaleString(),
+      profit: synthesis.capital.profit.current.toLocaleString(),
+      projectsStarted: synthesis.production.started,
+      resource: 'reports',
+      resourceId: 'executive-brief',
+      severity: 'info'
+    };
+
+    // 3. Dispatch Multi-Channel Handshakes
+    for (const doc of ownersSnap.docs) {
+      await dispatchNotification('EXECUTIVE_MONTHLY_REPORT', doc.id, briefPayload);
+    }
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-intelligence',
+      action: 'EXECUTIVE_BRIEF_DISPATCH',
+      resource: 'reports',
+      resourceId: 'monthly-brief',
+      status: 'success',
+      metadata: { period: synthesis.period }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[REPORT KERNEL] Dispatch Failure:', error);
     return { success: false, error: error.message };
   }
 }

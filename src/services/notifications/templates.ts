@@ -1,4 +1,3 @@
-
 import { NotificationEvent } from '@/types/domain';
 
 /**
@@ -74,5 +73,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   CHAT_MESSAGE: (d) => ({
     title: 'New Intelligence in Mesh',
     message: `New communication node from ${d.senderName} in channel: ${d.channelName}.`
+  }),
+  EXECUTIVE_MONTHLY_REPORT: (d) => ({
+    title: `Executive Performance Brief: ${d.period}`,
+    message: `Greetings,\n\nThe executive performance brief for ${d.period} has been synthesized. \n\nRevenue Mesh: $${d.revenue}\nNet Stabilization: $${d.profit}\nActive Production Nodes: ${d.projectsStarted}\n\nTechnical oversight requires a review of the full intelligence dashboard.`
   })
 };

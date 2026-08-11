@@ -31,7 +31,8 @@ import {
   SearchCode,
   ShieldCheck,
   TriangleAlert,
-  Download
+  Download,
+  SendHorizontal
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -41,7 +42,7 @@ import { Input } from '@/components/ui/input';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { getExecutiveSynthesis } from '@/app/actions/executive-reporting';
+import { getExecutiveSynthesis, dispatchExecutiveMonthlyBrief } from '@/app/actions/executive-reporting';
 import { 
   format, 
   startOfDay, 
@@ -82,6 +83,7 @@ export default function IntelligenceHub() {
   const [customRange, setCustomRange] = useState({ start: '', end: '' });
   const [synthesis, setSynthesis] = useState<ExecutiveSynthesis | null>(null);
   const [loadingSynthesis, setLoadingSynthesis] = useState(false);
+  const [isDispatching, setIsDispatching] = useState(false);
 
   const { user } = useUser();
   const { toast } = useToast();
@@ -105,6 +107,21 @@ export default function IntelligenceHub() {
       }
     } finally {
       setLoadingSynthesis(false);
+    }
+  };
+
+  const handleDispatchBrief = async () => {
+    if (!user) return;
+    setIsDispatching(true);
+    try {
+      const result = await dispatchExecutiveMonthlyBrief(user.uid);
+      if (result.success) {
+        toast({ title: "Briefing Dispatched", description: "Executive monthly report sent to ownership registry." });
+      } else {
+        toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
+      }
+    } finally {
+      setIsDispatching(false);
     }
   };
 
@@ -343,6 +360,18 @@ export default function IntelligenceHub() {
             </div>
           ) : synthesis && (
             <div className="space-y-12">
+               {/* Dispatch Controls */}
+               <div className="flex justify-end">
+                  <Button 
+                    onClick={handleDispatchBrief} 
+                    disabled={isDispatching}
+                    className="rounded-[1.5rem] gap-3 px-10 h-14 shadow-2xl shadow-primary/30 font-black uppercase text-[10px] tracking-widest"
+                  >
+                    {isDispatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+                    Dispatch Executive Brief
+                  </Button>
+               </div>
+
                {/* Explainable Insights Mesh */}
                <div className="space-y-6">
                   <h3 className="text-sm font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3 ml-1">

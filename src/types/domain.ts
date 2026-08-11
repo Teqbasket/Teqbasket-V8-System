@@ -1,4 +1,3 @@
-
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -268,7 +267,8 @@ export type NotificationEvent =
   | 'SECURITY_ALERT'
   | 'CHAT_MESSAGE'
   | 'DOMAIN_RENEWAL_ALERT'
-  | 'HOSTING_RENEWAL_ALERT';
+  | 'HOSTING_RENEWAL_ALERT'
+  | 'EXECUTIVE_MONTHLY_REPORT';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 
