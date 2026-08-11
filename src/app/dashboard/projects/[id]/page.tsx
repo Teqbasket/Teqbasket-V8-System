@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -44,7 +44,11 @@ import {
   RotateCcw,
   Play,
   Pause,
-  StopCircle
+  StopCircle,
+  TrendingUp,
+  TrendingDown,
+  PieChart,
+  ArrowUpRight
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -79,8 +83,6 @@ import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task
 import { toggleTimer } from '@/app/actions/time-tracking';
 import type { TaskStatus } from '@/types/domain';
 
-const WORKLOAD_THRESHOLD = 5;
-
 const STATUS_MESH: TaskStatus[] = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 export default function ProjectDetailNode() {
@@ -104,6 +106,46 @@ export default function ProjectDetailNode() {
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
   const { data: allTasks } = useQueryMesh<any>('tasks', [where('status', 'not-in', ['DONE', 'APPROVED'])]);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('projectId', '==', id)]);
+
+  // Financial Mesh Queries
+  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id)]);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
+
+  // Strategic Financial Calculations
+  const finances = useMemo(() => {
+    const approvedIncome = projectIncome.filter(i => i.status === 'APPROVED');
+    const approvedExpenses = projectExpenses.filter(e => i.status === 'APPROVED');
+    const paidInvoices = projectInvoices.filter(i => i.status === 'PAID');
+    const outstandingInvoices = projectInvoices.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
+
+    const totalRevenue = approvedIncome.reduce((acc, curr) => acc + (curr.amount || 0), 0) + 
+                         paidInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
+    
+    const totalExpenses = approvedExpenses.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    
+    const grossProfit = totalRevenue - totalExpenses;
+    const margin = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+    
+    const totalTax = approvedIncome.reduce((acc, curr) => acc + (curr.taxAmount || 0), 0) +
+                     paidInvoices.reduce((acc, curr) => acc + (curr.tax || 0), 0);
+
+    const totalOutstanding = outstandingInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
+
+    return {
+      revenue: totalRevenue,
+      expenses: totalExpenses,
+      profit: grossProfit,
+      margin,
+      tax: totalTax,
+      outstanding: totalOutstanding,
+      allTransactions: [
+        ...projectIncome.map(i => ({ ...i, type: 'INCOME' })),
+        ...projectExpenses.map(e => ({ ...e, type: 'EXPENSE' })),
+        ...projectInvoices.map(inv => ({ ...inv, type: 'INVOICE', amount: inv.total, description: `Invoice: ${inv.displayId}` }))
+      ].sort((a, b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0))
+    };
+  }, [projectIncome, projectExpenses, projectInvoices]);
 
   // UI State
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
@@ -344,6 +386,10 @@ export default function ProjectDetailNode() {
                     <span className="text-[10px] font-black uppercase opacity-60">Status Phase</span>
                     <span className="text-sm font-black">{project.status}</span>
                   </div>
+                  <div className="space-y-2">
+                     <p className="text-[10px] font-black uppercase opacity-60">Revenue Stabilization</p>
+                     <p className="text-3xl font-black">${finances.revenue.toLocaleString()}</p>
+                  </div>
                 </div>
               </Card>
             </div>
@@ -467,8 +513,90 @@ export default function ProjectDetailNode() {
           )}
         </TabsContent>
 
+        <TabsContent value="finance" className="animate-fade-in-up space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              <Card className="border-none glass-card p-6 bg-primary/5 border-primary/20">
+                 <TrendingUp className="w-5 h-5 text-primary mb-4" />
+                 <p className="text-xl font-black">${finances.revenue.toLocaleString()}</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Revenue</p>
+              </Card>
+              <Card className="border-none glass-card p-6">
+                 <TrendingDown className="w-5 h-5 text-destructive mb-4" />
+                 <p className="text-xl font-black">${finances.expenses.toLocaleString()}</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Expenses</p>
+              </Card>
+              <Card className="border-none glass-card p-6 bg-green-500/5 border-green-500/20">
+                 <PieChart className="w-5 h-5 text-green-500 mb-4" />
+                 <p className="text-xl font-black">${finances.profit.toLocaleString()}</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Gross Profit</p>
+              </Card>
+              <Card className="border-none glass-card p-6">
+                 <Zap className="w-5 h-5 text-accent mb-4" />
+                 <p className="text-xl font-black">{finances.margin.toFixed(1)}%</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Margin</p>
+              </Card>
+              <Card className="border-none glass-card p-6">
+                 <DollarSign className="w-5 h-5 text-muted-foreground mb-4" />
+                 <p className="text-xl font-black">${finances.tax.toLocaleString()}</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Tax Mesh</p>
+              </Card>
+              <Card className="border-none glass-card p-6 bg-orange-500/5 border-orange-500/20">
+                 <AlertCircle className="w-5 h-5 text-orange-500 mb-4" />
+                 <p className="text-xl font-black">${finances.outstanding.toLocaleString()}</p>
+                 <p className="text-[9px] font-black uppercase opacity-60">Outstanding</p>
+              </Card>
+           </div>
+
+           <Card className="border-none glass-card overflow-hidden">
+              <table className="w-full text-left">
+                 <thead className="bg-secondary/5 border-b border-border/30">
+                    <tr>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Transaction / ID</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Type</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-right">Date</th>
+                    </tr>
+                 </thead>
+                 <tbody className="divide-y divide-border/20">
+                    {finances.allTransactions.length === 0 ? (
+                      <tr><td colSpan={5} className="p-12 text-center text-xs font-black uppercase tracking-widest opacity-40 italic">No capital nodes stabilized for this project.</td></tr>
+                    ) : (
+                      finances.allTransactions.map((tx: any) => (
+                        <tr key={tx.id} className="group hover:bg-secondary/10 transition-all">
+                           <td className="p-6">
+                              <p className="font-bold text-sm truncate max-w-[200px]">{tx.description || tx.category}</p>
+                              <p className="text-[9px] font-mono opacity-60">{tx.displayId}</p>
+                           </td>
+                           <td className="p-6">
+                              <Badge variant="outline" className={cn(
+                                "text-[8px]",
+                                tx.type === 'INCOME' ? "border-green-500/30 text-green-500" :
+                                tx.type === 'EXPENSE' ? "border-destructive/30 text-destructive" :
+                                "border-primary/30 text-primary"
+                              )}>{tx.type}</Badge>
+                           </td>
+                           <td className="p-6">
+                              <p className="font-black">${(tx.amount || tx.total || 0).toLocaleString()}</p>
+                           </td>
+                           <td className="p-6">
+                              <StatusIndicator status={['APPROVED', 'PAID'].includes(tx.status) ? 'success' : 'pending'} label={tx.status} />
+                           </td>
+                           <td className="p-6 text-right">
+                              <span className="text-[10px] font-bold opacity-60">
+                                 {tx.date || (tx.createdAt ? format(tx.createdAt.toDate(), 'MMM dd, yyyy') : 'N/A')}
+                              </span>
+                           </td>
+                        </tr>
+                      ))
+                    )}
+                 </tbody>
+              </table>
+           </Card>
+        </TabsContent>
+
         {/* Fallback for other tabs */}
-        {tabItems.filter(t => !['overview', 'tasks', 'activity'].includes(t.id)).map(item => (
+        {tabItems.filter(t => !['overview', 'tasks', 'activity', 'finance'].includes(t.id)).map(item => (
           <TabsContent key={item.id} value={item.id} className="animate-fade-in-up">
             <EmptyState icon={item.icon} title={`${item.label} Mesh`} description="Node stabilization in progress." actionLabel={`Initialize ${item.label}`} onAction={() => {}} />
           </TabsContent>
