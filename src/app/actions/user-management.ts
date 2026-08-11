@@ -1,15 +1,183 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
+import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
+import crypto from 'crypto';
 
 /**
  * APN Privileged User Management Actions
  * Clinical orchestration of identity nodes and privilege escalation.
  */
+
+export async function inviteTeamMember(
+  adminUid: string,
+  data: { email: string; name: string; designation: string; roles: string[] }
+) {
+  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_CREATE);
+  if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
+
+  try {
+    const token = crypto.randomUUID();
+    const expiry = new Date();
+    expiry.setHours(expiry.getHours() + 48); // 48-hour window
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // 1. Create Invitation Registry Entry
+    await adminDb.collection('invitations').doc(token).set({
+      email: data.email,
+      name: data.name,
+      designation: data.designation,
+      roles: data.roles,
+      token,
+      expiresAt: admin.firestore.Timestamp.fromDate(expiry),
+      status: 'pending',
+      invitedBy: adminUid,
+      createdAt: timestamp,
+      isDeleted: false,
+    });
+
+    // 2. Dispatch Branded Email
+    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002'}/auth/accept-invite?token=${token}`;
+    
+    await sendEmail(
+      data.email,
+      'APN Business OS: Official Team Invitation',
+      `Greetings ${data.name},\n\nYou have been invited to join the APN WebWorks Business OS as ${data.designation}.\n\nClick the link below to initialize your identity and access the registry:\n${inviteLink}\n\nThis invitation expires in 48 hours. If you did not expect this, contact the Security Kernel.`
+    );
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'ADMIN_INVITE_USER',
+      resource: 'invitations',
+      resourceId: token,
+      status: 'success',
+      metadata: { targetEmail: data.email }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[ADMIN OPS] Invite Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function verifyInviteToken(token: string) {
+  try {
+    const inviteDoc = await adminDb.collection('invitations').doc(token).get();
+    
+    if (!inviteDoc.exists) return { valid: false, error: 'Invalid invitation token.' };
+    
+    const data = inviteDoc.data()!;
+    if (data.status !== 'pending') return { valid: false, error: 'Invitation has already been utilized.' };
+    
+    const expiresAt = (data.expiresAt as admin.firestore.Timestamp).toDate();
+    if (new Date() > expiresAt) return { valid: false, error: 'Invitation has expired.' };
+
+    return { valid: true, data };
+  } catch (error) {
+    return { valid: false, error: 'Security Kernel Handshake Timeout' };
+  }
+}
+
+export async function finalizeOnboarding(token: string, password: string) {
+  const inviteResult = await verifyInviteToken(token);
+  if (!inviteResult.valid) throw new Error(inviteResult.error);
+
+  const inviteData = inviteResult.data!;
+
+  try {
+    // 1. Create Firebase Auth Node
+    const authUser = await adminAuth.createUser({
+      email: inviteData.email,
+      displayName: inviteData.name,
+      password: password,
+    });
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // 2. Initialize Identity Mesh (Status: pending_approval)
+    await adminDb.collection('users').doc(authUser.uid).set({
+      uid: authUser.uid,
+      email: inviteData.email,
+      roles: inviteData.roles,
+      permissions: [],
+      status: 'pending_approval',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    });
+
+    // 3. Initialize Staff Registry
+    await adminDb.collection('staff_members').doc(authUser.uid).set({
+      uid: authUser.uid,
+      email: inviteData.email,
+      name: inviteData.name,
+      designation: inviteData.designation,
+      roles: inviteData.roles,
+      status: 'pending_approval',
+      failedAttempts: 0,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    });
+
+    // 4. Mark Invite as Stabilized
+    await adminDb.collection('invitations').doc(token).update({
+      status: 'stabilized',
+      stabilizedAt: timestamp,
+      targetUid: authUser.uid
+    });
+
+    await logAuditEvent({
+      actorUid: authUser.uid,
+      actorEmail: inviteData.email,
+      action: 'USER_ACCEPT_INVITE',
+      resource: 'users',
+      resourceId: authUser.uid,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[AUTH OPS] Onboarding Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function approveStaffMember(adminUid: string, targetUid: string) {
+  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+  if (!isAuthorized) throw new Error('Unauthorized');
+
+  try {
+    const batch = adminDb.batch();
+    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'ADMIN_APPROVE_USER',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ... rest of existing functions (updateUserRoles, etc.) ...
 
 export async function createUserNode(
   adminUid: string,

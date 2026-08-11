@@ -6,7 +6,8 @@
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
       "roles": { "description": "System role definitions and metadata." },
       "permissionGroups": { "description": "Bundled permission sets for easier assignment." },
-      "teamMembers": { "description": "Internal staff member profiles and departmental data." }
+      "teamMembers": { "description": "Internal staff member profiles and departmental data." },
+      "invitations": { "description": "Secure, time-limited team invitation tokens." }
     },
     "CRM": {
       "clients": { "description": "Corporate client entities." },
@@ -75,7 +76,7 @@
         "email": { "type": "string" },
         "roles": { "type": "array", "items": { "type": "string" } },
         "permissions": { "type": "array", "items": { "type": "string" } },
-        "status": { "type": "string", "enum": ["active", "away", "offline"] }
+        "status": { "type": "string", "enum": ["active", "away", "offline", "pending_approval", "pending_onboarding"] }
       },
       "required": ["uid", "email", "roles"]
     }

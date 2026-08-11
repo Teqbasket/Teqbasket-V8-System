@@ -1,0 +1,163 @@
+
+'use client';
+
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { verifyInviteToken, finalizeOnboarding } from '@/app/actions/user-management';
+
+/**
+ * APN Team Invitation Handshake Node
+ * Handles the secure onboarding of new staff identities.
+ */
+function AcceptInviteContent() {
+  const [tokenData, setTokenData] = useState<any>(null);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token');
+  const { toast } = useToast();
+
+  useEffect(() => {
+    async function checkToken() {
+      if (!token) {
+        setError('Missing invitation token.');
+        setIsLoading(false);
+        return;
+      }
+
+      const result = await verifyInviteToken(token);
+      if (result.valid) {
+        setTokenData(result.data);
+      } else {
+        setError(result.error);
+      }
+      setIsLoading(false);
+    }
+
+    checkToken();
+  }, [token]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    
+    setIsSubmitting(true);
+    try {
+      const result = await finalizeOnboarding(token, password);
+      if (result.success) {
+        toast({ title: "Identity Stabilized", description: "Your account is now pending administrative approval." });
+        router.push('/auth/login');
+      } else {
+        toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "System Error", description: err.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-none glass-card p-12 text-center max-w-md mx-auto space-y-6">
+        <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto border border-destructive/20">
+          <AlertCircle className="w-8 h-8 text-destructive" />
+        </div>
+        <h2 className="text-2xl font-black tracking-tight">Invalid Handshake</h2>
+        <p className="text-muted-foreground font-medium">{error}</p>
+        <Button onClick={() => router.push('/auth/login')} variant="outline" className="w-full">Return to Entry</Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-md space-y-8 animate-fade-in-up">
+      <div className="text-center space-y-4">
+        <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
+          <User className="w-8 h-8 text-primary-foreground" />
+        </div>
+        <h1 className="text-4xl font-black tracking-tighter text-gradient">Identity Setup</h1>
+        <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
+          Registry Handshake: {tokenData.email}
+        </p>
+      </div>
+
+      <Card className="border-none glass-card shadow-2xl">
+        <CardHeader className="p-8 pb-4">
+          <CardTitle className="text-2xl font-black tracking-tight">Initialize Credentials</CardTitle>
+          <CardDescription className="font-medium">
+            Greetings, {tokenData.name}. Set your access key to join the APN mesh.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-8 space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                Access Key (Password)
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                <Input 
+                  type={showPassword ? "text" : "password"} 
+                  placeholder="••••••••" 
+                  className="pl-12 pr-12 h-12"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-primary transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isSubmitting || password.length < 8}>
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Complete Handshake"}
+            </Button>
+          </form>
+
+          <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
+            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+            <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+              Identity auditing active. Upon stabilization, your account will require administrative activation.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function AcceptInvitePage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden">
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
+      <Suspense fallback={<Loader2 className="w-8 h-8 animate-spin" />}>
+        <AcceptInviteContent />
+      </Suspense>
+    </div>
+  );
+}

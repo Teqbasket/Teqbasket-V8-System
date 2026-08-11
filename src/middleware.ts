@@ -1,3 +1,4 @@
+
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -11,7 +12,12 @@ export async function middleware(request: NextRequest) {
   const mfaVerified = request.cookies.get('__apn_mfa_verified')?.value === 'true';
   const { pathname } = request.nextUrl;
 
-  // 1. Protect dashboard routes
+  // 1. Allow public onboarding routes
+  if (pathname === '/auth/accept-invite') {
+    return NextResponse.next();
+  }
+
+  // 2. Protect dashboard routes
   if (pathname.startsWith('/dashboard')) {
     // Check primary session existence
     if (!session || !sessionId) {
@@ -20,14 +26,11 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // In a production Next.js app, we would verify the Firebase Session Cookie here.
-    // However, verification usually requires the Firebase Admin SDK which doesn't run in Middleware.
-    // Instead, we rely on the existence of the cookie and the session registry check.
     // Note: Deep verification of 'sessionId' against Firestore would happen via an API call or server action 
     // inside the layout, but for Edge Intercept, we proceed if cookies exist.
   }
 
-  // 2. Prevent authenticated users from accessing login page
+  // 3. Prevent authenticated users from accessing login page
   if (pathname === '/auth/login' && session) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
@@ -36,5 +39,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/auth/login', '/auth/mfa'],
+  matcher: ['/dashboard/:path*', '/auth/login', '/auth/mfa', '/auth/accept-invite'],
 };

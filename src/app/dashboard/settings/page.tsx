@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -19,7 +20,9 @@ import {
   Settings2,
   UserMinus,
   Mail,
-  Fingerprint
+  Fingerprint,
+  Send,
+  UserCheck2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,7 +35,9 @@ import {
   createUserNode, 
   deactivateUserNode, 
   reactivateUserNode,
-  updateUserPermissions 
+  updateUserPermissions,
+  inviteTeamMember,
+  approveStaffMember
 } from '@/app/actions/user-management';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -57,18 +62,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function SystemSettings() {
   const { hasPermission, profile: currentProfile } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
-  // New User Form State
-  const [newUser, setNewUser] = useState({
+  // Invitation Form State
+  const [newInvite, setNewInvite] = useState({
     email: '',
     name: '',
     designation: '',
@@ -79,18 +85,32 @@ export default function SystemSettings() {
   const [overrides, setOverrides] = useState<string[]>([]);
 
   const { data: team, loading } = useQueryMesh<any>('staff_members');
+  const { data: invitations, loading: loadingInvites } = useQueryMesh<any>('invitations');
 
-  const handleCreateUser = async () => {
+  const handleSendInvite = async () => {
     if (!currentUser) return;
-    setIsProcessing('create');
+    setIsProcessing('invite');
     try {
-      const result = await createUserNode(currentUser.uid, newUser);
+      const result = await inviteTeamMember(currentUser.uid, newInvite);
       if (result.success) {
-        toast({ title: "Identity Created", description: `${newUser.name} has been deployed to the registry.` });
-        setIsCreateDialogOpen(false);
-        setNewUser({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
+        toast({ title: "Invitation Dispatched", description: `Access token sent to ${newInvite.email}.` });
+        setIsInviteDialogOpen(false);
+        setNewInvite({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
       } else {
-        toast({ variant: "destructive", title: "Deployment Failed", description: result.error });
+        toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleApprove = async (member: any) => {
+    if (!currentUser) return;
+    setIsProcessing(member.id);
+    try {
+      const result = await approveStaffMember(currentUser.uid, member.id);
+      if (result.success) {
+        toast({ title: "Identity Approved", description: "Identity node is now active." });
       }
     } finally {
       setIsProcessing(null);
@@ -161,104 +181,164 @@ export default function SystemSettings() {
           </p>
         </div>
         {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
-          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2 shadow-2xl">
-            <UserPlus className="w-5 h-5" /> Deploy Identity
+          <Button onClick={() => setIsInviteDialogOpen(true)} className="gap-2 shadow-2xl">
+            <Send className="w-5 h-5" /> Dispatch Invitation
           </Button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-8">
-        <Card className="border-none glass-card overflow-hidden">
-          <CardHeader className="p-8 pb-4">
-            <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-              <Users className="w-6 h-6 text-primary" /> Personnel Mesh
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-8 pt-0">
-            {loading ? (
-              <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
-            ) : (
-              <div className="space-y-2">
-                {team.map((member: any) => (
-                  <div key={member.id} className={cn(
-                    "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
-                    member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
-                  )}>
-                    <div className="flex items-center gap-6">
-                      <Avatar className={cn("h-14 w-14 border-2", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
-                        <AvatarImage src={member.photoURL} />
-                        <AvatarFallback className="font-black">{member.name?.charAt(0) || 'U'}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="flex items-center gap-3">
-                          <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
-                          <div className="flex gap-1">
-                            {member.roles?.map((role: string) => (
-                              <Badge key={role} variant="outline" className="text-[8px]">{role}</Badge>
-                            ))}
+      <Tabs defaultValue="personnel" className="space-y-8">
+        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
+          <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
+            Personnel Mesh
+          </TabsTrigger>
+          <TabsTrigger value="invitations" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
+            Active Invites
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="personnel" className="animate-fade-in-up">
+          <Card className="border-none glass-card overflow-hidden">
+            <CardContent className="p-8">
+              {loading ? (
+                <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
+              ) : (
+                <div className="space-y-2">
+                  {team.map((member: any) => (
+                    <div key={member.id} className={cn(
+                      "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
+                      member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
+                    )}>
+                      <div className="flex items-center gap-6">
+                        <Avatar className={cn("h-14 w-14 border-2", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
+                          <AvatarImage src={member.photoURL} />
+                          <AvatarFallback className="font-black">{member.name?.charAt(0) || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="flex items-center gap-3">
+                            <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
+                            <div className="flex gap-1">
+                              {member.roles?.map((role: string) => (
+                                <Badge key={role} variant="outline" className="text-[8px]">{role}</Badge>
+                              ))}
+                            </div>
+                            {member.status === 'pending_approval' && <Badge variant="warning" className="animate-pulse">Pending Approval</Badge>}
+                            {member.lockedUntil && <Badge variant="destructive">Locked</Badge>}
+                            {member.status === 'suspended' && <Badge variant="secondary">Suspended</Badge>}
                           </div>
-                          {member.lockedUntil && <Badge variant="destructive" className="animate-pulse">Locked</Badge>}
-                          {member.status === 'suspended' && <Badge variant="secondary">Suspended</Badge>}
+                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-2">{member.designation} • {member.email}</p>
                         </div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-2">{member.designation} • {member.email}</p>
+                      </div>
+
+                      <div className="flex items-center gap-3 mt-4 sm:mt-0">
+                        {member.status === 'pending_approval' && (
+                          <Button 
+                            variant="default" 
+                            size="sm" 
+                            onClick={() => handleApprove(member)}
+                            disabled={isProcessing === member.id}
+                            className="text-[10px] font-black uppercase tracking-widest gap-2 bg-green-500 hover:bg-green-600"
+                          >
+                            {isProcessing === member.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck2 className="w-3.5 h-3.5" />}
+                            Approve
+                          </Button>
+                        )}
+                        
+                        <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="text-[10px] font-black uppercase tracking-widest gap-2">
+                          <Settings2 className="w-3.5 h-3.5" /> Manage
+                        </Button>
+                        
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Identity Ops</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2">
+                              {member.lockedUntil ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                              {member.lockedUntil ? 'Release Node' : 'Isolate Node'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleStatus(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2 text-destructive focus:text-destructive">
+                              {member.status === 'suspended' ? <UserCheck className="w-4 h-4" /> : <UserMinus className="w-4 h-4" />}
+                              {member.status === 'suspended' ? 'Reactivate' : 'Suspend Node'}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-                    <div className="flex items-center gap-3 mt-4 sm:mt-0">
-                      <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="text-[10px] font-black uppercase tracking-widest gap-2">
-                        <Settings2 className="w-3.5 h-3.5" /> Manage
+        <TabsContent value="invitations" className="animate-fade-in-up">
+          <Card className="border-none glass-card overflow-hidden">
+            <CardContent className="p-8">
+              {loadingInvites ? (
+                <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
+              ) : invitations.length === 0 ? (
+                <div className="text-center p-12 text-muted-foreground font-bold uppercase tracking-widest text-xs border-2 border-dashed border-border/30 rounded-3xl">
+                  No active invitations pending synchronization.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {invitations.map((invite: any) => (
+                    <div key={invite.id} className="flex items-center justify-between p-6 bg-secondary/10 rounded-3xl border border-transparent hover:border-border/50 transition-all">
+                      <div className="flex items-center gap-6">
+                        <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                          <Mail className="w-6 h-6 text-primary" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-3">
+                            <p className="font-bold">{invite.name}</p>
+                            <Badge variant={invite.status === 'pending' ? 'warning' : 'success'}>
+                              {invite.status}
+                            </Badge>
+                          </div>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">
+                            {invite.email} • Expires {new Date(invite.expiresAt.toDate()).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm" className="text-[10px] font-black uppercase tracking-widest">
+                        Revoke Invite
                       </Button>
-                      
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Identity Ops</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2">
-                            {member.lockedUntil ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                            {member.lockedUntil ? 'Release Node' : 'Isolate Node'}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleToggleStatus(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2 text-destructive focus:text-destructive">
-                            {member.status === 'suspended' ? <UserCheck className="w-4 h-4" /> : <UserMinus className="w-4 h-4" />}
-                            {member.status === 'suspended' ? 'Reactivate' : 'Suspend Node'}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-      {/* Create User Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+      {/* Invite User Dialog */}
+      <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-8">
           <DialogHeader>
-            <DialogTitle className="text-3xl font-black tracking-tight">Deploy Identity Node</DialogTitle>
-            <DialogDescription className="font-medium">Initialize a new corporate identity in the APN Registry.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight">Invite Team Member</DialogTitle>
+            <DialogDescription className="font-medium">Dispatch a secure onboarding token to a new identity node.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-6">
             <div className="space-y-1">
               <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Full Identity Name</label>
-              <Input placeholder="Command Officer" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
+              <Input placeholder="Command Officer" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Corporate Email</label>
-              <Input type="email" placeholder="officer@apn.com" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
+              <Input type="email" placeholder="officer@apn.com" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Designation</label>
-              <Input placeholder="Executive Management" value={newUser.designation} onChange={e => setNewUser({...newUser, designation: e.target.value})} />
+              <Input placeholder="Executive Management" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsCreateDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleCreateUser} disabled={isProcessing === 'create' || !newUser.email}>
-              {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Deployment'}
+            <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email}>
+              {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Dispatch Invitation'}
             </Button>
           </DialogFooter>
         </DialogContent>
