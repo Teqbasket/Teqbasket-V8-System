@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Users, 
@@ -64,6 +64,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const { hasPermission, profile } = usePermissions();
   const { user, logout } = useUser();
   const { preferences, updatePreferences } = useAudio();
@@ -77,7 +78,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
+    
     setIsSearching(true);
+    // Propagate to Global Search Page
+    router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    
     setTimeout(() => {
       setIsSearching(false);
     }, 800);
