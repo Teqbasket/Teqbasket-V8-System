@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* APN WebWorks Brand Tokens - Light Mode */
+    /* APN WebWorks Brand Tokens - Light Node */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
 
@@ -14,30 +14,46 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
+    /* Brand Colors */
     --primary: 221 83% 53%; /* Tech Blue */
     --primary-foreground: 210 40% 98%;
 
     --secondary: 215 20% 65%; /* Professional Slate */
     --secondary-foreground: 222 47% 11%;
 
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
-
-    --accent: 199 89% 48%; /* Bright Cyan Accent */
+    --accent: 199 89% 48%; /* Bright Cyan */
     --accent-foreground: 222 47% 11%;
+
+    /* Semantic Feedback Nodes */
+    --success: 142 71% 45%;
+    --success-foreground: 210 40% 98%;
+    
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 11%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
+
+    --info: 221 83% 53%;
+    --info-foreground: 210 40% 98%;
+
+    --muted: 214 32% 91%;
+    --muted-foreground: 215 16% 47%;
 
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 221 83% 53%;
 
     --radius: 1rem;
+    
+    /* Motion Durations */
+    --duration-fast: 150ms;
+    --duration-normal: 300ms;
+    --duration-slow: 500ms;
   }
 
   .dark {
-    /* APN WebWorks Brand Tokens - Dark Mode */
+    /* APN WebWorks Brand Tokens - Dark Node */
     --background: 222 47% 4%;
     --foreground: 210 40% 98%;
 
@@ -53,14 +69,20 @@
     --secondary: 217 33% 18%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 217 33% 18%;
-    --muted-foreground: 215 20% 65%;
-
     --accent: 199 89% 48%;
     --accent-foreground: 210 40% 98%;
 
+    --success: 142 71% 45%;
+    --success-foreground: 210 40% 98%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 11%;
+
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
+
+    --muted: 217 33% 18%;
+    --muted-foreground: 215 20% 65%;
 
     --border: 217 33% 18%;
     --input: 217 33% 18%;
@@ -70,7 +92,10 @@
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20; }
+  body { 
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
 }
 
 @layer utilities {
@@ -82,12 +107,20 @@
     @apply bg-background/70 backdrop-blur-lg border-b border-border/50 sticky top-0 z-[100];
   }
 
-  .soft-shadow {
-    @apply shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)];
+  .liquid-mesh {
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(var(--primary), 0.15) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(var(--accent), 0.1) 0, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(var(--primary), 0.15) 0, transparent 50%);
+    @apply animate-liquid;
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary animate-gradient;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary animate-gradient-text;
+  }
+
+  .soft-shadow {
+    @apply shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)];
   }
 }
 
@@ -103,22 +136,24 @@
   @apply bg-muted-foreground/10 rounded-full hover:bg-muted-foreground/20 transition-colors;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-@keyframes gradient {
+@keyframes gradient-text {
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
 
-.animate-gradient {
+@keyframes liquid {
+  0% { transform: scale(1) translate(0px, 0px); }
+  33% { transform: scale(1.1) translate(20px, -20px); }
+  66% { transform: scale(0.9) translate(-20px, 20px); }
+  100% { transform: scale(1) translate(0px, 0px); }
+}
+
+.animate-gradient-text {
   background-size: 200% auto;
-  animation: gradient 8s linear infinite;
+  animation: gradient-text 8s linear infinite;
+}
+
+.animate-liquid {
+  animation: liquid 20s ease-in-out infinite;
 }
