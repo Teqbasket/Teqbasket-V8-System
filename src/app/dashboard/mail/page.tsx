@@ -29,7 +29,13 @@ import {
   Maximize2,
   Minimize2,
   User,
-  CheckCircle2
+  CheckCircle2,
+  Link as LinkIcon,
+  Briefcase,
+  Layers,
+  FileSearch,
+  Zap,
+  CreditCard
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,11 +55,15 @@ import {
   DialogTitle, 
   DialogFooter 
 } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { db } from '@/core/firebase/client';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { generateAPNId } from '@/lib/id-generator';
 import type { EmailMessage, EmailFolder } from '@/types/domain';
 
 const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
@@ -73,6 +83,7 @@ export default function MailCenter() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   
   // Compose State
   const [composeForm, setComposeForm] = useState({
@@ -80,7 +91,12 @@ export default function MailCenter() {
     showCC: false, showBCC: false
   });
 
+  const [linkedNode, setLinkedNode] = useState<{ type: string; id: string }>({ type: 'NONE', id: '' });
+
   const { data: messages, loading } = useQueryMesh<EmailMessage>('emails');
+  const { data: clients } = useQueryMesh<any>('clients');
+  const { data: projects } = useQueryMesh<any>('projects');
+  const { data: invoices } = useQueryMesh<any>('invoices');
 
   const filteredMessages = useMemo(() => {
     let list = messages.filter(m => m.folder === activeFolder);
@@ -103,6 +119,7 @@ export default function MailCenter() {
   const handleCompose = (type: 'new' | 'reply' | 'reply-all' | 'forward' = 'new', source?: EmailMessage) => {
     if (type === 'new') {
       setComposeForm({ to: '', cc: '', bcc: '', subject: '', body: '', showCC: false, showBCC: false });
+      setLinkedNode({ type: 'NONE', id: '' });
     } else if (source) {
       const prefix = type === 'forward' ? 'Fwd: ' : 'Re: ';
       setComposeForm({
@@ -114,14 +131,54 @@ export default function MailCenter() {
         showCC: type === 'reply-all',
         showBCC: false
       });
+      setLinkedNode({ 
+        type: source.projectId ? 'PROJECT' : source.clientId ? 'CLIENT' : 'NONE', 
+        id: source.projectId || source.clientId || '' 
+      });
     }
     setIsComposeOpen(true);
   };
 
   const handleSend = async () => {
-    // In a real implementation, this would call a server action that triggers SMTP
-    toast({ title: "Message Dispatched", description: "Your email has been synchronized with the global mail mesh." });
-    setIsComposeOpen(false);
+    if (!user) return;
+    setIsSending(true);
+    try {
+      const serial = Math.floor(Math.random() * 1000000);
+      const displayId = generateAPNId('DOC', serial);
+      
+      const payload: any = {
+        mailboxId: user.uid,
+        from: { email: user.email!, name: user.displayName || 'Officer' },
+        to: composeForm.to.split(',').map(e => e.trim()),
+        cc: composeForm.cc ? composeForm.cc.split(',').map(e => e.trim()) : [],
+        bcc: composeForm.bcc ? composeForm.bcc.split(',').map(e => e.trim()) : [],
+        subject: composeForm.subject,
+        body: composeForm.body,
+        folder: 'SENT',
+        isRead: true,
+        isStarred: false,
+        hasAttachments: false,
+        attachments: [],
+        timestamp: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        isDeleted: false,
+        displayId,
+        // Context Links
+        clientId: linkedNode.type === 'CLIENT' ? linkedNode.id : null,
+        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : null,
+        invoiceId: linkedNode.type === 'INVOICE' ? linkedNode.id : null,
+      };
+
+      await addDoc(collection(db, 'emails'), payload);
+      
+      toast({ title: "Dispatch Synchronized", description: "Message propagated and recorded in corporate history." });
+      setIsComposeOpen(false);
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Propagation Error' });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -157,7 +214,7 @@ export default function MailCenter() {
           ))}
 
           <div className="pt-8 px-4 pb-2">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Registry Nodes</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Operational Mesh</p>
           </div>
           {['Client Updates', 'Operational', 'Legal'].map((label) => (
             <button key={label} className="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl hover:bg-secondary/10 transition-all text-sm font-bold text-muted-foreground hover:text-primary">
@@ -216,10 +273,8 @@ export default function MailCenter() {
                   <h4 className={cn("text-sm font-bold truncate tracking-tight", !msg.isRead ? "text-foreground" : "text-muted-foreground")}>
                     {msg.subject}
                   </h4>
-                  <p className="text-xs text-muted-foreground/60 line-clamp-1 font-medium">
-                    {msg.body.substring(0, 100)}...
-                  </p>
                   <div className="flex items-center gap-2 mt-1">
+                    {msg.projectId && <Badge variant="outline" className="text-[8px] bg-primary/5">Project</Badge>}
                     {msg.hasAttachments && <Paperclip className="w-3 h-3 text-muted-foreground/40" />}
                     {msg.isStarred && <Star className="w-3 h-3 text-orange-400 fill-orange-400" />}
                   </div>
@@ -241,7 +296,6 @@ export default function MailCenter() {
           </div>
         ) : (
           <>
-            {/* Header Actions */}
             <header className="p-6 border-b border-border/30 bg-secondary/5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="icon" className="rounded-xl"><Archive className="w-5 h-5" /></Button>
@@ -264,7 +318,6 @@ export default function MailCenter() {
               </div>
             </header>
 
-            {/* Email Detail Content */}
             <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
               <div className="space-y-6">
                 <h2 className="text-3xl font-black tracking-tighter leading-none">{selectedEmail.subject}</h2>
@@ -286,28 +339,39 @@ export default function MailCenter() {
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{format(selectedEmail.timestamp?.toDate() || new Date(), 'PPPP')}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground opacity-60">{format(selectedEmail.timestamp?.toDate() || new Date(), 'HH:mm (O)')}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Message Body */}
+              {/* Context Breadcrumb */}
+              {(selectedEmail.projectId || selectedEmail.clientId) && (
+                <div className="flex gap-2">
+                   {selectedEmail.projectId && (
+                     <Badge variant="outline" className="gap-2 py-1.5 px-4 rounded-xl bg-primary/5 text-primary border-primary/20">
+                       <Briefcase className="w-3 h-3" /> Project Node Linked
+                     </Badge>
+                   )}
+                   {selectedEmail.clientId && (
+                     <Badge variant="outline" className="gap-2 py-1.5 px-4 rounded-xl bg-accent/5 text-accent border-accent/20">
+                       <User className="w-3 h-3" /> Entity Node Linked
+                     </Badge>
+                   )}
+                </div>
+              )}
+
               <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap selection:bg-primary/20">
                 {selectedEmail.body}
               </div>
 
-              {/* Attachments Mesh */}
               {selectedEmail.hasAttachments && (
                 <div className="pt-12 border-t border-border/20">
                   <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
                     <Paperclip className="w-4 h-4" /> Technical Artifacts ({selectedEmail.attachments.length})
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {selectedEmail.attachments.map((file, i) => (
-                      <Card key={i} className="group border-none glass-card bg-secondary/5 hover:bg-secondary/10 transition-all p-4 flex items-center gap-4 cursor-pointer">
-                        <div className="w-10 h-10 bg-background rounded-xl flex items-center justify-center border border-border/50 group-hover:scale-110 transition-transform">
-                          <FileText className="w-5 h-5 text-primary" />
-                        </div>
+                      <Card key={i} className="group border-none glass-card bg-secondary/5 hover:bg-secondary/10 transition-all p-4 flex items-center gap-4">
+                        <FileText className="w-5 h-5 text-primary" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold truncate">{file.fileName}</p>
                           <p className="text-[9px] font-black uppercase opacity-40">{Math.round(file.size / 1024)} KB</p>
@@ -317,16 +381,6 @@ export default function MailCenter() {
                   </div>
                 </div>
               )}
-
-              {/* Quick Reply Node */}
-              <div className="pt-12">
-                <div className="p-8 rounded-[2rem] bg-secondary/10 border-2 border-dashed border-border/30 hover:border-primary/30 transition-all cursor-text group" onClick={() => handleCompose('reply', selectedEmail)}>
-                   <div className="flex items-center gap-4 text-muted-foreground/60 group-hover:text-primary transition-colors">
-                      <Reply className="w-5 h-5" />
-                      <p className="text-sm font-bold">Click here to clinically respond...</p>
-                   </div>
-                </div>
-              </div>
             </div>
           </>
         )}
@@ -336,13 +390,13 @@ export default function MailCenter() {
       {isComposeOpen && (
         <div className={cn(
           "fixed bottom-0 right-12 z-[150] transition-all duration-500 flex flex-col",
-          isMaximized ? "inset-12" : "w-[600px] h-[700px]"
+          isMaximized ? "inset-12" : "w-[600px] h-[750px]"
         )}>
           <Card className="flex-1 border-none shadow-[0_50px_100px_rgba(0,0,0,0.2)] rounded-t-[2.5rem] flex flex-col overflow-hidden glass-card">
             <header className="p-6 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <AtSign className="w-5 h-5" />
-                <h3 className="font-black text-sm uppercase tracking-widest">New Handshake Dispatch</h3>
+                <h3 className="font-black text-sm uppercase tracking-widest">Contextual Dispatch</h3>
               </div>
               <div className="flex items-center gap-1">
                 <Button variant="ghost" size="icon" onClick={() => setIsMaximized(!isMaximized)} className="text-white hover:bg-white/20 h-8 w-8 rounded-lg">
@@ -355,76 +409,84 @@ export default function MailCenter() {
             </header>
 
             <CardContent className="flex-1 p-0 flex flex-col overflow-hidden bg-background">
-              {/* To/CC/BCC Fields */}
               <div className="p-4 space-y-0.5 border-b border-border/30">
                 <div className="flex items-center gap-4 px-4 py-2">
                   <span className="text-[10px] font-black uppercase text-muted-foreground w-12">To</span>
                   <Input 
-                    variant="ghost" 
                     className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold"
                     placeholder="Recipients..."
                     value={composeForm.to}
                     onChange={e => setComposeForm({...composeForm, to: e.target.value})}
                   />
                   <div className="flex gap-2">
-                    <button onClick={() => setComposeForm({...composeForm, showCC: !composeForm.showCC})} className="text-[9px] font-black uppercase text-muted-foreground hover:text-primary transition-colors">CC</button>
-                    <button onClick={() => setComposeForm({...composeForm, showBCC: !composeForm.showBCC})} className="text-[9px] font-black uppercase text-muted-foreground hover:text-primary transition-colors">BCC</button>
+                    <button onClick={() => setComposeForm({...composeForm, showCC: !composeForm.showCC})} className="text-[9px] font-black uppercase text-muted-foreground">CC</button>
+                    <button onClick={() => setComposeForm({...composeForm, showBCC: !composeForm.showBCC})} className="text-[9px] font-black uppercase text-muted-foreground">BCC</button>
                   </div>
                 </div>
                 {composeForm.showCC && (
                   <div className="flex items-center gap-4 px-4 py-2 border-t border-border/10">
                     <span className="text-[10px] font-black uppercase text-muted-foreground w-12">Cc</span>
-                    <Input 
-                      variant="ghost" 
-                      className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold"
-                      value={composeForm.cc}
-                      onChange={e => setComposeForm({...composeForm, cc: e.target.value})}
-                    />
-                  </div>
-                )}
-                {composeForm.showBCC && (
-                  <div className="flex items-center gap-4 px-4 py-2 border-t border-border/10">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground w-12">Bcc</span>
-                    <Input 
-                      variant="ghost" 
-                      className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold"
-                      value={composeForm.bcc}
-                      onChange={e => setComposeForm({...composeForm, bcc: e.target.value})}
-                    />
+                    <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold" value={composeForm.cc} onChange={e => setComposeForm({...composeForm, cc: e.target.value})} />
                   </div>
                 )}
                 <div className="flex items-center gap-4 px-4 py-3 border-t border-border/10">
                   <span className="text-[10px] font-black uppercase text-muted-foreground w-12">Sub</span>
                   <Input 
-                    variant="ghost" 
                     className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-black"
                     placeholder="Technical Objective..."
                     value={composeForm.subject}
                     onChange={e => setComposeForm({...composeForm, subject: e.target.value})}
                   />
                 </div>
+                
+                {/* Linking Node */}
+                <div className="flex items-center gap-4 px-4 py-3 border-t border-border/10 bg-primary/5">
+                   <LinkIcon className="w-4 h-4 text-primary shrink-0" />
+                   <div className="flex gap-2 flex-1">
+                      <Select value={linkedNode.type} onValueChange={v => setLinkedNode({ type: v, id: '' })}>
+                         <SelectTrigger className="h-8 border-none bg-transparent text-[10px] font-black uppercase tracking-widest w-32 shadow-none">
+                            <SelectValue />
+                         </SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectItem value="NONE">No Link</SelectItem>
+                            <SelectItem value="CLIENT">Client</SelectItem>
+                            <SelectItem value="PROJECT">Project</SelectItem>
+                            <SelectItem value="INVOICE">Invoice</SelectItem>
+                         </SelectContent>
+                      </Select>
+                      
+                      {linkedNode.type !== 'NONE' && (
+                        <Select value={linkedNode.id} onValueChange={v => setLinkedNode({ ...linkedNode, id: v })}>
+                           <SelectTrigger className="h-8 border-none bg-transparent text-[10px] font-bold w-full shadow-none">
+                              <SelectValue placeholder={`Select ${linkedNode.type.toLowerCase()}...`} />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {linkedNode.type === 'CLIENT' && clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                              {linkedNode.type === 'PROJECT' && projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                              {linkedNode.type === 'INVOICE' && invoices.map(i => <SelectItem key={i.id} value={i.id}>{i.displayId}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                      )}
+                   </div>
+                </div>
               </div>
 
-              {/* Body Area */}
               <div className="flex-1 p-8">
                 <textarea 
-                  className="w-full h-full bg-transparent border-none focus:outline-none resize-none text-sm font-medium leading-relaxed custom-scrollbar"
-                  placeholder="Draft your corporate dispatch here..."
+                  className="w-full h-full bg-transparent border-none focus:outline-none resize-none text-sm font-medium leading-relaxed"
+                  placeholder="Draft corporate dispatch..."
                   value={composeForm.body}
                   onChange={e => setComposeForm({...composeForm, body: e.target.value})}
                 />
               </div>
 
-              {/* Footer Tools */}
               <footer className="p-6 border-t border-border/30 bg-secondary/5 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <Button onClick={handleSend} className="h-12 px-8 rounded-2xl gap-3 shadow-xl shadow-primary/30">
-                    Propagate Dispatch <SendHorizontal className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl"><Paperclip className="w-5 h-5 text-muted-foreground" /></Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl"><AtSign className="w-5 h-5 text-muted-foreground" /></Button>
-                </div>
-                <div className="flex items-center gap-2">
+                <Button onClick={handleSend} disabled={isSending} className="h-12 px-8 rounded-2xl gap-3 shadow-xl shadow-primary/30">
+                  {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+                  Propagate Dispatch
+                </Button>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" className="rounded-xl"><Paperclip className="w-5 h-5" /></Button>
                   <Button variant="ghost" size="icon" className="rounded-xl text-muted-foreground/40 hover:text-destructive"><Trash2 className="w-5 h-5" /></Button>
                 </div>
               </footer>
@@ -432,12 +494,6 @@ export default function MailCenter() {
           </Card>
         </div>
       )}
-
-      {/* Global Security Node */}
-      <div className="fixed bottom-6 left-6 opacity-30 flex items-center gap-3">
-         <Info className="w-4 h-4" />
-         <p className="text-[8px] font-black uppercase tracking-[0.3em]">AES-256 GCM • APN MAIL MESH • PROTECTED CONTEXT</p>
-      </div>
     </div>
   );
 }

@@ -53,7 +53,9 @@ import {
   Flag,
   Send,
   Lock,
-  User
+  User,
+  Mail,
+  Inbox
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, query, collection, onSnapshot, limit } from 'firebase/firestore';
@@ -84,36 +86,22 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task-management';
-import { toggleTimer } from '@/app/actions/time-tracking';
-import { createAgreementNode } from '@/app/actions/agreement-management';
-import { completeProjectNode } from '@/app/actions/project-management';
-import { sendMessage, initializeChatRoom } from '@/app/actions/chat-ops';
 import { db } from '@/core/firebase/client';
-import type { TaskStatus } from '@/types/domain';
+import type { TaskStatus, EmailMessage } from '@/types/domain';
 import Link from 'next/link';
-
-const STATUS_MESH: TaskStatus[] = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 export default function ProjectDetailNode() {
   const { id } = useParams();
   const router = useRouter();
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission, profile } = usePermissions();
-  const [currentTime, setCurrentTime] = useState(new Date());
-
+  const { profile } = usePermissions();
+  
   const isClient = profile?.roles?.includes('CLIENT');
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
-  const { data: staff } = useQueryMesh<any>('staff_members');
-  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
+  const { data: emails, loading: emailsLoading } = useQueryMesh<EmailMessage>('emails', [where('projectId', '==', id)]);
   const { data: timelineEvents } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
 
   // Chat Mesh State
@@ -130,24 +118,19 @@ export default function ProjectDetailNode() {
   useEffect(() => {
     if (!id || projectLoading || !project) return;
     
-    const setupRooms = async () => {
-      // 1. Client Hub (Public Project Chat)
-      const qPublic = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'PROJECT'), limit(1));
-      onSnapshot(qPublic, (snap) => {
-        if (!snap.empty) setProjectRoomId(snap.docs[0].id);
-        else initializeChatRoom({ type: 'PROJECT', participants: [...(project.team || []), project.clientId], title: `Mission Hub: ${project.title}`, projectId: id as string });
-      });
+    const qPublic = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'PROJECT'), limit(1));
+    const unsubPublic = onSnapshot(qPublic, (snap) => {
+      if (!snap.empty) setProjectRoomId(snap.docs[0].id);
+    });
 
-      // 2. Internal Hub (Team Only)
-      if (!isClient) {
-        const qInternal = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'INTERNAL'), limit(1));
-        onSnapshot(qInternal, (snap) => {
-          if (!snap.empty) setInternalRoomId(snap.docs[0].id);
-          else initializeChatRoom({ type: 'INTERNAL', participants: [...(project.team || [])], title: `Team Sync: ${project.title}`, projectId: id as string, isInternalOnly: true });
-        });
-      }
-    };
-    setupRooms();
+    if (!isClient) {
+      const qInternal = query(collection(db, 'chatRooms'), where('projectId', '==', id), where('type', '==', 'INTERNAL'), limit(1));
+      const unsubInternal = onSnapshot(qInternal, (snap) => {
+        if (!snap.empty) setInternalRoomId(snap.docs[0].id);
+      });
+      return () => { unsubPublic(); unsubInternal(); };
+    }
+    return () => unsubPublic();
   }, [id, projectLoading, project, isClient]);
 
   // Real-time Messages
@@ -160,28 +143,12 @@ export default function ProjectDetailNode() {
     return () => unsubscribe();
   }, [projectRoomId]);
 
-  useEffect(() => {
-    if (!internalRoomId) return;
-    const unsubscribe = onSnapshot(query(collection(db, 'chatRooms', internalRoomId, 'messages'), orderBy('timestamp', 'asc'), limit(50)), (snap) => {
-      setInternalMessages(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setTimeout(() => internalScrollRef.current?.scrollTo({ top: internalScrollRef.current.scrollHeight, behavior: 'smooth' }), 100);
-    });
-    return () => unsubscribe();
-  }, [internalRoomId]);
-
-  const handleSendChat = async (e: React.FormEvent, room: string, msg: string, setter: any) => {
-    e.preventDefault();
-    if (!room || !msg.trim() || !user) return;
-    setter('');
-    await sendMessage(room, { senderId: user.uid, senderName: user.displayName || 'Agent', content: msg.trim() });
-  };
-
   const tabItems = [
     { id: 'overview', label: 'Overview', icon: Briefcase },
-    { id: 'communication', label: 'Communication', icon: MessageSquare },
+    { id: 'communication', label: 'Chat Hub', icon: MessageSquare },
+    { id: 'emails', label: 'Emails', icon: Mail },
     { id: 'tasks', label: 'Tasks', icon: ClipboardCheck },
     { id: 'activity', label: 'Activity', icon: History },
-    { id: 'completion', label: 'Completion', icon: CheckCircle2 },
   ];
 
   if (projectLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
@@ -205,111 +172,46 @@ export default function ProjectDetailNode() {
           ))}
         </TabsList>
 
-        <TabsContent value="communication" className="animate-fade-in-up space-y-8">
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[600px]">
-              {/* Public/Client Hub */}
-              <Card className="border-none glass-card flex flex-col overflow-hidden">
-                <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
-                   <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                         <MessageSquare className="w-5 h-5 text-primary" />
-                      </div>
-                      <CardTitle className="text-lg font-black tracking-tight">Client Hub</CardTitle>
-                   </div>
-                   <Badge variant="outline" className="text-[8px] uppercase">Registry Live</Badge>
-                </CardHeader>
-                <CardContent className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar" ref={chatScrollRef}>
-                   {chatMessages.map(msg => (
-                     <div key={msg.id} className={cn("flex flex-col", msg.senderId === user?.uid ? "items-end" : "items-start")}>
-                        <div className={cn("max-w-[85%] p-3 rounded-2xl text-xs font-medium", msg.senderId === user?.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/10 border border-border/50 rounded-tl-none")}>
-                           <p className="text-[8px] font-black uppercase opacity-50 mb-1">{msg.senderName}</p>
-                           {msg.content}
-                        </div>
-                     </div>
-                   ))}
-                </CardContent>
-                <div className="p-4 border-t border-border/30">
-                   <form onSubmit={e => handleSendChat(e, projectRoomId!, newChatMessage, setNewChatMessage)} className="flex gap-3">
-                      <Input placeholder="Propagate to client..." className="rounded-xl h-11 bg-background" value={newChatMessage} onChange={e => setNewChatMessage(e.target.value)} />
-                      <Button type="submit" size="icon" className="h-11 w-11 rounded-xl"><Send className="w-4 h-4" /></Button>
-                   </form>
-                </div>
-              </Card>
-
-              {/* Team Only / Internal Hub */}
-              {!isClient ? (
-                <Card className="border-none glass-card border-primary/20 flex flex-col overflow-hidden bg-primary/[0.02]">
-                  <CardHeader className="p-6 border-b border-primary/10 bg-primary/5 flex flex-row items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                           <Lock className="w-5 h-5 text-primary" />
-                        </div>
-                        <CardTitle className="text-lg font-black tracking-tight">Internal Mission Sync</CardTitle>
-                     </div>
-                     <Badge variant="outline" className="text-[8px] uppercase border-primary/30 text-primary">Team Only</Badge>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar" ref={internalScrollRef}>
-                     {internalMessages.map(msg => (
-                       <div key={msg.id} className={cn("flex flex-col", msg.senderId === user?.uid ? "items-end" : "items-start")}>
-                          <div className={cn("max-w-[85%] p-3 rounded-2xl text-xs font-medium", msg.senderId === user?.uid ? "bg-primary/20 text-foreground rounded-tr-none border border-primary/20" : "bg-background border border-border/50 rounded-tl-none")}>
-                             <p className="text-[8px] font-black uppercase opacity-50 mb-1">{msg.senderName}</p>
-                             {msg.content}
-                          </div>
-                       </div>
-                     ))}
-                  </CardContent>
-                  <div className="p-4 border-t border-primary/10">
-                     <form onSubmit={e => handleSendChat(e, internalRoomId!, newInternalMessage, setNewInternalMessage)} className="flex gap-3">
-                        <Input placeholder="Internal team brief..." className="rounded-xl h-11 bg-background border-primary/10" value={newInternalMessage} onChange={e => setNewInternalMessage(e.target.value)} />
-                        <Button type="submit" size="icon" className="h-11 w-11 rounded-xl bg-primary shadow-xl shadow-primary/20"><Send className="w-4 h-4" /></Button>
-                     </form>
-                  </div>
-                </Card>
-              ) : (
-                <Card className="border-none glass-card p-12 flex flex-col items-center justify-center text-center space-y-4">
-                   <div className="w-16 h-16 bg-secondary/10 rounded-2xl flex items-center justify-center">
-                      <ShieldCheck className="w-8 h-8 text-muted-foreground" />
-                   </div>
-                   <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Internal telemetry restricted</p>
-                </Card>
-              )}
-           </div>
-        </TabsContent>
-
-        <TabsContent value="activity" className="animate-fade-in-up">
+        <TabsContent value="overview" className="animate-fade-in-up">
            <Card className="border-none glass-card p-10">
-              <div className="space-y-8">
-                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><History className="w-6 h-6 text-primary" /> Forensic Mission Timeline</h3>
-                 <div className="space-y-8 relative">
-                    <div className="absolute left-6 top-2 bottom-0 w-[2px] bg-border/50" />
-                    {timelineEvents.map((log: any, i: number) => (
-                      <div key={i} className="flex gap-8 relative z-10 group">
-                         <div className="w-12 h-12 rounded-xl bg-background border-2 border-primary flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                            {log.action.includes('CHAT') ? <MessageSquare className="w-5 h-5 text-primary" /> : <Activity className="w-5 h-5 text-primary" />}
-                         </div>
-                         <div className="flex-1 pb-8 border-b border-border/30">
-                            <div className="flex justify-between items-start mb-2">
-                               <p className="text-xs font-black uppercase tracking-widest text-primary">{log.action.replace(/_/g, ' ')}</p>
-                               <span className="text-[10px] font-bold text-muted-foreground">{log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'Recently'}</span>
-                            </div>
-                            <p className="text-sm font-medium text-muted-foreground">{log.actorEmail} initialized a technical handshake node.</p>
-                            {log.metadata?.roomId && (
-                               <Link href="/dashboard/chat" className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-primary mt-3 hover:underline">
-                                  Access Room Mesh <ChevronRight className="w-3 h-3" />
-                               </Link>
-                            )}
-                         </div>
-                      </div>
-                    ))}
-                 </div>
+              <div className="space-y-6">
+                <h3 className="text-2xl font-black tracking-tight">Mission Narrative</h3>
+                <p className="text-muted-foreground leading-relaxed text-lg">{project.description}</p>
               </div>
            </Card>
         </TabsContent>
 
-        {/* Fallback tabs */}
-        {['overview', 'tasks', 'completion'].map(tid => (
+        <TabsContent value="emails" className="animate-fade-in-up">
+           {emailsLoading ? (
+             <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
+           ) : emails.length === 0 ? (
+             <EmptyState icon={Mail} title="No Linked Dispatches" description="No corporate email nodes have been clinically anchored to this mission." />
+           ) : (
+             <div className="space-y-4">
+                {emails.map(msg => (
+                  <Card key={msg.id} className="border-none glass-card p-6 group hover:bg-primary/5 transition-all">
+                    <div className="flex justify-between items-start mb-4">
+                       <div className="flex items-center gap-4">
+                          <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
+                             {msg.folder === 'INBOX' ? <Inbox className="w-5 h-5" /> : <Send className="w-5 h-5" />}
+                          </div>
+                          <div>
+                             <p className="font-bold text-sm">{msg.subject}</p>
+                             <p className="text-[10px] font-black uppercase text-muted-foreground">{msg.folder} • {format(msg.timestamp?.toDate() || new Date(), 'MMM dd, HH:mm')}</p>
+                          </div>
+                       </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed ml-14">{msg.body}</p>
+                  </Card>
+                ))}
+             </div>
+           )}
+        </TabsContent>
+
+        {/* Other Tabs Placeholder */}
+        {['communication', 'tasks', 'activity'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up">
-             <div className="flex items-center justify-center p-32"><Loader2 className="animate-spin" /></div>
+             <div className="p-24 text-center opacity-40"><Loader2 className="animate-spin mx-auto" /></div>
           </TabsContent>
         ))}
       </Tabs>

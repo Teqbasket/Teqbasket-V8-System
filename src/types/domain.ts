@@ -111,6 +111,12 @@ export interface EmailMessage extends BaseEntity {
   threadId?: string;
   replyToId?: string;
   timestamp: any;
+  // Association Links
+  clientId?: string;
+  projectId?: string;
+  invoiceId?: string;
+  bookingId?: string;
+  taskId?: string;
 }
 
 // =========================================================================
