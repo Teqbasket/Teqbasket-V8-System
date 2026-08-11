@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -23,7 +22,9 @@ import {
   CreditCard,
   Mail,
   Zap,
-  BarChart4
+  BarChart4,
+  Cpu,
+  LogOut
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -63,28 +64,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ];
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden selection:bg-primary selection:text-primary-foreground">
-      {/* Sidebar */}
+    <div className="flex h-screen bg-background overflow-hidden">
+      {/* Sidebar - Liquid Design */}
       <aside 
         className={cn(
-          "transition-all duration-300 border-r bg-card flex flex-col z-50",
+          "transition-all duration-500 border-r glass-card flex flex-col z-[60]",
           collapsed ? 'w-20' : 'w-72'
         )}
       >
-        <div className="h-16 flex items-center px-6 border-b shrink-0">
+        <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shrink-0">
-              <span className="text-primary-foreground font-bold text-lg">A</span>
+            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
+              <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
-            {!collapsed && <span className="font-bold text-lg truncate tracking-tight">Business OS</span>}
+            {!collapsed && (
+              <div className="flex flex-col">
+                <span className="font-bold text-lg tracking-tighter leading-none">APN OS</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">WebWorks</span>
+              </div>
+            )}
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
+        <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar scroll-smooth">
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-2">
               {!collapsed && (
-                <h4 className="px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+                <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
                   {group.label}
                 </h4>
               )}
@@ -95,21 +101,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     key={item.label}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-3 p-3 rounded-xl transition-all duration-200 group relative",
+                      "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
                       isActive 
-                        ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" 
-                        : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
+                        : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <item.icon className={cn(
-                      "w-5 h-5 shrink-0 transition-colors",
-                      isActive ? "text-primary-foreground" : "group-hover:text-primary"
+                      "w-5 h-5 shrink-0 transition-all duration-300",
+                      isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
                     )} />
-                    {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+                    {!collapsed && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
                     {collapsed && (
-                      <div className="absolute left-full ml-2 px-2 py-1 bg-primary text-primary-foreground text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                      <div className="absolute left-full ml-4 px-3 py-2 bg-popover text-popover-foreground text-xs font-bold rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none shadow-2xl border z-50 whitespace-nowrap">
                         {item.label}
                       </div>
+                    )}
+                    {isActive && !collapsed && (
+                      <div className="absolute right-3 w-1.5 h-1.5 bg-primary-foreground rounded-full" />
                     )}
                   </Link>
                 );
@@ -118,53 +127,70 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           ))}
         </nav>
 
-        <div className="p-4 border-t space-y-2">
+        <div className="p-4 border-t border-border/30 space-y-3">
           <ThemeToggle />
           <button 
             onClick={() => setCollapsed(!collapsed)}
-            className="w-full flex items-center justify-center p-2 rounded-lg hover:bg-secondary transition-colors"
+            className="w-full flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
           >
-            {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+            {collapsed ? (
+              <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+            ) : (
+              <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground group-hover:text-primary">
+                <ChevronLeft className="w-5 h-5" />
+                <span>Collapse Interface</span>
+              </div>
+            )}
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Viewport Mesh */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Topbar */}
-        <header className="h-16 bg-card border-b px-6 flex items-center justify-between z-40">
-          <div className="flex items-center gap-4 flex-1">
-            <div className="relative max-w-md w-full hidden sm:block">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        {/* Topbar - Glass Mesh */}
+        <header className="h-20 glass-nav px-8 flex items-center justify-between z-50">
+          <div className="flex items-center gap-6 flex-1">
+            <div className="relative max-w-lg w-full hidden lg:block">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
                 type="text" 
-                placeholder="Query Business OS Mesh..." 
-                className="w-full pl-10 pr-4 py-2 bg-secondary/50 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                placeholder="Query OS Intelligence Layer..." 
+                className="w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-primary/5 transition-all font-medium"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button className="relative p-2 rounded-full hover:bg-secondary transition-colors group">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-destructive rounded-full border-2 border-background group-hover:scale-110 transition-transform"></span>
-            </button>
-            <div className="flex items-center gap-3 pl-4 border-l">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all group border border-transparent hover:border-border">
+                <Bell className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
+                <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background group-hover:scale-125 transition-transform animate-pulse"></span>
+              </button>
+              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all group border border-transparent hover:border-border">
+                <MessageSquare className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
+              </button>
+            </div>
+            
+            <div className="h-10 w-[1px] bg-border/50 mx-2" />
+
+            <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold leading-none">Alex Rivera</p>
-                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mt-1">Master Admin / CEO</p>
+                <p className="text-sm font-bold tracking-tight">Alex Rivera</p>
+                <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Master Executive</p>
               </div>
-              <Avatar className="h-9 w-9 border-2 border-primary/20">
-                <AvatarImage src="https://github.com/shadcn.png" />
-                <AvatarFallback className="bg-primary/10 text-primary">AR</AvatarFallback>
-              </Avatar>
+              <div className="group relative">
+                <Avatar className="h-11 w-11 border-2 border-primary/20 shadow-lg group-hover:border-primary transition-all cursor-pointer">
+                  <AvatarImage src="https://github.com/shadcn.png" />
+                  <AvatarFallback className="bg-primary/5 text-primary font-bold">AR</AvatarFallback>
+                </Avatar>
+              </div>
             </div>
           </div>
         </header>
 
-        {/* Viewport */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar">
-          <div className="max-w-7xl mx-auto space-y-8 animate-fade-in-up">
+        {/* Global Viewport */}
+        <main className="flex-1 overflow-y-auto p-8 lg:p-12 custom-scrollbar bg-[radial-gradient(circle_at_top_right,var(--tw-gradient-from),transparent_50%)] from-primary/5 to-transparent">
+          <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
             {children}
           </div>
         </main>
