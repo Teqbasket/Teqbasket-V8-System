@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -18,23 +17,135 @@ import {
   Layers,
   Zap,
   Tag,
-  Monitor
+  Monitor,
+  CheckCircle2,
+  Loader2,
+  X,
+  Code,
+  Shield,
+  Smartphone,
+  Globe,
+  PieChart
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
+import { db } from '@/core/firebase/client';
+import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+
+const ICON_OPTIONS = [
+  { value: 'Zap', icon: Zap, label: 'Performance' },
+  { value: 'Shield', icon: Shield, label: 'Security' },
+  { value: 'PieChart', icon: PieChart, label: 'Analytics' },
+  { value: 'Layout', icon: Layout, label: 'Interface' },
+  { value: 'Globe', icon: Globe, label: 'Global' },
+  { value: 'Smartphone', icon: Smartphone, label: 'Mobile' },
+  { value: 'Code', icon: Code, label: 'Development' },
+];
 
 export default function CMSManager() {
   const [activeTab, setActiveTab] = useState('blogs');
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Service Editor State
+  const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<any>(null);
+  const [serviceForm, setServiceForm] = useState({
+    title: '',
+    description: '',
+    icon: 'Zap',
+    displayOrder: 0,
+    features: ['']
+  });
 
   // Unified CMS Telemetry Mesh
   const { data: blogs, loading: loadingBlogs } = useQueryMesh<any>('blogs');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('portfolio');
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services');
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews');
+
+  const handleOpenServiceDialog = (service: any = null) => {
+    if (service) {
+      setSelectedService(service);
+      setServiceForm({
+        title: service.title,
+        description: service.description,
+        icon: service.icon || 'Zap',
+        displayOrder: service.displayOrder || 0,
+        features: service.features || ['']
+      });
+    } else {
+      setSelectedService(null);
+      setServiceForm({
+        title: '',
+        description: '',
+        icon: 'Zap',
+        displayOrder: services.length,
+        features: ['']
+      });
+    }
+    setIsServiceDialogOpen(true);
+  };
+
+  const handleSaveService = async () => {
+    setIsProcessing(true);
+    try {
+      if (selectedService) {
+        const serviceRef = doc(db, 'services', selectedService.id);
+        await updateDoc(serviceRef, {
+          ...serviceForm,
+          updatedAt: serverTimestamp()
+        });
+        toast({ title: 'Service Stabilized', description: 'The service node has been updated in the registry.' });
+      } else {
+        await addDoc(collection(db, 'services'), {
+          ...serviceForm,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          isDeleted: false
+        });
+        toast({ title: 'Service Propagated', description: 'A new service node has been added to the mesh.' });
+      }
+      setIsServiceDialogOpen(false);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Operation Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (!confirm('Are you sure you want to clinically remove this service from the registry?')) return;
+    setIsProcessing(true);
+    try {
+      await updateDoc(doc(db, 'services', id), {
+        isDeleted: true,
+        updatedAt: serverTimestamp()
+      });
+      toast({ title: 'Service Purged', description: 'The service node has been removed.' });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Purge Failed', description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   return (
     <div className="space-y-12 pb-12">
@@ -47,9 +158,12 @@ export default function CMSManager() {
             Neural control node for corporate identity, insights, and reputation.
           </p>
         </div>
-        <button className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25">
+        <button 
+          onClick={() => activeTab === 'services' ? handleOpenServiceDialog() : null}
+          className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25"
+        >
           <Plus className="w-5 h-5" />
-          Create Content
+          Create {activeTab.slice(0, -1)}
         </button>
       </div>
 
@@ -157,19 +271,38 @@ export default function CMSManager() {
 
         <TabsContent value="services" className="animate-fade-in-up">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {services.map((service: any) => (
-              <Card key={service.id} className="border-none glass-card p-8 group">
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <Zap className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-xl font-black tracking-tight mb-4">{service.title}</h3>
-                <p className="text-sm text-muted-foreground font-medium mb-6">{service.description}</p>
-                <div className="flex justify-between items-center pt-4 border-t border-border/10">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Order: {service.displayOrder}</span>
-                  <button className="text-primary hover:opacity-80"><Edit3 className="w-4 h-4" /></button>
-                </div>
-              </Card>
-            ))}
+            {services.length === 0 ? (
+              <div className="col-span-3">
+                <Card className="border-none glass-card p-12 text-center">
+                  <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No service nodes registered.</p>
+                </Card>
+              </div>
+            ) : (
+              services.map((service: any) => (
+                <Card key={service.id} className="border-none glass-card p-8 group relative">
+                  <div className="absolute top-4 right-4 flex gap-2">
+                    <button onClick={() => handleOpenServiceDialog(service)} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all">
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => handleDeleteService(service.id)} className="p-2 rounded-xl hover:bg-destructive/10 text-destructive transition-all">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    {(() => {
+                      const Icon = ICON_OPTIONS.find(i => i.value === service.icon)?.icon || Zap;
+                      return <Icon className="w-6 h-6 text-primary" />;
+                    })()}
+                  </div>
+                  <h3 className="text-xl font-black tracking-tight mb-4">{service.title}</h3>
+                  <p className="text-sm text-muted-foreground font-medium mb-6 line-clamp-3">{service.description}</p>
+                  <div className="flex justify-between items-center pt-4 border-t border-border/10">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Display Order: {service.displayOrder}</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary">{service.features?.length || 0} Features</span>
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
         </TabsContent>
 
@@ -224,6 +357,103 @@ export default function CMSManager() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Service Editor Dialog */}
+      <Dialog open={isServiceDialogOpen} onOpenChange={setIsServiceDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">{selectedService ? 'Edit Service Node' : 'Initialize Service Node'}</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate a clinical service offering for the public digital mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Service Title</label>
+                <Input 
+                  placeholder="e.g. Executive ERP Mesh" 
+                  value={serviceForm.title} 
+                  onChange={e => setServiceForm({...serviceForm, title: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Icon</label>
+                <Select value={serviceForm.icon} onValueChange={v => setServiceForm({...serviceForm, icon: v})}>
+                  <SelectTrigger className="rounded-2xl">
+                    <SelectValue placeholder="Select icon" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    {ICON_OPTIONS.map(opt => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        <div className="flex items-center gap-2">
+                          <opt.icon className="w-4 h-4" />
+                          <span>{opt.label}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Propagation Description</label>
+              <Textarea 
+                placeholder="Describe the clinical value proposition..." 
+                className="min-h-[100px]"
+                value={serviceForm.description}
+                onChange={e => setServiceForm({...serviceForm, description: e.target.value})}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Feature Nodes</label>
+                <Button variant="ghost" size="sm" onClick={() => setServiceForm({...serviceForm, features: [...serviceForm.features, '']})} className="h-8 text-[10px] font-black uppercase">
+                  <Plus className="w-3 h-3 mr-1" /> Add Feature
+                </Button>
+              </div>
+              <div className="space-y-3">
+                {serviceForm.features.map((feature, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input 
+                      placeholder={`Feature ${idx + 1}`} 
+                      value={feature} 
+                      onChange={e => {
+                        const newFeatures = [...serviceForm.features];
+                        newFeatures[idx] = e.target.value;
+                        setServiceForm({...serviceForm, features: newFeatures});
+                      }}
+                    />
+                    {serviceForm.features.length > 1 && (
+                      <Button variant="ghost" size="icon" onClick={() => setServiceForm({...serviceForm, features: serviceForm.features.filter((_, i) => i !== idx)})} className="rounded-xl shrink-0">
+                        <X className="w-4 h-4 text-muted-foreground" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Display Priority (Order)</label>
+              <Input 
+                type="number" 
+                value={serviceForm.displayOrder} 
+                onChange={e => setServiceForm({...serviceForm, displayOrder: parseInt(e.target.value)})} 
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsServiceDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button onClick={handleSaveService} disabled={isProcessing || !serviceForm.title} className="shadow-2xl px-12">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              {selectedService ? 'Stabilize Service' : 'Propagate Service'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

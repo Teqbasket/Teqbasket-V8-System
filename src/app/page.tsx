@@ -1,13 +1,39 @@
-
 'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRight, Shield, BarChart3, Globe, Zap, Cpu, ArrowRight, Layout, PieChart, Lock, Users } from 'lucide-react';
+import { 
+  ChevronRight, 
+  Shield, 
+  BarChart3, 
+  Globe, 
+  Zap, 
+  Cpu, 
+  ArrowRight, 
+  Layout, 
+  PieChart, 
+  Lock, 
+  Users,
+  Smartphone,
+  Code,
+  Loader2
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { orderBy } from 'firebase/firestore';
+
+const ICON_MAP: Record<string, any> = {
+  Zap, Shield, PieChart, Layout, Globe, Smartphone, Code
+};
 
 export default function Home() {
+  // Synchronize Services from Firestore Mesh
+  const { data: services, loading: loadingServices } = useQueryMesh<any>(
+    'services',
+    [orderBy('displayOrder', 'asc')]
+  );
+
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground">
       {/* Liquid Navigation */}
@@ -114,63 +140,41 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              { 
-                icon: Shield, 
-                title: "Executive Command", 
-                desc: "High-density telemetry for CEO and Stakeholders with real-time profitability auditing.",
-                color: "text-primary",
-                bg: "bg-primary/10"
-              },
-              { 
-                icon: PieChart, 
-                title: "Finance Engine", 
-                desc: "Automated billing, Stripe-integrated ledger, and deep-scan expense monitoring.",
-                color: "text-accent",
-                bg: "bg-accent/10"
-              },
-              { 
-                icon: Layout, 
-                title: "Public CMS Node", 
-                desc: "Manage corporate identity, portfolio, and industry insights via the neural dashboard.",
-                color: "text-purple-500",
-                bg: "bg-purple-500/10"
-              },
-              { 
-                icon: Zap, 
-                title: "DevOps Sentinel", 
-                desc: "Real-time health telemetry, domain renewal locks, and high-performance server monitoring.",
-                color: "text-orange-500",
-                bg: "bg-orange-500/10"
-              },
-              { 
-                icon: Globe, 
-                title: "Global CRM", 
-                desc: "Lead propagation, automated SMS notifications, and 360-degree client lifecycle tracking.",
-                color: "text-green-500",
-                bg: "bg-green-500/10"
-              },
-              { 
-                icon: Lock, 
-                title: "Security Kernel", 
-                desc: "Role-based access controls, AES-256 encrypted session vaults, and global audit logs.",
-                color: "text-blue-500",
-                bg: "bg-blue-500/10"
-              }
-            ].map((feature, i) => (
-              <div key={i} className="group p-10 rounded-[2rem] glass-card border border-border/50 hover:shadow-2xl transition-all duration-500 hover:-translate-y-2">
-                <div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500 shadow-inner", feature.bg)}>
-                  <feature.icon className={cn("w-8 h-8", feature.color)} />
+          {loadingServices ? (
+            <div className="flex items-center justify-center py-24">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+            </div>
+          ) : services.length === 0 ? (
+            <div className="text-center py-24 border-2 border-dashed border-border/30 rounded-[3rem]">
+              <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">No services propagated to the mesh.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {services.map((service: any, i: number) => (
+                <div key={service.id} className="group p-10 rounded-[2rem] glass-card border border-border/50 hover:shadow-2xl transition-all duration-500 hover:-translate-y-2">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500 shadow-inner bg-primary/10">
+                    {(() => {
+                      const IconComp = ICON_MAP[service.icon] || Zap;
+                      return <IconComp className="w-8 h-8 text-primary" />;
+                    })()}
+                  </div>
+                  <h3 className="text-2xl font-black mb-4 tracking-tight">{service.title}</h3>
+                  <p className="text-muted-foreground leading-relaxed font-medium line-clamp-3">{service.description}</p>
+                  <ul className="mt-6 space-y-2">
+                    {service.features?.slice(0, 3).map((feature: string, idx: number) => (
+                      <li key={idx} className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                        <div className="w-1 h-1 bg-primary rounded-full" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-8 pt-8 border-t border-border/20 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-all">
+                    Deep Dive Node <ArrowRight className="w-3 h-3" />
+                  </div>
                 </div>
-                <h3 className="text-2xl font-black mb-4 tracking-tight">{feature.title}</h3>
-                <p className="text-muted-foreground leading-relaxed font-medium">{feature.desc}</p>
-                <div className="mt-8 pt-8 border-t border-border/20 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-all">
-                  Deep Dive Node <ArrowRight className="w-3 h-3" />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
