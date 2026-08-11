@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -38,7 +38,8 @@ import {
   UserPlus,
   X,
   Target,
-  Timer
+  Timer,
+  TriangleAlert
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -63,7 +64,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, differenceInHours, differenceInMinutes, isBefore } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -79,6 +80,13 @@ export default function ProjectDetailNode() {
   const { user } = useUser();
   const { toast } = useToast();
   const { hasPermission } = usePermissions();
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Real-time clock for countdowns
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   // High-Fidelity Data Synchronization
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
@@ -157,6 +165,34 @@ export default function ProjectDetailNode() {
 
   const teamMembers = staff.filter((s: any) => project.team?.includes(s.uid));
   const availableAssignees = showAllStaff ? staff : teamMembers;
+
+  const getCountdown = (dueDate: string) => {
+    const due = new Date(dueDate);
+    if (isBefore(due, currentTime)) return "OVERDUE";
+    const hours = differenceInHours(due, currentTime);
+    if (hours > 48) return format(due, 'MMM dd');
+    if (hours >= 1) return `${hours}h left`;
+    const mins = differenceInMinutes(due, currentTime);
+    return `${mins}m left`;
+  };
+
+  const priorityWeight: Record<string, number> = {
+    'URGENT': 5,
+    'CRITICAL': 4,
+    'HIGH': 3,
+    'NORMAL': 2,
+    'LOW': 1
+  };
+
+  const sortedTasks = [...tasks].sort((a, b) => {
+    // Pin Urgent/Critical near top
+    const weightA = priorityWeight[a.priority] || 0;
+    const weightB = priorityWeight[b.priority] || 0;
+    if (weightA !== weightB) return weightB - weightA;
+    // Then sort by due date
+    if (a.dueDate && b.dueDate) return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    return 0;
+  });
 
   const tabItems = [
     { id: 'overview', label: 'Overview', icon: Briefcase },
@@ -342,48 +378,64 @@ export default function ProjectDetailNode() {
             />
           ) : (
             <div className="grid grid-cols-1 gap-4">
-              {tasks.map((task: any) => (
-                <Card key={task.id} className="border-none glass-card group hover:bg-secondary/10 transition-all overflow-hidden">
-                  <CardContent className="p-6 flex items-center justify-between">
-                    <div className="flex items-center gap-6 flex-1">
-                      <div className={cn(
-                        "w-12 h-12 rounded-2xl flex items-center justify-center border",
-                        task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-primary/5 border-primary/10 text-primary"
-                      )}>
-                        {task.status === 'DONE' ? <CheckCircle2 className="w-6 h-6" /> : <Target className="w-6 h-6" />}
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-3">
-                          <p className="font-bold text-lg group-hover:text-primary transition-colors">{task.title}</p>
-                          <Badge variant={task.priority === 'CRITICAL' ? 'destructive' : 'default'} className="text-[8px]">
-                            {task.priority}
-                          </Badge>
+              {sortedTasks.map((task: any) => {
+                const isUrgent = task.priority === 'URGENT';
+                return (
+                  <Card key={task.id} className={cn(
+                    "border-none glass-card group hover:bg-secondary/10 transition-all overflow-hidden relative",
+                    isUrgent && "border-2 border-destructive/20 animate-urgent-glow bg-destructive/5"
+                  )}>
+                    <CardContent className="p-6 flex items-center justify-between">
+                      <div className="flex items-center gap-6 flex-1">
+                        <div className={cn(
+                          "w-12 h-12 rounded-2xl flex items-center justify-center border",
+                          task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-500" : 
+                          isUrgent ? "bg-destructive/20 border-destructive/30 text-destructive" :
+                          "bg-primary/5 border-primary/10 text-primary"
+                        )}>
+                          {task.status === 'DONE' ? <CheckCircle2 className="w-6 h-6" /> : isUrgent ? <TriangleAlert className="w-6 h-6" /> : <Target className="w-6 h-6" />}
                         </div>
-                        <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
-                          <span className="font-mono text-primary/60">{task.displayId}</span>
-                          <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> {task.estimatedHours}h Est.</span>
-                          {task.dueDate && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Due {format(new Date(task.dueDate), 'MMM dd')}</span>}
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-3">
+                            <p className="font-bold text-lg group-hover:text-primary transition-colors">{task.title}</p>
+                            <Badge variant={isUrgent || task.priority === 'CRITICAL' ? 'destructive' : 'default'} className="text-[8px]">
+                              {task.priority}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
+                            <span className="font-mono text-primary/60">{task.displayId}</span>
+                            <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> {task.estimatedHours}h Est.</span>
+                            {task.dueDate && (
+                              <span className={cn(
+                                "flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border/50",
+                                isUrgent && "text-destructive border-destructive/30 bg-destructive/5 font-black"
+                              )}>
+                                <Calendar className="w-3 h-3" /> 
+                                {isUrgent ? `ACTION REQUIRED: ${getCountdown(task.dueDate)}` : `Due ${format(new Date(task.dueDate), 'MMM dd')}`}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-8">
-                       <div className="flex -space-x-2">
-                          {task.assignees?.map((uid: string) => {
-                            const m = staff.find((s: any) => s.uid === uid);
-                            return (
-                              <Avatar key={uid} className="h-8 w-8 border-2 border-background">
-                                <AvatarFallback className="text-[10px] font-bold">{m?.name?.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                            );
-                          })}
-                       </div>
-                       <StatusIndicator status={task.status === 'DONE' ? 'success' : 'pending'} label={task.status} />
-                       <Button variant="ghost" size="icon" className="rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                      <div className="flex items-center gap-8">
+                         <div className="flex -space-x-2">
+                            {task.assignees?.map((uid: string) => {
+                              const m = staff.find((s: any) => s.uid === uid);
+                              return (
+                                <Avatar key={uid} className="h-8 w-8 border-2 border-background">
+                                  <AvatarFallback className="text-[10px] font-bold">{m?.name?.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                              );
+                            })}
+                         </div>
+                         <StatusIndicator status={task.status === 'DONE' ? 'success' : isUrgent ? 'error' : 'pending'} label={task.status} />
+                         <Button variant="ghost" size="icon" className="rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </TabsContent>
@@ -424,14 +476,15 @@ export default function ProjectDetailNode() {
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Phase</label>
                 <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
-                  <SelectTrigger className="rounded-2xl">
+                  <SelectTrigger className={cn("rounded-2xl", taskForm.priority === 'URGENT' && "border-destructive text-destructive font-black")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl">
-                    <SelectItem value="LOW">LOW</SelectItem>
-                    <SelectItem value="NORMAL">NORMAL</SelectItem>
-                    <SelectItem value="HIGH">HIGH</SelectItem>
+                    <SelectItem value="URGENT">URGENT (P0)</SelectItem>
                     <SelectItem value="CRITICAL">CRITICAL</SelectItem>
+                    <SelectItem value="HIGH">HIGH</SelectItem>
+                    <SelectItem value="NORMAL">NORMAL</SelectItem>
+                    <SelectItem value="LOW">LOW</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -531,10 +584,10 @@ export default function ProjectDetailNode() {
             <Button 
               onClick={handleCreateTask} 
               disabled={isProcessing || !taskForm.title || taskForm.assignees.length === 0} 
-              className="px-12 shadow-2xl"
+              className={cn("px-12 shadow-2xl", taskForm.priority === 'URGENT' && "bg-destructive hover:bg-destructive/90")}
             >
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
-              Propagate Task Node
+              {taskForm.priority === 'URGENT' ? 'Deploy Urgent Node' : 'Propagate Task Node'}
             </Button>
           </DialogFooter>
         </DialogContent>

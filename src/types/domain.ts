@@ -209,7 +209,7 @@ export interface Project extends BaseEntity {
 // =========================================================================
 
 export type TaskStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE' | 'BLOCKED' | 'CANCELLED';
-export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
 export type TaskReviewState = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
 
 export interface TaskComment {

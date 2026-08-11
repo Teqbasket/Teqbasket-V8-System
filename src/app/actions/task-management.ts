@@ -41,13 +41,13 @@ export async function createTaskNode(actorUid: string, data: any) {
         const notifRef = adminDb.collection('notifications').doc();
         batch.set(notifRef, {
           type: 'TASK_ASSIGNMENT',
-          title: 'New Mission Task',
+          title: data.priority === 'URGENT' ? 'URGENT MISSION ASSIGNMENT' : 'New Mission Task',
           message: `You have been assigned to task: ${data.title} [${displayId}] within Project: ${data.projectTitle}`,
           resource: 'tasks',
           resourceId: docRef.id,
           recipientUid: uid,
           status: 'unread',
-          severity: data.priority === 'CRITICAL' || data.priority === 'HIGH' ? 'critical' : 'info',
+          severity: ['URGENT', 'CRITICAL', 'HIGH'].includes(data.priority) ? 'critical' : 'info',
           createdAt: timestamp,
           updatedAt: timestamp,
           isDeleted: false
@@ -58,13 +58,13 @@ export async function createTaskNode(actorUid: string, data: any) {
 
     // 3. Forensic Logging
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'system-agent',
       action: 'TASK_CREATE',
       resource: 'tasks',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, projectId: data.projectId, title: data.title }
+      metadata: { displayId, projectId: data.projectId, title: data.title, priority: data.priority }
     });
 
     return { success: true, id: docRef.id, displayId };

@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -126,6 +127,10 @@
   .soft-shadow {
     @apply shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)];
   }
+
+  .animate-urgent-glow {
+    animation: urgent-glow 2s ease-in-out infinite;
+  }
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -153,6 +158,11 @@
   100% { transform: scale(1) translate(0px, 0px); }
 }
 
+@keyframes urgent-glow {
+  0%, 100% { box-shadow: 0 0 0px hsla(var(--destructive), 0.2); border-color: hsla(var(--destructive), 0.1); }
+  50% { box-shadow: 0 0 15px hsla(var(--destructive), 0.4); border-color: hsla(var(--destructive), 0.6); }
+}
+
 .animate-gradient-text {
   background-size: 200% auto;
   animation: gradient-text 8s linear infinite;
@@ -169,7 +179,7 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .liquid-mesh, .animate-liquid, .animate-gradient-text {
+  .liquid-mesh, .animate-liquid, .animate-gradient-text, .animate-urgent-glow {
     animation: none !important;
   }
 }
