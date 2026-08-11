@@ -3,115 +3,176 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // =========================================================================
+    // APN SECURITY KERNEL - HELPERS
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isMasterAdmin() {
-      return request.auth != null && request.auth.token.email == 'teqbasketcanada@gmail.com';
+      return isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com';
+    }
+
+    function getStaffData() {
+      return get(/databases/$(database)/documents/staff_members/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
+    }
+
+    function hasRole(role) {
+      return isStaff() && (role in getStaffData().roles);
     }
 
     function isAdmin() {
-      return isMasterAdmin() || (
-        request.auth != null && 
-        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
-      );
+      return isMasterAdmin() || hasRole('OWNER') || hasRole('SUPER_ADMIN');
     }
 
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
+    // DENY BY DEFAULT
     match /{document=**} {
-      allow read, write: if isMasterAdmin();
+      allow read, write: if false;
     }
 
-    // IDENTITY VERIFICATION MESH
+    // =========================================================================
+    // IDENTITY & ACCESS MESH
+    // =========================================================================
+    
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+      // RBAC Protection: Roles/Permissions can only be updated by Master Admin via Server Action
+      allow write: if isMasterAdmin();
+    }
+
+    match /staff_members/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+      // Prevents self-promotion and unauthorized identity metadata modification
+      allow write: if isMasterAdmin();
+    }
+
+    match /invitations/{token} {
+      allow read: if true; // Public check for onboarding handshake
+      allow write: if isAdmin();
+    }
+
     match /identityVerifications/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.consentGiven == true;
       allow update: if isAdmin();
-      allow delete: if false;
+      allow delete: if false; // Immutable audit record
     }
 
-    // Chat Mesh Rules
+    // =========================================================================
+    // MISSION & PRODUCTION MESH
+    // =========================================================================
+
+    match /projects/{projectId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid && resource.data.status != 'PLANNING');
+      // Clients cannot modify mission nodes. Staff only.
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.clientId == request.auth.uid);
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /timeEntries/{entryId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff() && request.auth.uid == request.resource.data.userId;
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // CAPITAL & FINANCE REGISTRIES (ZERO-TRUST)
+    // =========================================================================
+
+    match /invoices/{invoiceId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      // Status/Balance modification strictly locked to server actions and finance admins
+      allow create: if hasRole('FINANCE') || isAdmin();
+      allow update: if (hasRole('FINANCE') || isAdmin()) && 
+                    !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'total', 'amountPaid', 'balance']);
+      allow delete: if isMasterAdmin();
+    }
+
+    match /income/{id=**} {
+      allow read: if hasRole('FINANCE') || isAdmin();
+      // Income ledger is IMMUTABLE for client-side SDK. Writable only via Stripe Webhook (Server).
+      allow write: if false;
+    }
+
+    match /expenses/{id=**} {
+      allow read: if hasRole('FINANCE') || isAdmin();
+      allow create, update: if hasRole('FINANCE') || isAdmin();
+      allow delete: if isMasterAdmin();
+    }
+
+    // =========================================================================
+    // INFRASTRUCTURE & DevOps MESH
+    // =========================================================================
+
+    match /domains/{id=**} {
+      allow read, write: if hasRole('CTO') || isAdmin();
+    }
+
+    // =========================================================================
+    // COMMUNICATION & CMS MESH
+    // =========================================================================
+
     match /chatRooms/{roomId} {
-      allow read: if request.auth != null && (
-        (request.auth.uid in resource.data.participants && (!resource.data.isInternalOnly || isAdmin())) ||
-        (resource.data.type == 'LEADERSHIP' && isAdmin()) ||
-        (resource.data.type == 'INTERNAL' && isAdmin())
-      );
-      allow create: if request.auth != null;
-      allow update: if request.auth != null && (request.auth.uid in resource.data.participants || isAdmin());
+      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
 
       match /messages/{messageId} {
-        allow read: if request.auth != null && (
-          request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.participants ||
-          isAdmin()
-        );
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.senderId;
+        allow read: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.participants || isStaff());
+        allow create: if isSignedIn() && request.auth.uid == request.resource.data.senderId;
       }
     }
 
     match /notifications/{id} {
-      allow read: if request.auth != null && (isAdmin() || resource.data.recipientUid == request.auth.uid);
-      allow write: if isAdmin();
+      allow read: if isSignedIn() && (resource.data.recipientUid == request.auth.uid || isStaff());
+      allow create: if isStaff();
+      allow update: if isSignedIn() && resource.data.recipientUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.recipientUid == request.auth.uid;
     }
 
-    match /blogs/{id=**} { allow read: if true; allow write: if isAdmin(); }
-    match /portfolio/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /blogs/{id=**} { allow read: if true; allow write: if hasRole('MARKETING') || isAdmin(); }
+    match /portfolio/{id=**} { allow read: if true; allow write: if hasRole('MARKETING') || isAdmin(); }
     match /reviews/{id=**} { allow read: if true; allow create: if true; allow update, delete: if isAdmin(); }
-    match /services/{id=**} { allow read: if true; allow write: if isAdmin(); }
-    match /industries/{id=**} { allow read: if true; allow write: if isAdmin(); }
-    match /packages/{id=**} { allow read: if true; allow write: if isAdmin(); }
-    match /media/{id=**} { allow read: if true; allow write: if isAdmin(); }
+    match /media/{id=**} { allow read: if true; allow write: if isStaff(); }
 
-    match /clients/{clientId} {
-      allow read, write: if isAdmin();
-      allow read: if isOwner(clientId) || (request.auth != null && resource.data.uid == request.auth.uid);
-    }
-    match /leads/{id=**} { allow read, write: if isAdmin(); }
-    match /bookings/{id=**} { 
-      allow create: if true; 
-      allow read, write: if isAdmin(); 
-      allow read: if request.auth != null && resource.data.clientId == request.auth.uid;
+    // =========================================================================
+    // FORENSIC LEDGERS (WRITE-LOCKED FOR SDK)
+    // =========================================================================
+
+    match /auditLogs/{id=**} {
+      allow read: if isAdmin();
+      allow write: if false; // Only server-side audit kernel can propagate
     }
 
-    match /projects/{projectId} {
-      allow read, write: if isAdmin();
-      allow read: if request.auth != null && (
-        (resource.data.status != 'PLANNING' && resource.data.clientId == request.auth.uid) || 
-        (request.auth.uid in resource.data.team)
-      );
-    }
-    match /tasks/{taskId} {
-      allow read, write: if isAdmin();
-      allow read: if request.auth != null && resource.data.assignedTo == request.auth.uid;
+    match /automationLogs/{id=**} {
+      allow read: if isStaff();
+      allow write: if false;
     }
 
-    match /income/{id=**} { allow read, write: if isAdmin(); }
-    match /expenses/{id=**} { allow read, write: if isAdmin(); }
-    match /invoices/{id=**} { 
-      allow read, write: if isAdmin(); 
-      allow read: if request.auth != null && resource.data.clientId == request.auth.uid;
+    match /sessions/{id=**} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false; // Managed by session sync API node
     }
 
-    match /domains/{id=**} { allow read, write: if isAdmin(); }
-    match /siteMonitors/{id=**} { allow read, write: if isAdmin(); }
-    match /auditLogs/{id=**} { allow read: if isAdmin(); allow write: if false; }
-    
-    match /users/{userId} {
-      allow read: if request.auth != null && (isOwner(userId) || isAdmin());
-      allow write: if isMasterAdmin();
-    }
-    match /staff_members/{uid} {
-      allow read: if request.auth != null && (isOwner(uid) || isAdmin());
-      allow write: if isMasterAdmin();
-    }
-    
-    match /mail_accounts/{accountId} {
-      allow read: if request.auth != null && (
-        request.auth.uid == resource.data.ownerUid || 
-        request.auth.uid in resource.data.authorizedUids || 
-        isAdmin()
-      );
-      allow write: if isAdmin();
+    match /securityEvents/{id=**} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
   }
 }
