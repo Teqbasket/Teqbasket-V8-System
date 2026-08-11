@@ -114,6 +114,28 @@ export interface Client extends BaseEntity {
   tags: string[];
 }
 
+export type BookingStatus = 
+  | 'DRAFT' 
+  | 'SUBMITTED' 
+  | 'UNDER_REVIEW' 
+  | 'QUOTED' 
+  | 'ACCEPTED' 
+  | 'REJECTED' 
+  | 'CONVERTED';
+
+export interface Booking extends BaseEntity {
+  clientId: string;
+  serviceId?: string;
+  status: BookingStatus;
+  title: string;
+  description: string;
+  requestedDate: any;
+  quoteAmount?: number;
+  currency: string;
+  notes?: string;
+  internalNotes?: string;
+}
+
 export interface AuditEvent extends BaseEntity {
   actorUid: string;
   actorEmail: string;

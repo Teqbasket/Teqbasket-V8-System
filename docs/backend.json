@@ -18,7 +18,8 @@
     },
     "CRM": {
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
-      "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" }
+      "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" },
+      "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" }
     },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
@@ -27,6 +28,23 @@
     }
   },
   "entities": {
+    "BookingSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "displayId": { "type": "string" },
+        "clientId": { "type": "string", "description": "Reference to the client identity node." },
+        "serviceId": { "type": "string", "description": "Reference to the requested service node." },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "REJECTED", "CONVERTED"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "requestedDate": { "type": "string", "format": "date-time" },
+        "quoteAmount": { "type": "number" },
+        "currency": { "type": "string", "default": "USD" },
+        "notes": { "type": "string" },
+        "internalNotes": { "type": "string" }
+      },
+      "required": ["displayId", "status", "title"]
+    },
     "ClientSchema": {
       "properties": {
         "clientId": { "type": "string" },
