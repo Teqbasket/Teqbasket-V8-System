@@ -521,6 +521,26 @@ export interface Document extends BaseEntity {
 // CMS & DEVOPS MESH
 // =========================================================================
 
+export interface DevOpsDomain extends BaseEntity {
+  projectId: string;
+  clientId: string;
+  domain: string;
+  registrar: string;
+  purchaseDate?: any;
+  expiryDate?: any;
+  renewalPrice?: number;
+  autoRenew: boolean;
+  hostingProvider: string;
+  hostingExpiry?: any;
+  sslMetadata?: {
+    provider: string;
+    expiry: any;
+    type: string;
+  };
+  productionUrl: string;
+  monitoringStatus: 'ACTIVE' | 'INACTIVE' | 'ALERT';
+}
+
 export interface PortfolioEntry extends BaseEntity {
   projectId: string;
   title: string;
@@ -553,15 +573,6 @@ export interface ReviewEntry extends BaseEntity {
   status: ReviewStatus;
   token?: string;
   consentToPublish?: boolean;
-}
-
-export interface DevOpsDomain extends BaseEntity {
-  projectId: string;
-  domain: string;
-  url: string;
-  status: 'ACTIVE' | 'INACTIVE';
-  healthStatus?: string;
-  lastMonitored?: any;
 }
 
 export interface AuditEvent extends BaseEntity {

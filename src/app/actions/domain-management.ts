@@ -1,0 +1,87 @@
+
+'use server';
+
+import { adminDb } from '@/core/firebase/admin';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { logAuditEvent } from '@/core/security/audit-kernel';
+import { generateAPNId } from '@/lib/id-generator';
+import * as admin from 'firebase-admin';
+
+/**
+ * APN DevOps Domain Management Kernel
+ * Orchestrates clinical stabilization of digital assets.
+ */
+
+export async function stabilizeDomainNode(adminUid: string, data: any) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for infrastructure modification.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const docId = data.id || adminDb.collection('domains').doc().id;
+    const domainRef = adminDb.collection('domains').doc(docId);
+
+    const isNew = !data.id;
+    
+    // Clinical processing of dates
+    const payload = {
+      ...data,
+      purchaseDate: data.purchaseDate ? admin.firestore.Timestamp.fromDate(new Date(data.purchaseDate)) : null,
+      expiryDate: data.expiryDate ? admin.firestore.Timestamp.fromDate(new Date(data.expiryDate)) : null,
+      hostingExpiry: data.hostingExpiry ? admin.firestore.Timestamp.fromDate(new Date(data.hostingExpiry)) : null,
+      'sslMetadata.expiry': data.sslMetadata?.expiry ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null,
+      renewalPrice: parseFloat(data.renewalPrice) || 0,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      payload.displayId = generateAPNId('DOM', serial);
+      payload.createdAt = timestamp;
+      await domainRef.set(payload);
+    } else {
+      await domainRef.update(payload);
+    }
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'devops-kernel',
+      action: 'DOMAIN_STABILIZE',
+      resource: 'domains',
+      resourceId: docId,
+      status: 'success',
+      metadata: { domain: data.domain }
+    });
+
+    return { success: true, id: docId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeDomainNode(adminUid: string, id: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('domains').doc(id).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'devops-kernel',
+      action: 'DOMAIN_PURGE',
+      resource: 'domains',
+      resourceId: id,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
