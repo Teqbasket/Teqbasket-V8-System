@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
@@ -12,7 +11,6 @@ import {
   FileText, 
   Settings, 
   MessageSquare, 
-  Activity,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -20,18 +18,16 @@ import {
   Globe,
   ShieldCheck,
   Calendar,
-  CreditCard,
   Mail,
-  Zap,
-  BarChart4,
   Cpu,
-  Loader2
+  Loader2,
+  BarChart4
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/lib/permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { isValidAPNId } from '@/lib/id-generator';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -46,11 +42,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!searchQuery.trim()) return;
 
     setIsSearching(true);
-    // Simulate Global ID Scan logic
     setTimeout(() => {
       if (isValidAPNId(searchQuery.toUpperCase())) {
         console.log(`Routing to entity: ${searchQuery.toUpperCase()}`);
-        // In a real app: router.push(`/dashboard/lookup?id=${searchQuery}`)
       }
       setIsSearching(false);
     }, 800);
@@ -107,7 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar scroll-smooth">
+        <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
           {navGroups.map((group) => {
             const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
             if (visibleItems.length === 0) return null;
@@ -137,14 +131,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
                       )} />
                       {!collapsed && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
-                      {collapsed && (
-                        <div className="absolute left-full ml-4 px-3 py-2 bg-popover text-popover-foreground text-xs font-bold rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none shadow-2xl border z-50 whitespace-nowrap">
-                          {item.label}
-                        </div>
-                      )}
-                      {isActive && !collapsed && (
-                        <div className="absolute right-3 w-1.5 h-1.5 bg-primary-foreground rounded-full" />
-                      )}
                     </Link>
                   );
                 })}
@@ -160,7 +146,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             className="w-full flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
           >
             {collapsed ? (
-              <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+              <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
             ) : (
               <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground group-hover:text-primary">
                 <ChevronLeft className="w-5 h-5" />
@@ -186,7 +172,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Query OS IDs (e.g. APN-PRJ-2025-000001)..." 
                 className={cn(
-                  "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-primary/5 transition-all font-medium",
+                  "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none transition-all font-medium",
                   isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
                 )}
               />
@@ -195,12 +181,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
-              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all group border border-transparent hover:border-border">
-                <Bell className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
-                <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background group-hover:scale-125 transition-transform animate-pulse"></span>
-              </button>
-              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all group border border-transparent hover:border-border">
-                <MessageSquare className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
+              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all border border-transparent hover:border-border">
+                <Bell className="w-5 h-5 text-muted-foreground" />
+                <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </button>
             </div>
             
@@ -211,17 +194,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <p className="text-sm font-bold tracking-tight">Alex Rivera</p>
                 <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Master Executive</p>
               </div>
-              <div className="group relative">
-                <Avatar className="h-11 w-11 border-2 border-primary/20 shadow-lg group-hover:border-primary transition-all cursor-pointer">
-                  <AvatarImage src="https://github.com/shadcn.png" />
-                  <AvatarFallback className="bg-primary/5 text-primary font-bold">AR</AvatarFallback>
-                </Avatar>
-              </div>
+              <Avatar className="h-11 w-11 border-2 border-primary/20">
+                <AvatarFallback>AR</AvatarFallback>
+              </Avatar>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-8 lg:p-12 custom-scrollbar bg-[radial-gradient(circle_at_top_right,var(--tw-gradient-from),transparent_50%)] from-primary/5 to-transparent">
+        <main className="flex-1 overflow-y-auto p-8 lg:p-12 custom-scrollbar">
           <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
             {children}
           </div>

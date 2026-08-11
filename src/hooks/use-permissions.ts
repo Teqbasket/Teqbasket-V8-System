@@ -1,21 +1,19 @@
-
 'use client';
-
+/**
+ * APN Business OS - Permission Auditing Hook
+ */
 import { useMemo } from 'react';
-import { useUser } from '@/firebase';
-import { APN_PERMISSIONS, ROLE_PERMISSIONS, type ApnPermission } from '@/lib/permissions';
+import { useUser } from './use-user';
+import { ROLE_PERMISSIONS, type ApnPermission } from '@/core/security/permissions';
 
 export function usePermissions() {
   const { user } = useUser();
   
-  // In a real app, this would come from the UserProfile doc in Firestore.
-  // We simulate it here based on roles or custom claims.
   const userPermissions = useMemo(() => {
     if (!user) return [];
     
-    // For MVP, we derive permissions from the first role found in user data or mock one
-    // In production, user.permissions would be an array on the UserProfile document.
-    const mockRoles = ['SUPER_ADMIN']; // This should come from Firestore UserProfile
+    // Simulation: In production, this pulls from Firestore UserProfile
+    const mockRoles = ['SUPER_ADMIN']; 
     const permissions = new Set<string>();
     
     mockRoles.forEach(role => {
@@ -23,7 +21,7 @@ export function usePermissions() {
       perms.forEach(p => permissions.add(p));
     });
     
-    return Array.from(permissions);
+    return Array.from(permissions) as ApnPermission[];
   }, [user]);
 
   const hasPermission = (permission: ApnPermission) => {

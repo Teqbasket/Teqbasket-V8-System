@@ -1,30 +1,26 @@
-
 'use client';
 
 import React from 'react';
 import { 
   TrendingUp, 
   Users, 
-  Clock, 
-  CheckCircle2, 
   ArrowUpRight, 
   Plus,
   Briefcase,
   AlertCircle,
-  Activity,
   ShieldCheck,
   CreditCard,
   Target,
   BarChart3,
   Layers,
   Zap,
-  Globe
+  Globe,
+  Clock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/lib/permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { generateAPNId } from '@/lib/id-generator';
 
 export default function DashboardHub() {
@@ -47,10 +43,6 @@ export default function DashboardHub() {
             <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full border border-primary/20">
               Live Ecosystem v2.0
             </span>
-            <div className="flex items-center gap-1.5 ml-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Global Synchronized</span>
-            </div>
           </div>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Executive Dashboard
@@ -61,13 +53,13 @@ export default function DashboardHub() {
         </div>
         <div className="flex gap-4">
           {hasPermission(APN_PERMISSIONS.REPORTS_READ) && (
-            <button className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl soft-shadow group">
-              <BarChart3 className="w-4 h-4 mr-2 text-primary group-hover:scale-110 transition-transform" />
+            <button className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl">
+              <BarChart3 className="w-4 h-4 mr-2 text-primary" />
               Intelligence Report
             </button>
           )}
           {hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <button className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25">
+            <button className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 transition-all text-sm font-bold gap-2 shadow-2xl shadow-primary/25">
               <Plus className="w-5 h-5" />
               Initiate Operation
             </button>
@@ -78,10 +70,9 @@ export default function DashboardHub() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {filteredStats.map((stat) => (
           <Card key={stat.label} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 group overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-12 -mt-12 transition-transform group-hover:scale-150 duration-700" />
             <CardContent className="pt-8 pb-6 px-8 relative z-10">
               <div className="flex justify-between items-start mb-6">
-                <div className={cn("p-4 rounded-2xl shadow-inner", stat.bg)}>
+                <div className={cn("p-4 rounded-2xl", stat.bg)}>
                   <stat.icon className={cn("w-6 h-6", stat.color)} />
                 </div>
                 <span className="text-[10px] font-black text-green-500 bg-green-500/10 border border-green-500/20 px-3 py-1.5 rounded-full flex items-center gap-1.5 uppercase tracking-widest">
@@ -99,14 +90,12 @@ export default function DashboardHub() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {hasPermission(APN_PERMISSIONS.PROJECTS_READ) && (
           <Card className="lg:col-span-2 border-none glass-card overflow-hidden">
-            <CardHeader className="p-8 pb-0 flex flex-row items-center justify-between space-y-0">
-              <div>
-                <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                  <Layers className="w-6 h-6 text-primary" />
-                  Project Execution Mesh
-                </CardTitle>
-                <CardDescription className="text-base mt-2 font-medium">Real-time propagation status of active production nodes.</CardDescription>
-              </div>
+            <CardHeader className="p-8 pb-0">
+              <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
+                <Layers className="w-6 h-6 text-primary" />
+                Project Execution Mesh
+              </CardTitle>
+              <CardDescription className="text-base mt-2 font-medium">Real-time propagation status of active production nodes.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 space-y-10">
               {[
@@ -122,7 +111,6 @@ export default function DashboardHub() {
                         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5" /> {project.client}
                         </span>
-                        <span className="w-1 h-1 rounded-full bg-border" />
                         <span className="text-[10px] font-bold font-mono uppercase tracking-widest text-primary/70">
                           {generateAPNId('PRJ', project.serial)}
                         </span>
@@ -140,7 +128,7 @@ export default function DashboardHub() {
                   </div>
                   <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden p-0.5 border border-border/20">
                     <div 
-                      className={cn("h-full rounded-full transition-all duration-1000 ease-in-out shadow-[0_0_15px_rgba(0,0,0,0.1)]", project.color)} 
+                      className={cn("h-full rounded-full transition-all duration-1000", project.color)} 
                       style={{ width: `${project.progress}%` }} 
                     />
                   </div>
@@ -153,7 +141,6 @@ export default function DashboardHub() {
         <div className="space-y-8">
           {hasPermission(APN_PERMISSIONS.SECURITY_AUDIT_READ) && (
             <Card className="border-none glass-card bg-primary text-primary-foreground shadow-2xl shadow-primary/20 overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-3xl" />
               <CardHeader className="p-8 pb-4">
                 <CardTitle className="text-xl font-black flex items-center gap-3">
                   <ShieldCheck className="w-6 h-6 text-accent-foreground" />
@@ -162,7 +149,7 @@ export default function DashboardHub() {
                 <CardDescription className="text-primary-foreground/70 font-medium">OS Hardening & Access Telemetry</CardDescription>
               </CardHeader>
               <CardContent className="p-8 pt-0 space-y-6">
-                <div className="flex items-center justify-between p-4 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/10 shadow-inner">
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/10">
                   <div className="flex items-center gap-3">
                     <div className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse"></div>
                     <span className="text-[11px] font-black uppercase tracking-[0.2em]">Firewall Optimal</span>
@@ -171,8 +158,7 @@ export default function DashboardHub() {
                 </div>
                 <div className="text-[11px] text-primary-foreground/60 space-y-3 font-bold uppercase tracking-widest">
                   <p className="flex justify-between border-b border-white/5 pb-2"><span>Last Deep Scan</span> <span className="text-white">4m ago</span></p>
-                  <p className="flex justify-between border-b border-white/5 pb-2"><span>Active Tokens</span> <span className="text-white">1,204</span></p>
-                  <p className="flex justify-between"><span>Encryption</span> <span className="text-white">AES-256-GCM</span></p>
+                  <p className="flex justify-between border-b border-white/5 pb-2"><span>Encryption</span> <span className="text-white">AES-256-GCM</span></p>
                 </div>
               </CardContent>
             </Card>
