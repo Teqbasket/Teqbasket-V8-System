@@ -23,6 +23,12 @@ export type ApnRole =
   | 'SUPER_ADMIN' | 'OWNER' | 'CEO' | 'CTO' | 'CFO' | 'COO' 
   | 'CORE_TEAM' | 'FINANCE' | 'MARKETING' | 'SUPPORT' | 'CLIENT';
 
+export interface NotificationPreferences {
+  email: boolean;
+  inApp: boolean;
+  deadlineThresholds: number[]; // e.g. [14, 7, 3, 1]
+}
+
 export interface UserProfile extends BaseEntity {
   uid: string;
   email: string;
@@ -40,6 +46,7 @@ export interface UserProfile extends BaseEntity {
   lockReason?: string;
   mfaEnabled?: boolean;
   identityVerified?: boolean;
+  notificationPreferences: NotificationPreferences;
 }
 
 export interface StaffMember extends BaseEntity {
@@ -183,6 +190,7 @@ export interface Project extends BaseEntity {
   internalNotes?: string;
   clientNotes?: string;
   status: ProjectStatus;
+  lastDeadlineNotificationMilestone?: number; // Days remaining at last notification
 }
 
 export interface AuditEvent extends BaseEntity {

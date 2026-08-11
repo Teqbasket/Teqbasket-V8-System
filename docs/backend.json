@@ -6,7 +6,8 @@
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
-      "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" }
+      "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
+      "deadlineAlerts": { "description": "Tracking ledger for processed deadline milestones to prevent duplicate notifications." }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
@@ -45,22 +46,21 @@
       },
       "required": ["title", "message", "status"]
     },
-    "BookingSchema": {
+    "UserProfile": {
       "properties": {
-        "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "clientId": { "type": "string", "description": "Reference to the client identity node." },
-        "serviceId": { "type": "string", "description": "Reference to the requested service node." },
-        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "REJECTED", "CONVERTED"] },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "requestedDate": { "type": "string", "format": "date-time" },
-        "quoteAmount": { "type": "number" },
-        "currency": { "type": "string", "default": "USD" },
-        "notes": { "type": "string" },
-        "internalNotes": { "type": "string" }
-      },
-      "required": ["displayId", "status", "title"]
+        "notificationPreferences": {
+          "type": "object",
+          "properties": {
+            "email": { "type": "boolean", "default": true },
+            "inApp": { "type": "boolean", "default": true },
+            "deadlineThresholds": {
+              "type": "array",
+              "items": { "type": "integer" },
+              "default": [14, 7, 3, 1]
+            }
+          }
+        }
+      }
     },
     "ProjectSchema": {
       "properties": {
@@ -69,174 +69,9 @@
         "clientId": { "type": "string" },
         "title": { "type": "string" },
         "description": { "type": "string" },
-        "serviceId": { "type": "string" },
-        "packageId": { "type": "string" },
-        "cost": { "type": "number" },
-        "budget": { "type": "number" },
-        "startDate": { "type": "string", "format": "date-time" },
-        "targetDate": { "type": "string", "format": "date-time" },
-        "completionDate": { "type": "string", "format": "date-time" },
-        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL"] },
-        "team": { "type": "array", "items": { "type": "string" } },
-        "progress": { "type": "number", "minimum": 0, "maximum": 100 },
-        "blueprint": { "type": "string", "description": "Technical narrative or JSON structure." },
-        "desktopPreviewUrl": { "type": "string" },
-        "mobilePreviewUrl": { "type": "string" },
-        "assets": { "type": "array", "items": { "type": "string" } },
-        "internalNotes": { "type": "string" },
-        "clientNotes": { "type": "string" },
-        "status": { "type": "string", "enum": ["PLANNING", "APPROVED", "ACTIVE", "DEVELOPMENT", "TESTING", "CLIENT_REVIEW", "COMPLETED", "PUBLISHED", "ARCHIVED", "ON_HOLD", "CANCELLED"] }
-      },
-      "required": ["clientId", "title", "status"]
-    },
-    "ClientSchema": {
-      "properties": {
-        "clientId": { "type": "string" },
-        "name": { "type": "string" },
-        "company": { "type": "string" },
-        "email": { "type": "string" },
-        "phone": { "type": "string" },
-        "address": { "type": "string" },
-        "contacts": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "email": { "type": "string" },
-              "phone": { "type": "string" },
-              "role": { "type": "string" }
-            }
-          }
-        },
-        "notes": { "type": "string" },
-        "internalNotes": { "type": "string", "description": "Confidential sales follow-up data." },
-        "followUpDate": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["PLANNED", "ACTIVE", "INACTIVE", "ARCHIVED"] },
-        "createdBy": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": ["name", "status", "company"]
-    },
-    "LeadSchema": {
-      "properties": {
-        "name": { "type": "string" },
-        "contact": { "type": "string" },
-        "email": { "type": "string" },
-        "status": { "type": "string" },
-        "source": { "type": "string" }
+        "status": { "type": "string", "enum": ["PLANNING", "APPROVED", "ACTIVE", "DEVELOPMENT", "TESTING", "CLIENT_REVIEW", "COMPLETED", "PUBLISHED", "ARCHIVED", "ON_HOLD", "CANCELLED"] },
+        "targetDate": { "type": "string", "format": "date-time" }
       }
-    },
-    "MediaSchema": {
-      "properties": {
-        "fileName": { "type": "string" },
-        "storagePath": { "type": "string" },
-        "url": { "type": "string" },
-        "altText": { "type": "string" },
-        "mimeType": { "type": "string" },
-        "size": { "type": "number" },
-        "dimensions": {
-          "type": "object",
-          "properties": {
-            "width": { "type": "number" },
-            "height": { "type": "number" }
-          }
-        },
-        "uploadedBy": { "type": "string" },
-        "isDeleted": { "type": "boolean" }
-      },
-      "required": ["fileName", "storagePath", "url", "mimeType"]
-    },
-    "BlogSchema": {
-      "properties": {
-        "title": { "type": "string" },
-        "slug": { "type": "string" },
-        "content": { "type": "string" },
-        "category": { "type": "string" },
-        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
-        "authorId": { "type": "string" },
-        "publishedAt": { "type": "string", "format": "date-time" },
-        "coverImage": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": ["title", "slug", "content", "status"]
-    },
-    "PortfolioSchema": {
-      "properties": {
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "client": { "type": "string" },
-        "image": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "url": { "type": "string" },
-        "displayOrder": { "type": "number" },
-        "isPublic": { "type": "boolean" }
-      },
-      "required": ["title", "description"]
-    },
-    "ServiceSchema": {
-      "properties": {
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "icon": { "type": "string" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "displayOrder": { "type": "number" }
-      },
-      "required": ["title", "description"]
-    },
-    "IndustrySchema": {
-      "properties": {
-        "title": { "type": "string" },
-        "slug": { "type": "string" },
-        "description": { "type": "string" },
-        "image": { "type": "string" },
-        "displayOrder": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "published"] },
-        "seoMetadata": {
-          "type": "object",
-          "properties": {
-            "title": { "type": "string" },
-            "description": { "type": "string" },
-            "keywords": { "type": "array", "items": { "type": "string" } }
-          }
-        }
-      },
-      "required": ["title", "slug", "description"]
-    },
-    "PackageSchema": {
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "price": { "type": "string" },
-        "period": { "type": "string" },
-        "features": { "type": "array", "items": { "type": "string" } },
-        "addOns": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "price": { "type": "string" }
-            }
-          }
-        },
-        "ctaText": { "type": "string" },
-        "isPopular": { "type": "boolean" },
-        "displayOrder": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "published"] }
-      },
-      "required": ["name", "price"]
-    },
-    "ReviewSchema": {
-      "properties": {
-        "clientName": { "type": "string" },
-        "clientRole": { "type": "string" },
-        "content": { "type": "string" },
-        "rating": { "type": "number" },
-        "avatar": { "type": "string" },
-        "isApproved": { "type": "boolean" }
-      },
-      "required": ["clientName", "content", "rating"]
     }
   }
 }
