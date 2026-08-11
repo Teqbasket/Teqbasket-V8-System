@@ -117,6 +117,27 @@ export interface EmailMessage extends BaseEntity {
   invoiceId?: string;
   bookingId?: string;
   taskId?: string;
+  // Tracking Mesh
+  opened?: boolean;
+  clicked?: boolean;
+  failed?: boolean;
+  failureReason?: string;
+}
+
+export interface MailHealthStats {
+  period: string;
+  volume: number;
+  delivered: number;
+  bounced: number;
+  failed: number;
+  opened: number;
+  clicked: number;
+  deliveryRate: number;
+  bounceRate: number;
+  engagementMesh: {
+    openRate: number;
+    clickRate: number;
+  };
 }
 
 // =========================================================================
