@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
@@ -21,7 +22,11 @@ import {
   Mail,
   Cpu,
   Loader2,
-  BarChart4
+  Menu,
+  X,
+  LogOut,
+  User,
+  ExternalLink
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -29,23 +34,36 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { isValidAPNId } from '@/lib/id-generator';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { useUser } from '@/hooks/use-user';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const pathname = usePathname();
   const { hasPermission } = usePermissions();
+  const { user } = useUser();
+
+  // Close mobile nav on path change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-
     setIsSearching(true);
     setTimeout(() => {
-      if (isValidAPNId(searchQuery.toUpperCase())) {
-        console.log(`Routing to entity: ${searchQuery.toUpperCase()}`);
-      }
       setIsSearching(false);
     }, 800);
   };
@@ -72,95 +90,134 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     {
       label: "Intelligence",
       items: [
-        { icon: BarChart4, label: 'Executive Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
       ]
     }
   ];
 
+  const NavContent = () => (
+    <>
+      <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
+            <Cpu className="text-primary-foreground w-6 h-6" />
+          </div>
+          {(!collapsed || mobileOpen) && (
+            <div className="flex flex-col">
+              <span className="font-bold text-lg tracking-tighter leading-none">APN OS</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">WebWorks</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
+        {navGroups.map((group) => {
+          const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <div key={group.label} className="space-y-2">
+              {(!collapsed || mobileOpen) && (
+                <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
+                  {group.label}
+                </h4>
+              )}
+              {visibleItems.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link 
+                    key={item.label}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
+                      isActive 
+                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
+                        : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <item.icon className={cn(
+                      "w-5 h-5 shrink-0 transition-all duration-300",
+                      isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
+                    )} />
+                    {(!collapsed || mobileOpen) && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 border-t border-border/30 space-y-3">
+        {(!collapsed || mobileOpen) && <ThemeToggle />}
+        <button 
+          onClick={() => setCollapsed(!collapsed)}
+          className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
+        >
+          {collapsed ? (
+            <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
+          ) : (
+            <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground group-hover:text-primary">
+              <ChevronLeft className="w-5 h-5" />
+              <span>Collapse Interface</span>
+            </div>
+          )}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
+      {/* Desktop Sidebar */}
       <aside 
         className={cn(
-          "transition-all duration-500 border-r glass-card flex flex-col z-[60]",
+          "hidden lg:flex transition-all duration-500 border-r glass-card flex-col z-[60]",
           collapsed ? 'w-20' : 'w-72'
         )}
       >
-        <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col">
-                <span className="font-bold text-lg tracking-tighter leading-none">APN OS</span>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">WebWorks</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
-          {navGroups.map((group) => {
-            const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
-            if (visibleItems.length === 0) return null;
-
-            return (
-              <div key={group.label} className="space-y-2">
-                {!collapsed && (
-                  <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
-                    {group.label}
-                  </h4>
-                )}
-                {visibleItems.map((item) => {
-                  const isActive = pathname === item.href;
-                  return (
-                    <Link 
-                      key={item.label}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
-                        isActive 
-                          ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
-                          : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <item.icon className={cn(
-                        "w-5 h-5 shrink-0 transition-all duration-300",
-                        isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
-                      )} />
-                      {!collapsed && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-border/30 space-y-3">
-          <ThemeToggle />
-          <button 
-            onClick={() => setCollapsed(!collapsed)}
-            className="w-full flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
-          >
-            {collapsed ? (
-              <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
-            ) : (
-              <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground group-hover:text-primary">
-                <ChevronLeft className="w-5 h-5" />
-                <span>Collapse Interface</span>
-              </div>
-            )}
-          </button>
-        </div>
+        <NavContent />
       </aside>
 
+      {/* Mobile Sidebar Overlay */}
+      {mobileOpen && (
+        <div 
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Mobile Sidebar */}
+      <aside 
+        className={cn(
+          "fixed inset-y-0 left-0 w-72 bg-card border-r z-[80] lg:hidden transition-transform duration-300 flex flex-col",
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <div className="absolute top-4 right-4 lg:hidden">
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+        <NavContent />
+      </aside>
+
+      {/* Main Command Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <header className="h-20 glass-nav px-8 flex items-center justify-between z-50">
-          <div className="flex items-center gap-6 flex-1">
-            <form onSubmit={handleSearch} className="relative max-w-lg w-full hidden lg:block">
+        <header className="h-20 glass-nav px-4 lg:px-8 flex items-center justify-between z-50 gap-4">
+          <div className="flex items-center gap-4 flex-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="lg:hidden" 
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu className="w-6 h-6" />
+            </Button>
+
+            <form onSubmit={handleSearch} className="relative max-w-lg w-full hidden sm:block">
               {isSearching ? (
                 <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
               ) : (
@@ -170,39 +227,87 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 type="text" 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Query OS IDs (e.g. APN-PRJ-2025-000001)..." 
+                placeholder="Query OS Registry..." 
                 className={cn(
                   "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none transition-all font-medium",
                   isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
                 )}
               />
+              {!searchQuery && (
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-1 px-1.5 py-0.5 rounded border border-border/50 bg-background/50 text-[10px] font-black text-muted-foreground/60">
+                  <span>CMD</span>
+                  <span>K</span>
+                </div>
+              )}
             </form>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 lg:gap-6">
             <div className="flex items-center gap-2">
-              <button className="relative p-3 rounded-2xl hover:bg-secondary/80 transition-all border border-transparent hover:border-border">
+              <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
-              </button>
+              </Button>
+              <Button variant="ghost" size="icon" className="hidden md:flex rounded-2xl border border-transparent hover:border-border/50">
+                <Globe className="w-5 h-5 text-muted-foreground" />
+              </Button>
             </div>
             
-            <div className="h-10 w-[1px] bg-border/50 mx-2" />
+            <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" />
 
-            <div className="flex items-center gap-4">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold tracking-tight">Alex Rivera</p>
-                <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Master Executive</p>
-              </div>
-              <Avatar className="h-11 w-11 border-2 border-primary/20">
-                <AvatarFallback>AR</AvatarFallback>
-              </Avatar>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-secondary/50 transition-all focus:outline-none group">
+                  <div className="text-right hidden sm:block mr-1">
+                    <p className="text-sm font-bold tracking-tight">{user?.displayName || 'System User'}</p>
+                    <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Active Session</p>
+                  </div>
+                  <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all">
+                    <AvatarImage src={user?.photoURL || ''} />
+                    <AvatarFallback className="bg-primary/10 text-primary font-black">
+                      {user?.displayName?.charAt(0) || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 glass-card">
+                <DropdownMenuLabel className="px-4 py-3">
+                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Authenticated Identity</p>
+                  <p className="text-sm font-bold truncate">{user?.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
+                  <User className="w-4 h-4" /> Personal Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
+                  <Settings className="w-4 h-4" /> Account Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
+                  <ExternalLink className="w-4 h-4" /> Public Profile
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3">
+                  <LogOut className="w-4 h-4" /> Terminate Session
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-8 lg:p-12 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-12 custom-scrollbar liquid-mesh">
           <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
+            {/* Breadcrumb Logic */}
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
+              <Link href="/dashboard" className="hover:text-primary transition-colors">OS</Link>
+              {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
+                <React.Fragment key={part}>
+                  <ChevronRight className="w-3 h-3" />
+                  <span className={cn(i === arr.length - 1 && "text-primary/80")}>
+                    {part.replace(/-/g, ' ')}
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
             {children}
           </div>
         </main>
@@ -210,3 +315,5 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+
+    
