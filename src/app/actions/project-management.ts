@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -37,6 +38,28 @@ export async function createProjectNode(adminUid: string, data: any) {
 
     const docRef = await adminDb.collection('projects').add(projectPayload);
 
+    // 1. Notify Team Members of Assignment
+    if (data.team && data.team.length > 0) {
+      const batch = adminDb.batch();
+      data.team.forEach((uid: string) => {
+        const notifRef = adminDb.collection('notifications').doc();
+        batch.set(notifRef, {
+          type: 'PROJECT_ASSIGNMENT',
+          title: 'New Mission Assignment',
+          message: `You have been assigned to project: ${data.title} (${displayId})`,
+          resource: 'projects',
+          resourceId: docRef.id,
+          recipientUid: uid,
+          status: 'unread',
+          severity: 'info',
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      });
+      await batch.commit();
+    }
+
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
@@ -44,12 +67,71 @@ export async function createProjectNode(adminUid: string, data: any) {
       resource: 'projects',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, clientId: data.clientId, title: data.title }
+      metadata: { displayId, clientId: data.clientId, title: data.title, teamSize: data.team?.length }
     });
 
     return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
     console.error('[PROJECT KERNEL] Initiation Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectTeam(adminUid: string, projectId: string, teamUids: string[]) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+
+    if (!projectDoc.exists) throw new Error('Project node not found');
+
+    const projectData = projectDoc.data()!;
+    const oldTeam = projectData.team || [];
+    const newMembers = teamUids.filter(uid => !oldTeam.includes(uid));
+
+    // 1. Update Project Registry
+    await projectRef.update({
+      team: teamUids,
+      updatedAt: timestamp
+    });
+
+    // 2. Notify NEW Team Members
+    if (newMembers.length > 0) {
+      const batch = adminDb.batch();
+      newMembers.forEach(uid => {
+        const notifRef = adminDb.collection('notifications').doc();
+        batch.set(notifRef, {
+          type: 'PROJECT_ASSIGNMENT',
+          title: 'New Mission Assignment',
+          message: `You have been assigned to project: ${projectData.title} (${projectData.displayId})`,
+          resource: 'projects',
+          resourceId: projectId,
+          recipientUid: uid,
+          status: 'unread',
+          severity: 'info',
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      });
+      await batch.commit();
+    }
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_TEAM_UPDATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      payload: { before: { team: oldTeam }, after: { team: teamUids } }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

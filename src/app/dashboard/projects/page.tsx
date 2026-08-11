@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -18,7 +19,8 @@ import {
   DollarSign,
   FileText,
   UserPlus,
-  X
+  X,
+  Edit3
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -41,13 +43,15 @@ import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { createProjectNode } from '@/app/actions/project-management';
+import { createProjectNode, updateProjectTeam } from '@/app/actions/project-management';
 import { format } from 'date-fns';
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProject, setSelectedProject] = useState<any>(null);
   const { user } = useUser();
   const { toast } = useToast();
 
@@ -71,13 +75,15 @@ export default function ProjectDesk() {
     team: [] as string[]
   });
 
+  const [editTeam, setEditTeam] = useState<string[]>([]);
+
   const handleInitiate = async () => {
     if (!user) return;
     setIsProcessing(true);
     try {
       const result = await createProjectNode(user.uid, form);
       if (result.success) {
-        toast({ title: "Node Stabilized", description: `Project ${result.displayId} has been propagated.` });
+        toast({ title: "Node Stabilized", description: `Project ${result.displayId} has been propagated and team members notified.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
@@ -89,6 +95,28 @@ export default function ProjectDesk() {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleUpdateTeam = async () => {
+    if (!user || !selectedProject) return;
+    setIsProcessing(true);
+    try {
+      const result = await updateProjectTeam(user.uid, selectedProject.id, editTeam);
+      if (result.success) {
+        toast({ title: "Team Mesh Synchronized", description: "Project team updated and assignments logged." });
+        setIsTeamDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const openTeamManager = (project: any) => {
+    setSelectedProject(project);
+    setEditTeam(project.team || []);
+    setIsTeamDialogOpen(true);
   };
 
   const filteredProjects = projects.filter((p: any) => 
@@ -203,20 +231,29 @@ export default function ProjectDesk() {
                 </div>
 
                 <div className="mt-10 pt-8 border-t border-border/20 flex items-center justify-between">
-                  <div className="flex -space-x-3">
-                    {project.team?.slice(0, 3).map((uid: string) => {
-                      const m = staff.find((s: any) => s.uid === uid);
-                      return (
-                        <div key={uid} className="w-10 h-10 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[10px] font-bold overflow-hidden" title={m?.name}>
-                          {m?.photoURL ? <img src={m.photoURL} alt="" /> : (m?.name?.charAt(0) || 'U')}
+                  <div className="flex items-center gap-4">
+                    <div className="flex -space-x-3">
+                      {project.team?.slice(0, 3).map((uid: string) => {
+                        const m = staff.find((s: any) => s.uid === uid);
+                        return (
+                          <div key={uid} className="w-10 h-10 rounded-full border-2 border-background bg-secondary/80 flex items-center justify-center text-[10px] font-bold overflow-hidden" title={m?.name}>
+                            {m?.photoURL ? <img src={m.photoURL} alt="" /> : (m?.name?.charAt(0) || 'U')}
+                          </div>
+                        );
+                      })}
+                      {project.team?.length > 3 && (
+                        <div className="w-10 h-10 rounded-full border-2 border-background bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+                          +{project.team.length - 3}
                         </div>
-                      );
-                    })}
-                    {project.team?.length > 3 && (
-                      <div className="w-10 h-10 rounded-full border-2 border-background bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
-                        +{project.team.length - 3}
-                      </div>
-                    )}
+                      )}
+                    </div>
+                    <button 
+                      onClick={() => openTeamManager(project)}
+                      className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"
+                      title="Manage Team"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                    </button>
                   </div>
                   <button className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-primary hover:gap-3 transition-all">
                     Open Control Node <ArrowRight className="w-4 h-4" />
@@ -359,6 +396,58 @@ export default function ProjectDesk() {
             >
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
               Stabilize Project Node
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manage Team Dialog */}
+      <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight">Manage Team Mesh</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Orchestrate personnel assignments for project {selectedProject?.displayId}.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {staff.map((member: any) => (
+                  <div 
+                    key={member.id} 
+                    onClick={() => {
+                      const exists = editTeam.includes(member.uid);
+                      setEditTeam(exists ? editTeam.filter(id => id !== member.uid) : [...editTeam, member.uid]);
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all",
+                      editTeam.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
+                    )}
+                  >
+                    <Checkbox checked={editTeam.includes(member.uid)} className="rounded-full" />
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10 border border-primary/10">
+                        <AvatarImage src={member.photoURL} />
+                        <AvatarFallback className="font-bold text-xs">{member.name?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="text-sm font-bold leading-tight">{member.name}</p>
+                        <p className="text-[9px] uppercase font-black text-muted-foreground mt-1">{member.designation}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} disabled={isProcessing}>Cancel</Button>
+            <Button 
+              onClick={handleUpdateTeam} 
+              disabled={isProcessing} 
+              className="px-12 shadow-2xl"
+            >
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              Synchronize Team
             </Button>
           </DialogFooter>
         </DialogContent>

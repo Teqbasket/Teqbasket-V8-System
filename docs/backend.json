@@ -38,6 +38,7 @@
         "message": { "type": "string" },
         "resource": { "type": "string" },
         "resourceId": { "type": "string" },
+        "recipientUid": { "type": "string", "description": "Target identity for the notification." },
         "status": { "type": "string", "enum": ["unread", "read", "archived"] },
         "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
         "createdAt": { "type": "string", "format": "date-time" }
