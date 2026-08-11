@@ -61,8 +61,14 @@ export interface UserProfile extends BaseEntity {
   audioPreferences: AudioPreferences;
 }
 
+export type MailboxType = 'PERSONAL' | 'COMPANY' | 'SHARED';
+export type MailboxCategory = 'CEO' | 'CTO' | 'CFO' | 'COO' | 'INFO' | 'SUPPORT' | 'SALES' | 'GENERAL';
+
 export interface MailAccount extends BaseEntity {
-  uid: string;
+  ownerUid: string;
+  authorizedUids: string[];
+  type: MailboxType;
+  category: MailboxCategory;
   displayName: string;
   email: string;
   smtpHost: string;

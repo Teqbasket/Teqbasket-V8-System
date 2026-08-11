@@ -104,5 +104,14 @@ service cloud.firestore {
       allow read: if request.auth != null && (isOwner(uid) || isAdmin());
       allow write: if isMasterAdmin();
     }
+    
+    match /mail_accounts/{accountId} {
+      allow read: if request.auth != null && (
+        request.auth.uid == resource.data.ownerUid || 
+        request.auth.uid in resource.data.authorizedUids || 
+        isAdmin()
+      );
+      allow write: if isAdmin();
+    }
   }
 }

@@ -62,7 +62,11 @@
     },
     "MailAccountSchema": {
       "properties": {
-        "uid": { "type": "string" },
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "authorizedUids": { "type": "array", "items": { "type": "string" } },
+        "type": { "type": "string", "enum": ["PERSONAL", "COMPANY", "SHARED"] },
+        "category": { "type": "string", "enum": ["CEO", "CTO", "CFO", "COO", "INFO", "SUPPORT", "SALES", "GENERAL"] },
         "displayName": { "type": "string" },
         "email": { "type": "string" },
         "smtpHost": { "type": "string" },

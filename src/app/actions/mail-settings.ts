@@ -11,29 +11,30 @@ import * as admin from 'firebase-admin';
 
 /**
  * APN Mail Account Management Kernel
- * Orchestrates secure stabilization of mail server credentials.
+ * Orchestrates multi-context mailbox propagation with shared access.
  */
 
-export async function getMailAccountSettings(uid: string) {
+export async function getAuthorizedMailboxes(uid: string) {
   try {
-    const snap = await adminDb.collection('mail_accounts').doc(uid).get();
+    const snap = await adminDb.collection('mail_accounts')
+      .where('authorizedUids', 'array-contains', uid)
+      .get();
     
-    if (!snap.exists) return { success: true, data: null };
-
-    const data = snap.data()!;
-    
-    // Scrub sensitive data before returning to browser
     return {
       success: true,
-      data: {
-        ...data,
-        smtpPassword: data.smtpPassword ? '••••••••' : '',
-        imapPassword: data.imapPassword ? '••••••••' : '',
-        isSmtpConfigured: !!data.smtpPassword,
-        isImapConfigured: !!data.imapPassword,
-        createdAt: data.createdAt?.toDate(),
-        updatedAt: data.updatedAt?.toDate()
-      }
+      data: snap.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          smtpPassword: data.smtpPassword ? '••••••••' : '',
+          imapPassword: data.imapPassword ? '••••••••' : '',
+          isSmtpConfigured: !!data.smtpPassword,
+          isImapConfigured: !!data.imapPassword,
+          createdAt: data.createdAt?.toDate(),
+          updatedAt: data.updatedAt?.toDate()
+        };
+      })
     };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -46,8 +47,17 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
     if (!isAuthorized) throw new Error('Unauthorized privilege level for mail configuration.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const accountRef = adminDb.collection('mail_accounts').doc(adminUid);
+    const docId = data.id || adminUid; // Default to personal ID if no ID provided
+    const accountRef = adminDb.collection('mail_accounts').doc(docId);
     const existingDoc = await accountRef.get();
+
+    if (existingDoc.exists) {
+      const existingData = existingDoc.data()!;
+      // Verify authorization to update
+      if (existingData.ownerUid !== adminUid && !existingData.authorizedUids.includes(adminUid)) {
+        throw new Error('Identity not authorized for this mailbox node.');
+      }
+    }
 
     // Clinical processing of secrets
     const smtpPassword = data.smtpPassword && data.smtpPassword !== '••••••••' 
@@ -59,7 +69,10 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
       : (existingDoc.exists ? existingDoc.data()?.imapPassword : null);
 
     const payload = {
-      uid: adminUid,
+      ownerUid: existingDoc.exists ? existingDoc.data()?.ownerUid : adminUid,
+      authorizedUids: existingDoc.exists ? existingDoc.data()?.authorizedUids : [adminUid],
+      type: data.type || 'PERSONAL',
+      category: data.category || 'GENERAL',
       displayName: data.displayName,
       email: data.email,
       smtpHost: data.smtpHost,
@@ -88,12 +101,12 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
       actorEmail: 'system-mail',
       action: 'MAIL_ACCOUNT_STABILIZE',
       resource: 'mail_accounts',
-      resourceId: adminUid,
+      resourceId: docId,
       status: 'success',
-      metadata: { email: data.email }
+      metadata: { email: data.email, type: payload.type, category: payload.category }
     });
 
-    return { success: true };
+    return { success: true, id: docId };
   } catch (error: any) {
     console.error('[MAIL SETTINGS] Stabilization Failure:', error);
     return { success: false, error: error.message };
