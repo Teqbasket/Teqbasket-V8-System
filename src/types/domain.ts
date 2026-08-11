@@ -65,24 +65,21 @@ export interface UserProfile extends BaseEntity {
   audioPreferences: AudioPreferences;
 }
 
-export type MailboxType = 'PERSONAL' | 'COMPANY' | 'SHARED';
-export type MailboxCategory = 'CEO' | 'CTO' | 'CFO' | 'COO' | 'INFO' | 'SUPPORT' | 'SALES' | 'GENERAL';
+// =========================================================================
+// SECURITY & BACKUP MESH
+// =========================================================================
 
-export interface MailAccount extends BaseEntity {
-  ownerUid: string;
-  authorizedUids: string[];
-  type: MailboxType;
-  category: MailboxCategory;
-  displayName: string;
-  email: string;
-  smtpHost: string;
-  smtpPort: number;
-  smtpUsername: string;
-  smtpPassword?: string; // Encrypted on server
-  encryption: 'TLS' | 'SSL' | 'NONE';
-  imapHost: string;
-  imapPort: number;
-  imapPassword?: string; // Encrypted on server
+export type BackupStatus = 'SUCCESS' | 'FAILED' | 'PENDING' | 'SYNCING';
+
+export interface BackupRegistryNode extends BaseEntity {
+  type: 'FULL_ECOSYSTEM' | 'FINANCE_ONLY' | 'IDENTITY_ONLY' | 'ARTIFACTS_ONLY';
+  triggeredBy: string;
+  status: BackupStatus;
+  sizeBytes: number;
+  bucketUrl: string;
+  integrityHash: string;
+  durationMs: number;
+  errorLog?: string;
 }
 
 // =========================================================================
