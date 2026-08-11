@@ -12,7 +12,7 @@ import {
   FileText, 
   Settings, 
   MessageSquare, 
-  ChevronLeft,
+  ChevronLeft, 
   ChevronRight,
   Search,
   Bell,
@@ -35,7 +35,9 @@ import {
   Code,
   Volume2,
   VolumeX,
-  Zap
+  Zap,
+  Mailbox,
+  Radio
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -101,7 +103,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: FileText, label: 'CMS Manager', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: ImageIcon, label: 'Media Mesh', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Mailbox, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Radio, label: 'Newsletter Hub', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Zap, label: 'Mail Health Hub', href: '/dashboard/mail/health', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Settings, label: 'Mail Settings', href: '/dashboard/mail/settings', permission: APN_PERMISSIONS.MAIL_SEND },
       ]

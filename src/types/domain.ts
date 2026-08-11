@@ -141,6 +141,30 @@ export interface MailHealthStats {
 }
 
 // =========================================================================
+// NEWSLETTER MESH
+// =========================================================================
+
+export type NewsletterSegment = 'SUBSCRIBER' | 'LEAD' | 'ACTIVE_CLIENT' | 'PREVIOUS_CLIENT' | 'CUSTOM';
+export type NewsletterStatus = 'active' | 'unsubscribed' | 'bounced';
+
+export interface NewsletterContact extends BaseEntity {
+  email: string;
+  name: string;
+  segment: NewsletterSegment;
+  status: NewsletterStatus;
+  source: 'signup' | 'crm_sync' | 'manual' | 'import';
+  lastEmailedAt?: any;
+  unsubscribedAt?: any;
+  tags: string[];
+}
+
+export interface NewsletterSuppression extends BaseEntity {
+  email: string;
+  reason: 'unsubscribed' | 'bounced' | 'complaint' | 'manual';
+  originalSegment?: NewsletterSegment;
+}
+
+// =========================================================================
 // CHAT MESH
 // =========================================================================
 
