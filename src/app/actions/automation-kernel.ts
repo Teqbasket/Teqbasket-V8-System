@@ -8,11 +8,13 @@ import { dispatchSms } from '@/services/sms/kernel';
 import { createTaskNode } from '@/app/actions/task-management';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import * as admin from 'firebase-admin';
-import type { AutomationTrigger, AutomationRule, AutomationActionType } from '@/types/domain';
+import { generateAPNId } from '@/lib/id-generator';
+import type { AutomationTrigger, AutomationRule, AutomationActionType, AutomationLogStatus } from '@/types/domain';
 
 /**
  * APN Automation Intelligence Kernel
  * Orchestrates clinical event-driven responses across the ecosystem.
+ * Includes forensic execution logging and secret-safe parameter handling.
  */
 
 export async function processAutomationTrigger(trigger: AutomationTrigger, resource: string, resourceId: string, context: any) {
@@ -38,6 +40,12 @@ export async function processAutomationTrigger(trigger: AutomationTrigger, resou
 }
 
 async function executeAutomationRule(rule: AutomationRule, resource: string, resourceId: string, context: any) {
+  const startTime = admin.firestore.Timestamp.now();
+  const logId = adminDb.collection('automationLogs').doc().id;
+  const actionsPerformed: any[] = [];
+  let status: AutomationLogStatus = 'SUCCESS';
+  let errorSummary = '';
+
   const actions = rule.actions || [];
   
   for (const action of actions) {
@@ -97,20 +105,48 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
           });
           break;
       }
-    } catch (e) {
+      actionsPerformed.push({ type: action.type, status: 'SUCCESS' });
+    } catch (e: any) {
       console.warn(`[AUTOMATION] Action ${action.type} failed in rule ${rule.displayId}`, e);
+      status = 'PARTIAL';
+      errorSummary += `Action ${action.type} failed: ${e.message}. `;
+      actionsPerformed.push({ type: action.type, status: 'FAILURE', error: e.message });
     }
   }
 
-  // Forensic Audit
+  // 1. Stabilize Forensic Log
+  const endTime = admin.firestore.Timestamp.now();
+  const serial = Math.floor(Math.random() * 1000000);
+  const displayId = generateAPNId('DOC', serial);
+
+  await adminDb.collection('automationLogs').doc(logId).set({
+    id: logId,
+    displayId,
+    ruleId: rule.id,
+    ruleName: rule.name,
+    trigger: rule.trigger,
+    resource,
+    resourceId,
+    startTime,
+    endTime,
+    status: errorSummary && status === 'SUCCESS' ? 'FAILURE' : status,
+    errorSummary: errorSummary || null,
+    actionsPerformed,
+    retryCount: 0,
+    createdAt: startTime,
+    updatedAt: endTime,
+    isDeleted: false
+  });
+
+  // 2. Forensic Audit
   await logAuditEvent({
     actorUid: 'system-automation',
     actorEmail: 'kernel@apn.com',
     action: 'AUTOMATION_RULE_EXECUTED',
     resource: 'automationRules',
     resourceId: rule.id,
-    status: 'success',
-    metadata: { trigger: rule.trigger, targetResource: resource, targetId: resourceId }
+    status: status === 'SUCCESS' ? 'success' : 'failure',
+    metadata: { trigger: rule.trigger, targetResource: resource, targetId: resourceId, logId }
   });
 }
 
@@ -130,8 +166,7 @@ export async function stabilizeAutomationRule(adminUid: string, data: any) {
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
-      const { generateAPNId } = await import('@/lib/id-generator');
-      payload.displayId = generateAPNId('DOC', serial); // Using DOC type for logic nodes
+      payload.displayId = generateAPNId('DOC', serial);
       payload.createdAt = timestamp;
       await ruleRef.set(payload);
     } else {

@@ -14,7 +14,8 @@
       "documents": { "description": "Unified document registry for reports, blueprints, and artifacts.", "schema": "DocumentSchema" },
       "chatRooms": { "description": "Real-time communication channels.", "schema": "ChatRoomSchema" },
       "mail_accounts": { "description": "Authorized mail server configurations for identity nodes.", "schema": "MailAccountSchema" },
-      "automationRules": { "description": "Event-driven orchestration rules for ecosystem automation.", "schema": "AutomationRuleSchema" }
+      "automationRules": { "description": "Event-driven orchestration rules for ecosystem automation.", "schema": "AutomationRuleSchema" },
+      "automationLogs": { "description": "Forensic execution history for automation logic nodes.", "schema": "AutomationLogSchema" }
     },
     "CMS": {
       "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },

@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   Zap, 
   Plus, 
@@ -23,7 +24,8 @@ import {
   FileText,
   RefreshCcw,
   Layers,
-  ArrowRight
+  ArrowRight,
+  History
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -113,9 +115,16 @@ export default function AutomationLab() {
             Orchestrate event-driven logic nodes and ecosystem dispatches.
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 rounded-2xl shadow-2xl">
-          <Zap className="w-5 h-5" /> Initialize Rule
-        </Button>
+        <div className="flex gap-4">
+          <Link href="/dashboard/settings/automation/logs">
+            <Button variant="outline" className="gap-2 h-14 rounded-2xl border-primary/20 text-primary">
+              <History className="w-5 h-5" /> View Ledger
+            </Button>
+          </Link>
+          <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 rounded-2xl shadow-2xl shadow-primary/30">
+            <Zap className="w-5 h-5" /> Initialize Rule
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

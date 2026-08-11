@@ -122,6 +122,26 @@ export interface AutomationRule extends BaseEntity {
   isActive: boolean;
 }
 
+export type AutomationLogStatus = 'SUCCESS' | 'FAILURE' | 'PARTIAL';
+
+export interface AutomationLog extends BaseEntity {
+  ruleId: string;
+  ruleName: string;
+  trigger: AutomationTrigger;
+  resource: string;
+  resourceId: string;
+  startTime: any;
+  endTime: any;
+  status: AutomationLogStatus;
+  retryCount: number;
+  errorSummary?: string;
+  actionsPerformed: {
+    type: AutomationActionType;
+    status: 'SUCCESS' | 'FAILURE';
+    error?: string;
+  }[];
+}
+
 // =========================================================================
 // SMS MESH
 // =========================================================================
