@@ -25,6 +25,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/lib/permissions';
+import { generateAPNId } from '@/lib/id-generator';
 
 export default function DashboardHub() {
   const { hasPermission } = usePermissions();
@@ -109,9 +110,9 @@ export default function DashboardHub() {
             </CardHeader>
             <CardContent className="p-8 space-y-10">
               {[
-                { name: 'Global ERP Infrastructure', client: 'Nexus Corp', progress: 75, status: 'Stabilized', color: 'bg-primary' },
-                { name: 'Fintech Mobile Interface', client: 'Apex Finance', progress: 32, status: 'Risk Node', color: 'bg-destructive', warning: true },
-                { name: 'Hyper-Scale Commerce', client: 'RetailFlow', progress: 95, status: 'Testing Phase', color: 'bg-accent' },
+                { name: 'Global ERP Infrastructure', client: 'Nexus Corp', progress: 75, status: 'Stabilized', color: 'bg-primary', serial: 882 },
+                { name: 'Fintech Mobile Interface', client: 'Apex Finance', progress: 32, status: 'Risk Node', color: 'bg-destructive', warning: true, serial: 914 },
+                { name: 'Hyper-Scale Commerce', client: 'RetailFlow', progress: 95, status: 'Testing Phase', color: 'bg-accent', serial: 765 },
               ].map((project) => (
                 <div key={project.name} className="space-y-4 group">
                   <div className="flex justify-between items-end">
@@ -122,7 +123,9 @@ export default function DashboardHub() {
                           <Users className="w-3.5 h-3.5" /> {project.client}
                         </span>
                         <span className="w-1 h-1 rounded-full bg-border" />
-                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Node #882</span>
+                        <span className="text-[10px] font-bold font-mono uppercase tracking-widest text-primary/70">
+                          {generateAPNId('PRJ', project.serial)}
+                        </span>
                       </div>
                     </div>
                     <div className="text-right">
@@ -185,9 +188,9 @@ export default function DashboardHub() {
               </CardHeader>
               <CardContent className="p-6 pt-2 space-y-2">
                 {[
-                  { label: 'SSL Auto-Renewal', date: '12 Days Pending', icon: AlertCircle, color: 'text-orange-500' },
-                  { label: 'Payment API Handshake', date: 'Stripe Verified', icon: Zap, color: 'text-primary' },
-                  { label: 'Mail Dispatcher', date: '1,204 Sent', icon: Clock, color: 'text-purple-500' },
+                  { label: 'SSL Auto-Renewal', date: '12 Days Pending', icon: AlertCircle, color: 'text-orange-500', serial: 442, type: 'DOC' as const },
+                  { label: 'Payment API Handshake', date: 'Stripe Verified', icon: Zap, color: 'text-primary', serial: 991, type: 'PAY' as const },
+                  { label: 'Mail Dispatcher', date: '1,204 Sent', icon: Clock, color: 'text-purple-500', serial: 331, type: 'DOC' as const },
                 ].map((alert) => (
                   <div key={alert.label} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-secondary/50 transition-all cursor-pointer group border border-transparent hover:border-border/50">
                     <div className={cn("p-2 rounded-xl bg-background border", alert.color.replace('text-', 'border-').replace('500', '200'))}>
@@ -195,7 +198,9 @@ export default function DashboardHub() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold truncate group-hover:text-primary transition-colors tracking-tight">{alert.label}</p>
-                      <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mt-0.5">{alert.date}</p>
+                      <p className="text-[10px] font-bold text-primary/60 font-mono uppercase tracking-widest mt-0.5">
+                        {generateAPNId(alert.type, alert.serial)}
+                      </p>
                     </div>
                     <ArrowUpRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all translate-x-[-10px] group-hover:translate-x-0" />
                   </div>

@@ -7,6 +7,7 @@
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
+        "displayId": { "type": "string", "description": "APN-CL-YYYY-XXXXXX" },
         "email": { "type": "string", "format": "email" },
         "displayName": { "type": "string" },
         "photoURL": { "type": "string" },
@@ -32,6 +33,7 @@
       "description": "Core project entity for workload and profitability tracking.",
       "type": "object",
       "properties": {
+        "displayId": { "type": "string", "description": "APN-PRJ-YYYY-XXXXXX" },
         "title": { "type": "string" },
         "clientId": { "type": "string" },
         "status": { "type": "string", "enum": ["discovery", "in-progress", "testing", "completed", "on-hold"] },
@@ -45,6 +47,7 @@
       "description": "Granular task within a project.",
       "type": "object",
       "properties": {
+        "displayId": { "type": "string", "description": "APN-TSK-YYYY-XXXXXX" },
         "projectId": { "type": "string" },
         "title": { "type": "string" },
         "assigneeId": { "type": "string" },
@@ -57,6 +60,7 @@
       "description": "Income and expense tracking.",
       "type": "object",
       "properties": {
+        "displayId": { "type": "string", "description": "APN-INC-YYYY-XXXXXX or APN-EXP-YYYY-XXXXXX" },
         "type": { "type": "string", "enum": ["income", "expense"] },
         "amount": { "type": "number" },
         "category": { "type": "string" },
@@ -70,6 +74,7 @@
       "description": "Billing document for clients.",
       "type": "object",
       "properties": {
+        "displayId": { "type": "string", "description": "APN-INV-YYYY-XXXXXX" },
         "clientId": { "type": "string" },
         "projectId": { "type": "string" },
         "amount": { "type": "number" },
@@ -77,15 +82,15 @@
         "status": { "type": "string", "enum": ["draft", "sent", "paid", "overdue"] }
       }
     },
-    "DomainRenewal": {
-      "title": "Domain Renewal",
-      "description": "Tracking domain and hosting renewals.",
+    "Booking": {
+      "title": "Booking",
+      "description": "Client consultation or service booking.",
       "type": "object",
       "properties": {
-        "domain": { "type": "string" },
-        "provider": { "type": "string" },
-        "expiryDate": { "type": "string", "format": "date-time" },
-        "autoRenew": { "type": "boolean" }
+        "displayId": { "type": "string", "description": "APN-BKG-YYYY-XXXXXX" },
+        "clientId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "type": { "type": "string" }
       }
     }
   },
@@ -113,9 +118,9 @@
       "schema": "Invoice",
       "description": "Billing records."
     },
-    "/renewals/{renewalId}": {
-      "schema": "DomainRenewal",
-      "description": "Infrastructure monitoring."
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Calendar records."
     }
   }
 }

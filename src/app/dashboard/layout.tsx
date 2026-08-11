@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
@@ -25,18 +25,36 @@ import {
   Zap,
   BarChart4,
   Cpu,
-  LogOut
+  Loader2
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/lib/permissions';
+import { isValidAPNId } from '@/lib/id-generator';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
   const pathname = usePathname();
   const { hasPermission } = usePermissions();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+
+    setIsSearching(true);
+    // Simulate Global ID Scan logic
+    setTimeout(() => {
+      if (isValidAPNId(searchQuery.toUpperCase())) {
+        console.log(`Routing to entity: ${searchQuery.toUpperCase()}`);
+        // In a real app: router.push(`/dashboard/lookup?id=${searchQuery}`)
+      }
+      setIsSearching(false);
+    }, 800);
+  };
 
   const navGroups = [
     {
@@ -156,14 +174,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         <header className="h-20 glass-nav px-8 flex items-center justify-between z-50">
           <div className="flex items-center gap-6 flex-1">
-            <div className="relative max-w-lg w-full hidden lg:block">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <form onSubmit={handleSearch} className="relative max-w-lg w-full hidden lg:block">
+              {isSearching ? (
+                <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
+              ) : (
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              )}
               <input 
                 type="text" 
-                placeholder="Query OS Intelligence Layer..." 
-                className="w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-primary/5 transition-all font-medium"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Query OS IDs (e.g. APN-PRJ-2025-000001)..." 
+                className={cn(
+                  "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-primary/5 transition-all font-medium",
+                  isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
+                )}
               />
-            </div>
+            </form>
           </div>
 
           <div className="flex items-center gap-6">
