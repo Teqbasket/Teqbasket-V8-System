@@ -3,15 +3,17 @@
  */
 import { ApnPermission } from '@/core/security/permissions';
 
-export interface UserProfile {
-  uid: string;
-  email: string;
-  displayName?: string;
-  roles: string[];
-  permissions: ApnPermission[];
-  status: 'active' | 'away' | 'offline';
-  designation?: string;
-}
+export * from './domain';
 
 export type APN_ID_TYPE = 
-  | 'CL' | 'PRJ' | 'TSK' | 'BKG' | 'INV' | 'AGR' | 'PAY' | 'REV' | 'EXP' | 'INC' | 'DOC';
+  | 'CL'   // Client
+  | 'PRJ'  // Project
+  | 'TSK'  // Task
+  | 'BKG'  // Booking
+  | 'INV'  // Invoice
+  | 'AGR'  // Agreement
+  | 'PAY'  // Payment
+  | 'REV'  // Review
+  | 'EXP'  // Expense
+  | 'INC'  // Income
+  | 'DOC'; // Document
