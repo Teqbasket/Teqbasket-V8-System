@@ -51,6 +51,9 @@ export interface UserProfile extends BaseEntity {
   status: 'active' | 'away' | 'offline' | 'suspended' | 'pending_approval' | 'pending_onboarding';
   designation?: string;
   department?: string;
+  phone?: string;
+  phoneVerified?: boolean;
+  smsOptOut?: boolean;
   lastLogin?: any;
   failedAttempts?: number;
   lockedUntil?: any;
@@ -79,6 +82,19 @@ export interface MailAccount extends BaseEntity {
   imapHost: string;
   imapPort: number;
   imapPassword?: string; // Encrypted on server
+}
+
+// =========================================================================
+// SMS MESH
+// =========================================================================
+
+export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION';
+
+export interface SmsMessage {
+  to: string;
+  body: string;
+  event: SmsEvent;
+  metadata?: Record<string, any>;
 }
 
 // =========================================================================

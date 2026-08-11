@@ -2,9 +2,10 @@
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { sendEmail } from '@/services/mail';
+import { dispatchSms } from '@/services/sms/kernel';
 import { NOTIFICATION_TEMPLATES } from './templates';
 import { parseTemplate } from '@/lib/template-parser';
-import type { NotificationEvent, NotificationChannel, NotificationSeverity } from '@/types/domain';
+import type { NotificationEvent, NotificationChannel, NotificationSeverity, SmsEvent } from '@/types/domain';
 import * as admin from 'firebase-admin';
 
 /**
@@ -70,11 +71,6 @@ export async function dispatchNotification(
       message = staticContent.message;
     }
 
-    // Add secure link to the end of the email message if it exists
-    const emailBody = payload.secure_link 
-      ? `${message}\n\nSecure Access Node: ${payload.secure_link}`
-      : message;
-
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const channelsUsed: NotificationChannel[] = [];
     const dispatchMesh: Promise<any>[] = [];
@@ -99,6 +95,10 @@ export async function dispatchNotification(
 
     // B. EMAIL NODE
     if (prefs.email && profile.email) {
+      const emailBody = payload.secure_link 
+        ? `${message}\n\nSecure Access Node: ${payload.secure_link}`
+        : message;
+
       channelsUsed.push('EMAIL');
       dispatchMesh.push(sendEmail(
         profile.email, 
@@ -107,10 +107,18 @@ export async function dispatchNotification(
       ).catch(e => console.warn(`[NOTIFICATION KERNEL] Email dispatch failed for ${profile.email}`, e)));
     }
 
-    // C. SMS NODE (Infrastructure Placeholder)
+    // C. SMS NODE (Synchronized with SMS Kernel)
     if (prefs.sms && profile.phone) {
+      // Map notification event to clinical SMS event
+      let smsEvent: SmsEvent = 'GENERAL_NOTIFICATION';
+      if (event === 'DEADLINE_ALERT') smsEvent = 'CRITICAL_PROJECT_ALERT';
+      if (event === 'PAYMENT_RECEIVED') smsEvent = 'TRANSACTIONAL';
+      
       channelsUsed.push('SMS');
-      console.log(`[SMS DISPATCH] To: ${profile.phone}, Message: ${message}`);
+      dispatchMesh.push(dispatchSms(recipientUid, smsEvent, {
+        ...payload,
+        title
+      }).catch(e => console.warn(`[NOTIFICATION KERNEL] SMS dispatch failed for ${recipientUid}`, e)));
     }
 
     await Promise.all(dispatchMesh);
