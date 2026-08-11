@@ -92,14 +92,26 @@ export interface IdentityVerification extends BaseEntity {
 // CRM & SALES MODULE
 // =========================================================================
 
+export type ClientStatus = 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+
+export interface ClientContact {
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+}
+
 export interface Client extends BaseEntity {
   name: string;
-  industry: string;
-  website?: string;
-  status: 'active' | 'onboarding' | 'inactive' | 'archived';
-  logo?: string;
-  primaryContactId?: string;
-  totalContractValue?: number;
+  company: string;
+  email: string;
+  phone: string;
+  address?: string;
+  contacts: ClientContact[];
+  notes?: string;
+  status: ClientStatus;
+  createdBy: string;
+  tags: string[];
 }
 
 export interface AuditEvent extends BaseEntity {

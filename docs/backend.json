@@ -16,6 +16,10 @@
       "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" },
       "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" }
     },
+    "CRM": {
+      "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
+      "leads": { "description": "Sales pipeline propagation nodes.", "schema": "LeadSchema" }
+    },
     "Security": {
       "auditLogs": { "description": "Immutable record of all privileged system actions." },
       "sessions": { "description": "Active device and user authentication sessions." },
@@ -23,6 +27,42 @@
     }
   },
   "entities": {
+    "ClientSchema": {
+      "properties": {
+        "clientId": { "type": "string" },
+        "name": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "email": { "type": "string" },
+              "phone": { "type": "string" },
+              "role": { "type": "string" }
+            }
+          }
+        },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNED", "ACTIVE", "INACTIVE", "ARCHIVED"] },
+        "createdBy": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "status", "company"]
+    },
+    "LeadSchema": {
+      "properties": {
+        "name": { "type": "string" },
+        "contact": { "type": "string" },
+        "email": { "type": "string" },
+        "status": { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
     "MediaSchema": {
       "properties": {
         "fileName": { "type": "string" },
