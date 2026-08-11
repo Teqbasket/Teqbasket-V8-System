@@ -8,8 +8,10 @@ import { APN_ID_TYPE } from './index';
 export interface BaseEntity {
   id: string; // Internal Firestore ID
   displayId: string; // APN HRID (e.g., APN-PRJ-2025-000001)
-  createdAt: Date | string;
-  updatedAt: Date | string;
+  createdAt: any; // Firestore Timestamp
+  updatedAt: any; // Firestore Timestamp
+  deletedAt?: any; // Soft-delete marker
+  isDeleted?: boolean;
   metadata?: Record<string, any>;
 }
 
