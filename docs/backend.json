@@ -1,126 +1,83 @@
 
 {
+  "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
+  "modules": {
+    "Core": {
+      "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
+      "roles": { "description": "System role definitions and metadata." },
+      "permissionGroups": { "description": "Bundled permission sets for easier assignment." },
+      "teamMembers": { "description": "Internal staff member profiles and departmental data." }
+    },
+    "CRM": {
+      "clients": { "description": "Corporate client entities." },
+      "clientContacts": { "description": "Individual contacts associated with client organizations." },
+      "leads": { "description": "Sales opportunities and prospects." },
+      "bookings": { "description": "Consultations and scheduled service appointments." },
+      "packages": { "description": "Defined service bundles and pricing models." }
+    },
+    "Operations": {
+      "projects": { "description": "Active client production nodes." },
+      "projectMembers": { "description": "Team members assigned to specific projects." },
+      "projectMilestones": { "description": "Key phase markers for project tracking." },
+      "tasks": { "description": "Granular work items within projects." },
+      "taskComments": { "description": "Discussion threads for specific tasks." },
+      "timeEntries": { "description": "Billable and non-billable hour tracking." },
+      "services": { "description": "Core business service offerings." },
+      "industries": { "description": "Target industry vertical metadata." }
+    },
+    "Finance": {
+      "income": { "description": "Revenue tracking records." },
+      "expenses": { "description": "Operational cost tracking." },
+      "transactions": { "description": "Low-level ledger entries for reconciliation." },
+      "invoices": { "description": "Billing documents for clients." },
+      "invoiceItems": { "description": "Line items for invoices." },
+      "payments": { "description": "Processed transaction records (Stripe/Manual)." },
+      "monthlyReports": { "description": "Aggregated financial and operational intelligence." }
+    },
+    "Communication": {
+      "notifications": { "description": "Real-time user alerts." },
+      "notificationTemplates": { "description": "Standardized messaging formats." },
+      "emailAccounts": { "description": "Integrated corporate mail identities." },
+      "emailThreads": { "description": "Synchronized mail conversations." },
+      "emailMessages": { "description": "Individual mail items." },
+      "newsletterContacts": { "description": "Marketing mailing list subscribers." },
+      "newsletterCampaigns": { "description": "Outbound marketing communications." },
+      "smsMessages": { "description": "Transactional SMS logs." },
+      "chatRooms": { "description": "Internal team communication channels." },
+      "chatMessages": { "description": "Real-time messages within channels." }
+    },
+    "CMS": {
+      "portfolio": { "description": "Case studies and past work." },
+      "blogs": { "description": "Thought leadership and news items." },
+      "categories": { "description": "Taxonomy for CMS content." },
+      "reviews": { "description": "Client testimonials and feedback." },
+      "media": { "description": "Registry for assets stored in Firebase Storage." }
+    },
+    "DevOps": {
+      "domains": { "description": "Managed client and internal domain registries." },
+      "hostingAssets": { "description": "Infrastructure nodes and server tracking." },
+      "siteMonitors": { "description": "Health check endpoints and history." },
+      "renewals": { "description": "Critical upcoming domain/hosting expiration events." }
+    },
+    "Security": {
+      "auditLogs": { "description": "Immutable record of all privileged system actions." },
+      "sessions": { "description": "Active device and user authentication sessions." },
+      "securityEvents": { "description": "Potential threat detection and access anomaly logs." },
+      "systemSettings": { "description": "Global OS configurations." },
+      "automationRules": { "description": "Trigger-action logic for the automation engine." },
+      "automationRuns": { "description": "Execution history for automated workflows." }
+    }
+  },
   "entities": {
     "UserProfile": {
-      "title": "User Profile",
-      "description": "Extended user data including role, departmental assignment, and granular permissions.",
-      "type": "object",
       "properties": {
         "uid": { "type": "string" },
-        "displayId": { "type": "string", "description": "APN-CL-YYYY-XXXXXX" },
-        "email": { "type": "string", "format": "email" },
-        "displayName": { "type": "string" },
-        "photoURL": { "type": "string" },
-        "roles": { 
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": ["SUPER_ADMIN", "OWNER", "CEO", "CTO", "CFO", "COO", "CORE_TEAM", "FINANCE", "MARKETING", "SUPPORT", "CLIENT"]
-          }
-        },
-        "permissions": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Granular capability keys assigned to this user."
-        },
-        "department": { "type": "string" },
+        "email": { "type": "string" },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "permissions": { "type": "array", "items": { "type": "string" } },
         "status": { "type": "string", "enum": ["active", "away", "offline"] }
       },
       "required": ["uid", "email", "roles"]
-    },
-    "Project": {
-      "title": "Project",
-      "description": "Core project entity for workload and profitability tracking.",
-      "type": "object",
-      "properties": {
-        "displayId": { "type": "string", "description": "APN-PRJ-YYYY-XXXXXX" },
-        "title": { "type": "string" },
-        "clientId": { "type": "string" },
-        "status": { "type": "string", "enum": ["discovery", "in-progress", "testing", "completed", "on-hold"] },
-        "budget": { "type": "number" },
-        "deadline": { "type": "string", "format": "date-time" },
-        "health": { "type": "string", "enum": ["good", "warning", "critical"] }
-      }
-    },
-    "Task": {
-      "title": "Task",
-      "description": "Granular task within a project.",
-      "type": "object",
-      "properties": {
-        "displayId": { "type": "string", "description": "APN-TSK-YYYY-XXXXXX" },
-        "projectId": { "type": "string" },
-        "title": { "type": "string" },
-        "assigneeId": { "type": "string" },
-        "status": { "type": "string", "enum": ["todo", "in-progress", "review", "done"] },
-        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] }
-      }
-    },
-    "FinanceEntry": {
-      "title": "Finance Entry",
-      "description": "Income and expense tracking.",
-      "type": "object",
-      "properties": {
-        "displayId": { "type": "string", "description": "APN-INC-YYYY-XXXXXX or APN-EXP-YYYY-XXXXXX" },
-        "type": { "type": "string", "enum": ["income", "expense"] },
-        "amount": { "type": "number" },
-        "category": { "type": "string" },
-        "projectId": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["pending", "cleared", "disputed"] }
-      }
-    },
-    "Invoice": {
-      "title": "Invoice",
-      "description": "Billing document for clients.",
-      "type": "object",
-      "properties": {
-        "displayId": { "type": "string", "description": "APN-INV-YYYY-XXXXXX" },
-        "clientId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "amount": { "type": "number" },
-        "dueDate": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["draft", "sent", "paid", "overdue"] }
-      }
-    },
-    "Booking": {
-      "title": "Booking",
-      "description": "Client consultation or service booking.",
-      "type": "object",
-      "properties": {
-        "displayId": { "type": "string", "description": "APN-BKG-YYYY-XXXXXX" },
-        "clientId": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" },
-        "type": { "type": "string" }
-      }
-    }
-  },
-  "auth": {
-    "providers": ["google.com"]
-  },
-  "firestore": {
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "Ecosystem users."
-    },
-    "/projects/{projectId}": {
-      "schema": "Project",
-      "description": "Active client projects."
-    },
-    "/projects/{projectId}/tasks/{taskId}": {
-      "schema": "Task",
-      "description": "Tasks within a specific project."
-    },
-    "/finances/{financeId}": {
-      "schema": "FinanceEntry",
-      "description": "Global ledger."
-    },
-    "/invoices/{invoiceId}": {
-      "schema": "Invoice",
-      "description": "Billing records."
-    },
-    "/bookings/{bookingId}": {
-      "schema": "Booking",
-      "description": "Calendar records."
     }
   }
 }
