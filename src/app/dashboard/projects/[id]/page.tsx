@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -47,7 +48,9 @@ import {
   TrendingUp,
   TrendingDown,
   PieChart,
-  ArrowUpRight
+  ArrowUpRight,
+  CheckCircle,
+  Flag
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -81,6 +84,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createTaskNode, updateTaskStatus, reviewTask } from '@/app/actions/task-management';
 import { toggleTimer } from '@/app/actions/time-tracking';
 import { createAgreementNode } from '@/app/actions/agreement-management';
+import { completeProjectNode } from '@/app/actions/project-management';
 import type { TaskStatus } from '@/types/domain';
 import Link from 'next/link';
 
@@ -153,6 +157,7 @@ export default function ProjectDetailNode() {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false);
+  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [selectedTaskForReview, setSelectedTaskForReview] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showAllStaff, setShowStaff] = useState(false);
@@ -185,6 +190,13 @@ export default function ProjectDetailNode() {
     }
   });
 
+  const [completionForm, setCompletionForm] = useState({
+    finalTesting: false,
+    handoverPrepared: false,
+    assetsStored: false,
+    productionUrl: ''
+  });
+
   useEffect(() => {
     if (project) {
       setAgreementForm(prev => ({
@@ -198,6 +210,25 @@ export default function ProjectDetailNode() {
       }));
     }
   }, [project]);
+
+  // Completion Readiness Matrix
+  const completionReadiness = useMemo(() => {
+    if (!project || tasksLoading) return [];
+    
+    const incompleteTasks = tasks.filter(t => !['DONE', 'APPROVED'].includes(t.status));
+    
+    return [
+      { id: 'tasks', label: 'Required Tasks Resolved', status: incompleteTasks.length === 0, detail: `${tasks.length - incompleteTasks.length}/${tasks.length} Nodes Done` },
+      { id: 'approvals', label: 'Management Approvals Complete', status: tasks.filter(t => t.status === 'SUBMITTED').length === 0, detail: 'Zero Pending Reviews' },
+      { id: 'finance', label: 'Financial Matrix Stabilized', status: finances.outstanding === 0, detail: finances.outstanding > 0 ? `$${finances.outstanding.toLocaleString()} Pending` : 'Zero Balances' },
+      { id: 'testing', label: 'Final Testing & QA Complete', status: completionForm.finalTesting, detail: completionForm.finalTesting ? 'Verified' : 'Manual Confirmation Required', manual: true },
+      { id: 'handover', label: 'Client Handover Prepared', status: completionForm.handoverPrepared, detail: completionForm.handoverPrepared ? 'Stabilized' : 'Manual Confirmation Required', manual: true },
+      { id: 'assets', label: 'Final Technical Assets Stored', status: completionForm.assetsStored, detail: completionForm.assetsStored ? 'Registry Linked' : 'Manual Confirmation Required', manual: true },
+      { id: 'production', label: 'Production URL Recorded', status: !!completionForm.productionUrl, detail: completionForm.productionUrl || 'Required for Stabilization', manual: true },
+    ];
+  }, [project, tasks, tasksLoading, finances.outstanding, completionForm]);
+
+  const isReadyToComplete = completionReadiness.every(r => r.status);
 
   if (projectLoading) {
     return (
@@ -305,6 +336,22 @@ export default function ProjectDetailNode() {
         title: result.status === 'RUNNING' ? "Timer Initialized" : "Timer Stabilized", 
         description: result.status === 'RUNNING' ? "Time tracking mesh is active." : "Duration recorded in registry." 
       });
+    }
+  };
+
+  const handleFinalizeCompletion = async () => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await completeProjectNode(user.uid, id as string, completionForm.productionUrl);
+      if (result.success) {
+        toast({ title: "Project Stabilized", description: "Node marked as COMPLETED and archived." });
+        setIsCompletionDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Completion Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -568,141 +615,140 @@ export default function ProjectDetailNode() {
           )}
         </TabsContent>
 
-        <TabsContent value="finance" className="animate-fade-in-up space-y-8">
-           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <Card className="border-none glass-card p-6 bg-primary/5 border-primary/20">
-                 <TrendingUp className="w-5 h-5 text-primary mb-4" />
-                 <p className="text-xl font-black">${finances.revenue.toLocaleString()}</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Revenue</p>
-              </Card>
-              <Card className="border-none glass-card p-6">
-                 <TrendingDown className="w-5 h-5 text-destructive mb-4" />
-                 <p className="text-xl font-black">${finances.expenses.toLocaleString()}</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Expenses</p>
-              </Card>
-              <Card className="border-none glass-card p-6 bg-green-500/5 border-green-500/20">
-                 <PieChart className="w-5 h-5 text-green-500 mb-4" />
-                 <p className="text-xl font-black">${finances.profit.toLocaleString()}</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Gross Profit</p>
-              </Card>
-              <Card className="border-none glass-card p-6">
-                 <Zap className="w-5 h-5 text-accent mb-4" />
-                 <p className="text-xl font-black">{finances.margin.toFixed(1)}%</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Margin</p>
-              </Card>
-              <Card className="border-none glass-card p-6">
-                 <DollarSign className="w-5 h-5 text-muted-foreground mb-4" />
-                 <p className="text-xl font-black">${finances.tax.toLocaleString()}</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Tax Mesh</p>
-              </Card>
-              <Card className="border-none glass-card p-6 bg-orange-500/5 border-orange-500/20">
-                 <AlertCircle className="w-5 h-5 text-orange-500 mb-4" />
-                 <p className="text-xl font-black">${finances.outstanding.toLocaleString()}</p>
-                 <p className="text-[9px] font-black uppercase opacity-60">Outstanding</p>
-              </Card>
-           </div>
-
-           <Card className="border-none glass-card overflow-hidden">
-              <table className="w-full text-left">
-                 <thead className="bg-secondary/5 border-b border-border/30">
-                    <tr>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Transaction / ID</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Type</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-right">Date</th>
-                    </tr>
-                 </thead>
-                 <tbody className="divide-y divide-border/20">
-                    {finances.allTransactions.length === 0 ? (
-                      <tr><td colSpan={5} className="p-12 text-center text-xs font-black uppercase tracking-widest opacity-40 italic">No capital nodes stabilized for this project.</td></tr>
-                    ) : (
-                      finances.allTransactions.map((tx: any) => (
-                        <tr key={tx.id} className="group hover:bg-secondary/10 transition-all">
-                           <td className="p-6">
-                              <p className="font-bold text-sm truncate max-w-[200px]">{tx.description || tx.category}</p>
-                              <p className="text-[9px] font-mono opacity-60">{tx.displayId}</p>
-                           </td>
-                           <td className="p-6">
-                              <Badge variant="outline" className={cn(
-                                "text-[8px]",
-                                tx.type === 'INCOME' ? "border-green-500/30 text-green-500" :
-                                tx.type === 'EXPENSE' ? "border-destructive/30 text-destructive" :
-                                "border-primary/30 text-primary"
-                              )}>{tx.type}</Badge>
-                           </td>
-                           <td className="p-6">
-                              <p className="font-black">${(tx.amount || tx.total || 0).toLocaleString()}</p>
-                           </td>
-                           <td className="p-6">
-                              <StatusIndicator status={['APPROVED', 'PAID'].includes(tx.status) ? 'success' : 'pending'} label={tx.status} />
-                           </td>
-                           <td className="p-6 text-right">
-                              <span className="text-[10px] font-bold opacity-60">
-                                 {tx.date || (tx.createdAt ? format(tx.createdAt.toDate(), 'MMM dd, yyyy') : 'N/A')}
-                              </span>
-                           </td>
-                        </tr>
-                      ))
-                    )}
-                 </tbody>
-              </table>
-           </Card>
-        </TabsContent>
-
-        <TabsContent value="agreement" className="animate-fade-in-up space-y-8">
+        <TabsContent value="completion" className="animate-fade-in-up space-y-8">
            <div className="flex justify-between items-center">
               <div className="space-y-1">
-                 <h3 className="text-2xl font-black tracking-tight">Project Agreements</h3>
-                 <p className="text-sm text-muted-foreground font-medium">Strategic legal instruments and master service agreements.</p>
+                 <h3 className="text-2xl font-black tracking-tight">Project Stabilization Mesh</h3>
+                 <p className="text-sm text-muted-foreground font-medium">Final validation of clinical parameters before completion.</p>
               </div>
-              <Button onClick={() => setIsAgreementDialogOpen(true)} className="rounded-2xl gap-2 shadow-2xl shadow-primary/20">
-                 <Plus className="w-4 h-4" /> Initialize Instrument
+              <Button 
+                onClick={() => setIsCompletionDialogOpen(true)}
+                disabled={project.status === 'COMPLETED'}
+                className="rounded-2xl gap-2 h-12 shadow-2xl bg-green-500 hover:bg-green-600"
+              >
+                <CheckCircle2 className="w-5 h-5" /> Initialize Finalization
               </Button>
            </div>
 
-           {agreements.length === 0 ? (
-             <EmptyState 
-              icon={FileSignature} 
-              title="No Agreements Synchronized" 
-              description="This project node currently has no legal instruments assigned." 
-              actionLabel="Initialize Master Agreement"
-              onAction={() => setIsAgreementDialogOpen(true)}
-             />
-           ) : (
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {agreements.map((agr: any) => (
-                  <Card key={agr.id} className="border-none glass-card p-8 group hover:scale-[1.02] transition-all">
-                     <div className="flex justify-between items-start mb-6">
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-bold font-mono text-primary/60 uppercase tracking-widest">{agr.displayId}</p>
-                           <h4 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors">{agr.title}</h4>
-                        </div>
-                        <Badge variant={agr.status === 'SIGNED' ? 'success' : 'secondary'}>{agr.status}</Badge>
-                     </div>
-                     <div className="flex items-center justify-between pt-6 border-t border-border/20">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                          Stabilized: {format(agr.createdAt.toDate(), 'MMM dd, yyyy')}
-                        </p>
-                        <Link href={`/dashboard/agreements/${agr.id}`}>
-                           <Button variant="ghost" size="sm" className="gap-2 text-[10px] font-black uppercase tracking-widest">
-                              Review Node <ArrowUpRight className="w-4 h-4" />
-                           </Button>
-                        </Link>
-                     </div>
-                  </Card>
-                ))}
-             </div>
-           )}
+           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <Card className="border-none glass-card p-10 space-y-8">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Readiness Checklist</h4>
+                 <div className="space-y-4">
+                    {completionReadiness.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                         <div className="flex items-center gap-4">
+                            <div className={cn(
+                               "w-10 h-10 rounded-xl flex items-center justify-center border",
+                               item.status ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-orange-500/10 border-orange-500/20 text-orange-500"
+                            )}>
+                               {item.status ? <CheckCircle className="w-5 h-5" /> : <Activity className="w-5 h-5 animate-pulse" />}
+                            </div>
+                            <div>
+                               <p className="text-sm font-bold">{item.label}</p>
+                               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{item.detail}</p>
+                            </div>
+                         </div>
+                         {!item.status && <Badge variant="warning" className="text-[7px]">Pending</Badge>}
+                      </div>
+                    ))}
+                 </div>
+              </Card>
+
+              <div className="space-y-8">
+                 <Card className="border-none glass-card p-10 bg-primary/5 border-primary/10">
+                    <div className="space-y-4">
+                       <Flag className="w-10 h-10 text-primary" />
+                       <h4 className="text-xl font-black tracking-tight">Mission Accomplished?</h4>
+                       <p className="text-sm text-muted-foreground leading-relaxed font-medium">
+                          Marking a project as COMPLETED will clinicaly archive the production mesh, notify the client entity, and stabilize all final delivery nodes. Ensure the Production URL is forensicially recorded.
+                       </p>
+                    </div>
+                 </Card>
+
+                 {project.status === 'COMPLETED' && (
+                    <Card className="border-none glass-card p-10 bg-green-500/5 border-green-500/20">
+                       <div className="space-y-4">
+                          <CheckCircle2 className="w-10 h-10 text-green-500" />
+                          <h4 className="text-xl font-black tracking-tight text-green-600">Registry Stabilized</h4>
+                          <div className="space-y-2">
+                             <p className="text-[10px] font-black uppercase text-muted-foreground">Completion Token</p>
+                             <p className="text-xs font-mono font-bold">{project.id}</p>
+                             <p className="text-[10px] font-black uppercase text-muted-foreground mt-4">Production Node</p>
+                             <Link href={project.productionUrl || '#'} target="_blank" className="text-primary text-sm font-bold flex items-center gap-2 hover:underline">
+                                {project.productionUrl} <ExternalLink className="w-3 h-3" />
+                             </Link>
+                          </div>
+                       </div>
+                    </Card>
+                 )}
+              </div>
+           </div>
         </TabsContent>
 
         {/* Fallback for other tabs */}
-        {tabItems.filter(t => !['overview', 'tasks', 'activity', 'finance', 'agreement'].includes(t.id)).map(item => (
+        {tabItems.filter(t => !['overview', 'tasks', 'activity', 'finance', 'agreement', 'completion'].includes(t.id)).map(item => (
           <TabsContent key={item.id} value={item.id} className="animate-fade-in-up">
             <EmptyState icon={item.icon} title={`${item.label} Mesh`} description="Node stabilization in progress." actionLabel={`Initialize ${item.label}`} onAction={() => {}} />
           </TabsContent>
         ))}
       </Tabs>
+
+      {/* Completion Confirmation Dialog */}
+      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+           <DialogHeader className="text-center space-y-4">
+              <div className="w-20 h-20 bg-green-500/10 rounded-[2rem] flex items-center justify-center mx-auto border border-green-500/20">
+                 <Flag className="w-10 h-10 text-green-500" />
+              </div>
+              <DialogTitle className="text-3xl font-black tracking-tight">Stabilize Completion</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Confirm final mission parameters before clinical archiving.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8">
+              <div className="space-y-4">
+                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Manual Assurance Mesh</h4>
+                 <div className="grid grid-cols-1 gap-3">
+                    {[
+                      { id: 'finalTesting', label: 'Final Testing & QA Mesh Synchronized' },
+                      { id: 'handoverPrepared', label: 'Client Handover Protocols Initiated' },
+                      { id: 'assetsStored', label: 'Final Source Assets forensicially stored' },
+                    ].map(item => (
+                      <div key={item.id} className="flex items-center space-x-3 p-4 bg-secondary/5 rounded-2xl border border-border/50 hover:bg-secondary/10 transition-all cursor-pointer" onClick={() => setCompletionForm({...completionForm, [item.id]: !completionForm[item.id as keyof typeof completionForm]})}>
+                        <Checkbox checked={completionForm[item.id as keyof typeof completionForm] as boolean} />
+                        <span className="text-xs font-bold leading-tight">{item.label}</span>
+                      </div>
+                    ))}
+                 </div>
+              </div>
+
+              <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Registry URL</label>
+                 <div className="relative">
+                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                    <Input 
+                      placeholder="https://production-node.apn.com" 
+                      className="pl-12 h-14 font-bold rounded-2xl"
+                      value={completionForm.productionUrl}
+                      onChange={e => setCompletionForm({...completionForm, productionUrl: e.target.value})}
+                    />
+                 </div>
+                 <p className="text-[9px] font-bold text-muted-foreground italic ml-1">Mandatory endpoint for mission stabilization.</p>
+              </div>
+           </div>
+
+           <DialogFooter className="pt-8 border-t border-border/20">
+              <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+              <Button 
+                onClick={handleFinalizeCompletion} 
+                disabled={isProcessing || !isReadyToComplete}
+                className="px-12 shadow-2xl bg-green-500 hover:bg-green-600 font-black h-14 rounded-2xl"
+              >
+                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                 Execute Finalization
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>

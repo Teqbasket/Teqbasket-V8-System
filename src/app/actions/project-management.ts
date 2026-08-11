@@ -239,3 +239,70 @@ export async function activateProjectNode(adminUid: string, projectId: string) {
     return { success: false, error: error.message };
   }
 }
+
+export async function completeProjectNode(adminUid: string, projectId: string, productionUrl: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_COMPLETE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for project completion.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+    
+    if (!projectDoc.exists) throw new Error('Project node not found');
+    const projectData = projectDoc.data()!;
+
+    // 1. Stabilize Project Registry
+    await projectRef.update({
+      status: 'COMPLETED',
+      progress: 100,
+      actualCompletionDate: timestamp,
+      productionUrl,
+      updatedAt: timestamp
+    });
+
+    // 2. Notify Client Mesh
+    const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
+    const clientData = clientDoc.data();
+
+    if (clientData) {
+      await adminDb.collection('notifications').add({
+        type: 'PROJECT_COMPLETED',
+        title: 'Project Successfully Stabilized',
+        message: `Your mission "${projectData.title}" has been marked as COMPLETED. Production URL recorded.`,
+        resource: 'projects',
+        resourceId: projectId,
+        recipientUid: projectData.clientId,
+        status: 'unread',
+        severity: 'success',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+      
+      if (clientData.email) {
+        await sendEmail(
+          clientData.email,
+          `APN WebWorks: Mission Accomplished [${projectData.displayId}]`,
+          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized and marked as COMPLETED.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks.`
+        ).catch(e => console.warn('[PROJECT KERNEL] Completion Email Failed', e));
+      }
+    }
+
+    // 3. Forensic Audit
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_COMPLETE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { displayId: projectData.displayId, productionUrl }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[PROJECT KERNEL] Completion Error:', error);
+    return { success: false, error: error.message };
+  }
+}

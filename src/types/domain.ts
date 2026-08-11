@@ -157,6 +157,7 @@ export interface Project extends BaseEntity {
   startDate?: any;
   targetDate?: any;
   actualCompletionDate?: any;
+  productionUrl?: string;
   priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL' | 'URGENT';
   team: string[]; // Array of Staff Member UIDs
   progress: number; // 0-100
