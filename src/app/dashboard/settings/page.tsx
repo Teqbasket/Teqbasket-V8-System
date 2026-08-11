@@ -1,7 +1,6 @@
-
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Users, 
   Shield, 
@@ -12,21 +11,51 @@ import {
   Activity,
   ChevronRight,
   UserCheck,
-  Lock
+  Lock,
+  Unlock,
+  AlertCircle,
+  ShieldAlert,
+  Loader2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/lib/permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { useUser } from '@/hooks/use-user';
+import { unlockUserAccount } from '@/app/actions/account-management';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export default function SystemSettings() {
   const { hasPermission } = usePermissions();
+  const { user: currentUser } = useUser();
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  const team = [
-    { name: 'Alex Rivera', role: 'Master Executive', email: 'a.rivera@apn.com', status: 'Online', designation: 'CEO' },
-    { name: 'Sarah Chen', role: 'Strategic Architect', email: 's.chen@apn.com', status: 'Online', designation: 'CTO' },
-    { name: 'Marcus Bell', role: 'Core Member', email: 'm.bell@apn.com', status: 'Away', designation: 'ENGINEERING' },
-  ];
+  // Mock data - in production this would be real-time from Firestore
+  const [team, setTeam] = useState([
+    { uid: '1', name: 'Alex Rivera', role: 'Master Executive', email: 'a.rivera@apn.com', status: 'Online', designation: 'CEO', locked: false },
+    { uid: '2', name: 'Sarah Chen', role: 'Strategic Architect', email: 's.chen@apn.com', status: 'Online', designation: 'CTO', locked: true, lockReason: 'Brute force suspected' },
+    { uid: '3', name: 'Marcus Bell', role: 'Core Member', email: 'm.bell@apn.com', status: 'Away', designation: 'ENGINEERING', locked: false },
+  ]);
+
+  const handleUnlock = async (uid: string) => {
+    if (!currentUser) return;
+    setIsProcessing(uid);
+    try {
+      const result = await unlockUserAccount(uid, currentUser.uid);
+      if (result.success) {
+        toast({ title: "Node Restored", description: "Account access has been clinically re-established." });
+        setTeam(prev => prev.map(m => m.uid === uid ? { ...m, locked: false } : m));
+      } else {
+        toast({ variant: "destructive", title: "Action Failed", description: result.error });
+      }
+    } catch (error) {
+      toast({ variant: "destructive", title: "System Error", description: "Security Kernel timeout." });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
 
   return (
     <div className="space-y-12 pb-12">
@@ -60,9 +89,12 @@ export default function SystemSettings() {
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-2">
               {team.map((member) => (
-                <div key={member.email} className="group flex items-center justify-between p-4 rounded-2xl hover:bg-secondary/30 transition-all border border-transparent hover:border-border/50 cursor-pointer">
+                <div key={member.uid} className={cn(
+                  "group flex items-center justify-between p-4 rounded-2xl transition-all border border-transparent hover:border-border/50 cursor-pointer",
+                  member.locked ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-secondary/30"
+                )}>
                   <div className="flex items-center gap-4">
-                    <Avatar className="h-12 w-12 border-2 border-primary/10">
+                    <Avatar className={cn("h-12 w-12 border-2", member.locked ? "border-destructive/40" : "border-primary/10")}>
                       <AvatarFallback>{member.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -71,19 +103,35 @@ export default function SystemSettings() {
                         <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 bg-primary/10 text-primary rounded-full">
                           {member.designation}
                         </span>
+                        {member.locked && (
+                          <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 bg-destructive/10 text-destructive rounded-full flex items-center gap-1">
+                            <Lock className="w-2.5 h-2.5" /> LOCKED
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm font-medium text-muted-foreground mt-1">{member.role}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-8">
-                    <div className="text-right hidden sm:block">
-                      <p className="text-xs font-bold">{member.email}</p>
-                      <div className="flex items-center justify-end gap-1.5 mt-1">
-                        <div className={cn("w-1.5 h-1.5 rounded-full", member.status === 'Online' ? 'bg-green-500' : 'bg-orange-500')} />
-                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{member.status}</span>
+                    {member.locked ? (
+                      <button 
+                        onClick={() => handleUnlock(member.uid)}
+                        disabled={isProcessing === member.uid}
+                        className="flex items-center gap-2 px-4 py-2 bg-destructive text-destructive-foreground rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-destructive/90 transition-all"
+                      >
+                        {isProcessing === member.uid ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
+                        Restore Access
+                      </button>
+                    ) : (
+                      <div className="text-right hidden sm:block">
+                        <p className="text-xs font-bold">{member.email}</p>
+                        <div className="flex items-center justify-end gap-1.5 mt-1">
+                          <div className={cn("w-1.5 h-1.5 rounded-full", member.status === 'Online' ? 'bg-green-500' : 'bg-orange-500')} />
+                          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{member.status}</span>
+                        </div>
                       </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-all translate-x-[-10px] group-hover:translate-x-0" />
+                    )}
+                    {!member.locked && <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-all translate-x-[-10px] group-hover:translate-x-0" />}
                   </div>
                 </div>
               ))}

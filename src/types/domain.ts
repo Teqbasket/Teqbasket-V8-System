@@ -33,7 +33,12 @@ export interface UserProfile extends BaseEntity {
   status: 'active' | 'away' | 'offline' | 'suspended';
   designation?: string;
   department?: string;
-  lastLogin?: Date | string;
+  lastLogin?: any;
+  // Security Hardening
+  failedAttempts?: number;
+  lockedUntil?: any;
+  lockReason?: string;
+  mfaEnabled?: boolean;
 }
 
 // =========================================================================

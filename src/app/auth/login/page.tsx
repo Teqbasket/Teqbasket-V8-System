@@ -8,8 +8,9 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 
 /**
  * APN Business OS - Identity Portal
@@ -34,6 +35,7 @@ export default function LoginPage() {
     });
     
     if (res.ok) {
+      await reportAuthSuccess(user.uid);
       router.push(redirect);
       router.refresh();
     } else {
@@ -44,10 +46,29 @@ export default function LoginPage() {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    
     try {
+      // 1. Check Lock Status
+      const lockStatus = await checkAccountLock(email);
+      if (lockStatus.locked) {
+        toast({
+          title: "Account Locked",
+          description: `Security Kernel active. This account is locked until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // 2. Attempt Handshake
       const { user } = await signInWithEmailAndPassword(auth, email, password);
       await handleSessionSync(user);
     } catch (error: any) {
+      // 3. Report Failure
+      await reportAuthFailure(email, { 
+        userAgent: typeof window !== 'undefined' ? navigator.userAgent : 'Server',
+      });
+
       // SECURITY: Generic error message to prevent account enumeration
       toast({
         title: "Access Denied",
