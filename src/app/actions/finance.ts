@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,6 +10,7 @@ import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
 import { extendDomainTerminus } from '@/app/actions/domain-management';
+import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import * as admin from 'firebase-admin';
 import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
@@ -45,7 +47,7 @@ export async function createFinancialEntry(actorUid: string, data: any) {
     const docRef = await adminDb.collection(collection).add(payload);
 
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'system-agent',
       action: `${type}_CREATE`,
       resource: collection,
@@ -66,27 +68,24 @@ export async function createInvoiceNode(adminUid: string, data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for invoice generation.');
 
-    // Rate limit: 20 per hour for internal invoice creation
     const rateLimit = await checkRateLimit('invoice_create', 20, 3600);
     if (!rateLimit.allowed) {
       throw new Error(`Security Protocol: Propagation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
+    const totals = calculateInvoiceTotals(parseFloat(data.amount) || 0, parseFloat(data.taxRate) || 0);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
 
-    const amount = parseFloat(data.amount) || 0;
-    const tax = parseFloat(data.tax) || 0;
-
     const payload = {
       ...data,
       displayId,
-      amount,
-      tax,
-      total: amount + tax,
+      amount: totals.amount,
+      tax: totals.tax,
+      total: totals.total,
       amountPaid: 0,
-      balance: amount + tax,
+      balance: totals.total,
       status: 'DRAFT',
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -122,16 +121,14 @@ export async function initializeRenewalInvoice(adminUid: string, data: {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    const taxRate = 0.13; // Standard mesh tax
-    const tax = data.amount * taxRate;
+    const taxRate = 13; // Standard mesh tax
 
     const invoicePayload = {
       clientId: data.clientId,
       category: 'RENEWAL',
-      dueDate: new Date(Date.now() + 7 * 86400000).toISOString(), // 7 day terminus
+      dueDate: new Date(Date.now() + 7 * 86400000).toISOString(),
       amount: data.amount,
-      tax,
-      taxRate: 13,
+      taxRate,
       lineItems: [
         {
           description: data.description,
@@ -147,21 +144,7 @@ export async function initializeRenewalInvoice(adminUid: string, data: {
       }
     };
 
-    const result = await createInvoiceNode(adminUid, invoicePayload);
-    
-    if (result.success) {
-      await logAuditEvent({
-        actorUid: adminUid,
-        actorEmail: 'devops-finance',
-        action: 'RENEWAL_INVOICE_INIT',
-        resource: 'domains',
-        resourceId: data.domainId,
-        status: 'success',
-        metadata: { invoiceId: result.id }
-      });
-    }
-
-    return result;
+    return await createInvoiceNode(adminUid, invoicePayload);
   } catch (error: any) {
     return { success: false, error: error.message };
   }
@@ -185,7 +168,6 @@ export async function updateInvoiceStatus(adminUid: string, invoiceId: string, s
 
 export async function initializeInvoicePayment(invoiceId: string) {
   try {
-    // 1. IP-Based Rate Limiting: 10 per hour per IP for payment initialization
     const rateLimit = await checkRateLimit('payment_init', 10, 3600);
     if (!rateLimit.allowed) {
       throw new Error(`Security Protocol: Capital gateway threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
@@ -226,7 +208,6 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     if (!invoiceDoc.exists) throw new Error('Invoice not found');
     const invoice = invoiceDoc.data()!;
 
-    // 1. Update Invoice Registry
     await invoiceRef.update({
       status: 'PAID',
       amountPaid: invoice.total,
@@ -236,12 +217,10 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       updatedAt: timestamp
     });
 
-    // 2. Automated Registry Extension (if Renewal)
     if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
       await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
     }
 
-    // 3. Propagate to Global Income Mesh
     const incomeSerial = Math.floor(Math.random() * 1000000);
     const incomeId = generateAPNId('INC', incomeSerial);
 
@@ -261,7 +240,6 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       isDeleted: false
     });
 
-    // 4. Dispatch Notifications via Mesh
     const adminEmail = 'teqbasketcanada@gmail.com';
     const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
     if (!adminSnap.empty) {
@@ -274,7 +252,6 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       });
     }
 
-    // 5. Forensic Logging
     await logAuditEvent({
       actorUid: 'stripe-webhook',
       actorEmail: 'billing@apn.com',
