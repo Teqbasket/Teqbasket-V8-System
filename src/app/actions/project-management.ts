@@ -261,15 +261,47 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       updatedAt: timestamp
     });
 
-    // 2. Notify Client Mesh
+    // 2. Resolve Client Identity for Notifications
     const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
     const clientData = clientDoc.data();
 
+    // 3. Post-Completion Automation Mesh
+    
+    // A. Notify Master Admin Node & Team
+    const adminEmail = 'teqbasketcanada@gmail.com';
+    await sendEmail(
+      adminEmail,
+      `APN OS: Project Stabilized [${projectData.displayId}]`,
+      `Greetings,\n\nThe production node "${projectData.title}" has been clinically finalized and marked as COMPLETED.\n\nProduction URL: ${productionUrl}\n\nAutomated post-completion sequence initiated.`
+    ).catch(e => console.warn('[PROJECT KERNEL] Owner alert failed', e));
+
+    if (projectData.team && projectData.team.length > 0) {
+      const batch = adminDb.batch();
+      projectData.team.forEach((uid: string) => {
+        const notifRef = adminDb.collection('notifications').doc();
+        batch.set(notifRef, {
+          type: 'PROJECT_COMPLETED',
+          title: 'Mission Successfully Stabilized',
+          message: `Mission "${projectData.title}" has been marked as COMPLETED. Final telemetry recorded.`,
+          resource: 'projects',
+          resourceId: projectId,
+          recipientUid: uid,
+          status: 'unread',
+          severity: 'success',
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      });
+      await batch.commit();
+    }
+
+    // B. Client Thank-You & Review Request
     if (clientData) {
       await adminDb.collection('notifications').add({
-        type: 'PROJECT_COMPLETED',
-        title: 'Project Successfully Stabilized',
-        message: `Your mission "${projectData.title}" has been marked as COMPLETED. Production URL recorded.`,
+        type: 'PROJECT_STABILIZED',
+        title: 'Project Successfully Delivered',
+        message: `Your mission "${projectData.title}" is now COMPLETED. We appreciate your partnership.`,
         resource: 'projects',
         resourceId: projectId,
         recipientUid: projectData.clientId,
@@ -284,16 +316,124 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
         await sendEmail(
           clientData.email,
           `APN WebWorks: Mission Accomplished [${projectData.displayId}]`,
-          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized and marked as COMPLETED.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks.`
+          `Greetings,\n\nWe are pleased to inform you that your project "${projectData.title}" has been clinically finalized.\n\nProduction URL: ${productionUrl}\n\nThank you for choosing APN WebWorks. We have initialized a review request in your portal; we would value your feedback on the execution mesh.`
         ).catch(e => console.warn('[PROJECT KERNEL] Completion Email Failed', e));
+      }
+
+      // C. Create Review Registry Placeholder
+      const revSerial = Math.floor(Math.random() * 1000000);
+      const revId = generateAPNId('REV', revSerial);
+      await adminDb.collection('reviews').add({
+        displayId: revId,
+        projectId,
+        clientId: projectData.clientId,
+        clientName: clientData.company || 'Unknown',
+        status: 'pending',
+        isApproved: false,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+    }
+
+    // D. Create Portfolio & Blog Draft Nodes
+    const portSerial = Math.floor(Math.random() * 1000000);
+    const portId = generateAPNId('DOC', portSerial);
+    await adminDb.collection('portfolio').add({
+      displayId: portId,
+      projectId,
+      title: projectData.title,
+      description: projectData.description,
+      isPublic: false,
+      status: 'draft',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    const taskBatch = adminDb.batch();
+    
+    // Blog Task
+    const blogTaskRef = adminDb.collection('tasks').doc();
+    taskBatch.set(blogTaskRef, {
+      displayId: generateAPNId('TSK', Math.floor(Math.random() * 1000000)),
+      projectId,
+      title: `Synthesize Blog Node: ${projectData.title}`,
+      description: `Draft a technical article regarding the delivery of project ${projectData.displayId}.`,
+      priority: 'NORMAL',
+      status: 'TODO',
+      assignees: projectData.team || [],
+      creatorId: adminUid,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // Social Media Task
+    const socialTaskRef = adminDb.collection('tasks').doc();
+    taskBatch.set(socialTaskRef, {
+      displayId: generateAPNId('TSK', Math.floor(Math.random() * 1000000)),
+      projectId,
+      title: `Social Media Promotion: ${projectData.title}`,
+      description: `Propagate project success to digital social channels.`,
+      priority: 'NORMAL',
+      status: 'TODO',
+      assignees: projectData.team || [],
+      creatorId: adminUid,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    await taskBatch.commit();
+
+    // E. Generate Completion Report Node
+    const reportSerial = Math.floor(Math.random() * 1000000);
+    const reportId = generateAPNId('DOC', reportSerial);
+    await adminDb.collection('documents').add({
+      displayId: reportId,
+      projectId,
+      clientId: projectData.clientId,
+      title: `Completion Report: ${projectData.title}`,
+      category: 'COMPLETION_REPORT',
+      url: `/dashboard/projects/${projectId}/report`, // Internal route placeholder
+      fileName: `report_${projectData.displayId}.pdf`,
+      mimeType: 'application/pdf',
+      size: 0,
+      uploadedBy: adminUid,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // F. Register Production Domain (DevOps)
+    if (productionUrl) {
+      const domSerial = Math.floor(Math.random() * 1000000);
+      const domId = generateAPNId('DOM', domSerial);
+      try {
+        const urlObj = new URL(productionUrl.startsWith('http') ? productionUrl : `https://${productionUrl}`);
+        await adminDb.collection('domains').add({
+          displayId: domId,
+          projectId,
+          domain: urlObj.hostname,
+          url: productionUrl,
+          status: 'ACTIVE',
+          healthStatus: 'HEALTHY',
+          lastMonitored: timestamp,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          isDeleted: false
+        });
+      } catch (e) {
+        console.warn('[PROJECT KERNEL] Domain registration failed: Invalid URL', productionUrl);
       }
     }
 
-    // 3. Forensic Audit
+    // 4. Final Forensic Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
-      action: 'PROJECT_COMPLETE',
+      action: 'PROJECT_COMPLETE_STABILIZED',
       resource: 'projects',
       resourceId: projectId,
       status: 'success',

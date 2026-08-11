@@ -293,3 +293,37 @@ export interface Document extends BaseEntity {
   uploadedBy: string;
   tags: string[];
 }
+
+// =========================================================================
+// CMS & DEVOPS MESH
+// =========================================================================
+
+export interface PortfolioEntry extends BaseEntity {
+  projectId: string;
+  title: string;
+  description: string;
+  isPublic: boolean;
+  status: 'draft' | 'published';
+  image?: string;
+  tags?: string[];
+}
+
+export interface ReviewEntry extends BaseEntity {
+  projectId: string;
+  clientId: string;
+  clientName: string;
+  clientRole?: string;
+  content: string;
+  rating: number;
+  isApproved: boolean;
+  status: 'pending' | 'published';
+}
+
+export interface DevOpsDomain extends BaseEntity {
+  projectId: string;
+  domain: string;
+  url: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  healthStatus?: string;
+  lastMonitored?: any;
+}
