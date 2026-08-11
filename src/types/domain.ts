@@ -164,6 +164,15 @@ export interface NewsletterSuppression extends BaseEntity {
   originalSegment?: NewsletterSegment;
 }
 
+export interface NewsletterTemplate extends BaseEntity {
+  name: string;
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+  category: string;
+  isActive: boolean;
+}
+
 // =========================================================================
 // CHAT MESH
 // =========================================================================

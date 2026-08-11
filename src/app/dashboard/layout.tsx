@@ -105,6 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mailbox, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Radio, label: 'Newsletter Hub', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: Code, label: 'Comm. Blueprints', href: '/dashboard/mail/newsletter/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Zap, label: 'Mail Health Hub', href: '/dashboard/mail/health', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Settings, label: 'Mail Settings', href: '/dashboard/mail/settings', permission: APN_PERMISSIONS.MAIL_SEND },
       ]
@@ -115,7 +116,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: BarChart3, label: 'Intelligence Hub', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: Code, label: 'Communication Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: Code, label: 'Event Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     }
   ];

@@ -1,3 +1,4 @@
+
 /**
  * APN Business OS - Mail Dispatcher Service
  * Handles secure SMTP/IMAP handshakes via Server Environment.
@@ -5,13 +6,14 @@
 import { env } from '@/core/config/env';
 import nodemailer from 'nodemailer';
 
-export async function sendEmail(to: string, subject: string, body: string) {
+export async function sendEmail(to: string, subject: string, body: string, html?: string) {
   // Check if SMTP variables exist
   if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
     console.warn('[MAIL SERVICE] Warning: SMTP configuration incomplete. Mocking email delivery.');
     console.log(`[MOCK EMAIL] TO: ${to}`);
     console.log(`[MOCK EMAIL] SUBJECT: ${subject}`);
     console.log(`[MOCK EMAIL] BODY: ${body}`);
+    if (html) console.log(`[MOCK EMAIL] HTML: [Omitted Content]`);
     return;
   }
 
@@ -27,10 +29,11 @@ export async function sendEmail(to: string, subject: string, body: string) {
     });
 
     await transporter.sendMail({
-      from: `"APN Security Kernel" <${env.SMTP_USER}>`,
+      from: `"APN Business OS" <${env.SMTP_USER}>`,
       to,
       subject,
       text: body,
+      html: html || undefined
     });
 
     console.log(`[MAIL SERVICE] Successfully dispatched email to ${to}`);

@@ -24,7 +24,8 @@
       "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" },
       "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" },
       "newsletter_contacts": { "description": "Segmented mailing list nodes.", "schema": "NewsletterContactSchema" },
-      "newsletter_suppressions": { "description": "Compliant suppression ledger for unsubscribes and bounces." }
+      "newsletter_suppressions": { "description": "Compliant suppression ledger for unsubscribes and bounces." },
+      "newsletterTemplates": { "description": "High-fidelity HTML blueprints for audience propagation.", "schema": "NewsletterTemplateSchema" }
     },
     "CRM": {
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
