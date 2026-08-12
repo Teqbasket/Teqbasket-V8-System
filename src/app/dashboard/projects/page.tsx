@@ -24,6 +24,7 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { 
   Dialog, 
   DialogContent, 
@@ -36,15 +37,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode } from '@/app/actions/project-management';
 import { format, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where } from 'firebase/firestore';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -149,9 +152,9 @@ export default function ProjectDesk() {
 
   const getChecklist = (project: any) => {
     if (!project) return [];
-    const client = clients.find((c: any) => c.id === project.clientId);
+    const clientNode = clients.find((c: any) => c.id === project.clientId);
     return [
-      { id: 'client_active', label: 'Client Node Active', status: client?.status === 'ACTIVE', detail: client?.status || 'N/A' },
+      { id: 'client_active', label: 'Client Node Active', status: clientNode?.status === 'ACTIVE', detail: clientNode?.status || 'N/A' },
       { id: 'payment', label: 'Financial Handshake', status: project.cost > 0, detail: project.cost > 0 ? 'Cost Stabilized' : 'Missing Capital Node' },
       { id: 'team', label: 'Team Mesh Assigned', status: project.team?.length > 0, detail: `${project.team?.length || 0} Assigned` },
       { id: 'timeline', label: 'Target Date Established', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
@@ -390,8 +393,45 @@ export default function ProjectDesk() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Team Assignment Dialog */}
+      <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Team Mesh Assignment</DialogTitle>
+            <DialogDescription className="text-lg font-medium text-center">Select personnel nodes for project assignment.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-4 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
+            {staff.map((member: any) => (
+              <div key={member.uid} className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-transparent hover:border-primary/20 transition-all">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-10 w-10 border-2 border-primary/10">
+                    <AvatarFallback className="font-black">{member.name?.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-bold">{member.name}</p>
+                    <p className="text-[10px] font-black uppercase text-muted-foreground">{member.designation}</p>
+                  </div>
+                </div>
+                <Checkbox 
+                  checked={editTeam.includes(member.uid)} 
+                  onCheckedChange={(checked) => {
+                    if (checked) setEditTeam([...editTeam, member.uid]);
+                    else setEditTeam(editTeam.filter(id => id !== member.uid));
+                  }} 
+                />
+              </div>
+            ))}
+          </div>
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)}>Abort</Button>
+            <Button onClick={handleUpdateTeam} disabled={isProcessing} className="px-12 shadow-2xl">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              Synchronize Team
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
-import { EmptyState } from '@/components/shared/empty-state';
