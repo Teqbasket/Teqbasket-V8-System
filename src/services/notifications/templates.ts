@@ -77,5 +77,17 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   EXECUTIVE_MONTHLY_REPORT: (d) => ({
     title: `Executive Performance Brief: ${d.period}`,
     message: `Greetings,\n\nThe executive performance brief for ${d.period} has been synthesized. \n\nRevenue Mesh: $${d.revenue}\nNet Stabilization: $${d.profit}\nActive Production Nodes: ${d.projectsStarted}\n\nTechnical oversight requires a review of the full intelligence dashboard.`
+  }),
+  LEAVE_REQUESTED: (d) => ({
+    title: 'Personnel Leave Requested',
+    message: `${d.name} has initialized a ${d.totalDays}-day ${d.type} leave request (${d.displayId}). Stabilization required.`
+  }),
+  LEAVE_APPROVED: (d) => ({
+    title: 'Leave Node Stabilized',
+    message: `Your leave request ${d.displayId} has been APPROVED. Your availability node is now synchronized with the calendar.`
+  }),
+  LEAVE_REJECTED: (d) => ({
+    title: 'Leave Node Rejected',
+    message: `Your leave request ${d.displayId} was not stabilized. Feedback: ${d.reviewNote}`
   })
 };

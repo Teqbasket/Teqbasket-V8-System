@@ -1,10 +1,11 @@
-
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
     "Core": {
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
+      "hr_employees": { "description": "High-fidelity human resources profiles and lifecycle data.", "schema": "HREmployeeProfile" },
+      "leave_requests": { "description": "Personnel absence requests and temporal orchestration nodes.", "schema": "LeaveRequestSchema" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
       "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
       "notificationTemplates": { "description": "Dynamic blueprints for communication nodes.", "schema": "NotificationTemplateSchema" },

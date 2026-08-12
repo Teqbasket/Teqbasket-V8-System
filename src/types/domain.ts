@@ -90,6 +90,30 @@ export interface HREmployeeProfile extends BaseEntity {
   onboardingStatus: OnboardingStatus;
   hrDocuments: { title: string; url: string; uploadedAt: any }[];
   compensation: CompensationData;
+  leaveBalances: {
+    ANNUAL: number;
+    SICK: number;
+    PERSONAL: number;
+    [key: string]: number;
+  };
+}
+
+export type LeaveType = 'ANNUAL' | 'SICK' | 'PERSONAL' | 'UNPAID' | 'BEREAVEMENT' | 'MATERNITY' | 'PATERNITY';
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface LeaveRequest extends BaseEntity {
+  employeeId: string;
+  employeeName: string;
+  type: LeaveType;
+  startDate: any;
+  endDate: any;
+  totalDays: number;
+  reason: string;
+  status: LeaveStatus;
+  managerId?: string;
+  reviewNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: any;
 }
 
 // =========================================================================
@@ -259,7 +283,10 @@ export type NotificationEvent =
   | 'CHAT_MESSAGE'
   | 'DOMAIN_RENEWAL_ALERT'
   | 'HOSTING_RENEWAL_ALERT'
-  | 'EXECUTIVE_MONTHLY_REPORT';
+  | 'EXECUTIVE_MONTHLY_REPORT'
+  | 'LEAVE_REQUESTED'
+  | 'LEAVE_APPROVED'
+  | 'LEAVE_REJECTED';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
