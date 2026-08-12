@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   collection, 
   query, 
@@ -21,7 +21,6 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - One-time Fetch Mesh
  * 
  * Provides a clinical, single-handshake data retrieval pattern.
- * Optimized for cost-stabilization on historical or static screens.
  */
 export function useFetchMesh<T>(
   collectionName: string,
@@ -56,7 +55,8 @@ export function useFetchMesh<T>(
     } finally {
       setLoading(false);
     }
-  }, [collectionName, JSON.stringify(constraints), dataLimit]);
+    // We use constraints.length as a shallow dependency trigger
+  }, [collectionName, constraints.length, dataLimit]);
 
   useEffect(() => {
     fetchData();
@@ -67,8 +67,6 @@ export function useFetchMesh<T>(
 
 /**
  * APN Business OS - Paginated One-time Fetch Mesh
- * 
- * Single-handshake pagination for browsing high-volume historical registries.
  */
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
@@ -113,11 +111,11 @@ export function usePaginatedFetchMesh<T>(
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [collectionName, JSON.stringify(constraints), pageSize, lastDoc]);
+  }, [collectionName, constraints.length, pageSize, lastDoc]);
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, JSON.stringify(constraints), pageSize]);
+  }, [collectionName, constraints.length, pageSize]);
 
   return { 
     data, 
@@ -133,7 +131,7 @@ export function usePaginatedFetchMesh<T>(
 /**
  * APN Business OS - Client Query Mesh (Real-time)
  * 
- * Provides real-time data propagation for high-velocity state.
+ * Re-architected for stability to prevent ID: ca9 assertion failures.
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -178,72 +176,9 @@ export function useQueryMesh<T>(
       setError(err as Error);
       setLoading(false);
     }
-  }, [collectionName, JSON.stringify(constraints), dataLimit]);
+  }, [collectionName, constraints.length, dataLimit]);
 
   return { data, loading, error };
-}
-
-/**
- * APN Business OS - Paginated Query Mesh (Real-time)
- */
-export function usePaginatedQueryMesh<T>(
-  collectionName: string,
-  constraints: QueryConstraint[] = [],
-  pageSize: number = 20
-) {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-  const [hasMore, setHasMore] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    const q = query(
-      collection(db, collectionName),
-      where('isDeleted', '==', false),
-      ...constraints,
-      orderBy('createdAt', 'desc'),
-      firestoreLimit(pageSize)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-      setData(items);
-      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
-      setHasMore(snapshot.docs.length === pageSize);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [collectionName, JSON.stringify(constraints), pageSize]);
-
-  const loadMore = useCallback(async () => {
-    if (!lastDoc || loadingMore || !hasMore) return;
-
-    setLoadingMore(true);
-    try {
-      const q = query(
-        collection(db, collectionName),
-        where('isDeleted', '==', false),
-        ...constraints,
-        orderBy('createdAt', 'desc'),
-        startAfter(lastDoc),
-        firestoreLimit(pageSize)
-      );
-
-      const snapshot = await getDocs(q);
-      const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-      
-      setData(prev => [...prev, ...newItems]);
-      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
-      setHasMore(snapshot.docs.length === pageSize);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [lastDoc, loadingMore, hasMore, collectionName, JSON.stringify(constraints), pageSize]);
-
-  return { data, loading, loadingMore, hasMore, loadMore };
 }
 
 /**
