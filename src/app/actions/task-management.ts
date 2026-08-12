@@ -95,6 +95,9 @@ export async function updateTaskNode(taskId: string, data: Partial<Task>) {
   }
 }
 
+/**
+ * Transitions a task node to the SUBMITTED state with a technical report.
+ */
 export async function submitTaskForReview(taskId: string, report: string) {
   try {
     const actorUid = await getVerifiedUid();
@@ -105,11 +108,23 @@ export async function submitTaskForReview(taskId: string, report: string) {
     if (!taskDoc.exists) throw new Error('Task node not found');
 
     const taskData = taskDoc.data()!;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     await taskRef.update({
       status: 'SUBMITTED',
       submissionReport: report,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      updatedAt: timestamp
+    });
+
+    // Log Transition
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'production-node',
+      action: 'TASK_SUBMITTED',
+      resource: 'tasks',
+      resourceId: taskId,
+      status: 'success',
+      metadata: { displayId: taskData.displayId }
     });
 
     // Target relevant executive mesh
@@ -135,6 +150,9 @@ export async function submitTaskForReview(taskId: string, report: string) {
   }
 }
 
+/**
+ * Adjudicates a submitted task node.
+ */
 export async function reviewTaskDecision(taskId: string, decision: 'approve' | 'request_changes', feedback: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -160,9 +178,21 @@ export async function reviewTaskDecision(taskId: string, decision: 'approve' | '
       updatedAt: timestamp
     });
 
+    // Log Transition
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'review-node',
+      action: decision === 'approve' ? 'TASK_APPROVED' : 'TASK_CHANGES_REQUESTED',
+      resource: 'tasks',
+      resourceId: taskId,
+      status: 'success',
+      metadata: { displayId: taskData.displayId, feedback }
+    });
+
+    // Activity Log Entry
     await adminDb.collection('tasks').doc(taskId).collection('activity').add({
       type: 'REVIEW_DECISION',
-      content: `Task ${decision}d. Feedback: ${feedback}`,
+      content: `Task ${decision === 'approve' ? 'Approved' : 'Changes Requested'}. Feedback: ${feedback}`,
       actorUid: adminUid,
       createdAt: timestamp
     });

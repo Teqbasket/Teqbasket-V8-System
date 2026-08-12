@@ -49,7 +49,10 @@ import {
   EyeOff,
   User,
   AtSign,
-  Shield
+  Shield,
+  ThumbsUp,
+  ThumbsDown,
+  ArrowUpRight
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -127,6 +130,8 @@ export default function ProjectDetailNode() {
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
+  const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [timerLoading, setTimerLoading] = useState(false);
   
@@ -137,6 +142,9 @@ export default function ProjectDetailNode() {
   const [isInternalComment, setIsInternalComment] = useState(true);
   const [uploadingFile, setUploadingFile] = useState<{ name: string, progress: number } | null>(null);
   
+  const [submissionReport, setSubmissionReport] = useState('');
+  const [reviewFeedback, setReviewFeedback] = useState('');
+
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
     description: '', 
@@ -224,6 +232,32 @@ export default function ProjectDetailNode() {
         estimatedHours: 0, startDate: '', dueDate: '', systemId: '', 
         checklist: [], projectId: id as string, clientId: project?.clientId || '' 
       });
+    }
+    setIsProcessing(false);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!selectedTask || !submissionReport) return;
+    setIsProcessing(true);
+    const res = await submitTaskForReview(selectedTask.id, submissionReport);
+    if (res.success) {
+      toast({ title: "Mission Node Submitted", description: "Oversight mesh notified." });
+      setIsSubmitDialogOpen(false);
+      setIsTaskDetailOpen(false);
+      setSubmissionReport('');
+    }
+    setIsProcessing(false);
+  };
+
+  const handleReviewDecision = async (decision: 'approve' | 'request_changes') => {
+    if (!selectedTask || !reviewFeedback) return;
+    setIsProcessing(true);
+    const res = await reviewTaskDecision(selectedTask.id, decision, reviewFeedback);
+    if (res.success) {
+      toast({ title: "Decision Stabilized", description: `Task node ${decision}d.` });
+      setIsReviewDialogOpen(false);
+      setIsTaskDetailOpen(false);
+      setReviewFeedback('');
     }
     setIsProcessing(false);
   };
@@ -435,7 +469,7 @@ export default function ProjectDetailNode() {
                               <div className="min-w-0">
                                  <h4 className="text-lg font-black tracking-tight truncate group-hover:text-primary transition-colors">{task.title}</h4>
                                  <div className="flex items-center gap-4 mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                    <span className="flex items-center gap-1.5"><StatusIndicator status={task.status === 'APPROVED' ? 'success' : 'pending'} label={task.status} showDot={false} /></span>
+                                    <span className="flex items-center gap-1.5"><StatusIndicator status={task.status === 'APPROVED' ? 'success' : task.status === 'SUBMITTED' ? 'info' : 'pending'} label={task.status} showDot={false} /></span>
                                     <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {task.dueDate || 'No Due Date'}</span>
                                  </div>
                               </div>
@@ -490,7 +524,7 @@ export default function ProjectDetailNode() {
                  <div className="space-y-4 flex-1">
                     <div className="flex items-center gap-3">
                        <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedTask.displayId}</Badge>
-                       <StatusIndicator status={selectedTask.status === 'APPROVED' ? 'success' : 'pending'} label={selectedTask.status} />
+                       <StatusIndicator status={selectedTask.status === 'APPROVED' ? 'success' : selectedTask.status === 'SUBMITTED' ? 'info' : 'pending'} label={selectedTask.status} />
                     </div>
                     <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedTask.title}</DialogTitle>
                  </div>
@@ -499,6 +533,15 @@ export default function ProjectDetailNode() {
 
               <div className="flex-1 flex flex-col xl:flex-row overflow-hidden">
                  <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/30">
+                    {selectedTask.status === 'CHANGES_REQUESTED' && (
+                       <div className="p-6 bg-destructive/5 border border-destructive/20 rounded-[2rem] space-y-3">
+                          <h4 className="text-[10px] font-black uppercase text-destructive tracking-widest flex items-center gap-2">
+                             <AlertCircle className="w-4 h-4" /> Revision Narrative
+                          </h4>
+                          <p className="text-sm font-bold text-destructive/80 leading-relaxed italic">"{selectedTask.reviewFeedback}"</p>
+                       </div>
+                    )}
+
                     <div className="space-y-4">
                        <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Rocket className="w-4 h-4" /> Objective</h3>
                        <div className="text-base font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap bg-secondary/5 p-8 rounded-[2rem] border border-border/50">
@@ -517,6 +560,15 @@ export default function ProjectDetailNode() {
                           ))}
                        </div>
                     </div>
+
+                    {selectedTask.status === 'SUBMITTED' && (
+                       <div className="space-y-4">
+                          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Submission Report</h3>
+                          <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 text-sm font-medium leading-relaxed italic">
+                             {selectedTask.submissionReport}
+                          </div>
+                       </div>
+                    )}
                  </div>
 
                  {/* Communication Mesh Sidebar */}
@@ -627,11 +679,84 @@ export default function ProjectDetailNode() {
                        <p className="text-lg font-black">{selectedTask.trackedHours?.toFixed(2)}h</p>
                     </div>
                  </div>
+
+                 <div className="flex gap-4">
+                    {selectedTask.assignees?.includes(user?.uid) && (selectedTask.status === 'TODO' || selectedTask.status === 'IN_PROGRESS' || selectedTask.status === 'CHANGES_REQUESTED') && (
+                       <Button onClick={() => setIsSubmitDialogOpen(true)} className="h-12 px-10 rounded-2xl shadow-2xl bg-primary gap-2 font-black uppercase text-[10px] tracking-widest">
+                          <Send className="w-4 h-4" /> Submit Completion
+                       </Button>
+                    )}
+                    {isStaffMember && selectedTask.status === 'SUBMITTED' && hasPermission(APN_PERMISSIONS.TASKS_REVIEW) && (
+                       <Button onClick={() => setIsReviewDialogOpen(true)} className="h-12 px-10 rounded-2xl shadow-2xl bg-primary gap-2 font-black uppercase text-[10px] tracking-widest">
+                          <ShieldCheck className="w-4 h-4" /> Adjudicate Node
+                       </Button>
+                    )}
+                 </div>
               </footer>
             </>
           )}
         </DialogContent>
       </Dialog>
-    </>
+
+      {/* Submission Dialog */}
+      <Dialog open={isSubmitDialogOpen} onOpenChange={setIsSubmitDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Technical Submission</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Inject your completion narrative and artifacts for executive review.</DialogDescription>
+          </DialogHeader>
+          <div className="py-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Completion Narrative</Label>
+                <Textarea 
+                  placeholder="Detail the technical delivery and specific outputs..." 
+                  className="min-h-[200px] rounded-[2rem] p-6"
+                  value={submissionReport}
+                  onChange={e => setSubmissionReport(e.target.value)}
+                />
+             </div>
+             <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest bg-primary/5 p-4 rounded-xl border border-primary/10">
+                Ensure all checklists are stabilized and relevant artifacts are attached to the task mesh before final propagation.
+             </p>
+          </div>
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsSubmitDialogOpen(false)} disabled={isProcessing} className="flex-1">Abort</Button>
+             <Button onClick={handleSubmitReview} disabled={isProcessing || !submissionReport} className="flex-1 shadow-2xl">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stabilize Submission"}
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Review Dialog */}
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Mission Adjudication</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Record an executive decision for this technical submission.</DialogDescription>
+          </DialogHeader>
+          <div className="py-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Review Feedback Mesh</Label>
+                <Textarea 
+                  placeholder="Provide clinical feedback or approval justification..." 
+                  className="min-h-[150px] rounded-[2rem] p-6"
+                  value={reviewFeedback}
+                  onChange={e => setReviewFeedback(e.target.value)}
+                />
+             </div>
+          </div>
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsReviewDialogOpen(false)} disabled={isProcessing} className="flex-1">Abort</Button>
+             <Button variant="destructive" onClick={() => handleReviewDecision('request_changes')} disabled={isProcessing || !reviewFeedback} className="flex-1 gap-2">
+                <ThumbsDown className="w-4 h-4" /> Request Revisions
+             </Button>
+             <Button onClick={() => handleReviewDecision('approve')} disabled={isProcessing || !reviewFeedback} className="bg-green-500 hover:bg-green-600 flex-1 gap-2 shadow-2xl">
+                <ThumbsUp className="w-4 h-4" /> Approve Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
