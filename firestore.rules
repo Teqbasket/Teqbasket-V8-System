@@ -61,7 +61,6 @@ service cloud.firestore {
     // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
-      // PLANNING projects are strictly internal
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid && resource.data.status != 'PLANNING');
       allow write: if isStaff();
     }
@@ -170,7 +169,6 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
-    // Suppression mesh is strictly internal
     match /newsletter_suppressions/{id=**} {
       allow read, write: if isStaff();
     }
@@ -180,7 +178,6 @@ service cloud.firestore {
     }
 
     match /mail_accounts/{id=**} {
-      // Users can see their own authorized mailboxes
       allow read: if isStaff() && (request.auth.uid in resource.data.authorizedUids || resource.data.ownerUid == request.auth.uid);
       allow write: if isStaff();
     }

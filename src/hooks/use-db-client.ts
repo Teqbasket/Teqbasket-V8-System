@@ -34,13 +34,13 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // Use a ref to track the active listener ID and the last query instance
   const activeListenerRef = useRef<string | null>(null);
   const lastQueryRef = useRef<any>(null);
 
   useEffect(() => {
     // Defensively verify db existence before collection initialization
-    if (!db || !enabled || typeof db.type !== 'string') {
+    // Resolves: INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)
+    if (!db || !enabled || typeof (db as any).type !== 'string') {
       if (!enabled) setLoading(false);
       return;
     }
@@ -57,7 +57,7 @@ export function useQueryMesh<T>(
       firestoreLimit(dataLimit)
     );
 
-    // 2. Query Equality Handshake: Avoid redundant listener storms (ID: ca9)
+    // 2. Query Equality Handshake
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       return;
     }
@@ -83,7 +83,6 @@ export function useQueryMesh<T>(
         async (err) => {
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           
-          // Emit forensic permission error if appropriate
           if (err.code === 'permission-denied') {
             const permissionError = new FirestorePermissionError({
               path: collectionName,
@@ -99,7 +98,7 @@ export function useQueryMesh<T>(
 
       return () => {
         isMounted = false;
-        unsubscribe(); // Forensic termination of watch stream
+        unsubscribe();
       };
     } catch (err) {
       if (isMounted) {
@@ -118,8 +117,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    // Defensively verify db existence
-    if (!db || !docId || typeof db.type !== 'string') {
+    if (!db || !docId || typeof (db as any).type !== 'string') {
       setLoading(false);
       return;
     }
@@ -162,26 +160,6 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   }, [collectionName, docId]);
 
   return { data, loading, error };
-}
-
-export async function fetchMeshOnce<T>(
-  collectionName: string,
-  constraints: QueryConstraint[] = [],
-  dataLimit: number = 50
-): Promise<T[]> {
-  const q = query(
-    collection(db, collectionName),
-    where('isDeleted', '==', false),
-    ...constraints,
-    orderBy('createdAt', 'desc'),
-    firestoreLimit(dataLimit)
-  );
-
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data()
-  })) as T[];
 }
 
 export function usePaginatedFetchMesh<T>(

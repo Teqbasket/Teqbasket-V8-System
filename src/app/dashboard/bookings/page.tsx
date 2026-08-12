@@ -199,7 +199,10 @@ export default function AdminBookingRegistry() {
                        </span>
                     </td>
                     <td className="p-6">
-                       <StatusIndicator status={booking.status === 'ACCEPTED' ? 'success' : 'pending'} label={booking.status} />
+                       <StatusIndicator 
+                        status={booking.status === 'ACCEPTED' ? 'success' : 'pending'} 
+                        label={booking.status} 
+                       />
                     </td>
                     <td className="p-6 text-right">
                        <div className="flex justify-end gap-2">

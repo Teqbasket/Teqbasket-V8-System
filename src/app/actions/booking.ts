@@ -82,11 +82,9 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       ).catch(e => console.error('[BOOKING KERNEL] Client email failed:', e.message)));
 
       await Promise.all(notificationPromises);
-      console.log(`[BOOKING KERNEL] Propagation mesh completed for ${displayId}`);
 
     } catch (propagationError: any) {
       console.warn('[BOOKING KERNEL] Secondary Propagation Anomaly:', propagationError.message);
-      // We continue since the record is already stabilized in Firestore
     }
 
     // 4. Forensic Logging
