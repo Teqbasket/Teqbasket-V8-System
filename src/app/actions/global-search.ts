@@ -107,7 +107,6 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
 
       // --- TASKS ---
       searchMesh.push((async () => {
-        // Simple search logic: for clients, only search tasks within their visible projects
         const snap = await adminDb.collection('tasks')
           .where('isDeleted', '==', false)
           .limit(50).get();
@@ -182,6 +181,30 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
               title: d.title,
               subtitle: `Registry Node`,
               url: `/dashboard/agreements/${doc.id}`,
+              status: d.status
+            });
+          }
+        });
+      })());
+    }
+
+    // --- BOOKINGS (Admin Only) ---
+    if (!isClient) {
+      searchMesh.push((async () => {
+        const snap = await adminDb.collection('bookings')
+          .where('isDeleted', '==', false)
+          .limit(20).get();
+        
+        snap.docs.forEach(doc => {
+          const d = doc.data();
+          if (d.displayId === upperQuery || d.name.toLowerCase().includes(q) || d.company?.toLowerCase().includes(q)) {
+            results.push({
+              id: doc.id,
+              displayId: d.displayId,
+              type: 'BOOKING',
+              title: d.company || d.name,
+              subtitle: `Service: ${d.serviceId || 'Discovery'}`,
+              url: `/dashboard/bookings`,
               status: d.status
             });
           }
