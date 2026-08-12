@@ -219,6 +219,9 @@ export interface TaskComment {
   content: string;
   createdAt: any;
   isInternal: boolean;
+  fileUrl?: string;
+  fileName?: string;
+  readBy?: string[];
 }
 
 export interface TaskActivity {

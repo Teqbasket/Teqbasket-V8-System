@@ -68,6 +68,11 @@ service cloud.firestore {
     match /tasks/{taskId} {
       allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.clientId == request.auth.uid);
       allow write: if isStaff();
+
+      match /comments/{commentId} {
+        allow read: if isStaff() || (resource.data.isInternal == false && get(/databases/$(database)/documents/projects/$(get(/databases/$(database)/documents/tasks/$(taskId)).data.projectId)).data.clientId == request.auth.uid);
+        allow write: if isStaff() || (isOwner(request.resource.data.authorUid) && request.resource.data.isInternal == false);
+      }
     }
 
     match /timeEntries/{id=**} {

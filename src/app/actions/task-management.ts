@@ -8,7 +8,7 @@ import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
-import type { TaskStatus, Task, ChecklistItem } from '@/types/domain';
+import type { TaskStatus, Task, ChecklistItem, TaskComment } from '@/types/domain';
 
 /**
  * APN Task Management Kernel
@@ -187,23 +187,28 @@ export async function reviewTaskDecision(taskId: string, decision: 'approve' | '
   }
 }
 
-export async function addTaskComment(taskId: string, content: string, isInternal: boolean = false) {
+export async function addTaskComment(taskId: string, content: string, isInternal: boolean = false, file?: { url: string, name: string }) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
+    if (!actorUid) throw new Error('Unauthenticated identity node.');
 
     const userDoc = await adminDb.collection('users').doc(actorUid).get();
     const authorName = userDoc.data()?.displayName || 'Unknown Officer';
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
-    await adminDb.collection('tasks').doc(taskId).collection('comments').add({
+    const commentPayload: Partial<TaskComment> = {
       authorUid: actorUid,
       authorName,
       content,
       isInternal,
+      fileUrl: file?.url || null,
+      fileName: file?.name || null,
+      readBy: [actorUid],
       createdAt: timestamp
-    });
+    };
+
+    await adminDb.collection('tasks').doc(taskId).collection('comments').add(commentPayload);
 
     await adminDb.collection('tasks').doc(taskId).update({
       updatedAt: timestamp
@@ -212,6 +217,32 @@ export async function addTaskComment(taskId: string, content: string, isInternal
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+export async function markTaskCommentsRead(taskId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) return { success: false };
+
+    const commentsSnap = await adminDb.collection('tasks').doc(taskId).collection('comments')
+      .where('readBy', 'not-in', [uid])
+      .limit(50)
+      .get();
+
+    if (commentsSnap.empty) return { success: true };
+
+    const batch = adminDb.batch();
+    commentsSnap.docs.forEach(doc => {
+      batch.update(doc.ref, {
+        readBy: admin.firestore.FieldValue.arrayUnion(uid)
+      });
+    });
+
+    await batch.commit();
+    return { success: true };
+  } catch (error) {
+    return { success: false };
   }
 }
 
