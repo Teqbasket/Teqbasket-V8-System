@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -28,9 +27,10 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
     if (clientData.status === 'ACTIVE') return { success: true, message: 'Node already stabilized as ACTIVE.' };
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const token = crypto.randomUUID();
+    // Use 32-byte hex for higher entropy public invitation nodes
+    const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
-    expiry.setHours(expiry.getHours() + 48); // 48-hour window
+    expiry.setHours(expiry.getHours() + 48); // 48-hour clinical window
 
     // 1. Create Secure Invitation Token
     await adminDb.collection('invitations').doc(token).set({
@@ -45,10 +45,7 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
       isDeleted: false,
     });
 
-    // 2. Initialize Identity Mesh Placeholder
-    // Note: The actual user UID will be created during the accept-invite flow
-    
-    // 3. Update Client Registry
+    // 2. Update Client Registry
     await clientRef.update({
       status: 'ACTIVE',
       activatedAt: timestamp,
@@ -57,7 +54,7 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
       invitationToken: token
     });
 
-    // 4. Dispatch Branded Welcome Handshake
+    // 3. Dispatch Branded Welcome Handshake
     const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002'}/auth/accept-invite?token=${token}`;
     
     await sendEmail(
@@ -66,7 +63,7 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
       `Greetings,\n\nYour account with APN WebWorks has been stabilized and is ready for portal access.\n\nTo initialize your identity and secure your node, please click the link below:\n${inviteLink}\n\nThis activation link will expire in 48 hours for your security.`
     );
 
-    // 5. High-Fidelity Audit
+    // 4. High-Fidelity Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',

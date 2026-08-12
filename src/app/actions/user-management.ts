@@ -28,9 +28,10 @@ export async function inviteTeamMember(
       throw new Error(`Security Protocol: Invitation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
-    const token = crypto.randomUUID();
+    // High-entropy secure token for public-facing handshake
+    const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
-    expiry.setHours(expiry.getHours() + 48); // 48-hour window
+    expiry.setHours(expiry.getHours() + 48); // 48-hour clinical window
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
@@ -54,7 +55,7 @@ export async function inviteTeamMember(
     await sendEmail(
       data.email,
       'APN Business OS: Official Team Invitation',
-      `Greetings ${data.name},\n\nYou have been invited to join the APN WebWorks Business OS as ${data.designation}.\n\nClick the link below to initialize your identity and access the registry:\n${inviteLink}\n\nThis invitation expires in 48 hours. If you did not expect this, contact the Security Kernel.`
+      `Greetings ${data.name},\n\nYou have been invited to join the APN WebWorks Business OS as ${data.designation}.\n\nClick the link below to initialize your identity and access the registry:\n${inviteLink}\n\nThis invitation expires in 48 hours for your security. If you did not expect this, contact the Security Kernel.`
     );
 
     await logAuditEvent({
@@ -76,6 +77,12 @@ export async function inviteTeamMember(
 
 export async function verifyInviteToken(token: string) {
   try {
+    // Brute force protection on token verification
+    const rateLimit = await checkRateLimit('verify_token', 10, 60);
+    if (!rateLimit.allowed) throw new Error('Security Protocol: Too many verification attempts.');
+
+    if (!token || token.length < 32) return { valid: false, error: 'Malformed invitation node.' };
+
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
     
     if (!inviteDoc.exists) return { valid: false, error: 'Invalid invitation token.' };
@@ -84,11 +91,11 @@ export async function verifyInviteToken(token: string) {
     if (data.status !== 'pending') return { valid: false, error: 'Invitation has already been utilized.' };
     
     const expiresAt = (data.expiresAt as admin.firestore.Timestamp).toDate();
-    if (new Date() > expiresAt) return { valid: false, error: 'Invitation has expired.' };
+    if (new Date() > expiresAt) return { valid: false, error: 'Invitation has reached its temporal terminus (expired).' };
 
     return { valid: true, data };
-  } catch (error) {
-    return { valid: false, error: 'Security Kernel Handshake Timeout' };
+  } catch (error: any) {
+    return { valid: false, error: error.message || 'Security Kernel Handshake Timeout' };
   }
 }
 
@@ -115,7 +122,7 @@ export async function finalizeOnboarding(token: string, password: string) {
       email: inviteData.email,
       roles: inviteData.roles,
       permissions: [],
-      status: 'active', // Clients are active immediately upon completion, staff pending approval
+      status: 'active', // Clients are active immediately, staff pending approval
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
@@ -140,7 +147,7 @@ export async function finalizeOnboarding(token: string, password: string) {
       await adminDb.collection('users').doc(authUser.uid).update({ status: 'pending_approval' });
     }
 
-    // 4. Mark Invite as Stabilized
+    // 4. Mark Invite as Stabilized (Invalidate Token)
     await adminDb.collection('invitations').doc(token).update({
       status: 'stabilized',
       stabilizedAt: timestamp,
@@ -201,7 +208,7 @@ export async function createUserNode(
     const authUser = await adminAuth.createUser({
       email: data.email,
       displayName: data.name,
-      password: Math.random().toString(36).slice(-12), // Initial temp password
+      password: crypto.randomBytes(16).toString('hex'), // Initial secure temp password
     });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
