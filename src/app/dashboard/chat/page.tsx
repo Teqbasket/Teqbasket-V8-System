@@ -84,7 +84,7 @@ export default function ChatHub() {
   const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms');
   const { data: staff } = useQueryMesh<any>('staff_members');
 
-  // Real-time Message Propagation
+  // Real-time Message Propagation - Optimized for Latest Nodes
   useEffect(() => {
     if (!activeRoomId || !user) return;
 
@@ -92,12 +92,13 @@ export default function ChatHub() {
 
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
-      orderBy('timestamp', 'asc'),
+      orderBy('timestamp', 'desc'),
       limit(100)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      // Forensic reversal for display
+      const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
       
       const lastMsg = msgs[msgs.length - 1];
       if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {

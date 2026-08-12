@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -390,7 +389,7 @@ function ExecutiveHub({
         </div>
 
         <div className="space-y-8">
-          {/* Security Command */}
+          {/* Security Command - Constricted Query */}
           <Card className="border-none glass-card bg-destructive/5 border-destructive/20 shadow-2xl shadow-destructive/10">
             <CardHeader className="p-8"><CardTitle className="text-xl font-black flex items-center gap-3 text-destructive"><ShieldAlert className="w-6 h-6" /> Security Command</CardTitle></CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
@@ -407,7 +406,7 @@ function ExecutiveHub({
             </CardContent>
           </Card>
 
-          {/* Live Activity Mesh */}
+          {/* Live Activity Mesh - Optimized 10-node limit */}
           <Card className="border-none glass-card">
             <CardHeader className="p-8 pb-4">
               <div className="flex items-center justify-between">
@@ -416,9 +415,9 @@ function ExecutiveHub({
               </div>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
-               {activity.slice(0, 8).map((log, i) => (
+               {activity.slice(0, 10).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
-                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary" /></div>
+                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" /></div>
                     <div className="pb-4 space-y-1">
                        <p className="text-[9px] font-black uppercase tracking-widest text-primary/80">{log.action}</p>
                        <p className="text-[10px] font-bold leading-tight line-clamp-1">{log.actorEmail} initialized on {log.resource}</p>
@@ -445,13 +444,13 @@ export default function DashboardHub() {
   // Identity Switch: Is this an executive node?
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // 1. Data Synchronization Mesh
+  // 1. Data Synchronization Mesh - Optimized with specific limits
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)]);
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', [where('isDeleted', '==', false)]);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)]);
   const { data: staff } = useQueryMesh<any>('staff_members');
-  const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')]);
-  const { data: activity } = useQueryMesh<any>('auditLogs', [], 20);
+  const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
+  const { data: activity } = useQueryMesh<any>('auditLogs', [], 10);
   const { data: security } = useQueryMesh<any>('securityEvents', [], 5);
   
   // Financial Mesh (Exec Only)

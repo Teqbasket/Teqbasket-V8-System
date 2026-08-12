@@ -1,7 +1,7 @@
-
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { 
   FileText, 
   Image as ImageIcon, 
@@ -142,7 +142,6 @@ export default function CMSManager() {
     }
   };
 
-  // Service Logic
   const handleOpenServiceDialog = (service: any = null) => {
     if (service) {
       setSelectedService(service);
@@ -209,7 +208,6 @@ export default function CMSManager() {
     }
   };
 
-  // Industry Logic
   const handleOpenIndustryDialog = (industry: any = null) => {
     if (industry) {
       setSelectedIndustry(industry);
@@ -288,7 +286,6 @@ export default function CMSManager() {
     }
   };
 
-  // Package Logic
   const handleOpenPackageDialog = (pkg: any = null) => {
     if (pkg) {
       setSelectedPackage(pkg);
@@ -471,8 +468,14 @@ export default function CMSManager() {
               projects.map((project) => (
                 <Card key={project.id} className="border-none glass-card overflow-hidden group">
                   <div className="h-48 bg-secondary/30 relative overflow-hidden">
-                    <img src={project.image || `https://picsum.photos/seed/${project.id}/600/400`} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700" alt={project.title} />
-                    <div className="absolute top-4 right-4">
+                    <Image 
+                      src={project.image || `https://picsum.photos/seed/${project.id}/600/400`} 
+                      fill
+                      className="object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700" 
+                      alt={project.title} 
+                      data-ai-hint="portfolio project"
+                    />
+                    <div className="absolute top-4 right-4 z-10">
                       <Badge variant={project.isPublic ? 'success' : 'secondary'}>{project.isPublic ? 'Public' : 'Hidden'}</Badge>
                     </div>
                   </div>
@@ -545,8 +548,14 @@ export default function CMSManager() {
               industries.map((industry: any) => (
                 <Card key={industry.id} className="border-none glass-card overflow-hidden group">
                   <div className="h-40 bg-secondary/30 relative">
-                    <img src={industry.image || `https://picsum.photos/seed/${industry.id}/600/300`} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={industry.title} />
-                    <div className="absolute top-4 right-4 flex gap-2">
+                    <Image 
+                      src={industry.image || `https://picsum.photos/seed/${industry.id}/600/300`} 
+                      fill
+                      className="object-cover opacity-60 group-hover:opacity-100 transition-opacity" 
+                      alt={industry.title} 
+                      data-ai-hint="industry sector"
+                    />
+                    <div className="absolute top-4 right-4 flex gap-2 z-10">
                       <button onClick={() => handleOpenIndustryDialog(industry)} className="p-2 rounded-xl bg-background/80 hover:bg-primary hover:text-white transition-all">
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -554,7 +563,7 @@ export default function CMSManager() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="absolute bottom-4 left-4">
+                    <div className="absolute bottom-4 left-4 z-10">
                       <Badge variant={industry.status === 'published' ? 'success' : 'secondary'}>{industry.status}</Badge>
                     </div>
                   </div>
@@ -650,8 +659,14 @@ export default function CMSManager() {
                     <tr key={review.id} className="group hover:bg-secondary/20 transition-all">
                       <td className="p-6">
                         <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center border border-primary/10 overflow-hidden">
-                            <img src={review.avatar || `https://picsum.photos/seed/${review.id}/100/100`} alt="Avatar" />
+                          <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center border border-primary/10 overflow-hidden relative">
+                            <Image 
+                              src={review.avatar || `https://picsum.photos/seed/${review.id}/100/100`} 
+                              fill
+                              className="object-cover"
+                              alt="Avatar" 
+                              data-ai-hint="user avatar"
+                            />
                           </div>
                           <div>
                             <p className="font-bold">{review.clientName || review.displayName}</p>
@@ -740,7 +755,7 @@ export default function CMSManager() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px) font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Icon</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Icon</label>
                 <Select value={serviceForm.icon} onValueChange={v => setServiceForm({...serviceForm, icon: v})}>
                   <SelectTrigger className="rounded-2xl">
                     <SelectValue placeholder="Select icon" />

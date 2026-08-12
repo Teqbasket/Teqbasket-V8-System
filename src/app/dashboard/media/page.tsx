@@ -1,7 +1,7 @@
-
 'use client';
 
 import React, { useState, useCallback } from 'react';
+import Image from 'next/image';
 import { 
   Image as ImageIcon, 
   Upload, 
@@ -139,11 +139,8 @@ export default function MediaLibrary() {
     if (!confirm('Are you sure you want to clinically remove this asset from the mesh?')) return;
     
     try {
-      // 1. Remove from Storage
       const storageRef = ref(storage, asset.storagePath);
       await deleteObject(storageRef);
-
-      // 2. Remove from Firestore
       await deleteDoc(doc(db, 'media', asset.id));
 
       toast({ title: 'Asset Purged', description: 'The resource has been removed from the registry.' });
@@ -257,13 +254,19 @@ export default function MediaLibrary() {
             >
               <div className="aspect-square bg-secondary/20 relative overflow-hidden">
                 {asset.mimeType.startsWith('image/') ? (
-                  <img src={asset.url} alt={asset.altText} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                  <Image 
+                    src={asset.url} 
+                    alt={asset.altText} 
+                    fill
+                    className="object-cover group-hover:scale-110 transition-transform duration-700" 
+                    data-ai-hint="media asset"
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <File className="w-12 h-12 text-muted-foreground/40" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/10 transition-colors" />
+                <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/10 transition-colors z-10" />
               </div>
               <div className="p-3">
                 <p className="text-[10px] font-bold truncate tracking-tight">{asset.fileName}</p>
@@ -291,9 +294,9 @@ export default function MediaLibrary() {
                 <tr key={asset.id} className="group hover:bg-secondary/10 transition-all cursor-pointer" onClick={() => { setSelectedAsset(asset); setIsDetailsOpen(true); }}>
                   <td className="p-6">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-secondary/20 rounded-xl overflow-hidden shrink-0">
+                      <div className="w-12 h-12 bg-secondary/20 rounded-xl overflow-hidden shrink-0 relative">
                         {asset.mimeType.startsWith('image/') ? (
-                          <img src={asset.url} alt="" className="w-full h-full object-cover" />
+                          <Image src={asset.url} alt="" fill className="object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center"><File className="w-5 h-5 text-muted-foreground" /></div>
                         )}
@@ -360,7 +363,7 @@ export default function MediaLibrary() {
         <DialogContent className="glass-card border-none rounded-[2.5rem] p-0 max-w-4xl overflow-hidden flex flex-col md:flex-row h-[80vh]">
           <div className="flex-1 bg-secondary/10 flex items-center justify-center p-8 relative">
             {selectedAsset?.mimeType.startsWith('image/') ? (
-              <img src={selectedAsset.url} className="max-w-full max-h-full object-contain shadow-2xl rounded-2xl" alt="" />
+              <Image src={selectedAsset.url} width={800} height={600} className="max-w-full max-h-full object-contain shadow-2xl rounded-2xl" alt="" />
             ) : (
               <File className="w-32 h-32 text-muted-foreground/20" />
             )}
