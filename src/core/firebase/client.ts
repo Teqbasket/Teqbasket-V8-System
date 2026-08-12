@@ -6,7 +6,7 @@
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { initializeFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
@@ -16,13 +16,21 @@ const auth: Auth = getAuth(app);
 
 /**
  * Robust Firestore Initialization
- * Enforces ignoreUndefinedProperties and uses long polling for Workstation stability.
- * This explicitly resolves Internal Assertion Failed: Unexpected state (ID: ca9).
+ * 
+ * Enforces a strict singleton check to resolve: 
+ * INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)
  */
-const db: Firestore = initializeFirestore(app, {
-  ignoreUndefinedProperties: true,
-  experimentalForceLongPolling: true, // Hardens connection mesh in proxy environments
-});
+let db: Firestore;
+try {
+  // If Firestore is already initialized, use the existing instance
+  db = getFirestore(app);
+} catch (e) {
+  // Otherwise, initialize it with Workstation-optimized settings
+  db = initializeFirestore(app, {
+    ignoreUndefinedProperties: true,
+    experimentalForceLongPolling: true, // Hardens connection mesh in proxy environments
+  });
+}
 
 const storage: FirebaseStorage = getStorage(app);
 

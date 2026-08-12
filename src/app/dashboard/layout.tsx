@@ -363,7 +363,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </GlassNav>
 
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar" tabIndex={-1}>
-          <div className="max-w-[1600px] mx-auto space-y-8 md:space-y-12 animate-fade-in-up">
+          <div className="max-w-[1600px] space-y-8 md:space-y-12 animate-fade-in-up">
             <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
               <Link href="/dashboard" className="hover:text-primary transition-colors">APN OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
