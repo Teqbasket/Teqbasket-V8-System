@@ -206,6 +206,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /deadlineAlerts/{id=**} {
+      allow read: if isStaff();
+      allow write: if isStaff();
+    }
+
     match /identityVerifications/{userId} {
       allow read: if isOwner(userId) || isStaff();
       allow create: if isOwner(userId) && request.resource.data.consentGiven == true;

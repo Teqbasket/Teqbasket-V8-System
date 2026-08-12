@@ -42,10 +42,10 @@ function resolveDb(): Firestore {
   
   let instance: Firestore;
   try {
-    // Attempt to resolve an existing instance first
+    // Attempt to resolve an existing instance first via standard SDK handshake
     instance = getFirestore(app);
   } catch (e) {
-    // Initialize only if no instance exists
+    // Initialize only if no instance exists, enforcing mandatory cloud workstation settings
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations

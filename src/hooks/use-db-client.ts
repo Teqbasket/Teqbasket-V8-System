@@ -34,7 +34,8 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  const activeQueryRef = useRef<any>(null);
+  // We use a ref to track the active listener ID to prevent HMR race conditions (ID: ca9)
+  const activeListenerRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!db || !enabled) {
@@ -43,9 +44,11 @@ export function useQueryMesh<T>(
     }
     
     let isMounted = true;
-    setLoading(true);
+    const currentListenerId = Math.random().toString(36).substring(7);
+    activeListenerRef.current = currentListenerId;
 
     // Construct query parameters
+    // isDeleted == false is the baseline protocol for all operational queries
     const currentQuery = query(
       collection(db, collectionName),
       where('isDeleted', '==', false),
@@ -54,18 +57,10 @@ export function useQueryMesh<T>(
       firestoreLimit(dataLimit)
     );
 
-    // Query Equality Guard - prevents listener storms (ID: ca9)
-    if (activeQueryRef.current && queryEqual(activeQueryRef.current, currentQuery)) {
-      setLoading(false);
-      return;
-    }
-
-    activeQueryRef.current = currentQuery;
-
     try {
       const unsubscribe = onSnapshot(currentQuery, 
         (snapshot) => {
-          if (!isMounted) return;
+          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           
           const items = snapshot.docs.map(doc => ({
             id: doc.id,
@@ -77,7 +72,7 @@ export function useQueryMesh<T>(
           setError(null);
         },
         async (err) => {
-          if (!isMounted) return;
+          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           
           // Emit forensic permission error if appropriate
           if (err.code === 'permission-denied') {
@@ -95,8 +90,10 @@ export function useQueryMesh<T>(
 
       return () => {
         isMounted = false;
-        unsubscribe();
-        activeQueryRef.current = null;
+        unsubscribe(); // Forensic termination of watch stream
+        if (activeListenerRef.current === currentListenerId) {
+          activeListenerRef.current = null;
+        }
       };
     } catch (err) {
       if (isMounted) {
@@ -104,6 +101,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
+    // We use a stringified dependency mesh for constraints to stabilize references
   }, [collectionName, JSON.stringify(constraints), dataLimit, enabled]);
 
   return { data, loading, error };
