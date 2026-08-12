@@ -31,7 +31,8 @@ import {
   Lock,
   Globe,
   Eye,
-  EyeOff
+  EyeOff,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { stabilizeReminderNode, completeReminderInstance, snoozeReminder, purgeReminderNode } from '@/app/actions/reminder-management';
+import { stabilizeReminderNode, completeReminderInstance, snoozeReminder, purgeReminderNode, processDueReminders } from '@/app/actions/reminder-management';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, isAfter, isBefore, addMinutes } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -84,11 +85,11 @@ export default function ReminderControlCenter() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
   
   const { user } = useUser();
   const { toast } = useToast();
 
-  // Multi-Registry Synchronization
   const { data: reminders, loading } = useQueryMesh<Reminder>('reminders');
   const { data: staff } = useQueryMesh<any>('staff_members');
   const { data: clients } = useQueryMesh<any>('clients');
@@ -118,6 +119,19 @@ export default function ReminderControlCenter() {
     }
     return list;
   }, [reminders, activeTab, searchQuery]);
+
+  const handleSyncMesh = async () => {
+    if (!user) return;
+    setIsSyncing(true);
+    try {
+      const result = await processDueReminders(user.uid);
+      if (result.success) {
+        toast({ title: "Dispatch Mesh Synchronized", description: `${result.processedCount} due reminders propagated.` });
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!user) return;
@@ -175,9 +189,15 @@ export default function ReminderControlCenter() {
             Orchestrate clinical temporal dispatches and planetary recurrence rules.
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl shadow-primary/30">
-          <Plus className="w-5 h-5" /> Initialize Reminder
-        </Button>
+        <div className="flex gap-4">
+          <Button variant="outline" onClick={handleSyncMesh} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-2xl border-primary/20 text-primary">
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+            Sync Dispatch Mesh
+          </Button>
+          <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl shadow-primary/30">
+            <Plus className="w-5 h-5" /> Initialize Reminder
+          </Button>
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
@@ -333,6 +353,7 @@ export default function ReminderControlCenter() {
                           {DAYS_OF_WEEK.map(day => (
                             <button
                               key={day.id}
+                              type="button"
                               onClick={() => toggleDay(day.id)}
                               className={cn(
                                 "h-10 w-10 rounded-xl border-2 transition-all font-black text-xs",
@@ -439,6 +460,7 @@ export default function ReminderControlCenter() {
                       ].map(ch => (
                         <button 
                           key={ch.id} 
+                          type="button"
                           onClick={() => {
                             const current = form.channels || [];
                             const updated = current.includes(ch.id as any) ? current.filter(c => c !== ch.id) : [...current, ch.id as any];
@@ -471,7 +493,6 @@ export default function ReminderControlCenter() {
   );
 }
 
-// Dropdown components
 import { 
   DropdownMenu, 
   DropdownMenuContent, 

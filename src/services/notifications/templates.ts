@@ -89,5 +89,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   LEAVE_REJECTED: (d) => ({
     title: 'Leave Node Rejected',
     message: `Your leave request ${d.displayId} was not stabilized. Feedback: ${d.reviewNote}`
+  }),
+  REMINDER_ALERT: (d) => ({
+    title: `Reminder: ${d.title}`,
+    message: `This is a clinical reminder for mission node: ${d.title}. Scheduled Time: ${d.time_label}. Narrative: ${d.description || 'N/A'}`
   })
 };

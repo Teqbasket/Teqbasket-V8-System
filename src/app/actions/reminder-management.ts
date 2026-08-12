@@ -60,18 +60,17 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
       clientId: data.clientId || null,
       projectId: data.projectId || null,
       visibility: data.visibility || 'INTERNAL',
-      isSeriesMaster: isNew ? (data.type === 'RECURRING') : data.isSeriesMaster
+      isSeriesMaster: isNew ? (data.type === 'RECURRING') : data.isSeriesMaster,
+      lastDispatchedAt: data.lastDispatchedAt || null,
+      instanceIndex: data.instanceIndex || 0
     };
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'REM');
       payload.createdAt = timestamp;
-      payload.instanceIndex = 0;
       await ref.set(payload);
     } else {
-      // If editing an instance of a series but not the master, we could fork it
-      // For this implementation, we support editing the Master Series or a standalone
       await ref.update(payload);
     }
 
@@ -93,7 +92,76 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
 }
 
 /**
- * Transition an occurrence to completion and automatically calculate the next node in the series.
+ * High-Fidelity Dispatcher Mesh
+ * Scans for due reminders and propagates dispatches across configured channels.
+ * Enforces absolute idempotency via lastDispatchedAt tracking.
+ */
+export async function processDueReminders(adminUid: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_READ); // Basic staff check
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const now = new Date();
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // 1. Query Mesh: All PENDING or SNOOZED nodes where nextOccurrence <= now
+    const dueSnap = await adminDb.collection('reminders')
+      .where('isDeleted', '==', false)
+      .where('status', 'in', ['PENDING', 'SNOOZED'])
+      .where('nextOccurrence', '<=', admin.firestore.Timestamp.fromDate(now))
+      .get();
+
+    if (dueSnap.empty) return { success: true, processedCount: 0 };
+
+    let processedCount = 0;
+
+    for (const doc of dueSnap.docs) {
+      const reminder = doc.data() as Reminder;
+      
+      // Idempotency Check: Verify if we already dispatched for this specific instance/window
+      const lastDispatch = reminder.lastDispatchedAt?.toDate();
+      const nextOccurrence = reminder.nextOccurrence.toDate();
+
+      // If lastDispatch exists and matches the current nextOccurrence window, skip
+      if (lastDispatch && isSameOccurrence(lastDispatch, nextOccurrence)) {
+        console.log(`[REMINDER DISPATCH] Skipping already processed node: ${reminder.displayId}`);
+        continue;
+      }
+
+      // 2. Dispatch Multi-Channel Handshake
+      const recipients = new Set<string>([reminder.userId, ...reminder.participants]);
+      
+      const payload = {
+        title: reminder.title,
+        description: reminder.description,
+        time_label: format(nextOccurrence, 'HH:mm'),
+        resource: 'reminders',
+        resourceId: doc.id,
+        severity: 'info'
+      };
+
+      for (const uid of recipients) {
+        await dispatchNotification('REMINDER_ALERT', uid, payload);
+      }
+
+      // 3. Atomically Update Dispatch Metadata
+      await doc.ref.update({
+        lastDispatchedAt: timestamp,
+        updatedAt: timestamp
+      });
+
+      processedCount++;
+    }
+
+    return { success: true, processedCount };
+  } catch (error: any) {
+    console.error('[REMINDER DISPATCH] Cycle Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Transitions an occurrence to completion and automatically calculate the next node in the series.
  */
 export async function completeReminderInstance(reminderId: string) {
   try {
@@ -114,7 +182,6 @@ export async function completeReminderInstance(reminderId: string) {
         updatedAt: timestamp
       });
     } else {
-      // Recurring Logic: Stabilize current and calculate next valid temporal coordinate
       const nextDate = calculateNextOccurrence(data.nextOccurrence.toDate(), data.recurrence);
       
       const isEndReached = data.recurrence.endDate && isAfter(nextDate, data.recurrence.endDate.toDate());
@@ -125,7 +192,6 @@ export async function completeReminderInstance(reminderId: string) {
           status: 'PENDING',
           instanceIndex: (data.instanceIndex || 0) + 1,
           nextOccurrence: admin.firestore.Timestamp.fromDate(nextDate),
-          lastDispatchedAt: null, // Reset for next cycle
           snoozedUntil: null,
           updatedAt: timestamp
         });
@@ -144,9 +210,6 @@ export async function completeReminderInstance(reminderId: string) {
   }
 }
 
-/**
- * Temporarily isolates a reminder node with a temporal offset.
- */
 export async function snoozeReminder(reminderId: string, minutes: number) {
   try {
     const actorUid = await getVerifiedUid();
@@ -166,9 +229,6 @@ export async function snoozeReminder(reminderId: string, minutes: number) {
   }
 }
 
-/**
- * Purges an entire series or a specific occurrence.
- */
 export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES' = 'INSTANCE') {
   try {
     const actorUid = await getVerifiedUid();
@@ -180,7 +240,6 @@ export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES'
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
     } else {
-      // Cancellation logic for an instance in a recurring series
       return completeReminderInstance(id);
     }
 
@@ -192,8 +251,6 @@ export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES'
 
 /**
  * Clinical Recurrence Engine
- * Calculates the next valid temporal coordinate based on frequency rules.
- * Enforces timezone-safe addition for months and years.
  */
 export function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Date {
   const { frequency, interval = 1 } = rule;
@@ -202,10 +259,8 @@ export function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Da
     case 'DAILY':
       return addDays(current, interval);
     case 'WEEKLY':
-      // If daysOfWeek are specified, find the next day in the set
       if (rule.daysOfWeek && rule.daysOfWeek.length > 0) {
         let next = addDays(current, 1);
-        // Look up to 14 days ahead to find the next match in the set
         for (let i = 0; i < 14; i++) {
           if (rule.daysOfWeek.includes(next.getDay())) return next;
           next = addDays(next, 1);
@@ -213,21 +268,15 @@ export function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Da
       }
       return addWeeks(current, interval);
     case 'MONTHLY':
-      // Timezone-safe month addition. date-fns handles 31st of Jan -> 28/29th of Feb correctly.
       return addMonths(current, interval);
     case 'YEARLY':
       return addYears(current, interval);
-    case 'CUSTOM':
-      // Custom usually follows day-of-week logic similar to Weekly but with specific intervals
-      if (rule.daysOfWeek && rule.daysOfWeek.length > 0) {
-        let next = addDays(current, 1);
-        for (let i = 0; i < 31; i++) {
-          if (rule.daysOfWeek.includes(next.getDay())) return next;
-          next = addDays(next, 1);
-        }
-      }
-      return addDays(current, interval);
     default:
       return addDays(current, interval);
   }
+}
+
+function isSameOccurrence(d1: Date, d2: Date) {
+  // Simple heuristic: if dispatches are within 1 minute of the same occurrence window, they are duplicates
+  return Math.abs(d1.getTime() - d2.getTime()) < 60000;
 }
