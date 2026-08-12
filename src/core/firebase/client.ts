@@ -34,9 +34,7 @@ const storage: FirebaseStorage = g._apn_storage || getStorage(app);
 if (!g._apn_storage) g._apn_storage = storage;
 
 // 4. Initialize Firestore (Hardened Singleton Mesh)
-const db: Firestore = (() => {
-  if (g._apn_db) return g._apn_db;
-
+const db: Firestore = g._apn_db || (() => {
   let instance: Firestore;
   try {
     // Attempt to resolve an existing instance via the default getter first

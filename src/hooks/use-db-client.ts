@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   collection, 
   query, 
@@ -58,6 +58,7 @@ export function useQueryMesh<T>(
 
       // 2. Query Equality Check: Prevent redundant listener cycles
       if (activeQueryRef.current && queryEqual(activeQueryRef.current, q)) {
+        if (loading) setLoading(false);
         return;
       }
 
@@ -112,7 +113,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit]); 
+  }, [collectionName, constraints, dataLimit, loading]); 
 
   return { data, loading, error };
 }
