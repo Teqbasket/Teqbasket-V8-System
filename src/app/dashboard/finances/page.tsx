@@ -47,7 +47,8 @@ import {
   Building2,
   Info,
   Upload,
-  File
+  File,
+  Image as ImageIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -130,6 +131,7 @@ function ExecutiveFinanceHub({
 
   const [form, setForm] = useState({
     amount: '', 
+    taxAmount: '',
     type: 'INCOME' as 'INCOME' | 'EXPENSE', 
     category: '', 
     date: format(new Date(), 'yyyy-MM-dd'),
@@ -139,7 +141,6 @@ function ExecutiveFinanceHub({
     paymentMethod: 'Bank Transfer', 
     projectId: '', 
     clientId: '',
-    taxRate: '0', 
     notes: '', 
     attachments: [] as { name: string; url: string; size: number; mimeType: string }[]
   });
@@ -159,6 +160,11 @@ function ExecutiveFinanceHub({
     if (!invoiceForm.clientId) return projects;
     return projects.filter((p: any) => p.clientId === invoiceForm.clientId);
   }, [projects, invoiceForm.clientId]);
+
+  const availableManualProjects = useMemo(() => {
+    if (!form.clientId) return projects;
+    return projects.filter((p: any) => p.clientId === form.clientId);
+  }, [projects, form.clientId]);
 
   const handleProjectSelect = (projId: string, isInvoice = true) => {
     const proj = projects.find((p: any) => p.id === projId);
@@ -228,19 +234,19 @@ function ExecutiveFinanceHub({
     if (!user) return;
     setIsProcessing(true);
     try {
-      const amount = parseFloat(form.amount) || 0;
-      const taxRate = parseFloat(form.taxRate) || 0;
-      const taxAmount = amount * (taxRate / 100);
-
       const result = await createFinancialEntry({
         ...form,
-        taxAmount,
         status: hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) ? 'APPROVED' : 'PENDING'
       });
 
       if (result.success) {
         toast({ title: "Capital Node Stabilized" });
         setIsDialogOpen(false);
+        setForm({
+          amount: '', taxAmount: '', type: 'INCOME', category: '', date: format(new Date(), 'yyyy-MM-dd'),
+          description: '', purpose: '', vendor: '', paymentMethod: 'Bank Transfer', projectId: '', 
+          clientId: '', notes: '', attachments: []
+        });
       }
     } finally {
       setIsProcessing(false);
@@ -397,7 +403,7 @@ function ExecutiveFinanceHub({
         <Card className="border-none glass-card p-6 md:p-8">
           <DollarSign className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-accent" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0).toLocaleString()}</p>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
         </Card>
       </div>
 
@@ -738,26 +744,25 @@ function ExecutiveFinanceHub({
                       </SelectContent>
                    </Select>
                 </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Value (Amount)</Label>
-                   <div className="relative">
-                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl pl-12 text-lg font-black" />
-                   </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Amount</Label>
+                     <div className="relative">
+                        <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                        <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl pl-10" />
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Value</Label>
+                     <div className="relative">
+                        <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                        <Input type="number" placeholder="0.00" value={form.taxAmount} onChange={e => setForm({...form, taxAmount: e.target.value})} className="h-12 rounded-2xl pl-10" />
+                     </div>
+                  </div>
                 </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
-                   <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
-                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="NONE">Standalone Entry</SelectItem>
-                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
                    <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
@@ -773,40 +778,65 @@ function ExecutiveFinanceHub({
                       </SelectContent>
                    </Select>
                 </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entry Date</Label>
+                   <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Method</Label>
+                   <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
+                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                         <SelectItem value="Corporate Card">Corporate Card</SelectItem>
+                         <SelectItem value="Direct Debit">Direct Debit</SelectItem>
+                         <SelectItem value="Stripe Protocol">Stripe Protocol</SelectItem>
+                         <SelectItem value="Cash">Cash Mesh</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
              </div>
 
-             {form.type === 'EXPENSE' && (
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-fade-in-up">
-                  <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Vendor</Label>
-                     <div className="relative">
-                        <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input placeholder="e.g. AWS, Vercel" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
-                     </div>
-                  </div>
-                  <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Protocol</Label>
-                     <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
-                        <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                           <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                           <SelectItem value="Corporate Card">Corporate Card</SelectItem>
-                           <SelectItem value="Direct Debit">Direct Debit</SelectItem>
-                           <SelectItem value="Stripe Protocol">Stripe Protocol</SelectItem>
-                        </SelectContent>
-                     </Select>
-                  </div>
-               </div>
-             )}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Node (Client)</Label>
+                   <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">No Client Node</SelectItem>
+                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">Standalone Entry</SelectItem>
+                         {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+             </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Objective (Purpose)</Label>
-                <Textarea 
-                  placeholder="Describe the technical justification for this entry..." 
-                  value={form.purpose} 
-                  onChange={e => setForm({...form, purpose: e.target.value})} 
-                  className="rounded-2xl min-h-[100px]" 
-                />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor Node</Label>
+                <div className="relative">
+                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                   <Input placeholder="e.g. AWS, Adobe, Contractor Name" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
+                </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Purpose</Label>
+                   <Textarea placeholder="Describe justification..." value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})} className="rounded-2xl min-h-[100px]" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
+                   <Textarea placeholder="Internal metadata..." value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className="rounded-2xl min-h-[100px]" />
+                </div>
              </div>
 
              {/* Protected Artifact Upload Zone */}
