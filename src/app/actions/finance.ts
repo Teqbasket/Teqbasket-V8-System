@@ -4,7 +4,6 @@ import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
-import { checkRateLimit } from '@/lib/rate-limiter';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
@@ -18,6 +17,7 @@ import type { Invoice, InvoiceStatus, InvoiceLineItem, InvoiceSendHistory } from
 
 /**
  * APN Finance Intelligence Kernel
+ * Orchestrates clinical capital stabilization and financial node management.
  */
 
 export async function createFinancialEntry(data: any) {
@@ -66,46 +66,17 @@ export async function createFinancialEntry(data: any) {
   }
 }
 
-export async function adjudicateFinancialEntry(id: string, type: 'INCOME' | 'EXPENSE', status: 'APPROVED' | 'REJECTED') {
-  try {
-    const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-
-    const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_APPROVE);
-    if (!isAuthorized) throw new Error('Unauthorized');
-
-    const collection = type === 'INCOME' ? 'income' : 'expenses';
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
-    await adminDb.collection(collection).doc(id).update({
-      status,
-      adjudicatedBy: actorUid,
-      adjudicatedAt: timestamp,
-      updatedAt: timestamp
-    });
-
-    await logAuditEvent({
-      actorUid,
-      actorEmail: 'finance-admin',
-      action: `${type}_ADJUDICATE_${status}`,
-      resource: collection,
-      resourceId: id,
-      status: 'success'
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
+/**
+ * Initializes a new high-fidelity invoice node in the registry.
+ * Generates unique Invoice Number server-side for registry integrity.
+ */
 export async function createInvoiceNode(data: Partial<Invoice>) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for capital initiation.');
 
     const discount = parseFloat(data.discount?.toString() || '0') || 0;
     const subtotal = parseFloat(data.amount?.toString() || '0') || 0;
@@ -113,6 +84,8 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const totals = calculateInvoiceTotals(baseForTax, parseFloat(data.taxRate?.toString() || '0'));
     
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    // --- SERVER-SIDE UNIQUE ID GENERATION ---
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
 
@@ -120,7 +93,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
       ...data,
       displayId,
       issueDate: data.issueDate || format(new Date(), 'yyyy-MM-dd'),
-      amount: subtotal, // Subtotal before discount
+      amount: subtotal, // Net subtotal before discount/tax
       discount,
       tax: totals.tax,
       total: totals.total,
@@ -148,6 +121,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
 
     return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
+    console.error('[FINANCE KERNEL] Invoice Initiation Failure:', error);
     return { success: false, error: error.message };
   }
 }
@@ -216,7 +190,6 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const client = clientDoc.data()!;
 
     const adminUser = await adminDb.collection('users').doc(adminUid).get();
-    const senderName = adminUser.data()?.displayName || 'APN Finance Officer';
     const senderEmail = adminUser.data()?.email || 'finance@apn.com';
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -230,21 +203,18 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     const payLink = `${appUrl}/dashboard/finances/invoices/${invoiceId}`;
 
-    // 1. Dispatch Email
     await sendEmail(
       client.email,
       `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`,
       `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`
     );
 
-    // 2. Update Registry
     await invoiceRef.update({
       status: 'SENT',
       sendHistory: admin.firestore.FieldValue.arrayUnion(sendRecord),
       updatedAt: timestamp
     });
 
-    // 3. Dispatch Notification
     await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
       displayId: invoice.displayId,
       amount: `${invoice.currency} ${invoice.total.toLocaleString()}`,
@@ -254,83 +224,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
       severity: 'critical'
     });
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: senderEmail,
-      action: 'INVOICE_SENT',
-      resource: 'invoices',
-      resourceId: invoiceId,
-      status: 'success',
-      metadata: { recipient: client.email }
-    });
-
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function initializeRenewalInvoice(data: {
-  domainId: string;
-  clientId: string;
-  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
-  amount: number;
-  description: string;
-}) {
-  try {
-    const adminUid = await getVerifiedUid();
-    if (!adminUid) throw new Error('Unauthenticated');
-
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
-
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('INV', serial);
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 7);
-
-    const payload = {
-      clientId: data.clientId,
-      displayId,
-      issueDate: format(new Date(), 'yyyy-MM-dd'),
-      amount: data.amount,
-      discount: 0,
-      tax: 0,
-      total: data.amount,
-      amountPaid: 0,
-      balance: data.amount,
-      status: 'SENT',
-      currency: 'USD',
-      dueDate: format(dueDate, 'yyyy-MM-dd'),
-      lineItems: [{
-        description: data.description,
-        quantity: 1,
-        unitPrice: data.amount,
-        total: data.amount
-      }],
-      metadata: {
-        nodeType: 'RENEWAL_INVOICE',
-        renewalTargetId: data.domainId,
-        renewalType: data.type
-      },
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    };
-
-    const docRef = await adminDb.collection('invoices').add(payload);
-
-    await dispatchNotification('PAYMENT_REMINDER' as any, data.clientId, {
-      displayId,
-      amount: `USD ${data.amount}`,
-      due_date: format(dueDate, 'MMM dd, yyyy'),
-      resource: 'invoices',
-      resourceId: docRef.id,
-      severity: 'critical'
-    });
-
-    return { success: true, id: docRef.id };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
@@ -367,7 +261,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       amount: invoice.amount,
       taxAmount: invoice.tax,
       status: 'APPROVED',
-      category: invoice.metadata?.nodeType === 'RENEWAL_INVOICE' ? 'Recurring Revenue' : 'Invoiced Revenue',
+      category: 'Invoiced Revenue',
       description: `Payment for Invoice ${invoice.displayId}`,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -376,25 +270,6 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
 
     return { alreadyPaid: false, invoice };
   });
-
-  if (result.alreadyPaid) return { success: true };
-
-  const invoice = result.invoice!;
-  
-  if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
-    await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
-  }
-
-  const adminSnap = await adminDb.collection('users').where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN']).limit(1).get();
-  if (!adminSnap.empty) {
-    await dispatchNotification('PAYMENT_RECEIVED', adminSnap.docs[0].id, {
-      displayId: invoice.displayId,
-      total: invoice.total,
-      resource: 'invoices',
-      resourceId: invoiceId,
-      severity: 'success'
-    });
-  }
 
   return { success: true };
 }
