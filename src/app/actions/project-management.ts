@@ -56,6 +56,83 @@ export async function createProjectNode(data: any) {
   }
 }
 
+export async function activateProjectNode(projectId: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_ACTIVATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+
+    if (!projectDoc.exists) throw new Error('Project node not found.');
+    const projectData = projectDoc.data()!;
+
+    await projectRef.update({
+      status: 'ACTIVE',
+      progress: 10,
+      activatedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    // Notify Client Node
+    if (projectData.clientId) {
+      await dispatchNotification('PROJECT_ACTIVATED', projectData.clientId, {
+        title: projectData.title,
+        displayId: projectData.displayId,
+        resource: 'projects',
+        resourceId: projectId,
+        severity: 'success'
+      });
+    }
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_ACTIVATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectTeam(projectId: string, team: string[]) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('projects').doc(projectId).update({
+      team,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_TEAM_UPDATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { teamCount: team.length }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
