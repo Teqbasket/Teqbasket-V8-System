@@ -10,6 +10,7 @@ import { initializeChatRoom } from '@/app/actions/chat-ops';
 import { processAutomationTrigger } from '@/app/actions/automation-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
+import crypto from 'crypto';
 
 /**
  * APN Project Management Kernel
@@ -153,12 +154,12 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       updatedAt: timestamp
     });
 
-    // Generate Completion Report Artifact
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
+    // 1. Generate Completion Report Artifact
+    const reportSerial = Math.floor(Math.random() * 1000000);
+    const reportId = generateAPNId('DOC', reportSerial);
     
     await adminDb.collection('documents').add({
-      displayId,
+      displayId: reportId,
       title: `Completion Report: ${projectData.title}`,
       category: 'COMPLETION_REPORT',
       url: `/dashboard/projects/${projectId}/report`,
@@ -170,7 +171,33 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       isDeleted: false
     });
 
-    // Initialize DevOps Node
+    // 2. Initialize Reputation Token (Review Request)
+    const reviewToken = crypto.randomBytes(32).toString('hex');
+    const reviewSerial = Math.floor(Math.random() * 1000000);
+    const reviewId = generateAPNId('REV', reviewSerial);
+
+    const clientDoc = await adminDb.collection('clients').doc(projectData.clientId).get();
+    const clientData = clientDoc.data();
+
+    await adminDb.collection('reviews').add({
+      displayId: reviewId,
+      token: reviewToken,
+      projectId,
+      projectTitle: projectData.title,
+      clientId: projectData.clientId,
+      clientName: clientData?.name || 'Valued Partner',
+      companyName: clientData?.company || 'Corporate Node',
+      rating: 0,
+      content: '',
+      status: 'PENDING',
+      isApproved: false,
+      consentToPublish: false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 3. Initialize DevOps Node
     let hostname = 'unknown-node';
     try {
       hostname = new URL(productionUrl).hostname;
@@ -193,6 +220,7 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       title: projectData.title,
       clientId: projectData.clientId,
       productionUrl,
+      reviewLink: `/reviews/${reviewToken}`,
       userId: adminUid
     });
 
@@ -203,7 +231,7 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       resource: 'projects',
       resourceId: projectId,
       status: 'success',
-      metadata: { productionUrl }
+      metadata: { productionUrl, reviewToken }
     });
 
     return { success: true };

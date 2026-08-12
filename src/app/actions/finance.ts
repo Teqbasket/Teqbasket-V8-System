@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -117,6 +116,66 @@ export async function createInvoiceNode(data: any) {
   }
 }
 
+export async function initializeRenewalInvoice(adminUid: string, data: {
+  domainId: string;
+  clientId: string;
+  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
+  amount: number;
+  description: string;
+}) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('INV', serial);
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 7);
+
+    const payload = {
+      clientId: data.clientId,
+      displayId,
+      amount: data.amount,
+      tax: 0,
+      total: data.amount,
+      amountPaid: 0,
+      balance: data.amount,
+      status: 'SENT',
+      dueDate: format(dueDate, 'yyyy-MM-dd'),
+      lineItems: [{
+        description: data.description,
+        quantity: 1,
+        unitPrice: data.amount,
+        total: data.amount
+      }],
+      metadata: {
+        nodeType: 'RENEWAL_INVOICE',
+        renewalTargetId: data.domainId,
+        renewalType: data.type
+      },
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    const docRef = await adminDb.collection('invoices').add(payload);
+
+    await dispatchNotification('PAYMENT_REMINDER' as any, data.clientId, {
+      displayId,
+      amount: `$${data.amount}`,
+      due_date: format(dueDate, 'MMM dd, yyyy'),
+      resource: 'invoices',
+      resourceId: docRef.id,
+      severity: 'critical'
+    });
+
+    return { success: true, id: docRef.id };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function adjudicateFinancialEntry(
   id: string, 
   type: 'INCOME' | 'EXPENSE', 
@@ -147,7 +206,6 @@ export async function adjudicateFinancialEntry(
   }
 }
 
-// Internal Server Utility - No Authentication Required (Called by Webhook)
 export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
   try {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -180,7 +238,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
         amount: invoice.amount,
         taxAmount: invoice.tax,
         status: 'APPROVED',
-        category: invoice.category === 'RENEWAL' ? 'Recurring Revenue' : 'Invoiced Revenue',
+        category: invoice.metadata?.nodeType === 'RENEWAL_INVOICE' ? 'Recurring Revenue' : 'Invoiced Revenue',
         description: `Payment for Invoice ${invoice.displayId}`,
         paymentMethod: 'Stripe',
         createdBy: 'stripe-webhook',
@@ -237,4 +295,11 @@ export async function initializeInvoicePayment(invoiceId: string) {
     console.error('[FINANCE KERNEL] Payment Init Error:', error.message);
     return { success: false, error: error.message };
   }
+}
+
+function format(date: Date, fmt: string) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return fmt.replace('yyyy', String(y)).replace('MM', m).replace('dd', d).replace('MMM', date.toLocaleString('default', { month: 'short' }));
 }
