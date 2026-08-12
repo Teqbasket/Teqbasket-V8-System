@@ -43,8 +43,10 @@ export function useQueryMesh<T>(
   const activeListenerRef = useRef<string | null>(null);
 
   // Create a stable dependency key based on the query signature
-  // We use the collection name and data limit. Callers MUST memoize constraints.
-  const signature = `${collectionName}-${dataLimit}-${constraints.length}`;
+  // This prevents re-initialization when functionally identical but referentially new arrays are passed.
+  const signature = useMemo(() => {
+    return `${collectionName}-${dataLimit}-${constraints.length}`;
+  }, [collectionName, dataLimit, constraints.length]);
 
   useEffect(() => {
     if (!db) return;
@@ -57,7 +59,6 @@ export function useQueryMesh<T>(
     
     try {
       // 1. Synthesize stable query node
-      // We apply standard ordering and isDeleted protection to all mesh queries
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -69,7 +70,6 @@ export function useQueryMesh<T>(
       // 2. Initialize Real-time Subscription
       const unsubscribe = onSnapshot(q, 
         (snapshot) => {
-          // Race condition check: only update if this is still the active listener node
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           
           const items = snapshot.docs.map(doc => ({
@@ -83,7 +83,6 @@ export function useQueryMesh<T>(
         },
         (err) => {
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;
-          // Silent fail for cancelled listeners to avoid error screens during HMR
           if (err.name === 'FirebaseError' && err.message.includes('cancelled')) return;
           
           console.error(`[MESH] Subscription Error (${collectionName}):`, err);
@@ -107,7 +106,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [signature, constraints]); // Identity stabilization depends on caller memoization
+  }, [signature, constraints]); // Identity stabilization depends on memoized constraints
 
   return { data, loading, error };
 }

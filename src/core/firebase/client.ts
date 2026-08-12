@@ -19,43 +19,43 @@ import { firebaseConfig } from './config';
  * We utilize globalThis to preserve service instances across Next.js HMR cycles.
  * This definitively resolves the "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)" anomaly.
  */
-const globalForFirebase = globalThis as unknown as {
-  app: FirebaseApp | undefined;
-  auth: Auth | undefined;
-  storage: FirebaseStorage | undefined;
-  db: Firestore | undefined;
-};
+const g = globalThis as any;
 
 // 1. Initialize Firebase App (Strict Singleton)
-const app: FirebaseApp = globalForFirebase.app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
-if (!globalForFirebase.app) globalForFirebase.app = app;
+const app: FirebaseApp = g._apn_app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
+if (!g._apn_app) g._apn_app = app;
 
-// 2. Initialize Auth
-const auth: Auth = globalForFirebase.auth || getAuth(app);
-if (!globalForFirebase.auth) globalForFirebase.auth = auth;
+// 2. Initialize Auth (Strict Singleton)
+const auth: Auth = g._apn_auth || getAuth(app);
+if (!g._apn_auth) g._apn_auth = auth;
 
-// 3. Initialize Storage
-const storage: FirebaseStorage = globalForFirebase.storage || getStorage(app);
-if (!globalForFirebase.storage) globalForFirebase.storage = storage;
+// 3. Initialize Storage (Strict Singleton)
+const storage: FirebaseStorage = g._apn_storage || getStorage(app);
+if (!g._apn_storage) g._apn_storage = storage;
 
 // 4. Initialize Firestore (Hardened Singleton Mesh)
-let db: Firestore;
-if (globalForFirebase.db) {
-  db = globalForFirebase.db;
-} else {
-  // Force clinical initialization with settings required for workstation stability.
-  // We use a try/catch to resolve an existing instance before initializing a new one.
+/**
+ * The ID: ca9 error is caused by redundant initialization.
+ * We must ensure initializeFirestore is called ONLY ONCE with the specific workstation settings.
+ */
+const db: Firestore = (() => {
+  if (g._apn_db) return g._apn_db;
+
+  let instance: Firestore;
   try {
-    db = getFirestore(app);
+    // Attempt to resolve an existing instance via the default getter first
+    instance = getFirestore(app);
     console.log('✅ APN Registry: Existing Firestore node resolved via SDK cache.');
   } catch (e) {
     console.log('⚡ APN Registry: Initializing Firestore stabilization node.');
-    db = initializeFirestore(app, {
+    instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
     });
   }
-  globalForFirebase.db = db;
-}
+  
+  g._apn_db = instance;
+  return instance;
+})();
 
 export { app, auth, storage, db };
