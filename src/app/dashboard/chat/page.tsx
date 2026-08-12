@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -26,7 +25,8 @@ import {
   FileIcon,
   Download,
   SearchCode,
-  BellRing
+  BellRing,
+  Menu
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -116,23 +116,22 @@ export default function ChatHub() {
     return () => unsubscribe();
   }, [activeRoomId, user?.uid]);
 
-  // Strategic Handshake Throttling
-  const lastTypingUpdate = useRef<number>(0);
+  // Strategic Handshake Throttling - Optimized for start/stop only
+  const isTypingRef = useRef<boolean>(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const handleTyping = () => {
     if (!activeRoomId || !user) return;
     
-    const now = Date.now();
-    if (now - lastTypingUpdate.current > 3000) {
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
       setTypingStatus(activeRoomId, user.uid, true);
-      lastTypingUpdate.current = now;
     }
     
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
       setTypingStatus(activeRoomId, user.uid, false);
-      lastTypingUpdate.current = 0;
+      isTypingRef.current = false;
     }, 4000);
   };
 
@@ -155,7 +154,7 @@ export default function ChatHub() {
       });
       triggerSound('SENT');
       setTypingStatus(activeRoomId, user.uid, false);
-      lastTypingUpdate.current = 0;
+      isTypingRef.current = false;
     } catch (e) {
       toast({ variant: 'destructive', title: 'Propagation Failed' });
     } finally {
