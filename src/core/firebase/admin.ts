@@ -45,8 +45,12 @@ if (!admin.apps.length) {
     } else {
       // Fallback to ADC (Application Default Credentials)
       // Required for Cloud Run, App Hosting, and local ADC-configured machines.
-      admin.initializeApp();
-      console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
+      try {
+        admin.initializeApp();
+        console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
+      } catch (e) {
+        console.warn('⚠️ APN Admin Kernel: Initialization Deferred (Missing Credentials)');
+      }
     }
   } catch (error: any) {
     console.warn('⚠️ APN Admin Kernel: Initialization Anomaly Detected', error.message);
@@ -55,8 +59,7 @@ if (!admin.apps.length) {
 
 /**
  * Safely export services.
- * In dev environments without credentials, these getters may throw if called.
- * We cast to 'any' to preserve type compatibility while ensuring runtime safety.
+ * We guard the exports to prevent module-level crashes if the app isn't initialized.
  */
 export const adminDb = admin.apps.length ? admin.firestore() : null as any;
 export const adminAuth = admin.apps.length ? admin.auth() : null as any;

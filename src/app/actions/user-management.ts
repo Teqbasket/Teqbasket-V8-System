@@ -24,7 +24,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
   try {
     // 1. Forensic Integrity Check: Verify Admin Services are initialized
     if (!adminDb || !adminAuth) {
-      throw new Error('Registry Gateway Offline: Firebase Admin credentials are not stabilized in this environment.');
+      throw new Error('Registry Gateway Offline: Firebase Admin credentials are not stabilized in this environment. Please check your environment variables.');
     }
 
     // 2. Only allow if no SUPER_ADMIN exists
@@ -170,7 +170,7 @@ export async function inviteTeamMember(
     await adminDb.collection('invitations').doc(token).set({
       email: data.email,
       name: data.name,
-      designation: data.designation,
+      designation: data.description || data.designation,
       roles: data.roles,
       token,
       expiresAt: admin.firestore.Timestamp.fromDate(expiry),
