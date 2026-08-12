@@ -141,7 +141,7 @@ export async function purgeVerificationData(adminUid: string, targetUid: string)
       status: 'success'
     });
 
-    return { success: true };
+    return { true: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
