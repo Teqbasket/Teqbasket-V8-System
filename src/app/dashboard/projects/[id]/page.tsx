@@ -61,7 +61,10 @@ import {
   Star,
   CheckCircle2 as CheckCircle2Icon,
   MessageCircle,
-  XCircle
+  XCircle,
+  Hammer,
+  ShieldAlert,
+  UserCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, query, collection, onSnapshot, limit } from 'firebase/firestore';
@@ -93,7 +96,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { db } from '@/core/firebase/client';
-import type { TaskStatus, EmailMessage } from '@/types/domain';
+import type { TaskStatus, EmailMessage, ProjectStatus } from '@/types/domain';
 import { completeProjectNode, publishProjectNode } from '@/app/actions/project-management';
 import { createTaskNode, submitTaskForReview, reviewTask } from '@/app/actions/task-management';
 import Link from 'next/link';
@@ -132,20 +135,29 @@ export default function ProjectDetailNode() {
   const [taskForm, setTaskForm] = useState({ title: '', description: '', priority: 'NORMAL', assignees: [] as string[] });
   const [reviewForm, setReviewForm] = useState({ decision: 'approve' as 'approve' | 'request_changes', feedback: '' });
 
-  // Roadmap Configuration
+  // 14-Node Definitive Lifecycle Configuration
   const lifecycleNodes = [
-    { id: 'PLANNING', label: 'Initialization', icon: Target },
-    { id: 'ACTIVE', label: 'Execution', icon: Zap },
-    { id: 'COMPLETED', label: 'Stabilization', icon: CheckCircle2 },
-    { id: 'PUBLISHED', label: 'Propagation', icon: Globe2 },
+    { id: 'PLANNING', label: 'Planning', icon: Target },
+    { id: 'APPROVED', label: 'Approval', icon: ThumbsUp },
+    { id: 'TEAM_ASSIGNMENT', label: 'Team', icon: UserPlus },
+    { id: 'READINESS', label: 'Readiness', icon: ClipboardCheck },
+    { id: 'ACTIVE', label: 'Activation', icon: Zap },
+    { id: 'DEVELOPMENT', label: 'Development', icon: Hammer },
+    { id: 'TESTING', label: 'Testing', icon: Monitor },
+    { id: 'CLIENT_REVIEW', label: 'Review', icon: MessageSquare },
+    { id: 'COMPLETED', label: 'Completion', icon: CheckCircle2 },
+    { id: 'DOCUMENTS', label: 'Documents', icon: FileText },
+    { id: 'PORTFOLIO_DRAFT', label: 'Portfolio', icon: Layout },
+    { id: 'REVIEW_REQUEST', label: 'Feedback', icon: Star },
+    { id: 'MONITORING', label: 'DevOps', icon: Activity },
+    { id: 'MAINTENANCE', label: 'Maintenance', icon: Settings },
   ];
 
   const currentStepIndex = useMemo(() => {
     if (!project) return 0;
-    if (project.status === 'PUBLISHED' || project.status === 'ARCHIVED') return 3;
-    if (project.status === 'COMPLETED') return 2;
-    if (['ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW'].includes(project.status)) return 1;
-    return 0;
+    const index = lifecycleNodes.findIndex(node => node.id === project.status);
+    if (project.status === 'PUBLISHED' || project.status === 'ARCHIVED') return lifecycleNodes.length - 1;
+    return index === -1 ? 0 : index;
   }, [project]);
 
   const handleCreateTask = async () => {
@@ -237,8 +249,6 @@ export default function ProjectDetailNode() {
   if (projectLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   const pendingAgreement = agreements.find(a => a.status === 'SENT' || a.status === 'VIEWED');
-  const pendingInvoice = invoices.find(i => i.status === 'SENT' || i.status === 'OVERDUE');
-  const pendingReview = reviews.find(r => r.rating === 0);
 
   return (
     <div className="space-y-12 pb-12">
@@ -249,13 +259,13 @@ export default function ProjectDetailNode() {
           </button>
           <div className="flex items-center gap-4">
             <h1 className="text-5xl font-black tracking-tighter text-gradient leading-none">{project?.title}</h1>
-            <Badge variant={project?.status === 'COMPLETED' || project?.status === 'PUBLISHED' ? 'success' : 'default'}>{project?.status}</Badge>
+            <Badge variant={['COMPLETED', 'PUBLISHED', 'STABILIZED'].includes(project?.status) ? 'success' : 'default'}>{project?.status.replace('_', ' ')}</Badge>
           </div>
           <p className="text-muted-foreground text-lg font-medium">{client?.company}</p>
         </div>
 
         <div className="flex gap-4">
-           {canComplete && project?.status !== 'COMPLETED' && project?.status !== 'PUBLISHED' && (
+           {canComplete && !['COMPLETED', 'PUBLISHED', 'MONITORING', 'MAINTENANCE'].includes(project?.status) && (
              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs">
                 <Rocket className="w-5 h-5" /> Complete Mission
              </Button>
@@ -269,14 +279,14 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* Lifecycle Roadmap */}
-      <Card className="border-none glass-card bg-secondary/5 border border-border/50">
+      {/* 14-Node Lifecycle Roadmap */}
+      <Card className="border-none glass-card bg-secondary/5 border border-border/50 overflow-hidden">
          <CardContent className="p-10">
-            <div className="relative flex justify-between">
-               <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-border/30 -translate-y-1/2 z-0" />
+            <div className="relative flex justify-between items-center min-w-[1200px] overflow-x-auto pb-6 custom-scrollbar">
+               <div className="absolute top-[27px] left-0 right-0 h-[2px] bg-border/30 z-0 mx-8" />
                <div 
-                className="absolute top-1/2 left-0 h-[2px] bg-primary -translate-y-1/2 z-0 transition-all duration-1000" 
-                style={{ width: `${(currentStepIndex / (lifecycleNodes.length - 1)) * 100}%` }}
+                className="absolute top-[27px] left-0 h-[2px] bg-primary z-0 transition-all duration-1000 mx-8" 
+                style={{ width: `${(currentStepIndex / (lifecycleNodes.length - 1)) * 95}%` }}
                />
                
                {lifecycleNodes.map((node, idx) => {
@@ -285,15 +295,20 @@ export default function ProjectDetailNode() {
                  const Icon = node.icon;
 
                  return (
-                   <div key={node.id} className="relative z-10 flex flex-col items-center gap-4">
+                   <div key={node.id} className="relative z-10 flex flex-col items-center gap-4 px-4 group">
                       <div className={cn(
                         "w-14 h-14 rounded-2xl flex items-center justify-center border-4 border-background transition-all duration-500",
-                        isCompleted ? "bg-primary text-white" : isActive ? "bg-background border-primary text-primary shadow-xl" : "bg-secondary text-muted-foreground border-border/50"
+                        isCompleted ? "bg-primary text-white" : isActive ? "bg-background border-primary text-primary shadow-xl scale-110" : "bg-secondary text-muted-foreground border-border/50 opacity-60"
                       )}>
                          {isCompleted ? <CheckCircle2 className="w-6 h-6" /> : <Icon className="w-6 h-6" />}
                       </div>
-                      <div className="text-center">
-                         <p className={cn("text-[10px] font-black uppercase tracking-widest", isActive ? "text-primary" : "text-muted-foreground opacity-60")}>{node.label}</p>
+                      <div className="text-center w-24">
+                         <p className={cn(
+                           "text-[9px] font-black uppercase tracking-tighter leading-tight transition-all",
+                           isActive ? "text-primary scale-110" : "text-muted-foreground opacity-60 group-hover:opacity-100"
+                         )}>
+                           {node.label}
+                         </p>
                       </div>
                    </div>
                  );
@@ -354,7 +369,12 @@ export default function ProjectDetailNode() {
             </TabsList>
 
             <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-               <Card className="border-none glass-card p-10"><div className="space-y-6"><h3 className="text-2xl font-black tracking-tight">Mission Narrative</h3><p className="text-muted-foreground leading-relaxed text-lg">{project.description}</p></div></Card>
+               <Card className="border-none glass-card p-10">
+                 <div className="space-y-6">
+                    <h3 className="text-2xl font-black tracking-tight">Mission Narrative</h3>
+                    <p className="text-muted-foreground leading-relaxed text-lg">{project.description}</p>
+                 </div>
+               </Card>
             </TabsContent>
 
             <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
@@ -397,7 +417,7 @@ export default function ProjectDetailNode() {
                                    <Send className="w-3.5 h-3.5" /> Submit for Review
                                  </Button>
                                )}
-                               {canReview && (
+                               {canReview && task.status === 'SUBMITTED' && (
                                  <Button 
                                   size="sm" 
                                   onClick={() => { setSelectedTask(task); setIsReviewDialogOpen(true); }}
@@ -420,7 +440,20 @@ export default function ProjectDetailNode() {
                {emailsLoading ? <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div> : emails.length === 0 ? <EmptyState icon={Mail} title="No Linked Dispatches" description="No corporate email nodes have been clinically anchored to this mission." /> : (
                  <div className="space-y-4">
                     {emails.map(msg => (
-                      <Card key={msg.id} className="border-none glass-card p-6 group hover:bg-primary/5 transition-all"><p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed ml-14">{msg.body}</p></Card>
+                      <Card key={msg.id} className="border-none glass-card p-6 group hover:bg-primary/5 transition-all">
+                        <div className="flex justify-between items-start mb-4">
+                           <div className="flex items-center gap-4">
+                              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
+                                 {msg.folder === 'INBOX' ? <Inbox className="w-5 h-5" /> : <Send className="w-5 h-5" />}
+                              </div>
+                              <div>
+                                 <p className="font-bold text-sm">{msg.subject}</p>
+                                 <p className="text-[10px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
+                              </div>
+                           </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed ml-14">{msg.body}</p>
+                      </Card>
                     ))}
                  </div>
                )}
@@ -432,7 +465,11 @@ export default function ProjectDetailNode() {
                     <div key={i} className="flex gap-8 relative group">
                        {i !== timelineEvents.length - 1 && <div className="absolute left-[27px] top-14 bottom-[-48px] w-[2px] bg-border/30" />}
                        <div className="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center shrink-0 border border-border/50 group-hover:bg-primary/5 group-hover:border-primary/20 transition-all"><Activity className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" /></div>
-                       <div className="space-y-1"><p className="text-[10px] font-black uppercase tracking-widest text-primary/80">{ev.action?.replace(/_/g, ' ')}</p><p className="text-lg font-bold text-foreground leading-tight">{ev.actorEmail} stabilized a mission artifact.</p><p className="text-xs font-medium text-muted-foreground">{ev.createdAt ? format(ev.createdAt.toDate(), 'MMMM dd, yyyy HH:mm:ss') : 'Just now'}</p></div>
+                       <div className="space-y-1">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary/80">{ev.action?.replace(/_/g, ' ')}</p>
+                          <p className="text-lg font-bold text-foreground leading-tight">{ev.actorEmail} stabilized a mission node.</p>
+                          <p className="text-xs font-medium text-muted-foreground">{ev.createdAt ? format(ev.createdAt.toDate(), 'MMMM dd, yyyy HH:mm:ss') : 'Just now'}</p>
+                       </div>
                     </div>
                   ))}
                </Card>
@@ -446,10 +483,20 @@ export default function ProjectDetailNode() {
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-10">
           <DialogHeader className="space-y-2"><DialogTitle className="text-2xl font-black">Add Mission Task</DialogTitle></DialogHeader>
           <div className="py-6 space-y-6">
-             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Task Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Narrative</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+             <div className="space-y-1.5"><label className="text-[10px] font-black uppercase ml-1">Task Title</label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+             <div className="space-y-1.5"><label className="text-[10px] font-black uppercase ml-1">Narrative</label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Priority</Label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="NORMAL">Normal</SelectItem><SelectItem value="HIGH">High</SelectItem><SelectItem value="URGENT">Urgent</SelectItem></SelectContent></Select></div>
+                <div className="space-y-1.5">
+                   <label className="text-[10px] font-black uppercase ml-1">Priority</label>
+                   <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                         <SelectItem value="NORMAL">Normal</SelectItem>
+                         <SelectItem value="HIGH">High</SelectItem>
+                         <SelectItem value="URGENT">Urgent</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
              </div>
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button><Button onClick={handleCreateTask} disabled={isProcessing}>Initialize Task</Button></DialogFooter>
@@ -466,7 +513,7 @@ export default function ProjectDetailNode() {
           </DialogHeader>
           <div className="py-6 space-y-6">
              <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase ml-1">Decision Mesh</Label>
+                <label className="text-[10px] font-black uppercase ml-1">Decision Mesh</label>
                 <Select value={reviewForm.decision} onValueChange={(v: any) => setReviewForm({...reviewForm, decision: v})}>
                    <SelectTrigger className="h-14 rounded-2xl text-lg font-bold"><SelectValue /></SelectTrigger>
                    <SelectContent className="rounded-2xl">
@@ -476,7 +523,7 @@ export default function ProjectDetailNode() {
                 </Select>
              </div>
              <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase ml-1">Feedback Narrative</Label>
+                <label className="text-[10px] font-black uppercase ml-1">Feedback Narrative</label>
                 <Textarea placeholder="Provide clinical feedback for the assignee..." value={reviewForm.feedback} onChange={e => setReviewForm({...reviewForm, feedback: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
              </div>
           </div>
@@ -495,8 +542,21 @@ export default function ProjectDetailNode() {
                <DialogTitle className="text-3xl font-black tracking-tight">Mission Stabilization</DialogTitle>
                <DialogDescription className="text-lg font-medium">Capture the final production endpoint to complete the delivery handshake.</DialogDescription>
             </DialogHeader>
-            <div className="py-8 space-y-6"><div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Approved Production URL</label><div className="relative"><Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" /><Input placeholder="https://www.example.com" className="pl-12 h-14 text-lg font-bold rounded-2xl" value={productionUrl} onChange={e => setProductionUrl(e.target.value)} /></div></div></div>
-            <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)}>Abort</Button><Button onClick={handleCompleteMission} disabled={isProcessing || !productionUrl} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">Finalize Stabilization</Button></DialogFooter>
+            <div className="py-8 space-y-6">
+               <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Approved Production URL</label>
+                  <div className="relative">
+                     <Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                     <Input placeholder="https://www.example.com" className="pl-12 h-14 text-lg font-bold rounded-2xl" value={productionUrl} onChange={e => setProductionUrl(e.target.value)} />
+                  </div>
+               </div>
+            </div>
+            <DialogFooter className="pt-8 border-t border-border/20">
+               <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)}>Abort</Button>
+               <Button onClick={handleCompleteMission} disabled={isProcessing || !productionUrl} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+                  Finalize Stabilization
+               </Button>
+            </DialogFooter>
          </DialogContent>
       </Dialog>
     </div>
