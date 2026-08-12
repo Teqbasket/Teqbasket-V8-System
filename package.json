@@ -1,10 +1,9 @@
-
 {
   "name": "teqbasket-v8-ecosystem",
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack -p 6000",
+    "dev": "next dev --turbopack -H 0.0.0.0 -p 6000",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "build": "next build",

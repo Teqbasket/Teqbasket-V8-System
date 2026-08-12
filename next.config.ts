@@ -56,7 +56,6 @@ const nextConfig: NextConfig = {
       base-uri 'self';
       form-action 'self';
       frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com;
-      frame-ancestors 'none';
       connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebase.com https://api.stripe.com https://checkout.stripe.com;
       media-src 'self' https://cdn.freesound.org;
       upgrade-insecure-requests;
@@ -72,7 +71,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'X-Frame-Options',
-            value: 'DENY',
+            value: 'SAMEORIGIN',
           },
           {
             key: 'X-Content-Type-Options',
