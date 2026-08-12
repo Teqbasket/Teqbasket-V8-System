@@ -29,14 +29,15 @@ import {
   Calendar,
   Mail,
   Lock,
-  ArrowDown
+  ArrowDown,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { usePaginatedQueryMesh } from '@/hooks/use-db-client';
+import { usePaginatedFetchMesh } from '@/hooks/use-db-client';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -63,8 +64,8 @@ export default function ActivityLedger() {
   const [resourceFilter, setResourceFilter] = useState<string>('ALL');
   const [actionFilter, setActionFilter] = useState<string>('ALL');
 
-  // Unified Paginated Registry
-  const { data: logs, loading, loadingMore, hasMore, loadMore } = usePaginatedQueryMesh<any>('auditLogs', [], 25);
+  // Optimized Fetch Mesh: One-time synchronization with manual refresh
+  const { data: logs, loading, loadingMore, hasMore, loadMore, refresh } = usePaginatedFetchMesh<any>('auditLogs', [], 25);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -93,9 +94,18 @@ export default function ActivityLedger() {
             Activity Ledger
           </h1>
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
-            Real-time forensic telemetry mesh tracking every mission-critical operation.
+            Forensic telemetry mesh tracking ecosystem operations.
           </p>
         </div>
+        <Button 
+          variant="outline" 
+          onClick={() => refresh()} 
+          disabled={loading}
+          className="gap-2 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5"
+        >
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+          Sync Registry
+        </Button>
       </div>
 
       <Card className="border-none glass-card p-4 md:p-6">
@@ -180,7 +190,7 @@ export default function ActivityLedger() {
                         
                         <div className="min-w-0 space-y-1 md:space-y-1.5 flex-1">
                           <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                            <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
+                            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
                             <Badge variant="outline" className="font-mono text-[7px] md:text-[8px] opacity-40 uppercase px-1">{log.displayId || log.id.slice(0, 8)}</Badge>
                             <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5">
                               <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}
