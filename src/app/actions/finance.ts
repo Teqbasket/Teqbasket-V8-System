@@ -13,11 +13,9 @@ import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
-import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
 /**
  * APN Finance Intelligence Kernel
- * Orchestrates clinical stabilization of capital nodes.
  */
 
 export async function createFinancialEntry(data: any) {
@@ -26,7 +24,7 @@ export async function createFinancialEntry(data: any) {
     if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Finance Entry');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const type = data.type as 'INCOME' | 'EXPENSE';
@@ -51,18 +49,17 @@ export async function createFinancialEntry(data: any) {
     const docRef = await adminDb.collection(collection).add(payload);
 
     await logAuditEvent({
-      actorUid: actorUid,
+      actorUid,
       actorEmail: 'system-agent',
       action: `${type}_CREATE`,
       resource: collection,
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, amount: payload.amount, category: payload.category }
+      metadata: { displayId, amount: payload.amount }
     });
 
-    return { success: true, id: docRef.id, displayId };
+    return { success: true, id: docRef.id };
   } catch (error: any) {
-    console.error('[FINANCE KERNEL] Initiation Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -73,12 +70,7 @@ export async function createInvoiceNode(data: any) {
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for invoice generation.');
-
-    const rateLimit = await checkRateLimit('invoice_create', 20, 3600);
-    if (!rateLimit.allowed) {
-      throw new Error(`Security Protocol: Propagation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
-    }
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const totals = calculateInvoiceTotals(parseFloat(data.amount) || 0, parseFloat(data.taxRate) || 0);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -108,10 +100,10 @@ export async function createInvoiceNode(data: any) {
       resource: 'invoices',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, clientId: data.clientId, total: payload.total }
+      metadata: { displayId, total: payload.total }
     });
 
-    return { success: true, id: docRef.id, displayId };
+    return { success: true, id: docRef.id };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
@@ -180,136 +172,79 @@ export async function initializeRenewalInvoice(data: {
   }
 }
 
-export async function adjudicateFinancialEntry(
-  id: string, 
-  type: 'INCOME' | 'EXPENSE', 
-  decision: 'APPROVED' | 'REJECTED',
-  notes: string = ''
-) {
-  try {
-    const adminUid = await getVerifiedUid();
-    if (!adminUid) throw new Error('Unauthenticated');
-
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.FINANCE_APPROVE);
-    if (!isAuthorized) throw new Error('Insufficient privilege level for financial adjudication.');
-
-    const collection = type === 'INCOME' ? 'income' : 'expenses';
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
-    await adminDb.collection(collection).doc(id).update({
-      status: decision,
-      approvedBy: adminUid,
-      approvedAt: timestamp,
-      updatedAt: timestamp,
-      reviewNotes: notes
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
 export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
-  try {
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+  const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+  
+  const result = await adminDb.runTransaction(async (transaction) => {
+    const invoiceDoc = await transaction.get(invoiceRef);
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
     
-    const result = await adminDb.runTransaction(async (transaction) => {
-      const invoiceDoc = await transaction.get(invoiceRef);
-      if (!invoiceDoc.exists) throw new Error('Invoice not found');
-      
-      const invoice = invoiceDoc.data()!;
-      if (invoice.status === 'PAID') return { alreadyPaid: true };
+    const invoice = invoiceDoc.data()!;
+    if (invoice.status === 'PAID') return { alreadyPaid: true };
 
-      transaction.update(invoiceRef, {
-        status: 'PAID',
-        amountPaid: invoice.total,
-        balance: 0,
-        stripeSessionId,
-        paymentIntentId,
-        updatedAt: timestamp
-      });
-
-      const incomeSerial = Math.floor(Math.random() * 1000000);
-      const incomeId = generateAPNId('INC', incomeSerial);
-      const incomeRef = adminDb.collection('income').doc();
-
-      transaction.set(incomeRef, {
-        displayId: incomeId,
-        invoiceId,
-        projectId: invoice.projectId || null,
-        clientId: invoice.clientId,
-        amount: invoice.amount,
-        taxAmount: invoice.tax,
-        status: 'APPROVED',
-        category: invoice.metadata?.nodeType === 'RENEWAL_INVOICE' ? 'Recurring Revenue' : 'Invoiced Revenue',
-        description: `Payment for Invoice ${invoice.displayId}`,
-        paymentMethod: 'Stripe',
-        createdBy: 'stripe-webhook',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        isDeleted: false
-      });
-
-      return { alreadyPaid: false, invoice };
+    transaction.update(invoiceRef, {
+      status: 'PAID',
+      amountPaid: invoice.total,
+      balance: 0,
+      stripeSessionId,
+      paymentIntentId,
+      updatedAt: timestamp
     });
 
-    if (result.alreadyPaid) return { success: true };
+    const incomeRef = adminDb.collection('income').doc();
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('INC', serial);
 
-    const invoice = result.invoice!;
-    
-    // 1. Handle Domain Extensions if applicable
-    if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
-      await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
-    }
+    transaction.set(incomeRef, {
+      displayId,
+      invoiceId,
+      clientId: invoice.clientId,
+      amount: invoice.amount,
+      taxAmount: invoice.tax,
+      status: 'APPROVED',
+      category: invoice.metadata?.nodeType === 'RENEWAL_INVOICE' ? 'Recurring Revenue' : 'Invoiced Revenue',
+      description: `Payment for Invoice ${invoice.displayId}`,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
 
-    // 2. Dispatch Internal Intelligence Notification
-    const adminEmail = 'teqbasketcanada@gmail.com'; 
-    const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
-    if (!adminSnap.empty) {
-      await dispatchNotification('PAYMENT_RECEIVED', adminSnap.docs[0].id, {
-        displayId: invoice.displayId,
-        total: invoice.total,
-        resource: 'invoices',
-        resourceId: invoiceId,
-        severity: 'success'
-      });
-    }
+    return { alreadyPaid: false, invoice };
+  });
 
-    // 3. Log Forensic Audit
-    await logAuditEvent({
-      actorUid: 'stripe-webhook',
-      actorEmail: 'billing@apn.com',
-      action: 'INVOICE_SETTLEMENT_SUCCESS',
+  if (result.alreadyPaid) return { success: true };
+
+  const invoice = result.invoice!;
+  
+  if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
+    await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
+  }
+
+  const adminSnap = await adminDb.collection('users').where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN']).limit(1).get();
+  if (!adminSnap.empty) {
+    await dispatchNotification('PAYMENT_RECEIVED', adminSnap.docs[0].id, {
+      displayId: invoice.displayId,
+      total: invoice.total,
       resource: 'invoices',
       resourceId: invoiceId,
-      status: 'success',
-      metadata: { stripeSessionId, total: invoice.total }
+      severity: 'success'
     });
-
-    return { success: true };
-  } catch (error) {
-    console.error('[FINANCE KERNEL] Finalization Failure:', error);
-    throw error;
   }
+
+  return { success: true };
 }
 
 export async function initializeInvoicePayment(invoiceId: string) {
   try {
-    const rateLimit = await checkRateLimit('payment_init', 10, 3600);
-    if (!rateLimit.allowed) {
-      throw new Error(`Security Protocol: Capital gateway threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
-    }
-
     const invoiceDoc = await adminDb.collection('invoices').doc(invoiceId).get();
-    if (!invoiceDoc.exists) throw new Error('Invoice node not found.');
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
 
     const invoice = invoiceDoc.data()!;
     const clientDoc = await adminDb.collection('clients').doc(invoice.clientId).get();
     const client = clientDoc.data();
 
-    if (!client) throw new Error('Client identity not synchronized.');
+    if (!client) throw new Error('Client not found');
 
     const session = await createInvoiceCheckoutSession({
       invoiceId,
@@ -319,11 +254,9 @@ export async function initializeInvoicePayment(invoiceId: string) {
       companyName: client.company
     });
 
-    if (!session) throw new Error('Stripe initialization failed.');
-
+    if (!session) throw new Error('Payment gateway error');
     return { success: true, url: session.url };
   } catch (error: any) {
-    console.error('[FINANCE KERNEL] Payment Init Error:', error.message);
     return { success: false, error: error.message };
   }
 }

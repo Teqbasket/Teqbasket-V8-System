@@ -2,7 +2,7 @@ import { ProjectStatus } from '@/types/domain';
 
 /**
  * APN Mission Lifecycle Intelligence
- * High-fidelity rules mesh for granular 14-node project lifecycle.
+ * Definitive 14-node project lifecycle.
  */
 
 const PROJECT_LIFECYCLE_RULES: Record<ProjectStatus, ProjectStatus[]> = {
@@ -26,9 +26,6 @@ const PROJECT_LIFECYCLE_RULES: Record<ProjectStatus, ProjectStatus[]> = {
   'CANCELLED': []
 };
 
-/**
- * Clinically verifies if a project status transition is permitted under mission protocols.
- */
 export function isValidProjectTransition(current: ProjectStatus, next: ProjectStatus): boolean {
   if (current === next) return true;
   const allowed = PROJECT_LIFECYCLE_RULES[current] || [];
