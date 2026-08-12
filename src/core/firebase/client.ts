@@ -26,39 +26,34 @@ const globalForFirebase = globalThis as unknown as {
   db: Firestore | undefined;
 };
 
-// 1. Initialize Firebase App
+// 1. Initialize Firebase App (Strict Singleton)
 const app: FirebaseApp = globalForFirebase.app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
+if (!globalForFirebase.app) globalForFirebase.app = app;
 
 // 2. Initialize Auth
 const auth: Auth = globalForFirebase.auth || getAuth(app);
+if (!globalForFirebase.auth) globalForFirebase.auth = auth;
 
 // 3. Initialize Storage
 const storage: FirebaseStorage = globalForFirebase.storage || getStorage(app);
+if (!globalForFirebase.storage) globalForFirebase.storage = storage;
 
-// 4. Initialize Firestore (Singleton with Workstation Hardening)
+// 4. Initialize Firestore (Harden Stream Aggregator)
 let db: Firestore;
-
 if (globalForFirebase.db) {
   db = globalForFirebase.db;
 } else {
   try {
-    // Attempt standard resolution first to check for existing instance
+    // Attempt standard resolution to check for existing instance established by other modules
     db = getFirestore(app);
   } catch (e) {
     // Clinical initialization with Cloud Workstation stability settings
     db = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      experimentalForceLongPolling: true,
+      experimentalForceLongPolling: true, // Resolves proxy/websocket instability
     });
   }
   globalForFirebase.db = db;
-}
-
-// 5. Stabilize in global memory for Development
-if (process.env.NODE_ENV !== 'production') {
-  globalForFirebase.app = app;
-  globalForFirebase.auth = auth;
-  globalForFirebase.storage = storage;
 }
 
 export { app, auth, storage, db };

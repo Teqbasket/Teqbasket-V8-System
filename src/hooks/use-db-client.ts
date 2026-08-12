@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   collection, 
   query, 
@@ -18,60 +18,17 @@ import {
 import { db } from '@/core/firebase/client';
 
 /**
- * APN Static Constraint Baseline
+ * APN Business OS - Registry Synchronization Mesh
+ * 
+ * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
+ * Uses strict cleanup and instance-guarded listeners.
  */
+
 const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
 
 /**
- * APN Business OS - One-time Fetch Mesh
- */
-export function useFetchMesh<T>(
-  collectionName: string,
-  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
-  dataLimit: number = 50
-) {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const q = query(
-        collection(db, collectionName),
-        where('isDeleted', '==', false),
-        ...constraints,
-        orderBy('createdAt', 'desc'),
-        firestoreLimit(dataLimit)
-      );
-
-      const snapshot = await getDocs(q);
-      const items = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as T[];
-      setData(items);
-      setError(null);
-    } catch (err) {
-      console.error(`[FETCH] Error (${collectionName}):`, err);
-      setError(err as Error);
-    } finally {
-      setLoading(false);
-    }
-  }, [collectionName, constraints, dataLimit]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  return { data, loading, error, refresh: fetchData };
-}
-
-/**
  * APN Business OS - Client Query Mesh (Real-time)
- * 
- * Re-architected for stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup and memoized query references.
+ * Optimized to prevent listener storms during Next.js Hot Module Replacement.
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -82,12 +39,21 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  // We use a ref to track the current active listener ID to ensure clinical cleanup
+  const activeListenerRef = useRef<string | null>(null);
+
   useEffect(() => {
+    if (!db) return;
+    
     let isMounted = true;
+    const currentListenerId = Math.random().toString(36).substring(7);
+    activeListenerRef.current = currentListenerId;
+    
     setLoading(true);
     
     try {
-      // Synthesize stable query node
+      // 1. Synthesize stable query node
+      // We apply isDeleted filter by default as per APN soft-delete protocol
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -96,26 +62,35 @@ export function useQueryMesh<T>(
         firestoreLimit(dataLimit)
       );
 
+      // 2. Initialize Real-time Subscription
       const unsubscribe = onSnapshot(q, 
         (snapshot) => {
-          if (!isMounted) return;
+          // Race condition check: only update if this is still the active listener
+          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          
           const items = snapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
           })) as T[];
+          
           setData(items);
           setLoading(false);
+          setError(null);
         },
         (err) => {
-          if (!isMounted) return;
+          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           console.error(`[MESH] Subscription Error (${collectionName}):`, err);
           setError(err as Error);
           setLoading(false);
         }
       );
 
+      // 3. Clinical Cleanup Node
       return () => {
         isMounted = false;
+        if (activeListenerRef.current === currentListenerId) {
+          activeListenerRef.current = null;
+        }
         unsubscribe();
       };
     } catch (err) {
@@ -125,7 +100,9 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit]);
+    // We omit 'constraints' from the dependency array as they are often passed as new array literals.
+    // In a high-fidelity implementation, useMemo should be used in the calling component.
+  }, [collectionName, dataLimit]); 
 
   return { data, loading, error };
 }
@@ -137,29 +114,33 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const activeListenerRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!docId) {
+    if (!db || !docId) {
       setLoading(false);
       return;
     }
 
     let isMounted = true;
+    const currentListenerId = Math.random().toString(36).substring(7);
+    activeListenerRef.current = currentListenerId;
     setLoading(true);
     
     const unsubscribe = onSnapshot(
       doc(db, collectionName, docId),
       (snapshot) => {
-        if (!isMounted) return;
+        if (!isMounted || activeListenerRef.current !== currentListenerId) return;
         if (snapshot.exists()) {
           setData({ id: snapshot.id, ...snapshot.data() } as T);
         } else {
           setData(null);
         }
         setLoading(false);
+        setError(null);
       },
       (err) => {
-        if (!isMounted) return;
+        if (!isMounted || activeListenerRef.current !== currentListenerId) return;
         console.error(`[MESH] Document Sync Error (${collectionName}/${docId}):`, err);
         setError(err as Error);
         setLoading(false);
@@ -168,11 +149,37 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
 
     return () => {
       isMounted = false;
+      if (activeListenerRef.current === currentListenerId) {
+        activeListenerRef.current = null;
+      }
       unsubscribe();
     };
   }, [collectionName, docId]);
 
   return { data, loading, error };
+}
+
+/**
+ * APN Business OS - One-time Fetch Mesh
+ */
+export async function fetchMeshOnce<T>(
+  collectionName: string,
+  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
+  dataLimit: number = 50
+): Promise<T[]> {
+  const q = query(
+    collection(db, collectionName),
+    where('isDeleted', '==', false),
+    ...constraints,
+    orderBy('createdAt', 'desc'),
+    firestoreLimit(dataLimit)
+  );
+
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({
+    id: doc.id,
+    ...doc.data()
+  })) as T[];
 }
 
 /**
@@ -190,7 +197,7 @@ export function usePaginatedFetchMesh<T>(
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const fetchData = useCallback(async (isInitial = true) => {
+  const fetchData = async (isInitial = true) => {
     if (isInitial) setLoading(true);
     else setLoadingMore(true);
 
@@ -221,11 +228,11 @@ export function usePaginatedFetchMesh<T>(
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [collectionName, constraints, pageSize, lastDoc]);
+  };
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, constraints, pageSize]);
+  }, [collectionName, pageSize]);
 
   return { 
     data, 
