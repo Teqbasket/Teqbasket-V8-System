@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -37,7 +37,11 @@ import {
   Zap,
   Package as PackageIcon,
   Banknote,
-  ShieldAlert
+  ShieldAlert,
+  ArrowDownRight,
+  LayoutGrid,
+  FileSearch,
+  History
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -76,6 +80,8 @@ const CURRENCIES = [
   { code: 'GBP', label: 'Pound (£)' },
 ];
 
+const INVOICE_STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'VOID', 'REFUNDED'];
+
 function ExecutiveFinanceHub({ 
   income, expenses, invoices, projects, clients, services, packages, user, hasPermission 
 }: { 
@@ -86,6 +92,8 @@ function ExecutiveFinanceHub({
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [clientFilter, setClientFilter] = useState<string>('ALL');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -233,11 +241,20 @@ function ExecutiveFinanceHub({
 
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
-      const clientName = clients.find(c => c.id === inv.clientId)?.company || '';
-      return clientName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-             inv.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
+      const clientNode = clients.find(c => c.id === inv.clientId);
+      const clientName = clientNode?.company || '';
+      const projName = projects.find(p => p.id === inv.projectId)?.title || '';
+      
+      const matchesSearch = clientName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          inv.displayId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          projName.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesStatus = statusFilter === 'ALL' || inv.status === statusFilter;
+      const matchesClient = clientFilter === 'ALL' || inv.clientId === clientFilter;
+
+      return matchesSearch && matchesStatus && matchesClient;
     });
-  }, [invoices, clients, searchQuery]);
+  }, [invoices, clients, projects, searchQuery, statusFilter, clientFilter]);
 
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
@@ -297,14 +314,35 @@ function ExecutiveFinanceHub({
             <TabsTrigger value="invoices" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">Invoices</TabsTrigger>
           </TabsList>
           
-          <div className="relative w-full lg:max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search registry..." 
-              className="pl-12 h-12 rounded-2xl"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+          <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:max-w-3xl">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search registry..." 
+                className="pl-12 h-12 rounded-2xl"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            
+            {activeTab === 'invoices' && (
+              <div className="flex gap-2 w-full sm:w-auto">
+                 <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="h-12 rounded-2xl min-w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                    <SelectContent className="rounded-2xl">
+                       <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                       {INVOICE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                 </Select>
+                 <Select value={clientFilter} onValueChange={setClientFilter}>
+                    <SelectTrigger className="h-12 rounded-2xl min-w-[160px]"><SelectValue placeholder="Client" /></SelectTrigger>
+                    <SelectContent className="rounded-2xl">
+                       <SelectItem value="ALL">ALL CLIENTS</SelectItem>
+                       {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                    </SelectContent>
+                 </Select>
+              </div>
+            )}
           </div>
         </div>
 
@@ -339,44 +377,95 @@ function ExecutiveFinanceHub({
         </TabsContent>
 
         <TabsContent value="invoices" className="animate-fade-in-up">
-           <Card className="border-none glass-card overflow-hidden">
-             <div className="overflow-x-auto custom-scrollbar">
-               <table className="w-full text-left border-collapse min-w-[700px]">
-                 <thead className="bg-secondary/5 border-b border-border/10">
-                   <tr>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Invoice / Target</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Value</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Terminus (Due)</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
-                     <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
-                   </tr>
-                 </thead>
-                 <tbody className="divide-y divide-border/10">
-                   {filteredInvoices.map((inv: any) => (
-                     <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
-                       <td className="p-6">
-                         <p className="font-bold text-sm">{clients.find(c => c.id === inv.clientId)?.company || 'Resolving...'}</p>
-                         <p className="text-[9px] font-mono text-primary/60 uppercase">{inv.displayId}</p>
-                       </td>
-                       <td className="p-6">
-                          <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
-                          <p className="text-[9px] font-bold text-muted-foreground mt-0.5">Bal: {inv.currency} {inv.balance.toLocaleString()}</p>
-                       </td>
-                       <td className="p-6 font-medium text-xs uppercase">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
-                       <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
-                       <td className="p-6 text-right">
-                         <Link href={`/dashboard/finances/invoices/${inv.id}`}>
-                           <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all">
-                             Manage Node <ArrowUpRight className="w-3.5 h-3.5" />
-                           </Button>
-                         </Link>
-                       </td>
+           {filteredInvoices.length === 0 ? (
+             <EmptyState icon={Receipt} title="Registry Quiescent" description="No invoices found matching current parameters." />
+           ) : (
+             <Card className="border-none glass-card overflow-hidden">
+               <div className="overflow-x-auto custom-scrollbar">
+                 <table className="w-full text-left border-collapse min-w-[1000px]">
+                   <thead className="bg-secondary/5 border-b border-border/10">
+                     <tr>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Invoice / Target</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Production Link</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Intensity</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Temporal Bound</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
+                       <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
                      </tr>
-                   ))}
-                 </tbody>
-               </table>
-             </div>
-           </Card>
+                   </thead>
+                   <tbody className="divide-y divide-border/10">
+                     {filteredInvoices.map((inv: any) => {
+                       const clientNode = clients.find(c => c.id === inv.clientId);
+                       const projectNode = projects.find(p => p.id === inv.projectId);
+                       return (
+                         <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
+                           <td className="p-6">
+                             <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
+                                   <User className="w-5 h-5 text-primary" />
+                                </div>
+                                <div>
+                                   <p className="font-bold text-sm group-hover:text-primary transition-colors">{clientNode?.company || 'Standalone Entity'}</p>
+                                   <p className="text-[9px] font-mono text-muted-foreground uppercase">{inv.displayId}</p>
+                                </div>
+                             </div>
+                           </td>
+                           <td className="p-6">
+                              {projectNode ? (
+                                <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projectNode.title}</Badge>
+                              ) : (
+                                <span className="text-[10px] font-bold text-muted-foreground opacity-40">N/A</span>
+                              )}
+                           </td>
+                           <td className="p-6">
+                              <div className="space-y-0.5">
+                                 <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
+                                 <p className={cn("text-[9px] font-bold", inv.balance > 0 ? "text-destructive" : "text-green-600")}>
+                                    Bal: {inv.currency} {inv.balance.toLocaleString()}
+                                 </p>
+                              </div>
+                           </td>
+                           <td className="p-6">
+                              <div className="space-y-1">
+                                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Due {format(new Date(inv.dueDate), 'MMM dd, yyyy')}</p>
+                                 <p className="text-[8px] font-black uppercase opacity-40">Issued {format(new Date(inv.issueDate || inv.createdAt.toDate()), 'MMM dd')}</p>
+                              </div>
+                           </td>
+                           <td className="p-6">
+                              <StatusIndicator 
+                                status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} 
+                                label={inv.status} 
+                              />
+                           </td>
+                           <td className="p-6 text-right">
+                             <div className="flex justify-end gap-2">
+                                <Link href={`/dashboard/finances/invoices/${inv.id}`}>
+                                   <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all rounded-xl">
+                                      View Artifact <ArrowUpRight className="w-3.5 h-3.5" />
+                                   </Button>
+                                </Link>
+                                <DropdownMenu>
+                                   <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9"><MoreVertical className="w-4 h-4" /></Button>
+                                   </DropdownMenuTrigger>
+                                   <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                                      <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Node Actions</DropdownMenuLabel>
+                                      <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-primary"><Send className="w-4 h-4" /> Dispatch to Client</DropdownMenuItem>
+                                      <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3"><Edit3 className="w-4 h-4" /> Modify Registry</DropdownMenuItem>
+                                      <DropdownMenuSeparator className="bg-border/50" />
+                                      <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive focus:text-destructive"><Trash2 className="w-4 h-4" /> Void Node</DropdownMenuItem>
+                                   </DropdownMenuContent>
+                                </DropdownMenu>
+                             </div>
+                           </td>
+                         </tr>
+                       );
+                     })}
+                   </tbody>
+                 </table>
+               </div>
+             </Card>
+           )}
         </TabsContent>
       </Tabs>
 
@@ -402,7 +491,6 @@ function ExecutiveFinanceHub({
                          {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
-                   <p className="text-[9px] font-bold text-muted-foreground ml-1">Selecting a project automatically resolves the client identity.</p>
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
@@ -438,19 +526,7 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 3. Service Period Mesh */}
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Period Start</Label>
-                   <Input type="date" value={invoiceForm.servicePeriodStart} onChange={e => setInvoiceForm({...invoiceForm, servicePeriodStart: e.target.value})} className="h-11 rounded-xl" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Period End</Label>
-                   <Input type="date" value={invoiceForm.servicePeriodEnd} onChange={e => setInvoiceForm({...invoiceForm, servicePeriodEnd: e.target.value})} className="h-11 rounded-xl" />
-                </div>
-             </div>
-
-             {/* 4. Library Ingestion Mesh */}
+             {/* 3. Library Ingestion Mesh */}
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                    <Library className="w-4 h-4" /> Ingest from Registry
@@ -492,7 +568,7 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 5. Line Item Orchestration */}
+             {/* 4. Line Item Orchestration */}
              <div className="space-y-6">
                 <div className="flex justify-between items-center">
                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Orchestration</h4>
@@ -521,29 +597,6 @@ function ExecutiveFinanceHub({
                         </div>
                      </div>
                    ))}
-                </div>
-             </div>
-
-             {/* 6. Tax & Discount Mesh */}
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Applied Discount</Label>
-                   <Input type="number" value={invoiceForm.discount} onChange={e => setInvoiceForm({...invoiceForm, discount: e.target.value})} className="h-12 rounded-2xl" placeholder="0.00" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
-                   <Input type="number" value={invoiceForm.taxRate} onChange={e => setInvoiceForm({...invoiceForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
-                </div>
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative (Notes)</Label>
-                  <Textarea placeholder="Specific payment instructions..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Terms & Conditions</Label>
-                  <Textarea placeholder="Official terms..." value={invoiceForm.terms} onChange={e => setInvoiceForm({...invoiceForm, terms: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
                 </div>
              </div>
           </div>
@@ -608,6 +661,7 @@ function ExecutiveFinanceHub({
 function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const stats = useMemo(() => {
     const pending = invoices.filter(i => ['SENT', 'VIEWED', 'PARTIALLY_PAID', 'OVERDUE'].includes(i.status));
@@ -626,8 +680,13 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
     if (searchQuery) {
       list = list.filter(i => i.displayId?.toLowerCase().includes(searchQuery.toLowerCase()));
     }
+
+    if (statusFilter !== 'ALL') {
+       list = list.filter(i => i.status === statusFilter);
+    }
+
     return list;
-  }, [invoices, activeTab, searchQuery]);
+  }, [invoices, activeTab, searchQuery, statusFilter]);
 
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
@@ -665,9 +724,19 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
              <TabsTrigger value="paid" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Official Receipts</TabsTrigger>
              <TabsTrigger value="all" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Full History</TabsTrigger>
            </TabsList>
-           <div className="relative w-full lg:max-w-md">
-             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-             <Input placeholder="Query Invoice ID..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+           
+           <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:max-w-xl">
+             <div className="relative flex-1 w-full">
+               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+               <Input placeholder="Query Invoice ID..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+             </div>
+             <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-11 rounded-xl min-w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectContent className="rounded-xl">
+                   <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                   {INVOICE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+             </Select>
            </div>
         </div>
 
@@ -677,7 +746,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
            ) : (
              <Card className="border-none glass-card overflow-hidden">
                <div className="overflow-x-auto custom-scrollbar">
-                 <table className="w-full text-left border-collapse min-w-[600px]">
+                 <table className="w-full text-left border-collapse min-w-[800px]">
                    <thead className="bg-secondary/5 border-b border-border/10">
                      <tr>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest">Document / ID</th>
@@ -691,8 +760,15 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                      {filteredInvoices.map((inv: any) => (
                        <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
                          <td className="p-6">
-                           <p className="font-bold text-sm">Invoice Node</p>
-                           <p className="text-[9px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p>
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                                 <FileText className="w-5 h-5 text-primary" />
+                              </div>
+                              <div>
+                                 <p className="font-bold text-sm">Invoice Node</p>
+                                 <p className="text-[9px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p>
+                              </div>
+                           </div>
                          </td>
                          <td className="p-6">
                             <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
@@ -702,7 +778,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                          <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
                          <td className="p-6 text-right flex justify-end gap-2">
                            <Link href={`/dashboard/finances/invoices/${inv.id}`}>
-                             <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl">
+                             <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl rounded-xl">
                                {inv.status === 'PAID' ? <FileText className="w-3.5 h-3.5" /> : <CreditCard className="w-3.5 h-3.5" />}
                                {inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}
                              </Button>
