@@ -29,7 +29,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       .get();
 
     if (!existingAdmin.empty) {
-      throw new Error('System already initialized. Registration restricted to authorized invitation nodes.');
+      throw new Error('System already initialized. Master Node already stabilized in registry.');
     }
 
     // 2. Create Auth Identity

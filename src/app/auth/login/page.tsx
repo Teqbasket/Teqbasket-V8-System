@@ -8,13 +8,13 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, ShieldAlert } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 
 /**
  * APN Business OS - Identity Portal
- * Enforces the "Neural Identity Handshake" protocol for internal staff.
+ * Enforces the "Neural Identity Handshake" protocol for all nodes.
  */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -87,9 +87,9 @@ export default function LoginPage() {
       
       <div className="w-full max-w-md space-y-8 animate-fade-in-up">
         <div className="text-center space-y-4">
-          <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500">
+          <Link href="/" className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500">
             <Cpu className="w-8 h-8 text-primary-foreground" />
-          </div>
+          </Link>
           <h1 className="text-4xl font-black tracking-tighter text-gradient">APN Business OS</h1>
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
             Neural Identity Handshake Protocol
@@ -165,6 +165,17 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
+
+            <div className="pt-6 border-t border-border/10">
+               <div className="flex flex-col items-center gap-4">
+                  <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Initialization Node</p>
+                  <Link href="/auth/bootstrap" className="w-full">
+                    <Button variant="outline" className="w-full h-12 rounded-2xl gap-2 font-black uppercase tracking-widest text-[10px] border-primary/20 text-primary hover:bg-primary/5 transition-all">
+                       <Sparkles className="w-4 h-4" /> Register Master Node
+                    </Button>
+                  </Link>
+               </div>
+            </div>
 
             <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
               <AlertCircle className="w-4 h-4 text-primary shrink-0" />

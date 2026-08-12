@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, Cpu, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, Cpu, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { bootstrapFirstAdmin } from '@/app/actions/user-management';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -29,9 +30,9 @@ export default function SystemBootstrapPage() {
     try {
       const result = await bootstrapFirstAdmin(form);
       if (result.success) {
-        toast({ title: "System Bootstrapped", description: "Identity node stabilized. Authenticating..." });
+        toast({ title: "System Bootstrapped", description: "Master Node stabilized. Authenticating..." });
         
-        // Finalize login session
+        // Finalize login session to verify it works
         const userCred = await signInWithEmailAndPassword(auth, form.email, form.password);
         const idToken = await userCred.user.getIdToken();
         
@@ -42,6 +43,7 @@ export default function SystemBootstrapPage() {
         });
 
         router.push('/dashboard');
+        router.refresh();
       } else {
         toast({ variant: "destructive", title: "Bootstrap Terminated", description: result.error });
       }
@@ -58,6 +60,9 @@ export default function SystemBootstrapPage() {
       
       <div className="w-full max-w-md space-y-8 animate-fade-in-up">
         <div className="text-center space-y-4">
+          <Link href="/auth/login" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-colors group mb-4">
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Return to Entry
+          </Link>
           <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
             <Cpu className="w-8 h-8 text-primary-foreground" />
           </div>
@@ -77,12 +82,12 @@ export default function SystemBootstrapPage() {
           <CardContent className="p-8 md:p-10 space-y-6">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Name</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Identity Name</label>
                 <div className="relative">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                   <Input 
                     placeholder="Master Administrator" 
-                    className="pl-12 h-14 rounded-2xl"
+                    className="pl-12 h-14 rounded-2xl font-bold"
                     value={form.name}
                     onChange={(e) => setForm({...form, name: e.target.value})}
                     required
@@ -91,13 +96,13 @@ export default function SystemBootstrapPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Email Node</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Master Email Node</label>
                 <div className="relative">
                   <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                   <Input 
                     type="email" 
                     placeholder="admin@entity.com" 
-                    className="pl-12 h-14 rounded-2xl"
+                    className="pl-12 h-14 rounded-2xl font-bold"
                     value={form.email}
                     onChange={(e) => setForm({...form, email: e.target.value})}
                     required
@@ -106,13 +111,13 @@ export default function SystemBootstrapPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Access Key (Password)</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Master Access Key</label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                   <Input 
                     type={showPassword ? "text" : "password"} 
                     placeholder="••••••••" 
-                    className="pl-12 pr-12 h-14 rounded-2xl"
+                    className="pl-12 pr-12 h-14 rounded-2xl font-black"
                     value={form.password}
                     onChange={(e) => setForm({...form, password: e.target.value})}
                     required
@@ -126,6 +131,9 @@ export default function SystemBootstrapPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-2 ml-1">
+                   Minimum 12 characters for master isolation.
+                </p>
               </div>
 
               <Button type="submit" className="w-full h-14 text-sm uppercase tracking-[0.2em] font-black mt-2 shadow-2xl rounded-2xl" disabled={isProcessing || !form.email || !form.name || form.password.length < 12}>
