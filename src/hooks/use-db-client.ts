@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   collection, 
   query, 
@@ -9,7 +9,11 @@ import {
   onSnapshot,
   doc,
   limit as firestoreLimit,
-  type QueryConstraint
+  startAfter,
+  getDocs,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
+  type DocumentData
 } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 
@@ -17,6 +21,7 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - Client Query Mesh
  * 
  * Provides real-time data propagation with automatic soft-delete filtering.
+ * Enforces a default limit to prevent unbounded reads.
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -31,6 +36,7 @@ export function useQueryMesh<T>(
     setLoading(true);
     
     try {
+      // Logic Node: Always include soft-delete filter and order by creation
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -67,9 +73,73 @@ export function useQueryMesh<T>(
 }
 
 /**
- * APN Business OS - Document Synchronization Node
+ * APN Business OS - Paginated Query Mesh
  * 
- * Synchronizes a single document by ID with real-time updates.
+ * High-fidelity real-time pagination for high-volume forensic registries.
+ */
+export function usePaginatedQueryMesh<T>(
+  collectionName: string,
+  constraints: QueryConstraint[] = [],
+  pageSize: number = 20
+) {
+  const [data, setData] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+
+  // Initial Sync
+  useEffect(() => {
+    setLoading(true);
+    const q = query(
+      collection(db, collectionName),
+      where('isDeleted', '==', false),
+      ...constraints,
+      orderBy('createdAt', 'desc'),
+      firestoreLimit(pageSize)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+      setData(items);
+      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
+      setHasMore(snapshot.docs.length === pageSize);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [collectionName, JSON.stringify(constraints), pageSize]);
+
+  const loadMore = useCallback(async () => {
+    if (!lastDoc || loadingMore || !hasMore) return;
+
+    setLoadingMore(true);
+    try {
+      const q = query(
+        collection(db, collectionName),
+        where('isDeleted', '==', false),
+        ...constraints,
+        orderBy('createdAt', 'desc'),
+        startAfter(lastDoc),
+        firestoreLimit(pageSize)
+      );
+
+      const snapshot = await getDocs(q);
+      const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+      
+      setData(prev => [...prev, ...newItems]);
+      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
+      setHasMore(snapshot.docs.length === pageSize);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [lastDoc, loadingMore, hasMore, collectionName, JSON.stringify(constraints), pageSize]);
+
+  return { data, loading, loadingMore, hasMore, loadMore };
+}
+
+/**
+ * APN Business OS - Document Synchronization Node
  */
 export function useDocMesh<T>(collectionName: string, docId: string) {
   const [data, setData] = useState<T | null>(null);

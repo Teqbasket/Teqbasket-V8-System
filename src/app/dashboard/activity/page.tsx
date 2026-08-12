@@ -28,14 +28,15 @@ import {
   TrendingDown,
   Calendar,
   Mail,
-  Lock
+  Lock,
+  ArrowDown
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { usePaginatedQueryMesh } from '@/hooks/use-db-client';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -62,7 +63,8 @@ export default function ActivityLedger() {
   const [resourceFilter, setResourceFilter] = useState<string>('ALL');
   const [actionFilter, setActionFilter] = useState<string>('ALL');
 
-  const { data: logs, loading } = useQueryMesh<any>('auditLogs', [], 100);
+  // Unified Paginated Registry
+  const { data: logs, loading, loadingMore, hasMore, loadMore } = usePaginatedQueryMesh<any>('auditLogs', [], 25);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -155,62 +157,78 @@ export default function ActivityLedger() {
             description="No matching activity nodes were resolved."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:gap-4">
-            {filteredLogs.map((log) => {
-              const Icon = RESOURCE_ICONS[log.resource] || Activity;
-              const isSecurity = log.action?.includes('SECURITY') || log.action?.includes('LOCK') || log.status === 'failure';
-              
-              return (
-                <Card key={log.id} className={cn(
-                  "border-none glass-card group hover:scale-[1.005] transition-all duration-300 overflow-hidden",
-                  isSecurity && "bg-destructive/5 border-l-4 border-destructive",
-                  !isSecurity && "border-l-4 border-primary/20"
-                )}>
-                  <CardContent className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
-                      <div className={cn(
-                        "w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center border shrink-0 transition-transform duration-500",
-                        isSecurity ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
-                      )}>
-                        <Icon className="w-5 h-5 md:w-6 md:h-6" />
-                      </div>
-                      
-                      <div className="min-w-0 space-y-1 md:space-y-1.5 flex-1">
-                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
-                          <Badge variant="outline" className="font-mono text-[7px] md:text-[8px] opacity-40 uppercase px-1">{log.displayId || log.id.slice(0, 8)}</Badge>
-                          <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5">
-                            <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}
-                          </span>
+          <>
+            <div className="grid grid-cols-1 gap-3 md:gap-4">
+              {filteredLogs.map((log) => {
+                const Icon = RESOURCE_ICONS[log.resource] || Activity;
+                const isSecurity = log.action?.includes('SECURITY') || log.action?.includes('LOCK') || log.status === 'failure';
+                
+                return (
+                  <Card key={log.id} className={cn(
+                    "border-none glass-card group hover:scale-[1.005] transition-all duration-300 overflow-hidden",
+                    isSecurity && "bg-destructive/5 border-l-4 border-destructive",
+                    !isSecurity && "border-l-4 border-primary/20"
+                  )}>
+                    <CardContent className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
+                        <div className={cn(
+                          "w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center border shrink-0 transition-transform duration-500",
+                          isSecurity ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
+                        )}>
+                          <Icon className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
                         
-                        <div className="flex flex-col gap-x-6 gap-y-1">
-                          <p className="text-xs md:text-sm font-black tracking-tight leading-none truncate">
-                            {log.actorEmail}
-                          </p>
-                          <p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">
-                             Resource: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
-                             {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 6)}]</span>}
-                          </p>
+                        <div className="min-w-0 space-y-1 md:space-y-1.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                            <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
+                            <Badge variant="outline" className="font-mono text-[7px] md:text-[8px] opacity-40 uppercase px-1">{log.displayId || log.id.slice(0, 8)}</Badge>
+                            <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5">
+                              <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}
+                            </span>
+                          </div>
+                          
+                          <div className="flex flex-col gap-x-6 gap-y-1">
+                            <p className="text-xs md:text-sm font-black tracking-tight leading-none truncate">
+                              {log.actorEmail}
+                            </p>
+                            <p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">
+                               Resource: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
+                               {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 6)}]</span>}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-                      <StatusIndicator 
-                        status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} 
-                        label={log.status?.toUpperCase() || 'PROCESSED'} 
-                        showDot={false}
-                      />
-                      <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hidden md:flex opacity-0 group-hover:opacity-100 transition-opacity">
-                         <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+                      <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+                        <StatusIndicator 
+                          status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} 
+                          label={log.status?.toUpperCase() || 'PROCESSED'} 
+                          showDot={false}
+                        />
+                        <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hidden md:flex opacity-0 group-hover:opacity-100 transition-opacity">
+                           <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {hasMore && (
+              <div className="pt-8 flex justify-center">
+                <Button 
+                  variant="outline" 
+                  onClick={loadMore} 
+                  disabled={loadingMore}
+                  className="rounded-[1.5rem] px-10 gap-3 font-black uppercase text-[10px] tracking-widest h-12"
+                >
+                  {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDown className="w-4 h-4" />}
+                  Load More Activity
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
