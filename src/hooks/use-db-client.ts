@@ -42,15 +42,10 @@ export function useQueryMesh<T>(
   // Track the current active listener ID to ensure clinical cleanup during HMR
   const activeListenerRef = useRef<string | null>(null);
 
-  // Stabilize the dependency array by checking for meaningful parameter shifts
-  // constraints are often passed as new array literals which triggers infinite effects
-  const constraintKey = useMemo(() => {
-    try {
-      return `${collectionName}-${dataLimit}-${constraints.length}`;
-    } catch (e) {
-      return `${collectionName}-${dataLimit}`;
-    }
-  }, [collectionName, dataLimit, constraints.length]);
+  // Stabilize the dependency array. 
+  // We use the length and collection name as a primary key.
+  // Callers should useMemo for constraints to ensure stability.
+  const constraintKey = `${collectionName}-${dataLimit}-${constraints.length}`;
 
   useEffect(() => {
     if (!db) return;
@@ -63,7 +58,6 @@ export function useQueryMesh<T>(
     
     try {
       // 1. Synthesize stable query node
-      // We apply isDeleted filter by default as per APN soft-delete protocol
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -98,10 +92,10 @@ export function useQueryMesh<T>(
       // 3. Clinical Cleanup Node
       return () => {
         isMounted = false;
+        unsubscribe();
         if (activeListenerRef.current === currentListenerId) {
           activeListenerRef.current = null;
         }
-        unsubscribe();
       };
     } catch (err) {
       if (isMounted) {
@@ -110,7 +104,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [constraintKey]); 
+  }, [constraintKey, constraints]); 
 
   return { data, loading, error };
 }
@@ -157,10 +151,10 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
 
     return () => {
       isMounted = false;
+      unsubscribe();
       if (activeListenerRef.current === currentListenerId) {
         activeListenerRef.current = null;
       }
-      unsubscribe();
     };
   }, [collectionName, docId]);
 
