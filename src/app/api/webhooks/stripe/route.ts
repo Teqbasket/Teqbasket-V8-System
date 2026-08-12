@@ -1,4 +1,3 @@
-
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { verifyWebhookSignature } from '@/services/billing';
@@ -88,6 +87,7 @@ export async function POST(request: Request) {
         const invoiceId = session.metadata?.invoiceId;
         if (invoiceId) {
           try {
+            // 1. Core Registry Stabilization
             await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent);
             
             const invDoc = await adminDb.collection('invoices').doc(invoiceId).get();
@@ -95,13 +95,26 @@ export async function POST(request: Request) {
             const clientDoc = await adminDb.collection('clients').doc(invData.clientId).get();
             const clientData = clientDoc.data();
 
+            // 2. Dispatch Official Receipt Handshake to Client
             if (clientData?.email) {
               await sendEmail(
                 clientData.email,
-                `Payment Receipt: Invoice ${invData.displayId}`,
-                `Greetings,\n\nWe have successfully verified your capital stabilization of ${invData.total.toLocaleString()} USD for Invoice Node ${invData.displayId}.\n\nYour digital receipt is now available in your portal under the Documents registry.\n\nThank you for choosing APN WebWorks.`
+                `Official Receipt: Invoice ${invData.displayId} Settled`,
+                `Greetings,\n\nThis is a clinical confirmation of your capital stabilization of ${invData.total.toLocaleString()} USD for Invoice Node ${invData.displayId}.\n\nYour digital receipt has been forensicially archived in your portal under the Document Center.\n\nStatus: PAID\nVerification Token: ${session.id}\n\nThank you for choosing APN WebWorks.`
               );
             }
+
+            // 3. Log Dispatch Event
+            await logAuditEvent({
+              actorUid: 'stripe-webhook',
+              actorEmail: 'billing@apn.com',
+              action: 'CLIENT_RECEIPT_DISPATCHED',
+              resource: 'invoices',
+              resourceId: invoiceId,
+              status: 'success',
+              metadata: { email: clientData?.email }
+            });
+
           } catch (e) {
             console.error('[WEBHOOK] Invoice Finalization Failed:', e);
             // Return 500 to allow Stripe to retry the handshake

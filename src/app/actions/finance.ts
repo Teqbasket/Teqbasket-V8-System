@@ -12,6 +12,7 @@ import { extendDomainTerminus } from '@/app/actions/domain-management';
 import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
+import { format } from 'date-fns';
 import type { FinancialStatus, InvoiceStatus } from '@/types/domain';
 
 /**
@@ -235,6 +236,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
         displayId: incomeId,
         invoiceId,
         projectId: invoice.projectId || null,
+        clientId: invoice.clientId,
         amount: invoice.amount,
         taxAmount: invoice.tax,
         status: 'APPROVED',
@@ -253,9 +255,35 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     if (result.alreadyPaid) return { success: true };
 
     const invoice = result.invoice!;
+    
+    // 1. Handle Domain Extensions if applicable
     if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
       await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
     }
+
+    // 2. Dispatch Internal Intelligence Notification
+    const adminEmail = 'teqbasketcanada@gmail.com'; 
+    const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
+    if (!adminSnap.empty) {
+      await dispatchNotification('PAYMENT_RECEIVED', adminSnap.docs[0].id, {
+        displayId: invoice.displayId,
+        total: invoice.total,
+        resource: 'invoices',
+        resourceId: invoiceId,
+        severity: 'success'
+      });
+    }
+
+    // 3. Log Forensic Audit
+    await logAuditEvent({
+      actorUid: 'stripe-webhook',
+      actorEmail: 'billing@apn.com',
+      action: 'INVOICE_SETTLEMENT_SUCCESS',
+      resource: 'invoices',
+      resourceId: invoiceId,
+      status: 'success',
+      metadata: { stripeSessionId, total: invoice.total }
+    });
 
     return { success: true };
   } catch (error) {
@@ -295,11 +323,4 @@ export async function initializeInvoicePayment(invoiceId: string) {
     console.error('[FINANCE KERNEL] Payment Init Error:', error.message);
     return { success: false, error: error.message };
   }
-}
-
-function format(date: Date, fmt: string) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return fmt.replace('yyyy', String(y)).replace('MM', m).replace('dd', d).replace('MMM', date.toLocaleString('default', { month: 'short' }));
 }
