@@ -1,12 +1,27 @@
 'use client';
 
 import * as React from 'react';
+import { useState, useEffect } from 'react';
 import { Moon, Sun, Laptop } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 export function ThemeToggle() {
   const { setTheme, theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  // Avoid hydration mismatch by waiting until mounted on the client
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="flex items-center gap-1 p-1 bg-secondary/30 rounded-2xl border border-border/50 backdrop-blur-sm w-[130px] h-[42px]">
+        {/* Placeholder node to maintain layout integrity during handshake */}
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-1 p-1 bg-secondary/30 rounded-2xl border border-border/50 backdrop-blur-sm">
