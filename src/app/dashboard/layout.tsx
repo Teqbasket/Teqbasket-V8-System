@@ -61,6 +61,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
+import { GlassPanel, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -140,7 +141,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ];
 
   const NavContent = () => (
-    <>
+    <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
         <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="APN OS Home">
           <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
@@ -148,8 +149,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           {(!collapsed || mobileOpen) && (
             <div className="flex flex-col">
-              <span className="font-bold text-lg tracking-tighter leading-none">APN OS</span>
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">WebWorks</span>
+              <span className="font-black text-lg tracking-tighter leading-none">APN OS</span>
+              <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">WebWorks</span>
             </div>
           )}
         </Link>
@@ -163,7 +164,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           return (
             <div key={group.label} className="space-y-2">
               {(!collapsed || mobileOpen) && (
-                <h4 className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
+                <h4 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
                   {group.label}
                 </h4>
               )}
@@ -177,7 +178,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
                       isActive 
                         ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
-                        : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
+                        : "hover:bg-primary/10 text-muted-foreground hover:text-primary"
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
@@ -185,7 +186,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       "w-5 h-5 shrink-0 transition-all duration-300",
                       isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
                     )} aria-hidden="true" />
-                    {(!collapsed || mobileOpen) && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
+                    {(!collapsed || mobileOpen) && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
                   </Link>
                 );
               })}
@@ -198,34 +199,34 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {(!collapsed || mobileOpen) && <ThemeToggle />}
         <button 
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
+          className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-primary/5 transition-all group"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
             <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
           ) : (
-            <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground group-hover:text-primary">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary">
               <ChevronLeft className="w-5 h-5" />
               <span>Collapse Interface</span>
             </div>
           )}
         </button>
       </div>
-    </>
+    </div>
   );
 
   return (
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       
-      <aside 
+      <GlassPanel 
         className={cn(
-          "hidden lg:flex transition-all duration-500 border-r glass-card flex-col z-[60]",
+          "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0",
           collapsed ? 'w-20' : 'w-72'
         )}
       >
         <NavContent />
-      </aside>
+      </GlassPanel>
 
       {mobileOpen && (
         <div 
@@ -234,9 +235,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         />
       )}
 
-      <aside 
+      <GlassPanel 
         className={cn(
-          "fixed inset-y-0 left-0 w-72 bg-card border-r z-[80] lg:hidden transition-transform duration-300 flex flex-col",
+          "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
         aria-label="Mobile Navigation"
@@ -247,10 +248,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </Button>
         </div>
         <NavContent />
-      </aside>
+      </GlassPanel>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <header className="h-20 glass-nav px-4 lg:px-8 flex items-center justify-between z-50 gap-4">
+        {/* Background Mesh Propagation */}
+        <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
+
+        <GlassNav className="h-20 flex items-center justify-between z-50 gap-4 border-t-0 border-x-0">
           <div className="flex items-center gap-4 flex-1">
             <Button 
               variant="ghost" 
@@ -284,8 +288,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Query OS Registry..." 
                   className={cn(
-                    "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary rounded-2xl text-sm focus:outline-none transition-all font-medium",
-                    isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
+                    "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold",
+                    isValidAPNId(searchQuery.toUpperCase()) && "border-primary/60 text-primary"
                   )}
                   aria-label="Search across the ecosystem"
                 />
@@ -308,13 +312,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="rounded-2xl border border-transparent hover:border-border/50"
+                className="rounded-2xl hover:bg-primary/5"
                 onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
                 aria-label={preferences.masterMute ? "Unmute system audio" : "Mute system audio"}
               >
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
               </Button>
-              <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50" aria-label="View notifications">
+              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5" aria-label="View notifications">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </Button>
@@ -324,44 +328,44 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-secondary/50 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="User Profile menu">
+                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="User Profile menu">
                   <div className="text-right hidden sm:block mr-1">
-                    <p className="text-sm font-bold tracking-tight">{user?.displayName || 'System User'}</p>
+                    <p className="text-sm font-black tracking-tight">{user?.displayName || 'System User'}</p>
                     <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Active Session</p>
                   </div>
-                  <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all">
+                  <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all rounded-xl">
                     <AvatarImage src={user?.photoURL || ''} alt="" />
-                    <AvatarFallback className="bg-primary/10 text-primary font-black">
+                    <AvatarFallback className="bg-primary/10 text-primary font-black rounded-xl">
                       {user?.displayName?.charAt(0) || 'U'}
                     </AvatarFallback>
                   </Avatar>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 glass-card">
+              <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card border-border/40">
                 <DropdownMenuLabel className="px-4 py-3">
                   <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Authenticated Identity</p>
-                  <p className="text-sm font-bold truncate">{user?.email}</p>
+                  <p className="text-sm font-black truncate">{user?.email}</p>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-border/50" />
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
+                <DropdownMenuSeparator className="bg-border/30" />
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
                   <User className="w-4 h-4" /> Personal Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
+                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
                   <Settings className="w-4 h-4" /> Account Settings
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-border/50" />
-                <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3">
+                <DropdownMenuSeparator className="bg-border/30" />
+                <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3 transition-all">
                   <LogOut className="w-4 h-4" /> Terminate Session
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </header>
+        </GlassNav>
 
-        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar liquid-mesh" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar" tabIndex={-1}>
           <div className="max-w-[1600px] mx-auto space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:text-primary transition-colors">OS</Link>
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
+              <Link href="/dashboard" className="hover:text-primary transition-colors">APN OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
                   <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />

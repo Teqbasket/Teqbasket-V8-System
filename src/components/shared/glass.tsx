@@ -15,23 +15,23 @@ interface GlassProps extends React.HTMLAttributes<HTMLDivElement> {
 export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => {
     const intensityMap = {
-      low: "bg-background/20 backdrop-blur-sm",
-      medium: "bg-background/40 backdrop-blur-md",
-      high: "bg-background/60 backdrop-blur-xl",
+      low: "bg-background/25 backdrop-blur-sm",
+      medium: "bg-background/45 backdrop-blur-md",
+      high: "bg-background/65 backdrop-blur-xl",
     };
 
     const accentMap = {
-      none: "border-border/30",
-      cyan: "border-accent/30 shadow-[0_0_20px_rgba(var(--apn-cyan),0.05)]",
-      lime: "border-success/30 shadow-[0_0_20px_rgba(var(--apn-lime),0.05)]",
-      navy: "border-primary/30 shadow-[0_0_20px_rgba(var(--apn-navy),0.05)]",
+      none: "border-border/40",
+      cyan: "border-accent/40 shadow-[0_0_25px_rgba(var(--apn-cyan),0.08)]",
+      lime: "border-success/40 shadow-[0_0_25px_rgba(var(--apn-lime),0.08)]",
+      navy: "border-primary/40 shadow-[0_0_25px_rgba(var(--apn-navy),0.08)]",
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          "rounded-[2rem] border transition-all duration-500",
+          "rounded-[2.5rem] border transition-all duration-500",
           intensityMap[intensity],
           accentMap[accent],
           className
@@ -54,8 +54,8 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
       intensity={intensity}
       accent={accent}
       className={cn(
-        "p-6 md:p-8 shadow-2xl hover:scale-[1.01] hover:bg-background/50",
-        "shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)]",
+        "p-6 md:p-10 shadow-2xl hover:scale-[1.015] hover:bg-background/55 active:scale-[0.995]",
+        "shadow-[0_30px_60px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)]",
         className
       )}
       {...props}
@@ -73,8 +73,8 @@ export const GlassPanel = React.forwardRef<HTMLDivElement, GlassProps>(
     <div
       ref={ref}
       className={cn(
-        "bg-card/30 backdrop-blur-2xl border-r border-border/30 shadow-xl",
-        "motion-reduce:backdrop-blur-none",
+        "bg-card/40 backdrop-blur-3xl border-r border-border/40 shadow-2xl",
+        "motion-reduce:backdrop-blur-none transition-all duration-500",
         className
       )}
       {...props}
@@ -92,7 +92,7 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <header
       ref={ref}
       className={cn(
-        "sticky top-0 z-[100] w-full bg-background/70 backdrop-blur-xl border-b border-border/50 px-6 py-4",
+        "sticky top-0 z-[100] w-full bg-background/75 backdrop-blur-2xl border-b border-border/40 px-6 py-5",
         "motion-reduce:backdrop-blur-none transition-all duration-300",
         className
       )}
@@ -111,11 +111,11 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
     <button
       ref={ref}
       className={cn(
-        "inline-flex items-center justify-center rounded-2xl px-6 py-3",
-        "bg-white/5 dark:bg-white/5 border border-white/10 dark:border-white/10 backdrop-blur-md",
-        "text-sm font-black uppercase tracking-widest",
-        "hover:bg-primary hover:text-primary-foreground hover:border-primary",
-        "active:scale-[0.98] transition-all duration-300 shadow-xl",
+        "inline-flex items-center justify-center rounded-2xl px-8 py-4",
+        "bg-white/10 dark:bg-white/10 border border-white/20 dark:border-white/20 backdrop-blur-xl",
+        "text-xs font-black uppercase tracking-[0.2em]",
+        "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-primary/30",
+        "active:scale-[0.96] transition-all duration-500 shadow-2xl",
         className
       )}
       {...props}
@@ -133,10 +133,10 @@ export const GlassInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttr
     <input
       ref={ref}
       className={cn(
-        "w-full rounded-2xl border border-border/30 bg-background/30 backdrop-blur-md px-6 py-3",
-        "text-sm font-medium placeholder:text-muted-foreground/50",
-        "focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40",
-        "transition-all duration-300",
+        "w-full rounded-2xl border-2 border-border/40 bg-background/40 backdrop-blur-xl px-6 py-4",
+        "text-sm font-bold placeholder:text-muted-foreground/40",
+        "focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50",
+        "transition-all duration-500 shadow-inner",
         className
       )}
       {...props}
