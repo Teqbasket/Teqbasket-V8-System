@@ -245,6 +245,14 @@ export interface ManagedContentNode extends BaseEntity {
   lastPublishedAt?: any;
 }
 
+export interface ContentVersion extends BaseEntity {
+  nodeId: string;
+  body: ContentPayload;
+  authorUid: string;
+  authorEmail: string;
+  changeNote?: string;
+}
+
 // =========================================================================
 // INFRASTRUCTURE & DEVOPS MESH
 // =========================================================================

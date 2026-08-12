@@ -21,7 +21,8 @@ import {
   Shield,
   FileCode,
   ChevronRight,
-  SearchCode
+  SearchCode,
+  Code
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -45,6 +46,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode, publishManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types/domain';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
@@ -145,7 +147,14 @@ export default function CMSArchitect() {
                   <h3 className="text-2xl font-black tracking-tight truncate group-hover:text-primary transition-colors">{node.title}</h3>
                   <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest mt-1">/{node.slug}</p>
                   <div className="flex items-center justify-between pt-6 mt-6 border-t border-border/10">
-                    <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
+                    <div className="flex gap-2">
+                       <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
+                       <Link href={`/dashboard/cms/editor/${node.id}`}>
+                          <Button variant="ghost" size="icon" className="rounded-xl text-primary hover:bg-primary/10">
+                             <Code className="w-4 h-4" />
+                          </Button>
+                       </Link>
+                    </div>
                     <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">{isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}</Button>
                   </div>
                 </CardContent>
@@ -189,5 +198,3 @@ export default function CMSArchitect() {
     </div>
   );
 }
-
-import { EmptyState } from '@/components/shared/empty-state';

@@ -105,8 +105,6 @@ service cloud.firestore {
 
     match /bookings/{id=**} {
       allow read: if isStaff();
-      // CRITICAL FIX: Prohibit direct client-side creation. 
-      // All bookings must propagate through the rate-limited stabilizeBooking Server Action.
       allow create: if false; 
       allow update: if isStaff();
     }
@@ -114,17 +112,21 @@ service cloud.firestore {
     // --- CMS & ASSET MESH ---
 
     match /managed_content/{id=**} {
-      allow read: if true; // Public propagation
+      allow read: if true; 
       allow write: if isStaff();
+
+      match /history/{vId} {
+        allow read, write: if isStaff();
+      }
     }
 
     match /services/{id=**} {
-      allow read: if true; // Publicly needed for bookings
+      allow read: if true; 
       allow write: if isStaff();
     }
 
     match /packages/{id=**} {
-      allow read: if true; // Publicly needed for bookings
+      allow read: if true; 
       allow write: if isStaff();
     }
 
@@ -134,9 +136,7 @@ service cloud.firestore {
     }
 
     match /reviews/{id=**} {
-      allow read: if true; // Public feedback
-      // CRITICAL FIX: Prohibit direct client-side writes.
-      // Feedback must propagate through the submitPublicReview Server Action for moderation sync.
+      allow read: if true; 
       allow write: if false; 
     }
 

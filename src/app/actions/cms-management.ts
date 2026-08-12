@@ -7,12 +7,12 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
-import type { ManagedContentNode, ManagedCategory } from '@/types/domain';
+import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
  * APN CMS Orchestration Kernel
  * Handles privileged publication and lifecycle management for public assets.
- * Supports high-fidelity dynamic content nodes.
+ * Supports high-fidelity dynamic content nodes and code architectural drafting.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -24,14 +24,12 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     if (!isAuthorized) throw new Error('Unauthorized access to CMS management.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const collectionName = 'managed_content'; // Central registry for all dynamic nodes
+    const collectionName = 'managed_content';
     const docId = data.id || adminDb.collection(collectionName).doc().id;
     const ref = adminDb.collection(collectionName).doc(docId);
 
     const isNew = !data.id;
     
-    // Resolve Mapping for Legacy Compatibility (Services/Industries/Blogs)
-    // In a high-fidelity system, these exist in the unified managed_content mesh
     const payload = {
       ...data,
       id: docId,
@@ -63,6 +61,87 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     return { success: true, id: docId };
   } catch (error: any) {
     console.error('[CMS KERNEL] Stabilization Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Creates a clinical snapshot of content state in the history mesh.
+ */
+export async function saveContentVersion(nodeId: string, body: ContentPayload, note?: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const userDoc = await adminDb.collection('users').doc(adminUid).get();
+    const authorEmail = userDoc.data()?.email || 'system-admin';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const historyRef = adminDb.collection('managed_content').doc(nodeId).collection('history');
+    
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial);
+
+    const versionDoc: Partial<ContentVersion> = {
+      id: historyRef.doc().id,
+      displayId,
+      nodeId,
+      body,
+      authorUid: adminUid,
+      authorEmail,
+      changeNote: note,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    await historyRef.doc(versionDoc.id!).set(versionDoc);
+
+    // Also update the main document's body to match the latest draft
+    await adminDb.collection('managed_content').doc(nodeId).update({
+      body,
+      updatedAt: timestamp,
+      version: admin.firestore.FieldValue.increment(1)
+    });
+
+    return { success: true, versionId: versionDoc.id };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Forensicially restores a node to a previous historical state.
+ */
+export async function rollbackNode(nodeId: string, versionId: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const versionDoc = await adminDb.collection('managed_content').doc(nodeId).collection('history').doc(versionId).get();
+    if (!versionDoc.exists) throw new Error('Version node not found in registry history.');
+
+    const historicalData = versionDoc.data() as ContentVersion;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await adminDb.collection('managed_content').doc(nodeId).update({
+      body: historicalData.body,
+      updatedAt: timestamp,
+      version: admin.firestore.FieldValue.increment(1)
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'cms-admin',
+      action: 'CMS_NODE_ROLLBACK',
+      resource: 'managed_content',
+      resourceId: nodeId,
+      status: 'success',
+      metadata: { restoredVersionId: versionId }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
@@ -117,12 +196,4 @@ export async function purgeManagedNode(id: string) {
   } catch (error: any) {
     return { success: false, error: error.message };
   }
-}
-
-// Legacy Portfolio Actions (Preserved for projects mesh)
-export async function stabilizePortfolioEntry(data: any) {
-  return stabilizeManagedNode({
-    ...data,
-    category: 'PORTFOLIO'
-  });
 }
