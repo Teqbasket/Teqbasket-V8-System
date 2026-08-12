@@ -195,7 +195,24 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       isDeleted: false
     });
 
-    // 4. Dispatch Completion Handshakes
+    // 4. Synthesize Completion Report Document
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial);
+    
+    await adminDb.collection('documents').add({
+      displayId,
+      title: `Completion Report: ${projectData.title}`,
+      category: 'COMPLETION_REPORT',
+      url: `/dashboard/projects/${projectId}/report`,
+      projectId,
+      clientId: projectData.clientId,
+      uploadedBy: adminUid,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 5. Dispatch Completion Handshakes
     if (projectData.clientId) {
       await dispatchNotification('PROJECT_STABILIZED', projectData.clientId, {
         title: projectData.title,
@@ -206,7 +223,7 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       });
     }
 
-    // 5. High-Fidelity Audit
+    // 6. High-Fidelity Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',

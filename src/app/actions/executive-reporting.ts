@@ -71,11 +71,12 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       trend: prev > 0 ? ((curr - prev) / prev) * 100 : (curr > 0 ? 100 : 0)
     });
 
-    const currRev = sumField(currIncome, 'amount') + sumField(currInvoices.docs.filter(d => d.data().status === 'PAID'), 'total');
-    const prevRev = sumField(prevIncome, 'amount') + sumField(prevInvoices.docs.filter(d => d.data().status === 'PAID'), 'total');
+    // FIXED: Treat income registry as source of truth for revenue (amount + taxAmount) to avoid double counting paid invoices
+    const currRev = sumField(currIncome, 'amount') + sumField(currIncome, 'taxAmount');
+    const prevRev = sumField(prevIncome, 'amount') + sumField(prevIncome, 'taxAmount');
 
-    const currExp = sumField(currExpense, 'amount');
-    const prevExp = sumField(prevExpense, 'amount');
+    const currExp = sumField(currExpense, 'amount') + sumField(currExpense, 'taxAmount');
+    const prevExp = sumField(prevExpense, 'amount') + sumField(prevExpense, 'taxAmount');
 
     const currHours = sumField(currTime, 'totalSeconds') / 3600;
     const prevHours = sumField(prevTime, 'totalSeconds') / 3600;
@@ -162,7 +163,7 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
         revenue: calcMetric(currRev, prevRev),
         expenses: calcMetric(currExp, prevExp),
         profit: calcMetric(currRev - currExp, prevRev - prevExp),
-        tax: calcMetric(sumField(currIncome, 'taxAmount') + sumField(currInvoices, 'tax'), sumField(prevIncome, 'taxAmount') + sumField(prevInvoices, 'tax')),
+        tax: calcMetric(sumField(currIncome, 'taxAmount'), sumField(prevIncome, 'taxAmount')),
         paidInvoices: calcMetric(sumField(currInvoices.docs.filter(d => d.data().status === 'PAID'), 'total'), sumField(prevInvoices.docs.filter(d => d.data().status === 'PAID'), 'total')),
         outstandingReceivables: calcMetric(currOutstanding, prevOutstanding)
       },

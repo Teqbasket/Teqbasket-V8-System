@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -294,10 +295,11 @@ function ExecutiveHub({
 }: { 
   projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any;
 }) {
-  const revenue = income.reduce((acc, curr) => acc + (curr.amount || 0), 0) + invoices.filter(i => i.status === 'PAID').reduce((acc, curr) => acc + (curr.amount || 0), 0);
-  const totalExpenses = expenses.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+  // FIXED: Sum all approved income as the source of truth for revenue (prevents double counting paid invoices)
+  const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
+  const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const profit = revenue - totalExpenses;
-  const taxes = revenue * 0.13; // Theoretical 13% tax node
+  const taxes = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0);
 
   const overdueProjects = projects.filter(p => p.targetDate && isBefore(new Date(p.targetDate.toDate()), new Date()) && p.status !== 'COMPLETED');
   const criticalHealth = projects.filter(p => p.health === 'RED').length;
@@ -417,7 +419,7 @@ function ExecutiveHub({
             <CardContent className="p-8 pt-0 space-y-6">
                {activity.slice(0, 10).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
-                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" /></div>
+                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary" /></div>
                     <div className="pb-4 space-y-1">
                        <p className="text-[9px] font-black uppercase tracking-widest text-primary/80">{log.action}</p>
                        <p className="text-[10px] font-bold leading-tight line-clamp-1">{log.actorEmail} initialized on {log.resource}</p>
@@ -425,7 +427,7 @@ function ExecutiveHub({
                  </div>
                ))}
                <Link href="/dashboard/activity" className="w-full">
-                 <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-widest gap-2">Full Audit Ledger <ArrowRight className="w-3 h-3" /></Button>
+                 <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-widest gap-2">Full Audit Ledger <ArrowRight className="w-3" /></Button>
                </Link>
             </CardContent>
           </Card>

@@ -137,19 +137,18 @@ function ExecutiveFinanceHub({
     }
   };
 
-  // Strategic Deduplication: Sum income that IS NOT linked to an invoice (direct sales) 
-  // + all paid invoices (automatic settlement)
+  // Strategic Deduplication: Treatment of income registry as single source of truth for revenue.
   const totals = useMemo(() => {
-    const directIncome = income.filter(i => !i.invoiceId && i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
-    const settledInvoices = invoices.filter(i => i.status === 'PAID').reduce((acc, curr) => acc + (curr.total || 0), 0);
-    const operationalSpend = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    // Sum only APPROVED income entries (includes both direct and invoice-linked)
+    const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
+    const operationalSpend = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     
     return {
-      revenue: directIncome + settledInvoices,
+      revenue,
       expenses: operationalSpend,
-      net: (directIncome + settledInvoices) - operationalSpend
+      net: revenue - operationalSpend
     };
-  }, [income, expenses, invoices]);
+  }, [income, expenses]);
 
   return (
     <div className="space-y-8 md:space-y-12">
@@ -197,7 +196,7 @@ function ExecutiveFinanceHub({
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
           <DollarSign className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-accent" />
-          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">$---</p>
+          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0).toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
         </Card>
       </div>
