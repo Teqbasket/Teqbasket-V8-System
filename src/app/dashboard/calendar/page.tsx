@@ -16,11 +16,23 @@ import {
   Info,
   ExternalLink,
   Users,
-  HeartPulse
+  HeartPulse,
+  LayoutGrid,
+  ListTodo,
+  CalendarDays,
+  FileText,
+  Globe,
+  Radio,
+  Filter,
+  Plus,
+  ArrowUpRight,
+  MoreVertical,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { 
   format, 
@@ -32,167 +44,458 @@ import {
   subMonths, 
   startOfWeek, 
   endOfWeek, 
-  isToday 
+  isToday,
+  addWeeks,
+  subWeeks,
+  addDays,
+  subDays,
+  isSameMonth,
+  eachHourOfInterval,
+  setHours,
+  setMinutes,
+  startOfDay,
+  endOfDay
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { GlassCard, GlassSurface } from '@/components/shared/glass';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
-/**
- * APN Unified Business Calendar
- * Planetary orchestration of project deadlines, task termini, and personnel leave.
- */
+type CalendarView = 'month' | 'week' | 'day' | 'agenda';
+
+interface CalendarEvent {
+  id: string;
+  type: 'PROJECT' | 'TASK' | 'LEAVE' | 'INVOICE' | 'DOMAIN' | 'HOSTING' | 'SSL' | 'CAMPAIGN' | 'REMINDER';
+  title: string;
+  start: Date;
+  end?: Date;
+  allDay?: boolean;
+  status?: string;
+  color: string;
+  icon: any;
+  resourceId: string;
+}
+
 export default function BusinessCalendarHub() {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [activeView, setActiveView] = useState<CalendarView>('month');
+  const [activeFilter, setActiveFilter] = useState<string>('ALL');
 
-  // High-Fidelity Data Meshes
+  // 1. High-Fidelity Data Sync Mesh
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
   const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', [
-    { type: 'where', field: 'status', op: '==', value: 'APPROVED' } as any
-  ]);
+  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', [{ type: 'where', field: 'status', op: '==', value: 'APPROVED' } as any]);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices');
+  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains');
+  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns');
 
-  const monthStart = startOfMonth(currentMonth);
+  // 2. Unified Event Synthesis Kernel
+  const allEvents = useMemo(() => {
+    const events: CalendarEvent[] = [];
+
+    projects.forEach(p => {
+      if (p.targetDate) events.push({
+        id: `prj-${p.id}`, type: 'PROJECT', title: p.title, start: p.targetDate.toDate(),
+        color: 'bg-primary', icon: Briefcase, resourceId: p.id, status: p.status
+      });
+    });
+
+    tasks.forEach(t => {
+      if (t.dueDate) events.push({
+        id: `tsk-${t.id}`, type: 'TASK', title: t.title, start: new Date(t.dueDate),
+        color: 'bg-accent', icon: ListTodo, resourceId: t.projectId
+      });
+    });
+
+    leave.forEach(l => {
+      events.push({
+        id: `lev-${l.id}`, type: 'LEAVE', title: `${l.employeeName} (${l.type})`,
+        start: l.startDate.toDate(), end: l.endDate.toDate(), allDay: true,
+        color: 'bg-orange-500', icon: HeartPulse, resourceId: l.employeeId
+      });
+    });
+
+    invoices.forEach(i => {
+      if (i.dueDate) events.push({
+        id: `inv-${i.id}`, type: 'INVOICE', title: `Invoice ${i.displayId}`,
+        start: new Date(i.dueDate), color: 'bg-green-500', icon: FileText, resourceId: i.id
+      });
+    });
+
+    domains.forEach(d => {
+      if (d.expiryDate) events.push({
+        id: `dom-${d.id}`, type: 'DOMAIN', title: `Domain: ${d.domain}`,
+        start: d.expiryDate.toDate(), color: 'bg-cyan-500', icon: Globe, resourceId: d.id
+      });
+      if (d.hostingExpiry) events.push({
+        id: `host-${d.id}`, type: 'HOSTING', title: `Hosting: ${d.domain}`,
+        start: d.hostingExpiry.toDate(), color: 'bg-purple-500', icon: Zap, resourceId: d.id
+      });
+    });
+
+    campaigns.forEach(c => {
+      if (c.scheduledAt) events.push({
+        id: `camp-${c.id}`, type: 'CAMPAIGN', title: c.subject,
+        start: new Date(c.scheduledAt), color: 'bg-rose-500', icon: Radio, resourceId: c.id
+      });
+    });
+
+    return events;
+  }, [projects, tasks, leave, invoices, domains, campaigns]);
+
+  const filteredEvents = useMemo(() => {
+    if (activeFilter === 'ALL') return allEvents;
+    return allEvents.filter(e => e.type === activeFilter);
+  }, [allEvents, activeFilter]);
+
+  // 3. Navigation Controls
+  const next = () => {
+    if (activeView === 'month') setCurrentDate(addMonths(currentDate, 1));
+    else if (activeView === 'week') setCurrentDate(addWeeks(currentDate, 1));
+    else setCurrentDate(addDays(currentDate, 1));
+  };
+
+  const prev = () => {
+    if (activeView === 'month') setCurrentDate(subMonths(currentDate, 1));
+    else if (activeView === 'week') setCurrentDate(subWeeks(currentDate, 1));
+    else setCurrentDate(subDays(currentDate, 1));
+  };
+
+  if (loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Temporal Registry...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-12 pb-32">
+      {/* Header Node */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8">
+        <div className="space-y-2">
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+            Business Calendar
+          </h1>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            Planetary orchestration of mission termini, personnel availability, and capital cycles.
+          </p>
+        </div>
+        
+        <div className="flex flex-wrap items-center gap-4">
+           <Tabs value={activeView} onValueChange={(v: any) => setActiveView(v)} className="bg-secondary/30 p-1 rounded-2xl border border-border/50">
+              <TabsList className="bg-transparent gap-1">
+                 <TabsTrigger value="month" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Month</TabsTrigger>
+                 <TabsTrigger value="week" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Week</TabsTrigger>
+                 <TabsTrigger value="day" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Day</TabsTrigger>
+                 <TabsTrigger value="agenda" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Agenda</TabsTrigger>
+              </TabsList>
+           </Tabs>
+
+           <div className="flex items-center bg-secondary/30 rounded-2xl border border-border/50 p-1 backdrop-blur-sm">
+             <Button variant="ghost" size="icon" onClick={prev} className="rounded-xl h-10 w-10"><ChevronLeft className="w-5 h-5" /></Button>
+             <span className="px-6 text-[10px] font-black uppercase tracking-[0.2em] min-w-[160px] text-center">
+               {format(currentDate, activeView === 'day' ? 'MMM dd, yyyy' : 'MMMM yyyy')}
+             </span>
+             <Button variant="ghost" size="icon" onClick={next} className="rounded-xl h-10 w-10"><ChevronRight className="w-5 h-5" /></Button>
+           </div>
+           
+           <Button onClick={() => setCurrentDate(new Date())} variant="outline" className="h-12 px-6 rounded-2xl border-border/50 text-[10px] font-black uppercase tracking-widest">Today</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Main Viewport */}
+        <div className="lg:col-span-3">
+          <Card className="border-none glass-card overflow-hidden shadow-2xl">
+            <CardContent className="p-0">
+               {activeView === 'month' && <MonthView date={currentDate} events={filteredEvents} />}
+               {activeView === 'week' && <WeekView date={currentDate} events={filteredEvents} />}
+               {activeView === 'day' && <DayView date={currentDate} events={filteredEvents} />}
+               {activeView === 'agenda' && <AgendaView date={currentDate} events={filteredEvents} />}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Control & Legend Sidebar */}
+        <div className="space-y-8">
+           <GlassCard className="p-8 space-y-8">
+              <div className="space-y-2">
+                 <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                    <Filter className="w-4 h-4" /> Telemetry Mesh
+                 </h3>
+                 <p className="text-[10px] font-medium text-muted-foreground">Select data sources for clinical visualization.</p>
+              </div>
+              
+              <div className="space-y-2">
+                 {[
+                    { id: 'ALL', label: 'All Sources', icon: LayoutGrid },
+                    { id: 'PROJECT', label: 'Mission Termini', icon: Briefcase },
+                    { id: 'TASK', label: 'Mission Tasks', icon: ListTodo },
+                    { id: 'LEAVE', label: 'Personnel Absence', icon: HeartPulse },
+                    { id: 'INVOICE', label: 'Capital Handshakes', icon: FileText },
+                    { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe },
+                    { id: 'CAMPAIGN', label: 'Newsletter Dispatches', icon: Radio },
+                 ].map((source) => (
+                   <button
+                    key={source.id}
+                    onClick={() => setActiveFilter(source.id)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left",
+                      activeFilter === source.id ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-secondary/10 text-muted-foreground"
+                    )}
+                   >
+                     <source.icon className={cn("w-4 h-4", activeFilter === source.id ? "" : "text-primary/60")} />
+                     <span className="text-[10px] font-black uppercase tracking-widest">{source.label}</span>
+                   </button>
+                 ))}
+              </div>
+           </GlassCard>
+
+           <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6">
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Regional Protocol</h4>
+              <div className="space-y-4">
+                 <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-muted-foreground">Active Timezone</span>
+                    <Badge variant="outline" className="text-[9px] font-mono">{Intl.DateTimeFormat().resolvedOptions().timeZone}</Badge>
+                 </div>
+                 <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-muted-foreground">Mesh Status</span>
+                    <StatusIndicator status="success" label="Synchronized" showDot={true} />
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- SUB-VIEW COMPONENTS ---
+
+function MonthView({ date, events }: { date: Date, events: CalendarEvent[] }) {
+  const monthStart = startOfMonth(date);
   const monthEnd = endOfMonth(monthStart);
   const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
   const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const calendarDays = eachDayOfInterval({ start: startDate, end: endDate });
 
-  const events = useMemo(() => {
-    const list: any[] = [];
+  return (
+    <div className="flex flex-col">
+       <div className="grid grid-cols-7 border-b border-border/30 bg-secondary/5">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+            <div key={d} className="p-4 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground text-center">{d}</div>
+          ))}
+       </div>
+       <div className="grid grid-cols-7">
+          {calendarDays.map((day, i) => {
+            const dayEvents = events.filter(e => isSameDay(e.start, day));
+            const isCurrentMonth = isSameMonth(day, monthStart);
+            
+            return (
+              <div 
+                key={day.toISOString()} 
+                className={cn(
+                  "min-h-[140px] p-2 border-r border-b border-border/20 transition-all hover:bg-primary/[0.02] flex flex-col gap-1",
+                  !isCurrentMonth && "opacity-20 bg-secondary/5 grayscale",
+                  isToday(day) && "bg-primary/[0.03]"
+                )}
+              >
+                <div className="flex justify-between items-start mb-1">
+                  <span className={cn(
+                    "text-[10px] font-black h-6 w-6 flex items-center justify-center rounded-lg transition-all",
+                    isToday(day) ? "bg-primary text-white shadow-lg" : "text-muted-foreground"
+                  )}>
+                    {format(day, 'd')}
+                  </span>
+                </div>
+                <div className="flex-1 space-y-1 overflow-y-auto custom-scrollbar max-h-[100px] px-1">
+                  {dayEvents.slice(0, 4).map(ev => (
+                    <div key={ev.id} className={cn(
+                      "px-2 py-1 rounded-lg flex items-center gap-2 border-l-2 group cursor-pointer transition-all hover:scale-[1.02]",
+                      ev.color, "bg-opacity-10", ev.color.replace('bg-', 'border-')
+                    )}>
+                      <ev.icon className={cn("w-3 h-3", ev.color.replace('bg-', 'text-'))} />
+                      <p className="text-[9px] font-bold truncate leading-tight">{ev.title}</p>
+                    </div>
+                  ))}
+                  {dayEvents.length > 4 && (
+                    <p className="text-[8px] font-black uppercase text-muted-foreground text-center pt-1">+{dayEvents.length - 4} more nodes</p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+       </div>
+    </div>
+  );
+}
 
-    projects.forEach(p => {
-      if (p.targetDate) {
-        list.push({ id: `p-${p.id}`, type: 'PROJECT', date: p.targetDate.toDate(), title: p.title, label: 'DEADLINE', color: 'bg-primary' });
-      }
-    });
-
-    tasks.forEach(t => {
-      if (t.dueDate) {
-        list.push({ id: `t-${t.id}`, type: 'TASK', date: new Date(t.dueDate), title: t.title, label: 'TASK', color: 'bg-accent' });
-      }
-    });
-
-    leave.forEach(l => {
-      const lStart = l.startDate.toDate();
-      const lEnd = l.endDate.toDate();
-      const leaveDays = eachDayOfInterval({ start: lStart, end: lEnd });
-      leaveDays.forEach(day => {
-        list.push({ 
-          id: `l-${l.id}-${day.getTime()}`, 
-          type: 'LEAVE', 
-          date: day, 
-          title: l.employeeName, 
-          label: l.type, 
-          color: 'bg-orange-500' 
-        });
-      });
-    });
-
-    return list;
-  }, [projects, tasks, leave]);
-
-  if (loadingProjects || loadingTasks || loadingLeave) {
-    return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
-  }
+function WeekView({ date, events }: { date: Date, events: CalendarEvent[] }) {
+  const weekStart = startOfWeek(date, { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
+  const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
+  const hours = eachHourOfInterval({ start: setHours(startOfDay(date), 0), end: setHours(startOfDay(date), 23) });
 
   return (
-    <div className="space-y-12 pb-32">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Business Calendar</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Forensic visualization of ecosystem termini and personnel availability.</p>
-        </div>
-        <div className="flex items-center bg-secondary/30 rounded-2xl border border-border/50 p-1">
-          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}><ChevronLeft className="w-5 h-5" /></Button>
-          <span className="px-6 text-sm font-black uppercase tracking-[0.2em] min-w-[180px] text-center">
-            {format(currentMonth, 'MMMM yyyy')}
-          </span>
-          <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}><ChevronRight className="w-5 h-5" /></Button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <Card className="lg:col-span-3 border-none glass-card overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-border/30 bg-secondary/10">
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
-              <div key={d} className="p-4 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground text-center">{d}</div>
-            ))}
+    <div className="flex flex-col overflow-x-auto custom-scrollbar">
+       <div className="flex border-b border-border/30 bg-secondary/5 min-w-[800px]">
+          <div className="w-16 shrink-0 border-r border-border/20" />
+          {weekDays.map(day => (
+            <div key={day.toISOString()} className="flex-1 p-4 text-center border-r border-border/20 last:border-0">
+               <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">{format(day, 'EEEE')}</p>
+               <p className={cn(
+                 "text-lg font-black mt-1",
+                 isToday(day) ? "text-primary" : "text-foreground"
+               )}>{format(day, 'dd')}</p>
+            </div>
+          ))}
+       </div>
+       <div className="relative flex min-w-[800px] h-[600px] overflow-y-auto custom-scrollbar">
+          <div className="w-16 shrink-0 flex flex-col">
+             {hours.map(h => (
+               <div key={h.toISOString()} className="h-20 border-b border-border/20 border-r p-2 text-[8px] font-black text-muted-foreground/60 uppercase">
+                  {format(h, 'HH:mm')}
+               </div>
+             ))}
           </div>
-          <div className="grid grid-cols-7">
-            {calendarDays.map((day) => {
-              const dayEvents = events.filter(e => isSameDay(e.date, day));
-              const isCurrentMonth = isSameDay(startOfMonth(day), monthStart);
-              
-              return (
-                <div 
-                  key={day.toISOString()} 
+          <div className="flex-1 flex relative">
+             {weekDays.map(day => {
+               const dayEvents = events.filter(e => isSameDay(e.start, day));
+               return (
+                 <div key={day.toISOString()} className="flex-1 border-r border-border/20 last:border-0 relative h-[1920px]">
+                    {dayEvents.map(ev => {
+                      const hour = ev.start.getHours();
+                      const minute = ev.start.getMinutes();
+                      const top = (hour * 80) + (minute / 60 * 80);
+                      
+                      return (
+                        <div 
+                          key={ev.id}
+                          className={cn(
+                            "absolute left-1 right-1 p-2 rounded-xl border-l-4 shadow-xl z-20 transition-all hover:scale-[1.02] cursor-pointer",
+                            ev.color, "bg-opacity-20", ev.color.replace('bg-', 'border-')
+                          )}
+                          style={{ top: `${top}px`, minHeight: '40px' }}
+                        >
+                           <div className="flex items-center gap-2">
+                             <ev.icon className={cn("w-3 h-3", ev.color.replace('bg-', 'text-'))} />
+                             <p className="text-[10px] font-black leading-tight line-clamp-1">{ev.title}</p>
+                           </div>
+                        </div>
+                      );
+                    })}
+                 </div>
+               );
+             })}
+          </div>
+       </div>
+    </div>
+  );
+}
+
+function DayView({ date, events }: { date: Date, events: CalendarEvent[] }) {
+  const dayEvents = events.filter(e => isSameDay(e.start, date)).sort((a, b) => a.start.getTime() - b.start.getTime());
+  const hours = eachHourOfInterval({ start: setHours(startOfDay(date), 0), end: setHours(startOfDay(date), 23) });
+
+  return (
+    <div className="flex flex-col h-[700px]">
+       <div className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center">
+          <div className="space-y-1">
+             <h2 className="text-3xl font-black tracking-tighter">{format(date, 'EEEE, MMMM dd')}</h2>
+             <p className="text-[10px] font-black uppercase tracking-widest text-primary">{dayEvents.length} Operational Nodes Today</p>
+          </div>
+          <Badge variant="outline" className="px-4 py-1.5 uppercase font-black tracking-widest">{isToday(date) ? 'Synchronized Live' : 'Registry Entry'}</Badge>
+       </div>
+       <div className="flex-1 overflow-y-auto custom-scrollbar flex">
+          <div className="w-24 shrink-0 bg-secondary/5 border-r border-border/20">
+             {hours.map(h => (
+               <div key={h.toISOString()} className="h-24 p-4 text-[10px] font-black text-muted-foreground/40 border-b border-border/10 text-right">
+                  {format(h, 'HH:mm')}
+               </div>
+             ))}
+          </div>
+          <div className="flex-1 relative bg-secondary/[0.02]">
+             {dayEvents.map(ev => {
+               const hour = ev.start.getHours();
+               const minute = ev.start.getMinutes();
+               const top = (hour * 96) + (minute / 60 * 96);
+               
+               return (
+                 <div 
+                  key={ev.id}
                   className={cn(
-                    "min-h-[140px] p-4 border-r border-b border-border/20 transition-all hover:bg-primary/[0.02]",
-                    !isCurrentMonth && "opacity-20 bg-secondary/5",
-                    isToday(day) && "bg-primary/[0.03]"
+                    "absolute left-4 right-4 p-6 rounded-[2rem] border-l-8 shadow-2xl z-20 group hover:scale-[1.02] transition-all",
+                    ev.color, "bg-opacity-10", ev.color.replace('bg-', 'border-')
                   )}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <span className={cn(
-                      "text-sm font-black h-7 w-7 flex items-center justify-center rounded-lg",
-                      isToday(day) ? "bg-primary text-white shadow-lg" : "text-muted-foreground"
-                    )}>
-                      {format(day, 'd')}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5 overflow-y-auto max-h-[100px] custom-scrollbar pr-1">
-                    {dayEvents.map(ev => (
-                      <div key={ev.id} className={cn(
-                        "px-2 py-1 rounded-md flex flex-col gap-0.5 group cursor-pointer hover:scale-[1.02] transition-transform",
-                        ev.color, "bg-opacity-10 border-l-2", ev.color.replace('bg-', 'border-')
-                      )}>
-                        <p className="text-[8px] font-black uppercase tracking-tighter opacity-60 leading-none">{ev.label}</p>
-                        <p className="text-[10px] font-bold truncate leading-tight">{ev.title}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+                  style={{ top: `${top}px`, minHeight: '80px' }}
+                 >
+                    <div className="flex justify-between items-start">
+                       <div className="flex items-center gap-6">
+                          <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center bg-white/50", ev.color.replace('bg-', 'text-'))}>
+                             <ev.icon className="w-6 h-6" />
+                          </div>
+                          <div>
+                             <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-60">{ev.type}</p>
+                             <h4 className="text-xl font-black tracking-tight mt-1">{ev.title}</h4>
+                          </div>
+                       </div>
+                       <Button variant="ghost" size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity"><ArrowUpRight className="w-5 h-5" /></Button>
+                    </div>
+                 </div>
+               );
+             })}
           </div>
-        </Card>
+       </div>
+    </div>
+  );
+}
 
-        <div className="space-y-8">
-           <GlassCard className="p-8 space-y-6">
-              <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                 <Zap className="w-4 h-4" /> Capacity Mesh
-              </h3>
-              <div className="space-y-4">
-                 <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[9px] font-black uppercase text-muted-foreground">Personnel Availability</p>
-                    <p className="text-xl font-black mt-1">{leave.filter(l => isSameDay(l.startDate.toDate(), new Date())).length} Absent Today</p>
+function AgendaView({ date, events }: { date: Date, events: CalendarEvent[] }) {
+  const upcoming = events
+    .filter(e => isAfter(e.start, startOfDay(date)))
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+    .slice(0, 15);
+
+  return (
+    <div className="flex flex-col">
+       <div className="p-8 border-b border-border/30 bg-secondary/5">
+          <h2 className="text-2xl font-black tracking-tight">Mission Agenda</h2>
+          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Approaching Registry Termini</p>
+       </div>
+       <div className="p-8 space-y-4">
+          {upcoming.length === 0 ? (
+            <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
+               <Info className="w-12 h-12 mx-auto mb-4" />
+               <p className="text-sm font-black uppercase tracking-widest">No approaching nodes resolved.</p>
+            </div>
+          ) : (
+            upcoming.map((ev) => (
+              <div key={ev.id} className="flex flex-col md:flex-row md:items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-transparent hover:border-primary/20 transition-all group">
+                 <div className="flex items-center gap-8">
+                    <div className="text-center min-w-[80px]">
+                       <p className="text-sm font-black text-primary">{format(ev.start, 'MMM dd')}</p>
+                       <p className="text-[10px] font-bold text-muted-foreground uppercase">{format(ev.start, 'HH:mm')}</p>
+                    </div>
+                    <div className="w-[1px] h-12 bg-border/50 hidden md:block" />
+                    <div className="flex items-center gap-6">
+                       <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center", ev.color, "bg-opacity-10")}>
+                          <ev.icon className={cn("w-6 h-6", ev.color.replace('bg-', 'text-'))} />
+                       </div>
+                       <div>
+                          <p className="text-[9px] font-black uppercase tracking-widest text-primary opacity-60">{ev.type}</p>
+                          <h4 className="text-lg font-black tracking-tight mt-0.5">{ev.title}</h4>
+                       </div>
+                    </div>
                  </div>
-                 <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[9px] font-black uppercase text-muted-foreground">Terminal Deadlines</p>
-                    <p className="text-xl font-black mt-1">{events.filter(e => e.type === 'PROJECT' && isSameDay(e.date, new Date())).length} Today</p>
+                 <div className="mt-4 md:mt-0 flex gap-4">
+                    <StatusIndicator status="success" label="Active Node" />
+                    <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 opacity-0 group-hover:opacity-100 transition-opacity"><MoreVertical className="w-4 h-4" /></Button>
                  </div>
               </div>
-           </GlassCard>
-
-           <Card className="border-none glass-card p-8">
-              <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6">Legend Protocol</h3>
-              <div className="space-y-4">
-                 <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full bg-primary" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Project Termini</span>
-                 </div>
-                 <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full bg-accent" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Mission Tasks</span>
-                 </div>
-                 <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full bg-orange-500" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Personnel Absence</span>
-                 </div>
-              </div>
-           </Card>
-        </div>
-      </div>
+            ))
+          )}
+       </div>
     </div>
   );
 }
