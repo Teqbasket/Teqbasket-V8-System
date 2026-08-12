@@ -8,7 +8,7 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, Sparkles } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 
@@ -165,17 +165,6 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
-
-            <div className="pt-6 border-t border-border/10">
-               <div className="flex flex-col items-center gap-4">
-                  <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Initialization Node</p>
-                  <Link href="/auth/bootstrap" className="w-full">
-                    <Button variant="outline" className="w-full h-12 rounded-2xl gap-2 font-black uppercase tracking-widest text-[10px] border-primary/20 text-primary hover:bg-primary/5 transition-all">
-                       <Sparkles className="w-4 h-4" /> Register Master Node
-                    </Button>
-                  </Link>
-               </div>
-            </div>
 
             <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
               <AlertCircle className="w-4 h-4 text-primary shrink-0" />
