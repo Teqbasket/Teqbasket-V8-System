@@ -1,42 +1,38 @@
-# Teqbasket V8 Ecosystem - Production v1.0.0
+# Teqbasket V8 Ecosystem - Production v1.1.0
 
-A high-performance IT ecosystem built on Next.js, V8 Runtimes, and a distributed Firebase Mesh.
+A high-performance IT ecosystem built on Next.js 15, Node.js 20, and the Firebase Global Mesh.
 
 ## 🚀 Propagation Protocol (Deployment)
 
-If you encounter `npm error enoent` while building, it means you are in the home directory (`/home/teqbasketcanada/`) instead of the project directory. Use this protocol to resolve:
+This application is architected for **Firebase App Hosting**. Propagation occurs automatically upon synchronization with the target repository branch.
 
-### 1. Localization & Verification
-Identify the project node in your current terminal session:
+### 1. Pre-Deployment Validation
+Verify the clinical integrity of the local build and logic mesh:
 ```bash
-# Find the project directory
-find . -maxdepth 2 -name package.json
-```
-
-If the command returns `./teqbasket-v8-ecosystem/package.json`, enter the directory:
-```bash
-cd teqbasket-v8-ecosystem
-```
-
-### 2. Build Generation
-Generate the static V8 kernel. This pre-renders all technical discovery nodes for the planetary edge:
-```bash
+# Verify build integrity
 npm run build
+
+# Execute forensic audit (Tests)
+npm run test
 ```
 
-### 3. Mesh Propagation
-Deploy the kernel to the Firebase Global Mesh:
+### 2. Mesh Propagation
+Deploy the kernel to the production environment:
 ```bash
-npm run deploy
+# Push to main to trigger App Hosting build
+git push origin main
 ```
+
+Refer to `docs/deployment-plan.md` for full environment and secret synchronization details.
 
 ---
 
 ## 🔒 Security Kernels
 
-- **Zero-Trust Rules**: Managed in `firestore.rules`. Fixed 'list' permission issues for public registries.
-- **Identity Mesh**: Handled via Google OAuth integration.
+- **Zero-Trust Mesh**: Managed via `firestore.rules` and `storage.rules`.
+- **Identity Guard**: Neural MFA and Session Hardening active.
+- **Rate Limiting**: Throttling active on all sensitive entry nodes.
 - **Master Admin Node**: teqbasketcanada@gmail.com.
 
 ---
-*Synthesized by Teqbasket Solutions.*
+*Synthesized by Teqbasket Solutions • Authorized by APN Security Kernel.*
