@@ -51,7 +51,7 @@ export async function createFinancialEntry(data: any) {
     const docRef = await adminDb.collection(collection).add(payload);
 
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'system-agent',
       action: `${type}_CREATE`,
       resource: collection,
@@ -224,16 +224,44 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
     const payLink = `${appUrl}/dashboard/finances/invoices/${invoiceId}`;
 
-    await sendEmail(
-      client.email,
-      `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`,
-      `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`
-    );
+    const isReceipt = invoice.status === 'PAID';
+    const subject = isReceipt 
+      ? `APN WebWorks: Official Receipt for Node ${invoice.displayId}`
+      : `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`;
 
-    await invoiceRef.update({
-      status: 'SENT',
+    const body = isReceipt
+      ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been clinically verified.\n\nStatus: PAID\nRegistry Access Node: ${payLink}`
+      : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`;
+
+    await sendEmail(client.email, subject, body);
+
+    // Atomic update to history mesh
+    const updateData: any = {
       sendHistory: admin.firestore.FieldValue.arrayUnion(sendRecord),
       updatedAt: timestamp
+    };
+
+    // Update status to SENT if current status is DRAFT
+    if (invoice.status === 'DRAFT') {
+      updateData.status = 'SENT';
+    }
+
+    await invoiceRef.update(updateData);
+
+    // Forensic Communication Ingestion
+    await adminDb.collection('emails').add({
+      displayId: generateAPNId('DOC', Math.floor(Math.random() * 1000000)),
+      from: { email: senderEmail, name: 'APN Finance Mesh' },
+      to: [client.email],
+      subject,
+      body,
+      folder: 'SENT',
+      timestamp,
+      invoiceId,
+      clientId: invoice.clientId,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
     });
 
     await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
@@ -242,11 +270,22 @@ export async function sendInvoiceToClient(invoiceId: string) {
       due_date: format(new Date(invoice.dueDate), 'MMM dd, yyyy'),
       resource: 'invoices',
       resourceId: invoiceId,
-      severity: 'critical'
+      severity: isReceipt ? 'success' : 'critical'
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: senderEmail,
+      action: isReceipt ? 'RECEIPT_PROPAGATED' : 'INVOICE_PROPAGATED',
+      resource: 'invoices',
+      resourceId: invoiceId,
+      status: 'success',
+      metadata: { recipient: client.email, mailbox: senderEmail }
     });
 
     return { success: true };
   } catch (error: any) {
+    console.error('[FINANCE KERNEL] Dispatch Failure:', error);
     return { success: false, error: error.message };
   }
 }

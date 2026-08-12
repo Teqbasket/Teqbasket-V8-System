@@ -33,7 +33,9 @@ import {
   BadgeAlert,
   Banknote,
   Percent,
-  FileSearch
+  FileSearch,
+  Mailbox,
+  SendHorizontal
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -110,6 +112,8 @@ export default function InvoiceDocument() {
       const result = await sendInvoiceToClient(id as string);
       if (result.success) {
         toast({ title: "Document Propagated", description: "Identity node has been notified." });
+      } else {
+        toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
       }
     } finally {
       setIsSending(false);
@@ -216,12 +220,10 @@ export default function InvoiceDocument() {
                <Button variant="outline" onClick={handleOpenEdit} disabled={isPaid} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
                   <FileEdit className="w-4 h-4" /> Modify Node
                </Button>
-               {!isPaid && (
-                 <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
-                    {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : <Send className="w-4 h-4" />}
-                    Propagate to Client
-                 </Button>
-               )}
+               <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
+                  {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : invoice.sendHistory && invoice.sendHistory.length > 0 ? <SendHorizontal className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                  {invoice.sendHistory && invoice.sendHistory.length > 0 ? 'Resend to Client' : 'Propagate to Client'}
+               </Button>
             </>
           )}
 
@@ -358,7 +360,7 @@ export default function InvoiceDocument() {
                       <div className="flex justify-between items-center text-xs font-bold text-destructive uppercase tracking-widest">
                          <span>Discount</span>
                          <span>-{currencySymbol}{invoice.discount?.toLocaleString()}</span>
-                      </div>
+                    </div>
                     )}
                     <div className="flex justify-between items-center text-xs font-bold opacity-60 uppercase tracking-widest">
                        <span>Tax ({invoice.taxRate}%)</span>
@@ -414,21 +416,24 @@ export default function InvoiceDocument() {
                      <Send className="w-5 h-5 text-primary" /> Propagation Ledger
                    </h3>
                    <div className="space-y-3">
-                      {invoice.sendHistory?.length === 0 ? (
+                      {!invoice.sendHistory || invoice.sendHistory.length === 0 ? (
                         <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
                       ) : (
-                        invoice.sendHistory?.map((send, i) => (
-                           <Card key={i} className="border-none glass-card p-4 flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                 <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
-                                    <Send className="w-4 h-4 text-primary" />
+                        invoice.sendHistory.map((send, i) => (
+                           <Card key={i} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/20 transition-all">
+                              <div className="flex items-center gap-6">
+                                 <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10">
+                                    <Mailbox className="w-6 h-6 text-primary" />
                                  </div>
-                                 <div>
-                                    <p className="font-bold text-xs">Dispatched by {send.sentByEmail}</p>
-                                    <p className="text-[9px] font-black uppercase text-muted-foreground">to {send.recipient}</p>
+                                 <div className="space-y-1">
+                                    <p className="font-bold text-sm">Dispatched from {send.sentByEmail}</p>
+                                    <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                       <span className="flex items-center gap-1.5"><User className="w-3 h-3" /> To: {send.recipient}</span>
+                                       <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
+                                    </div>
                                  </div>
                               </div>
-                              <span className="text-[8px] font-black text-muted-foreground uppercase">{format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
+                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[8px] font-black px-2">RESULT: SUCCESS</Badge>
                            </Card>
                         ))
                       )}
