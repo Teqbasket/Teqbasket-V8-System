@@ -6,39 +6,53 @@
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { initializeFirestore, type Firestore } from 'firebase/firestore';
+import { initializeFirestore, type Firestore, getFirestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
-// Initialize Firebase App
+// 1. Initialize Firebase App (Canonical Singleton)
 const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+// 2. Initialize Auth
 const auth: Auth = getAuth(app);
 
-// Use globalThis to persist the Firestore instance across HMR reloads in development
-// This is the definitive fix for "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)"
+// 3. Initialize Storage
+const storage: FirebaseStorage = getStorage(app);
+
+/**
+ * Robust Firestore Initialization Mesh
+ * 
+ * We utilize globalThis to preserve the Firestore instance across HMR reloads.
+ * This definitively resolves the "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)" 
+ * caused by multiple SDK instances competing for the same watch stream.
+ */
 const globalForFirebase = globalThis as unknown as {
   db: Firestore | undefined;
 };
 
-/**
- * Robust Firestore Initialization
- * 
- * Enforces a strict singleton to prevent multiple SDK instances from competing
- * in the same browser context, which causes state corruption in the watch stream.
- */
-export const db = globalForFirebase.db ?? (() => {
-  const instance = initializeFirestore(app, {
-    ignoreUndefinedProperties: true,
-    experimentalForceLongPolling: true, // Hardens connection mesh in proxy environments
-  });
-  
-  if (process.env.NODE_ENV !== 'production') {
-    globalForFirebase.db = instance;
+let db: Firestore;
+
+if (globalForFirebase.db) {
+  // Use existing established node
+  db = globalForFirebase.db;
+} else {
+  try {
+    // Attempt to resolve existing instance from the app
+    db = getFirestore(app);
+    console.log('✅ APN Registry Node Resolved');
+  } catch (e) {
+    // Initialize new clinical instance if none exists
+    db = initializeFirestore(app, {
+      ignoreUndefinedProperties: true,
+      experimentalForceLongPolling: true, // Required for cloud workstation stability
+    });
+    console.log('✅ APN Registry Node Initialized');
   }
   
-  return instance;
-})();
+  // Stabilize in global memory during development
+  if (process.env.NODE_ENV !== 'production') {
+    globalForFirebase.db = db;
+  }
+}
 
-const storage: FirebaseStorage = getStorage(app);
-
-export { app, auth, storage };
+export { app, auth, storage, db };
