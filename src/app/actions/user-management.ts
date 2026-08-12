@@ -19,15 +19,16 @@ import crypto from 'crypto';
 /**
  * Programmatic Bootstrap Node
  * Only accessible if zero administrators exist in the registry.
+ * This establishes the master SUPER_ADMIN node.
  */
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
     // 1. Forensic Integrity Check: Verify Admin Services are initialized
     if (!adminDb || !adminAuth) {
-      throw new Error('Registry Gateway Offline: Firebase Admin credentials are not stabilized in this environment. Please check your environment variables.');
+      throw new Error('Registry Gateway Offline: Firebase Admin credentials are not stabilized in this environment.');
     }
 
-    // 2. Only allow if no SUPER_ADMIN exists
+    // 2. Lockout Check: Only allow if no SUPER_ADMIN exists in the registry
     const existingAdmin = await adminDb.collection('users')
       .where('roles', 'array-contains', 'SUPER_ADMIN')
       .limit(1)
@@ -37,20 +38,45 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       throw new Error('System already initialized. Master Node already stabilized in registry.');
     }
 
-    // 3. Create Auth Identity
-    const authUser = await adminAuth.createUser({
-      email: data.email,
-      displayName: data.name,
-      password: data.password,
+    let uid: string;
+
+    // 3. Resolve or Create Auth Identity
+    try {
+      const existingAuth = await adminAuth.getUserByEmail(data.email);
+      uid = existingAuth.uid;
+      
+      // Update password if provided for existing user
+      if (data.password) {
+        await adminAuth.updateUser(uid, { password: data.password, displayName: data.name });
+      }
+    } catch (e: any) {
+      if (e.code === 'auth/user-not-found') {
+        const authUser = await adminAuth.createUser({
+          email: data.email,
+          displayName: data.name,
+          password: data.password,
+          emailVerified: true
+        });
+        uid = authUser.uid;
+      } else {
+        throw e;
+      }
+    }
+
+    // 4. Assign Highly Restricted Super Admin Custom Claims
+    await adminAuth.setCustomUserClaims(uid, { 
+      admin: true, 
+      superadmin: true,
+      role: 'SUPER_ADMIN'
     });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 4. Stabilize Identity Mesh
-    const userRef = adminDb.collection('users').doc(authUser.uid);
+    // 5. Stabilize Identity Mesh (users)
+    const userRef = adminDb.collection('users').doc(uid);
     batch.set(userRef, {
-      uid: authUser.uid,
+      uid,
       email: data.email,
       roles: ['SUPER_ADMIN'],
       permissions: [],
@@ -58,12 +84,12 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
-    });
+    }, { merge: true });
 
-    // 5. Stabilize Staff Registry
-    const staffRef = adminDb.collection('staff_members').doc(authUser.uid);
+    // 6. Stabilize Staff Registry (staff_members)
+    const staffRef = adminDb.collection('staff_members').doc(uid);
     batch.set(staffRef, {
-      uid: authUser.uid,
+      uid,
       email: data.email,
       name: data.name,
       designation: 'Master Admin',
@@ -73,26 +99,26 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
-    });
+    }, { merge: true });
 
     await batch.commit();
 
-    // 6. Automatic HR Stabilization
-    await stabilizeHREmployeeProfile(authUser.uid, {
+    // 7. Automatic HR Stabilization
+    await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
       designation: 'Master Admin'
     });
 
-    // 7. Forensic Logging
+    // 8. Forensic Logging
     await logAuditEvent({
-      actorUid: authUser.uid,
+      actorUid: uid,
       actorEmail: data.email,
       action: 'SYSTEM_BOOTSTRAP_COMPLETE',
       resource: 'global',
       resourceId: 'kernel',
       status: 'success',
-      metadata: { method: 'DIRECT_BOOTSTRAP' }
+      metadata: { method: 'DIRECT_BOOTSTRAP', claims: 'SUPER_ADMIN' }
     });
 
     return { success: true };
@@ -110,6 +136,8 @@ export async function promoteExistingUserToAdmin(adminUid: string, targetUid: st
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Role Escalation');
+
+    await adminAuth.setCustomUserClaims(targetUid, { admin: true, superadmin: true });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
@@ -365,7 +393,7 @@ export async function createUserNode(
         uid: authUser.uid,
         email: data.email,
         name: data.name,
-        designation: data.designation,
+        designation: data.description,
         roles: data.roles,
         status: 'active',
         failedAttempts: 0,

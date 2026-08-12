@@ -120,12 +120,12 @@ export async function reportAuthSuccess(uid: string) {
 
     const batch = adminDb.batch();
 
-    // 1. Update Identity Mesh
-    batch.update(userRef, {
+    // 1. Update Identity Mesh - Use set with merge to avoid crashing on new users
+    batch.set(userRef, {
       previousLogin,
       lastLogin: timestamp,
       updatedAt: timestamp
-    });
+    }, { merge: true });
 
     // 2. Update Staff Registry if exists
     if (staffDoc.exists) {
