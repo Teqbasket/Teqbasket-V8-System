@@ -46,6 +46,18 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // --- HR & PERSONNEL MESH ---
+
+    match /hr_employees/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+      allow write: if isAdmin() || isOwner(userId);
+    }
+
+    match /leave_requests/{id=**} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.employeeId == request.auth.uid);
+      allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
+    }
+
     // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
