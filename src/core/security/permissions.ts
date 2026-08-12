@@ -1,6 +1,9 @@
 
 /**
  * APN Business OS - Permissions Kernel
+ * 
+ * Definitive registry for Roles and Granular Permissions.
+ * Roles are mapped to sets of permissions to establish baseline RBAC.
  */
 export const APN_PERMISSIONS = {
   USERS_READ: 'users.read',
@@ -42,6 +45,10 @@ export const APN_PERMISSIONS = {
 
 export type ApnPermission = typeof APN_PERMISSIONS[keyof typeof APN_PERMISSIONS];
 
+/**
+ * APN Role Definitions
+ * Mapped to clinical permission sets.
+ */
 export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
   SUPER_ADMIN: Object.values(APN_PERMISSIONS),
   OWNER: Object.values(APN_PERMISSIONS),
@@ -119,4 +126,14 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.FINANCE_READ,
     APN_PERMISSIONS.DOCUMENTS_READ,
   ],
+  EMPLOYEE: [
+    APN_PERMISSIONS.PROJECTS_READ,
+    APN_PERMISSIONS.DOCUMENTS_READ,
+    APN_PERMISSIONS.IDENTITY_VERIFY_SUBMIT,
+  ],
 };
+
+/**
+ * Valid Role Keys for the Ecosystem
+ */
+export const ALL_APN_ROLES = Object.keys(ROLE_PERMISSIONS);

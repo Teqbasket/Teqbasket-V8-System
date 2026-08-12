@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -17,19 +18,24 @@ import {
   Globe,
   ArrowUpRight,
   ShieldCheck,
-  LayoutDashboard
+  LayoutDashboard,
+  Shield,
+  Plus,
+  Trash2,
+  CheckCircle2
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { APN_PERMISSIONS, ALL_APN_ROLES } from '@/core/security/permissions';
 import { useUser } from '@/hooks/use-user';
 import { unlockUserAccount, lockUserAccount } from '@/app/actions/account-management';
 import { 
   deactivateUserNode, 
   reactivateUserNode,
   updateUserPermissions,
+  updateUserRoles,
   inviteTeamMember,
   approveStaffMember
 } from '@/app/actions/user-management';
@@ -57,10 +63,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/core/firebase/client';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function SystemSettings() {
   const { hasPermission } = usePermissions();
@@ -71,6 +74,10 @@ export default function SystemSettings() {
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
+  // Management State
+  const [overrides, setOverrides] = useState<string[]>([]);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
+
   // Invitation Form State
   const [newInvite, setNewInvite] = useState({
     email: '',
@@ -79,11 +86,8 @@ export default function SystemSettings() {
     roles: ['CORE_TEAM']
   });
 
-  // Permission Overrides State
-  const [overrides, setOverrides] = useState<string[]>([]);
-
   const { data: team, loading } = useQueryMesh<any>('staff_members');
-  const { data: invitations, loading: loadingInvites } = useQueryMesh<any>('invitations');
+  const { data: invitations } = useQueryMesh<any>('invitations');
 
   const handleSendInvite = async () => {
     if (!currentUser) return;
@@ -118,16 +122,20 @@ export default function SystemSettings() {
   const handleManageUser = (member: any) => {
     setSelectedUser(member);
     setOverrides(member.permissions || []);
+    setUserRoles(member.roles || []);
     setIsManageDialogOpen(true);
   };
 
-  const handleUpdateOverrides = async () => {
+  const handleUpdateUserRegistry = async () => {
     if (!currentUser || !selectedUser) return;
     setIsProcessing(selectedUser.id);
     try {
-      const result = await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
-      if (result.success) {
-        toast({ title: "Overrides Synchronized", description: "Granular access controls updated." });
+      const p1 = updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
+      const p2 = updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
+      const [r1, r2] = await Promise.all([p1, p2]);
+      
+      if (r1.success && r2.success) {
+        toast({ title: "Registry Synchronized", description: "Identity parameters updated." });
         setIsManageDialogOpen(false);
       }
     } finally {
@@ -201,9 +209,9 @@ export default function SystemSettings() {
                         <div>
                           <div className="flex items-center gap-3">
                             <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                               {member.roles?.map((role: string) => (
-                                <Badge key={role} variant="outline" className="text-[8px]">{role}</Badge>
+                                <Badge key={role} variant="outline" className="text-[8px] border-primary/20 text-primary">{role}</Badge>
                               ))}
                             </div>
                             {member.status === 'pending_approval' && <Badge variant="warning" className="animate-pulse">Awaiting Approval</Badge>}
@@ -238,7 +246,7 @@ export default function SystemSettings() {
                         
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
+                            <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Identity Ops</DropdownMenuLabel>
@@ -258,35 +266,68 @@ export default function SystemSettings() {
         </TabsContent>
 
         <TabsContent value="invitations" className="animate-fade-in-up">
-           {/* Previous invitations logic preserved */}
+           <Card className="border-none glass-card overflow-hidden">
+             <CardContent className="p-8">
+               <div className="space-y-4">
+                 {invitations?.map((invite: any) => (
+                   <div key={invite.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 flex items-center justify-between">
+                     <div className="flex items-center gap-4">
+                       <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                         <Mail className="w-5 h-5 text-primary" />
+                       </div>
+                       <div>
+                         <p className="font-bold">{invite.email}</p>
+                         <p className="text-[9px] font-black uppercase text-muted-foreground">{invite.name} • {invite.roles?.join(', ')}</p>
+                       </div>
+                     </div>
+                     <Badge variant={invite.status === 'pending' ? 'warning' : 'success'}>{invite.status}</Badge>
+                   </div>
+                 ))}
+               </div>
+             </CardContent>
+           </Card>
         </TabsContent>
       </Tabs>
 
       {/* Invite User Dialog */}
       <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-8">
-          <DialogHeader>
-            <DialogTitle className="text-3xl font-black tracking-tight">Invite Team Member</DialogTitle>
-            <DialogDescription className="font-medium">Dispatch a secure onboarding token to a new identity node. An HR profile will be automatically stabilized upon acceptance.</DialogDescription>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+               <Send className="w-8 h-8 text-primary" />
+            </div>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Invite Team Member</DialogTitle>
+            <DialogDescription className="text-center font-medium">Dispatch a secure onboarding token. An HR profile will be automatically stabilized upon acceptance.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-6">
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Full Identity Name</label>
+
+          <div className="space-y-6 py-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Identity Name</label>
               <Input placeholder="Command Officer" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} />
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Corporate Email</label>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Corporate Email</label>
               <Input type="email" placeholder="officer@apn.com" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} />
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Designation</label>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Designation</label>
               <Input placeholder="Executive Management" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} />
             </div>
+            <div className="space-y-2">
+               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Role Mesh</label>
+               <Select value={newInvite.roles[0]} onValueChange={v => setNewInvite({...newInvite, roles: [v]})}>
+                  <SelectTrigger className="rounded-2xl h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    {ALL_APN_ROLES.map(role => <SelectItem key={role} value={role}>{role.replace(/_/g, ' ')}</SelectItem>)}
+                  </SelectContent>
+               </Select>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email}>
-              {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Dispatch Invitation'}
+
+          <DialogFooter className="pt-6 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)} className="rounded-xl">Cancel</Button>
+            <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email} className="px-10 shadow-2xl">
+              {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Dispatch Invitation'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -294,15 +335,46 @@ export default function SystemSettings() {
 
       {/* Manage User Security Dialog */}
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-8">
-          <DialogHeader>
-            <DialogTitle className="text-3xl font-black tracking-tight">Identity Hardening</DialogTitle>
-            <DialogDescription className="font-medium">Managing access for {selectedUser?.name || selectedUser?.email}</DialogDescription>
+        <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+               <Shield className="w-8 h-8 text-primary" />
+            </div>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Identity Registry Management</DialogTitle>
+            <DialogDescription className="text-center font-medium">Managing parameters for {selectedUser?.name || selectedUser?.email}</DialogDescription>
           </DialogHeader>
           
-          <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+          <div className="py-8 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             {/* Role Mesh Management */}
             <div className="space-y-4">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Privilege Overrides</h4>
+               <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                 <Users className="w-4 h-4" /> Global Role Mesh
+               </h4>
+               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                 {ALL_APN_ROLES.map(role => (
+                   <div key={role} className="flex items-center space-x-3 p-4 bg-secondary/10 rounded-2xl hover:bg-primary/5 transition-all cursor-pointer">
+                      <Checkbox 
+                        id={`role-${role}`} 
+                        checked={userRoles.includes(role)} 
+                        onCheckedChange={(checked) => {
+                          if (checked) setUserRoles([...userRoles, role]);
+                          else setUserRoles(userRoles.filter(r => r !== role));
+                        }}
+                      />
+                      <label htmlFor={`role-${role}`} className="text-[9px] font-black uppercase tracking-widest cursor-pointer leading-tight flex-1">
+                        {role.replace(/_/g, ' ')}
+                      </label>
+                   </div>
+                 ))}
+               </div>
+            </div>
+
+            {/* Privilege Overrides Management */}
+            <div className="space-y-4 pt-10 border-t border-border/20">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                <Lock className="w-4 h-4" /> Privilege Overrides
+              </h4>
+              <p className="text-[10px] font-medium text-muted-foreground italic mb-4">Grant specific rights beyond the role baseline.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {Object.values(APN_PERMISSIONS).map(perm => (
                   <div key={perm} className="flex items-center space-x-3 p-3 bg-secondary/10 rounded-2xl hover:bg-secondary/20 transition-all">
@@ -323,10 +395,11 @@ export default function SystemSettings() {
             </div>
           </div>
 
-          <DialogFooter className="pt-6 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)}>Abort</Button>
-            <Button onClick={handleUpdateOverrides} disabled={isProcessing === selectedUser?.id}>
-              {isProcessing === selectedUser?.id ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Synchronize Node'}
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)} className="rounded-xl">Abort</Button>
+            <Button onClick={handleUpdateUserRegistry} disabled={isProcessing === selectedUser?.id} className="px-12 shadow-2xl">
+              {isProcessing === selectedUser?.id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+              Synchronize Identity Node
             </Button>
           </DialogFooter>
         </DialogContent>
