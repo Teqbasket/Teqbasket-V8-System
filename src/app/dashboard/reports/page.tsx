@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -88,7 +87,6 @@ export default function IntelligenceHub() {
   const { user } = useUser();
   const { toast } = useToast();
 
-  // Data Synchronization Mesh
   const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', [], 500);
   const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', [], 500);
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', [], 500);
@@ -116,7 +114,7 @@ export default function IntelligenceHub() {
     try {
       const result = await dispatchExecutiveMonthlyBrief(user.uid);
       if (result.success) {
-        toast({ title: "Briefing Dispatched", description: "Executive monthly report sent to ownership registry." });
+        toast({ title: "Briefing Dispatched", description: "Executive monthly report sent." });
       } else {
         toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
       }
@@ -167,7 +165,6 @@ export default function IntelligenceHub() {
                 paidInvoices.reduce((acc, curr) => acc + (curr.tax || 0), 0);
     const receivableTotal = receivables.reduce((acc, curr) => acc + (curr.total || 0), 0);
 
-    // Top Clients (by revenue)
     const clientRevenue: Record<string, number> = {};
     [...filteredIncome, ...paidInvoices].forEach(item => {
       const cid = item.clientId || projects.find(p => p.id === item.projectId)?.clientId;
@@ -178,7 +175,6 @@ export default function IntelligenceHub() {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
 
-    // Top Expense Categories
     const expenseCategories: Record<string, number> = {};
     filteredExpenses.forEach(e => {
       expenseCategories[e.category] = (expenseCategories[e.category] || 0) + (e.amount || 0);
@@ -188,84 +184,59 @@ export default function IntelligenceHub() {
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 5);
 
-    // Project Profitability
-    const projectStats: Record<string, { rev: number, exp: number }> = {};
-    filteredIncome.concat(paidInvoices).forEach(i => {
-      if (i.projectId) {
-        if (!projectStats[i.projectId]) projectStats[i.projectId] = { rev: 0, exp: 0 };
-        projectStats[i.projectId].rev += (i.amount || i.total || 0);
-      }
-    });
-    filteredExpenses.forEach(e => {
-      if (e.projectId) {
-        if (!projectStats[e.projectId]) projectStats[e.projectId] = { rev: 0, exp: 0 };
-        projectStats[e.projectId].exp += (e.amount || 0);
-      }
-    });
-    const projectProfitability = Object.entries(projectStats)
-      .map(([id, data]) => ({ 
-        id, 
-        title: projects.find(p => p.id === id)?.title || 'Unknown Project', 
-        profit: data.rev - data.exp,
-        margin: data.rev > 0 ? ((data.rev - data.exp) / data.rev) * 100 : 0
-      }))
-      .sort((a, b) => b.profit - a.profit)
-      .slice(0, 5);
-
-    return { revenue, expenses: expenseTotal, profit, tax, receivables: receivableTotal, topClients, topExpenses, projectProfitability };
+    return { revenue, expenses: expenseTotal, profit, tax, receivables: receivableTotal, topClients, topExpenses };
   }, [isLoading, income, expenses, invoices, currentInterval, projects, clients]);
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-8 md:space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Intelligence Hub
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
             Strategic business telemetry and planetary operational analytics.
           </p>
         </div>
-        <div className="flex gap-4">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-secondary/30 p-1 rounded-[2rem] border border-border/50 h-auto">
-             <TabsList className="bg-transparent h-auto">
-                <TabsTrigger value="intelligence" className="px-6 py-3 rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2">
-                   <BarChart3 className="w-4 h-4" /> Real-time Mesh
+        <div className="flex overflow-x-auto pb-2 md:pb-0">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-secondary/30 p-1 rounded-2xl md:rounded-[2rem] border border-border/50 h-auto">
+             <TabsList className="bg-transparent h-auto p-0">
+                <TabsTrigger value="intelligence" className="px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2 text-xs">
+                   <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4" /> Real-time
                 </TabsTrigger>
-                <TabsTrigger value="synthesis" className="px-6 py-3 rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2">
-                   <Zap className="w-4 h-4" /> Executive Synthesis
+                <TabsTrigger value="synthesis" className="px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2 text-xs">
+                   <Zap className="w-3.5 h-3.5 md:w-4 md:h-4" /> Synthesis
                 </TabsTrigger>
              </TabsList>
           </Tabs>
         </div>
       </div>
 
-      <Tabs value={activeTab} className="space-y-12">
-        <TabsContent value="intelligence" className="animate-fade-in-up space-y-12">
-          <div className="flex justify-between items-center bg-secondary/10 p-2 rounded-[2rem] border border-border/50">
-             <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)} className="h-auto">
-              <TabsList className="bg-transparent h-auto p-0">
-                <TabsTrigger value="today" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Today</TabsTrigger>
-                <TabsTrigger value="week" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Week</TabsTrigger>
-                <TabsTrigger value="month" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Month</TabsTrigger>
-                <TabsTrigger value="quarter" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Quarter</TabsTrigger>
-                <TabsTrigger value="year" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Year</TabsTrigger>
-                <TabsTrigger value="custom" className="px-6 py-2.5 rounded-2xl data-[state=active]:bg-background font-bold text-[10px] uppercase tracking-widest transition-all">Custom</TabsTrigger>
+      <Tabs value={activeTab} className="space-y-8 md:space-y-12">
+        <TabsContent value="intelligence" className="animate-fade-in-up space-y-8 md:space-y-12">
+          <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-secondary/10 p-2 rounded-[1.5rem] md:rounded-[2rem] border border-border/50">
+             <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)} className="h-auto w-full lg:w-auto overflow-x-auto custom-scrollbar">
+              <TabsList className="bg-transparent h-auto p-0 inline-flex whitespace-nowrap">
+                {['today', 'week', 'month', 'quarter', 'year', 'custom'].map(p => (
+                  <TabsTrigger key={p} value={p} className="px-4 md:px-6 py-2 md:py-2.5 rounded-xl md:rounded-2xl data-[state=active]:bg-background font-bold text-[9px] md:text-[10px] uppercase tracking-widest transition-all">
+                    {p}
+                  </TabsTrigger>
+                ))}
               </TabsList>
             </Tabs>
-            <div className="px-6 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
-               Cycle: {format(currentInterval.start, 'MMM dd')} - {format(currentInterval.end, 'MMM dd, yyyy')}
+            <div className="px-4 md:px-6 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 w-full lg:w-auto text-center lg:text-right">
+               {format(currentInterval.start, 'MMM dd')} - {format(currentInterval.end, 'MMM dd, yyyy')}
             </div>
           </div>
 
           {period === 'custom' && (
             <Card className="border-none glass-card p-6 animate-fade-in-up">
-              <div className="flex flex-wrap items-center gap-6">
-                  <div className="space-y-1.5 flex-1 min-w-[200px]">
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <div className="space-y-1.5 flex-1 w-full">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary ml-1">Cycle Start</label>
                     <Input type="date" value={customRange.start} onChange={e => setCustomRange({...customRange, start: e.target.value})} className="h-12 rounded-xl" />
                   </div>
-                  <div className="space-y-1.5 flex-1 min-w-[200px]">
+                  <div className="space-y-1.5 flex-1 w-full">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary ml-1">Cycle Terminus</label>
                     <Input type="date" value={customRange.end} onChange={e => setCustomRange({...customRange, end: e.target.value})} className="h-12 rounded-xl" />
                   </div>
@@ -279,67 +250,62 @@ export default function IntelligenceHub() {
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Aggregating Global Ledger...</p>
             </div>
           ) : stats && (
-            <div className="space-y-12">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-                <Card className="border-none glass-card bg-primary text-primary-foreground shadow-2xl shadow-primary/20 p-8">
-                  <TrendingUp className="w-8 h-8 mb-6 opacity-80" />
-                  <p className="text-3xl font-black tracking-tighter">${stats.revenue.toLocaleString()}</p>
-                  <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mt-2">Revenue Mesh</p>
-                </Card>
-                <Card className="border-none glass-card p-8">
-                  <TrendingDown className="w-8 h-8 mb-6 text-destructive" />
-                  <p className="text-3xl font-black tracking-tighter">${stats.expenses.toLocaleString()}</p>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Expenditure Total</p>
-                </Card>
-                <Card className="border-none glass-card p-8 bg-green-500/5 border-green-500/20">
-                  <PieChart className="w-8 h-8 mb-6 text-green-500" />
-                  <p className="text-3xl font-black tracking-tighter text-green-600">${stats.profit.toLocaleString()}</p>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Net Stabilization</p>
-                </Card>
-                <Card className="border-none glass-card p-8">
-                  <DollarSign className="w-8 h-8 mb-6 text-accent" />
-                  <p className="text-3xl font-black tracking-tighter">${stats.tax.toLocaleString()}</p>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability Registry</p>
-                </Card>
-                <Card className="border-none glass-card p-8 bg-orange-500/5 border-orange-500/20">
-                  <AlertCircle className="w-8 h-8 mb-6 text-orange-500" />
-                  <p className="text-3xl font-black tracking-tighter text-orange-600">${stats.receivables.toLocaleString()}</p>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Capital Receivables</p>
-                </Card>
+            <div className="space-y-8 md:space-y-12">
+              {/* Responsive Metric Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
+                {[
+                  { label: 'Revenue Mesh', value: stats.revenue, icon: TrendingUp, color: 'bg-primary text-primary-foreground' },
+                  { label: 'Expenditure', value: stats.expenses, icon: TrendingDown, color: 'text-destructive', alert: true },
+                  { label: 'Net Stabilization', value: stats.profit, icon: PieChart, color: 'text-green-500', bg: 'bg-green-500/5 border-green-500/20' },
+                  { label: 'Tax Liability', value: stats.tax, icon: DollarSign, color: 'text-accent' },
+                  { label: 'Receivables', value: stats.receivables, icon: AlertCircle, color: 'text-orange-600', bg: 'bg-orange-500/5 border-orange-500/20' },
+                ].map((item, i) => (
+                  <Card key={i} className={cn("border-none glass-card p-6 md:p-8 flex flex-col justify-between", item.color?.includes('primary-foreground') ? item.color : (item.bg || ''))}>
+                    <item.icon className={cn("w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6", item.color?.includes('primary-foreground') ? 'opacity-80' : item.color)} />
+                    <div>
+                      <p className={cn("text-2xl md:text-3xl font-black tracking-tighter", item.color?.includes('primary-foreground') ? '' : (item.alert ? 'text-destructive' : ''))}>
+                        ${item.value.toLocaleString()}
+                      </p>
+                      <p className={cn("text-[9px] font-black uppercase tracking-widest mt-2", item.color?.includes('primary-foreground') ? 'opacity-60' : 'text-muted-foreground')}>
+                        {item.label}
+                      </p>
+                    </div>
+                  </Card>
+                ))}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <Card className="border-none glass-card">
-                  <CardHeader className="p-8">
+                  <CardHeader className="p-6 md:p-8">
                     <div className="flex items-center gap-3">
                       <Users className="w-6 h-6 text-primary" />
-                      <CardTitle className="text-2xl font-black tracking-tight">Top Capital Entities</CardTitle>
+                      <CardTitle className="text-xl md:text-2xl font-black tracking-tight">Top Capital Entities</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-8 pt-0 space-y-4">
+                  <CardContent className="p-6 md:p-8 pt-0 space-y-4">
                     {stats.topClients.map((client) => (
                       <div key={client.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl hover:bg-secondary/10 transition-all group">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center font-bold text-primary">{client.company.charAt(0)}</div>
-                            <p className="font-bold group-hover:text-primary transition-colors">{client.company}</p>
+                          <div className="flex items-center gap-4 min-w-0">
+                            <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center font-bold text-primary shrink-0">{client.company.charAt(0)}</div>
+                            <p className="font-bold group-hover:text-primary transition-colors truncate">{client.company}</p>
                           </div>
-                          <p className="font-black text-lg">${client.revenue.toLocaleString()}</p>
+                          <p className="font-black text-base md:text-lg ml-4">${client.revenue.toLocaleString()}</p>
                       </div>
                     ))}
                   </CardContent>
                 </Card>
 
                 <Card className="border-none glass-card">
-                  <CardHeader className="p-8">
+                  <CardHeader className="p-6 md:p-8">
                     <div className="flex items-center gap-3">
                       <TrendingDown className="w-6 h-6 text-destructive" />
-                      <CardTitle className="text-2xl font-black tracking-tight">Expenditure Sectors</CardTitle>
+                      <CardTitle className="text-xl md:text-2xl font-black tracking-tight">Expenditure Sectors</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-8 pt-0 space-y-4">
+                  <CardContent className="p-6 md:p-8 pt-0 space-y-6">
                     {stats.topExpenses.map((exp, i) => (
                       <div key={i} className="space-y-2">
-                          <div className="flex justify-between items-end"><p className="text-sm font-bold">{exp.category}</p><p className="text-sm font-black">${exp.amount.toLocaleString()}</p></div>
+                          <div className="flex justify-between items-end"><p className="text-sm font-bold truncate pr-4">{exp.category}</p><p className="text-sm font-black">${exp.amount.toLocaleString()}</p></div>
                           <div className="h-1.5 w-full bg-secondary/20 rounded-full overflow-hidden">
                             <div className="h-full bg-destructive transition-all duration-1000" style={{ width: `${(exp.amount / stats.expenses) * 100}%` }} />
                           </div>
@@ -352,30 +318,29 @@ export default function IntelligenceHub() {
           )}
         </TabsContent>
 
-        <TabsContent value="synthesis" className="animate-fade-in-up space-y-12">
+        <TabsContent value="synthesis" className="animate-fade-in-up space-y-8 md:space-y-12">
           {loadingSynthesis ? (
             <div className="flex flex-col items-center justify-center py-32 space-y-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synthesizing Executive Narrative...</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synthesizing Narrative...</p>
             </div>
           ) : synthesis && (
-            <div className="space-y-12">
-               {/* Dispatch Controls */}
+            <div className="space-y-8 md:space-y-12">
                <div className="flex justify-end">
                   <Button 
                     onClick={handleDispatchBrief} 
                     disabled={isDispatching}
-                    className="rounded-[1.5rem] gap-3 px-10 h-14 shadow-2xl shadow-primary/30 font-black uppercase text-[10px] tracking-widest"
+                    className="w-full sm:w-auto rounded-2xl md:rounded-[1.5rem] gap-3 px-6 md:px-10 h-12 md:h-14 shadow-2xl font-black uppercase text-[10px] tracking-widest"
                   >
                     {isDispatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-                    Dispatch Executive Brief
+                    <span className="hidden xs:inline">Dispatch Executive Brief</span>
+                    <span className="xs:hidden">Dispatch Brief</span>
                   </Button>
                </div>
 
-               {/* Explainable Insights Mesh */}
                <div className="space-y-6">
                   <h3 className="text-sm font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3 ml-1">
-                    <Sparkles className="w-5 h-5" /> Explainable Trend Intelligence
+                    <Sparkles className="w-5 h-5 shrink-0" /> Explained Intelligence
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {synthesis.insights.map((insight, i) => (
@@ -399,160 +364,83 @@ export default function IntelligenceHub() {
                         </div>
                       </Card>
                     ))}
-                    {synthesis.insights.length === 0 && (
-                      <div className="col-span-full p-12 text-center border-2 border-dashed border-border/30 rounded-[2rem]">
-                        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Ecosystem stabilized. No anomalous trends detected.</p>
-                      </div>
-                    )}
                   </div>
                </div>
 
-               {/* Executive Quadrants */}
-               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  {/* 1. Capital Mesh */}
-                  <Card className="border-none glass-card p-10">
-                     <div className="flex justify-between items-start mb-10">
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+                  <Card className="border-none glass-card p-6 md:p-10">
+                     <div className="flex flex-col sm:flex-row justify-between items-start mb-10 gap-4">
                         <div className="space-y-1">
-                           <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><DollarSign className="w-6 h-6 text-primary" /> Capital Synthesis</h3>
-                           <p className="text-sm font-medium text-muted-foreground">Revenue and expenditure delta analysis.</p>
+                           <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><DollarSign className="w-6 h-6 text-primary" /> Capital Mesh</h3>
+                           <p className="text-sm font-medium text-muted-foreground">Revenue delta analysis.</p>
                         </div>
-                        <Badge variant="outline" className="bg-primary/5 text-primary uppercase font-black px-4">{synthesis.period}</Badge>
+                        <Badge variant="outline" className="bg-primary/5 text-primary uppercase font-black px-4 py-1">{synthesis.period}</Badge>
                      </div>
-                     <div className="grid grid-cols-2 gap-10">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-10">
                         <div className="space-y-1">
                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Gross Revenue</p>
-                           <p className="text-4xl font-black tracking-tighter">${synthesis.capital.revenue.current.toLocaleString()}</p>
+                           <p className="text-3xl md:text-4xl font-black tracking-tighter">${synthesis.capital.revenue.current.toLocaleString()}</p>
                            <TrendIndicator metric={synthesis.capital.revenue} />
                         </div>
                         <div className="space-y-1">
                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total Profit</p>
-                           <p className="text-4xl font-black tracking-tighter text-green-600">${synthesis.capital.profit.current.toLocaleString()}</p>
+                           <p className="text-3xl md:text-4xl font-black tracking-tighter text-green-600">${synthesis.capital.profit.current.toLocaleString()}</p>
                            <TrendIndicator metric={synthesis.capital.profit} />
                         </div>
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Operational Spend</p>
-                           <p className="text-2xl font-black">${synthesis.capital.expenses.current.toLocaleString()}</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Expenditure</p>
+                           <p className="text-xl md:text-2xl font-black">${synthesis.capital.expenses.current.toLocaleString()}</p>
                            <TrendIndicator metric={synthesis.capital.expenses} inverted />
                         </div>
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Outstanding Mesh</p>
-                           <p className="text-2xl font-black text-orange-500">${synthesis.capital.outstandingReceivables.current.toLocaleString()}</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Outstanding</p>
+                           <p className="text-xl md:text-2xl font-black text-orange-500">${synthesis.capital.outstandingReceivables.current.toLocaleString()}</p>
                            <TrendIndicator metric={synthesis.capital.outstandingReceivables} inverted />
                         </div>
                      </div>
                   </Card>
 
-                  {/* 2. Production Pulse */}
-                  <Card className="border-none glass-card p-10">
+                  <Card className="border-none glass-card p-6 md:p-10">
                      <div className="flex justify-between items-start mb-10">
                         <div className="space-y-1">
                            <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Briefcase className="w-6 h-6 text-accent" /> Production Pulse</h3>
-                           <p className="text-sm font-medium text-muted-foreground">Throughput and mission stabilization tracking.</p>
+                           <p className="text-sm font-medium text-muted-foreground">Stabilization tracking.</p>
                         </div>
                      </div>
-                     <div className="grid grid-cols-2 gap-10">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-10">
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Missions Started</p>
-                           <p className="text-4xl font-black tracking-tighter">{synthesis.production.started}</p>
-                           <Badge variant="secondary" className="text-[9px] mt-1">NEW NODES</Badge>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Nodes Started</p>
+                           <p className="text-3xl md:text-4xl font-black tracking-tighter">{synthesis.production.started}</p>
+                           <Badge variant="secondary" className="text-[9px] mt-1">NEW</Badge>
                         </div>
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stabilized Nodes</p>
-                           <p className="text-4xl font-black tracking-tighter text-primary">{synthesis.production.completed}</p>
-                           <Badge variant="success" className="text-[9px] mt-1">COMPLETED</Badge>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stabilized</p>
+                           <p className="text-3xl md:text-4xl font-black tracking-tighter text-primary">{synthesis.production.completed}</p>
+                           <Badge variant="success" className="text-[9px] mt-1">DONE</Badge>
                         </div>
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Overdue Adjacency</p>
-                           <p className="text-2xl font-black text-destructive">{synthesis.production.overdue}</p>
-                           <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">ATTENTION REQ.</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Overdue</p>
+                           <p className="text-xl md:text-2xl font-black text-destructive">{synthesis.production.overdue}</p>
                         </div>
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Task Completion</p>
-                           <p className="text-2xl font-black">{synthesis.operations.taskCompletionRate.current.toFixed(1)}%</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Completion Rate</p>
+                           <p className="text-xl md:text-2xl font-black">{synthesis.operations.taskCompletionRate.current.toFixed(1)}%</p>
                            <TrendIndicator metric={synthesis.operations.taskCompletionRate} />
-                        </div>
-                     </div>
-                  </Card>
-
-                  {/* 3. Growth & Identity */}
-                  <Card className="border-none glass-card p-10">
-                     <div className="flex justify-between items-start mb-10">
-                        <div className="space-y-1">
-                           <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Users className="w-6 h-6 text-purple-500" /> Growth Mesh</h3>
-                           <p className="text-sm font-medium text-muted-foreground">Identity propagation and lifecycle health.</p>
-                        </div>
-                     </div>
-                     <div className="grid grid-cols-2 gap-10">
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">New Client Nodes</p>
-                           <p className="text-4xl font-black tracking-tighter">{synthesis.growth.newClients}</p>
-                           <div className="flex items-center gap-1 text-[10px] font-black text-green-500 uppercase mt-1">
-                              <TrendingUp className="w-3 h-3" /> Delta: {synthesis.growth.delta}
-                           </div>
-                        </div>
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Lost/Inactive</p>
-                           <p className="text-4xl font-black tracking-tighter opacity-40">{synthesis.growth.inactiveClients}</p>
-                           <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">MONTHLY CHURN</p>
-                        </div>
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total Team Effort</p>
-                           <p className="text-2xl font-black">{synthesis.operations.totalHours.current.toFixed(0)}h</p>
-                           <TrendIndicator metric={synthesis.operations.totalHours} />
-                        </div>
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Incidents Logged</p>
-                           <p className="text-2xl font-black text-destructive">{synthesis.risks.websiteIncidents}</p>
-                           <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">DEVOPS PULSE</p>
-                        </div>
-                     </div>
-                  </Card>
-
-                  {/* 4. Risk & Stability */}
-                  <Card className="border-none glass-card p-10 bg-destructive/5 border-destructive/10">
-                     <div className="flex justify-between items-start mb-10">
-                        <div className="space-y-1">
-                           <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 text-destructive"><ShieldAlert className="w-6 h-6" /> Risk Adjacency</h3>
-                           <p className="text-sm font-medium text-destructive/70">Forensic threats to operational continuity.</p>
-                        </div>
-                     </div>
-                     <div className="space-y-8">
-                        <div className="flex items-center justify-between p-6 bg-background/50 rounded-3xl border border-destructive/20">
-                           <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 bg-destructive/10 rounded-2xl flex items-center justify-center text-destructive"><Clock className="w-6 h-6" /></div>
-                              <div>
-                                 <p className="text-lg font-black">{synthesis.risks.renewalRisks}</p>
-                                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Digital Assets Near Terminus (&lt;30d)</p>
-                              </div>
-                           </div>
-                           <Button variant="ghost" size="sm" onClick={() => router.push('/dashboard/monitor')} className="text-[9px] font-black uppercase tracking-widest text-primary">Resolve Nodes <ArrowRight className="w-3 h-3 ml-2" /></Button>
-                        </div>
-
-                        <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 space-y-4">
-                           <div className="flex items-center gap-3">
-                              <Info className="w-4 h-4 text-primary" />
-                              <p className="text-[10px] font-black uppercase tracking-widest text-primary">Executive Summary Note</p>
-                           </div>
-                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">
-                              Operational through-put is currently <span className="text-primary font-bold">{synthesis.capital.revenue.trend >= 0 ? 'expanding' : 'stabilizing'}</span>. 
-                              Production health is focused on <span className="font-bold">{synthesis.production.overdue} overdue missions</span> requiring clinical command intervention.
-                           </p>
                         </div>
                      </div>
                   </Card>
                </div>
 
-               {/* Intelligence Assurance Footer */}
-               <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 flex flex-col md:flex-row items-center justify-between gap-8">
-                  <div className="flex items-center gap-6">
-                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center"><Layout className="w-6 h-6 text-primary" /></div>
-                    <div><p className="font-bold text-sm">Synthetic Intelligence Registry</p><p className="text-xs text-muted-foreground font-medium">This report is an immutable clinical synthesis of the global Business OS registries as of {format(new Date(), 'PPpp')}.</p></div>
+               <div className="p-6 md:p-8 bg-secondary/10 rounded-[1.5rem] md:rounded-[2.5rem] border border-border/50 flex flex-col md:flex-row items-center justify-between gap-8">
+                  <div className="flex items-center gap-4 md:gap-6 w-full">
+                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0"><Layout className="w-6 h-6 text-primary" /></div>
+                    <div><p className="font-bold text-sm">Synthetic Registry Report</p><p className="text-[10px] md:text-xs text-muted-foreground font-medium">This report is an immutable clinical synthesis of ecosystem registries.</p></div>
                   </div>
-                  <div className="flex gap-4">
-                     <Button variant="outline" onClick={loadSynthesis} className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 gap-2 border-primary/20 text-primary">
-                        <RefreshCcw className="w-4 h-4" /> Recalculate Delta
+                  <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                     <Button variant="outline" onClick={loadSynthesis} className="w-full sm:w-auto rounded-xl h-11 md:h-12 gap-2 border-primary/20 text-primary text-[10px] font-black uppercase">
+                        <RefreshCcw className="w-4 h-4" /> Sync
                      </Button>
-                     <Button className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 gap-2 shadow-2xl px-8">
+                     <Button className="w-full sm:w-auto rounded-xl h-11 md:h-12 gap-2 shadow-2xl px-8 text-[10px] font-black uppercase">
                         <Download className="w-4 h-4" /> Export Node
                      </Button>
                   </div>

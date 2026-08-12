@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -24,7 +23,12 @@ import {
   History,
   MoreVertical,
   ClipboardCheck,
-  ShieldAlert
+  ShieldAlert,
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  Mail,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -36,11 +40,6 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-
-/**
- * APN Global Activity Ledger
- * High-fidelity real-time telemetry for authorized command officers.
- */
 
 const RESOURCE_ICONS: Record<string, any> = {
   projects: Briefcase,
@@ -57,8 +56,6 @@ const RESOURCE_ICONS: Record<string, any> = {
   newsletter_contacts: Mail,
   sessions: Lock
 };
-
-import { TrendingUp, TrendingDown, Calendar, Mail, Lock } from 'lucide-react';
 
 export default function ActivityLedger() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -87,20 +84,20 @@ export default function ActivityLedger() {
   }, [logs]);
 
   return (
-    <div className="space-y-12 pb-32">
+    <div className="space-y-8 md:space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Activity Ledger
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
             Real-time forensic telemetry mesh tracking every mission-critical operation.
           </p>
         </div>
       </div>
 
-      <Card className="border-none glass-card p-6">
-        <div className="flex flex-col lg:flex-row items-center gap-6">
+      <Card className="border-none glass-card p-4 md:p-6">
+        <div className="flex flex-col lg:flex-row items-center gap-4 md:gap-6">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
@@ -111,9 +108,9 @@ export default function ActivityLedger() {
             />
           </div>
           
-          <div className="flex items-center gap-4 w-full lg:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             <Select value={resourceFilter} onValueChange={setResourceFilter}>
-              <SelectTrigger className="w-full lg:w-48 rounded-2xl h-12">
+              <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12">
                 <SelectValue placeholder="Resource" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
@@ -125,7 +122,7 @@ export default function ActivityLedger() {
             </Select>
 
             <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger className="w-full lg:w-48 rounded-2xl h-12">
+              <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12">
                 <SelectValue placeholder="Action Type" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
@@ -133,12 +130,12 @@ export default function ActivityLedger() {
                 <SelectItem value="CREATE">CREATION</SelectItem>
                 <SelectItem value="UPDATE">MODIFICATION</SelectItem>
                 <SelectItem value="DELETE">PURGE</SelectItem>
-                <SelectItem value="SUCCESS">SUCCESSFUL HANDSHAKE</SelectItem>
-                <SelectItem value="FAILURE">FAILED NODES</SelectItem>
+                <SelectItem value="SUCCESS">SUCCESS</SelectItem>
+                <SelectItem value="FAILURE">FAILURE</SelectItem>
               </SelectContent>
             </Select>
 
-            <Button variant="outline" size="icon" onClick={() => { setSearchQuery(''); setResourceFilter('ALL'); setActionFilter('ALL'); }} className="h-12 w-12 rounded-2xl">
+            <Button variant="outline" size="icon" onClick={() => { setSearchQuery(''); setResourceFilter('ALL'); setActionFilter('ALL'); }} className="h-12 w-12 rounded-2xl shrink-0">
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -147,18 +144,18 @@ export default function ActivityLedger() {
 
       <div className="space-y-4">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-32 space-y-4">
+          <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Forensic Registry...</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Registry...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
           <EmptyState 
             icon={History} 
             title="Registry Quiescent" 
-            description="No matching activity nodes were resolved for the current filter parameters."
+            description="No matching activity nodes were resolved."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-3 md:gap-4">
             {filteredLogs.map((log) => {
               const Icon = RESOURCE_ICONS[log.resource] || Activity;
               const isSecurity = log.action?.includes('SECURITY') || log.action?.includes('LOCK') || log.status === 'failure';
@@ -167,45 +164,45 @@ export default function ActivityLedger() {
                 <Card key={log.id} className={cn(
                   "border-none glass-card group hover:scale-[1.005] transition-all duration-300 overflow-hidden",
                   isSecurity && "bg-destructive/5 border-l-4 border-destructive",
-                  !isSecurity && "border-l-4 border-primary/20 hover:border-primary/50"
+                  !isSecurity && "border-l-4 border-primary/20"
                 )}>
-                  <CardContent className="p-6 flex items-center justify-between">
-                    <div className="flex items-center gap-6 flex-1 min-w-0">
+                  <CardContent className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
                       <div className={cn(
-                        "w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0 transition-transform duration-500",
+                        "w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center border shrink-0 transition-transform duration-500",
                         isSecurity ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
                       )}>
-                        <Icon className="w-6 h-6" />
+                        <Icon className="w-5 h-5 md:w-6 md:h-6" />
                       </div>
                       
-                      <div className="min-w-0 space-y-1.5 flex-1">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
-                          <Badge variant="outline" className="font-mono text-[8px] opacity-40 uppercase">{log.displayId || log.id.slice(0, 8)}</Badge>
-                          <span className="text-[10px] font-bold text-muted-foreground ml-auto hidden md:inline-flex items-center gap-1.5">
-                            <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm:ss') : 'LIVE'}
+                      <div className="min-w-0 space-y-1 md:space-y-1.5 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
+                          <Badge variant="outline" className="font-mono text-[7px] md:text-[8px] opacity-40 uppercase px-1">{log.displayId || log.id.slice(0, 8)}</Badge>
+                          <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5">
+                            <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}
                           </span>
                         </div>
                         
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-x-6 gap-y-1">
-                          <p className="text-sm font-black tracking-tight leading-none">
+                        <div className="flex flex-col gap-x-6 gap-y-1">
+                          <p className="text-xs md:text-sm font-black tracking-tight leading-none truncate">
                             {log.actorEmail}
                           </p>
-                          <p className="text-xs font-medium text-muted-foreground truncate">
-                             Involved Resource: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
-                             {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 8)}]</span>}
+                          <p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">
+                             Resource: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
+                             {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 6)}]</span>}
                           </p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6 shrink-0 ml-6">
+                    <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
                       <StatusIndicator 
                         status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} 
                         label={log.status?.toUpperCase() || 'PROCESSED'} 
                         showDot={false}
                       />
-                      <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hidden md:flex opacity-0 group-hover:opacity-100 transition-opacity">
                          <MoreVertical className="w-4 h-4" />
                       </Button>
                     </div>
@@ -217,15 +214,14 @@ export default function ActivityLedger() {
         )}
       </div>
 
-      {/* Global Intelligence Disclaimer */}
-      <div className="pt-20 text-center space-y-4 opacity-30">
-        <p className="text-[8px] font-black uppercase tracking-[0.6em]">
-          APN-AUDIT-PROTOCOL-V2 • IMMUTABLE FORENSIC REGISTRY • PROTECTED IDENTITY NODE
+      <div className="pt-10 md:pt-20 text-center space-y-4 opacity-30">
+        <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
+          APN-AUDIT-PROTOCOL • IMMUTABLE REGISTRY • PROTECTED NODE
         </p>
-        <div className="flex items-center justify-center gap-6">
-          <div className="h-[1px] w-24 bg-border" />
+        <div className="flex items-center justify-center gap-4 md:gap-6">
+          <div className="h-[1px] w-12 md:w-24 bg-border" />
           <ShieldCheck className="w-4 h-4" />
-          <div className="h-[1px] w-24 bg-border" />
+          <div className="h-[1px] w-12 md:w-24 bg-border" />
         </div>
       </div>
     </div>

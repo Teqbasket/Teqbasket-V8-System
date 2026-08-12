@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -89,7 +88,6 @@ export default function ChatHub() {
   useEffect(() => {
     if (!activeRoomId || !user) return;
 
-    // Reset unread count for current user
     markRoomAsRead(activeRoomId, user.uid);
 
     const q = query(
@@ -104,7 +102,6 @@ export default function ChatHub() {
       const lastMsg = msgs[msgs.length - 1];
       if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {
         triggerSound('RECEIVED');
-        // Update read state in Firestore (client-side update)
         updateDoc(doc(db, 'chatRooms', activeRoomId, 'messages', lastMsg.id), {
           readBy: [...(lastMsg.readBy || []), user.uid]
         });
@@ -117,7 +114,6 @@ export default function ChatHub() {
     return () => unsubscribe();
   }, [activeRoomId, user?.uid]);
 
-  // Typing Indicator Logic
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const handleTyping = () => {
     if (!activeRoomId || !user) return;
@@ -181,10 +177,13 @@ export default function ChatHub() {
   }, [activeRoom, user?.uid, staff]);
 
   return (
-    <div className="h-[calc(100vh-12rem)] flex gap-8 animate-fade-in-up">
-      {/* Sidebar Navigation */}
-      <Card className="w-80 border-none glass-card flex flex-col overflow-hidden shrink-0">
-        <CardHeader className="p-6 border-b border-border/30">
+    <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
+      {/* Sidebar: Mobile hidden when room active */}
+      <Card className={cn(
+        "w-full lg:w-80 border-none glass-card flex flex-col overflow-hidden shrink-0 transition-all",
+        activeRoomId ? "hidden lg:flex" : "flex"
+      )}>
+        <CardHeader className="p-4 md:p-6 border-b border-border/30">
           <div className="flex items-center justify-between mb-4">
             <CardTitle className="text-xl font-black tracking-tight">Chat Mesh</CardTitle>
             <Button variant="ghost" size="icon" className="rounded-xl"><Plus className="w-5 h-5" /></Button>
@@ -200,7 +199,7 @@ export default function ChatHub() {
           </div>
         </CardHeader>
         
-        <CardContent className="flex-1 overflow-y-auto p-3 custom-scrollbar space-y-1">
+        <CardContent className="flex-1 overflow-y-auto p-2 md:p-3 custom-scrollbar space-y-1">
           {roomsLoading ? (
             <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           ) : rooms.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => {
@@ -247,52 +246,58 @@ export default function ChatHub() {
         </CardContent>
       </Card>
 
-      {/* Primary Message Stream */}
-      <Card className="flex-1 border-none glass-card flex flex-col overflow-hidden relative">
+      {/* Main Chat Pane */}
+      <Card className={cn(
+        "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
+        !activeRoomId ? "hidden lg:flex" : "flex"
+      )}>
         {!activeRoomId ? (
-          <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40">
+          <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 p-8 text-center">
             <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center">
               <MessageSquare className="w-12 h-12 text-primary" />
             </div>
-            <div className="text-center space-y-2">
+            <div className="space-y-2">
               <p className="text-xl font-black uppercase tracking-widest">Select Communication Node</p>
               <p className="text-sm font-medium">Synchronize with your identity mesh to begin.</p>
             </div>
           </div>
         ) : (
           <>
-            <CardHeader className="p-6 border-b border-border/30 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-4">
-                 <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center">
-                    {activeRoom?.type === 'PROJECT' ? <Briefcase className="w-6 h-6 text-primary" /> : <Hash className="w-6 h-6 text-primary" />}
+            <CardHeader className="p-4 md:p-6 border-b border-border/30 flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2 md:gap-4">
+                 <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setActiveRoomId(null)}>
+                    <ChevronLeft className="w-6 h-6" />
+                 </Button>
+                 <div className="w-10 h-10 md:w-12 md:h-12 bg-primary/10 rounded-xl md:rounded-2xl flex items-center justify-center shrink-0">
+                    {activeRoom?.type === 'PROJECT' ? <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-primary" /> : <Hash className="w-5 h-5 md:w-6 md:h-6 text-primary" />}
                  </div>
-                 <div>
-                    <CardTitle className="text-xl font-black">{activeRoom?.title || 'Active Channel'}</CardTitle>
-                    <div className="flex items-center gap-2 mt-1">
+                 <div className="min-w-0">
+                    <CardTitle className="text-lg md:text-xl font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
+                    <div className="flex items-center gap-2 mt-0.5 md:mt-1">
                       <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Registry Live</span>
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Live</span>
                     </div>
                  </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-1 md:gap-2">
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className={cn("rounded-xl", isSearchingMessages && "bg-primary/10 text-primary")}
+                  className={cn("rounded-xl h-10 w-10", isSearchingMessages && "bg-primary/10 text-primary")}
                   onClick={() => setIsSearchingMessages(!isSearchingMessages)}
                 >
                   <SearchCode className="w-5 h-5" />
                 </Button>
-                <Button variant="ghost" size="icon" className="rounded-xl"><Settings2 className="w-5 h-5" /></Button>
+                <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 hidden xs:flex"><Settings2 className="w-5 h-5" /></Button>
               </div>
             </CardHeader>
 
             {isSearchingMessages && (
-              <div className="px-6 py-3 border-b border-border/30 bg-secondary/5 animate-fade-in-up">
+              <div className="px-4 md:px-6 py-3 border-b border-border/30 bg-secondary/5 animate-fade-in-up">
                  <div className="relative">
                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                    <Input 
-                    placeholder="Search mission parameters in this room..." 
+                    placeholder="Search mission parameters..." 
                     className="pl-10 h-10 rounded-xl"
                     value={msgSearchQuery}
                     onChange={e => setMsgSearchQuery(e.target.value)}
@@ -306,9 +311,7 @@ export default function ChatHub() {
               </div>
             )}
 
-            <CardContent className="flex-1 overflow-y-auto p-8 custom-scrollbar space-y-6" ref={scrollRef}>
-              {/* Pinned Messages Logic would go here (summary bar) */}
-              
+            <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
               {filteredMessages.map((msg) => {
                 const isMe = msg.senderId === user?.uid;
                 const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
@@ -317,7 +320,7 @@ export default function ChatHub() {
                 return (
                   <div key={msg.id} className={cn("flex flex-col group/msg", isMe ? "items-end" : "items-start")}>
                     <div className={cn(
-                      "max-w-[70%] space-y-1.5 relative",
+                      "max-w-[85%] md:max-w-[70%] space-y-1.5 relative",
                       isMe ? "items-end" : "items-start"
                     )}>
                       {msg.isPinned && (
@@ -336,7 +339,7 @@ export default function ChatHub() {
                       )}
 
                       <div className={cn(
-                        "p-4 rounded-3xl text-sm font-medium leading-relaxed shadow-xl group/bubble relative",
+                        "p-3 md:p-4 rounded-2xl md:rounded-3xl text-sm font-medium leading-relaxed shadow-xl group/bubble relative",
                         isMe 
                           ? "bg-primary text-primary-foreground rounded-tr-none" 
                           : "bg-secondary/10 text-foreground rounded-tl-none border border-border/50"
@@ -349,7 +352,7 @@ export default function ChatHub() {
                              <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
                              </div>
-                             <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="text-white hover:bg-white/20">
+                             <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="text-white hover:bg-white/20 h-8 w-8">
                                 <Download className="w-4 h-4" />
                              </Button>
                           </div>
@@ -357,9 +360,8 @@ export default function ChatHub() {
                           msg.content
                         )}
 
-                        {/* Hover Actions */}
                         <div className={cn(
-                          "absolute top-0 opacity-0 group-hover/bubble:opacity-100 transition-all flex gap-1 bg-card border border-border/50 rounded-full p-1 shadow-2xl z-10",
+                          "absolute top-0 opacity-0 group-hover/bubble:opacity-100 transition-all flex gap-1 bg-card border border-border/50 rounded-full p-1 shadow-2xl z-10 hidden md:flex",
                           isMe ? "-left-20" : "-right-20"
                         )}>
                           <Button variant="ghost" size="icon" onClick={() => handleReaction(msg.id, '👍')} className="h-7 w-7 rounded-full text-xs">👍</Button>
@@ -368,7 +370,6 @@ export default function ChatHub() {
                         </div>
                       </div>
 
-                      {/* Reactions Mesh */}
                       {msg.reactions && Object.entries(msg.reactions).some(([_, uids]) => uids.length > 0) && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {Object.entries(msg.reactions).map(([emoji, uids]) => (
@@ -391,7 +392,7 @@ export default function ChatHub() {
 
                       <div className="flex items-center gap-2 px-1">
                         <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40">
-                          {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm:ss') : 'Propagating...'}
+                          {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Syncing'}
                         </span>
                         {isMe && (
                           isAllRead ? (
@@ -413,15 +414,14 @@ export default function ChatHub() {
                       <div className="w-1 h-1 rounded-full bg-primary" />
                       <div className="w-1 h-1 rounded-full bg-primary" />
                    </div>
-                   {typingUsers.join(', ')} {typingUsers.length > 1 ? 'are' : 'is'} synchronizing...
+                   {typingUsers.join(', ')} synchronizing...
                 </div>
               )}
             </CardContent>
 
-            {/* Input Mesh */}
-            <div className="p-6 border-t border-border/30 bg-secondary/5">
+            <div className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
               {replyTo && (
-                <div className="mb-4 p-4 bg-primary/5 border border-primary/20 rounded-2xl flex items-center justify-between animate-fade-in-up">
+                <div className="mb-4 p-3 md:p-4 bg-primary/5 border border-primary/20 rounded-xl md:rounded-2xl flex items-center justify-between animate-fade-in-up">
                    <div className="flex items-center gap-3">
                       <Reply className="w-4 h-4 text-primary" />
                       <div className="text-[10px]">
@@ -433,26 +433,25 @@ export default function ChatHub() {
                 </div>
               )}
 
-              <form onSubmit={handleSend} className="flex gap-4">
-                <Button type="button" variant="ghost" size="icon" className="rounded-2xl border border-border/50 bg-background/50 h-14 w-14">
-                  <Paperclip className="w-6 h-6 text-muted-foreground" />
+              <form onSubmit={handleSend} className="flex gap-2 md:gap-4">
+                <Button type="button" variant="ghost" size="icon" className="rounded-xl md:rounded-2xl border border-border/50 bg-background/50 h-12 w-12 md:h-14 md:w-14 shrink-0">
+                  <Paperclip className="w-5 h-5 md:w-6 md:h-6 text-muted-foreground" />
                 </Button>
                 <div className="flex-1 relative">
                   <Input 
-                    placeholder="Enter technical brief..." 
-                    className="h-14 rounded-2xl pl-6 pr-16 bg-background border-border/50 font-medium"
+                    placeholder="Enter message..." 
+                    className="h-12 md:h-14 rounded-xl md:rounded-2xl pl-4 md:pl-6 pr-12 md:pr-16 bg-background border-border/50 font-medium text-sm"
                     value={newMessage}
                     onChange={e => { setNewMessage(e.target.value); handleTyping(); }}
                   />
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                     <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground rounded-xl"><Smile className="w-5 h-5" /></Button>
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center">
                      <Button 
                       type="submit" 
                       size="icon" 
                       disabled={isSending || !newMessage.trim()}
-                      className="h-10 w-10 rounded-xl shadow-2xl"
+                      className="h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl shadow-2xl"
                     >
-                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-5 h-5" />}
+                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 md:w-5 md:h-5" />}
                     </Button>
                   </div>
                 </div>

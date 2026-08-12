@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -66,6 +65,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { hasPermission, profile } = usePermissions();
@@ -76,6 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     setMobileOpen(false);
+    setShowMobileSearch(false);
   }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -83,11 +84,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!searchQuery.trim()) return;
     
     setIsSearching(true);
-    // Propagate to Global Search Page
     router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery.trim())}`);
     
     setTimeout(() => {
       setIsSearching(false);
+      setShowMobileSearch(false);
     }, 800);
   };
 
@@ -251,33 +252,48 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Menu className="w-6 h-6" />
             </Button>
 
-            <form onSubmit={handleSearch} className="relative max-w-lg w-full hidden sm:block">
-              {isSearching ? (
-                <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
-              ) : (
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            {/* Responsive Search Implementation */}
+            <div className={cn(
+              "flex-1 max-w-lg transition-all",
+              showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4" : "hidden sm:block"
+            )}>
+              {showMobileSearch && (
+                <Button variant="ghost" size="icon" onClick={() => setShowMobileSearch(false)}>
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
               )}
-              <input 
-                type="text" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Query OS Registry..." 
-                className={cn(
-                  "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none transition-all font-medium",
-                  isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
+              <form onSubmit={handleSearch} className="relative w-full">
+                {isSearching ? (
+                  <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
+                ) : (
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 )}
-              />
-              {!searchQuery && (
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-1 px-1.5 py-0.5 rounded border border-border/50 bg-background/50 text-[10px] font-black text-muted-foreground/60">
-                  <span>CMD</span>
-                  <span>K</span>
-                </div>
-              )}
-            </form>
+                <input 
+                  type="text" 
+                  autoFocus={showMobileSearch}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Query OS Registry..." 
+                  className={cn(
+                    "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none transition-all font-medium",
+                    isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
+                  )}
+                />
+              </form>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 lg:gap-6">
-            <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="sm:hidden"
+              onClick={() => setShowMobileSearch(true)}
+            >
+              <Search className="w-5 h-5 text-muted-foreground" />
+            </Button>
+
+            <div className="hidden xs:flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -290,9 +306,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
-              </Button>
-              <Button variant="ghost" size="icon" className="hidden md:flex rounded-2xl border border-transparent hover:border-border/50">
-                <Globe className="w-5 h-5 text-muted-foreground" />
               </Button>
             </div>
             
@@ -325,9 +338,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
                   <Settings className="w-4 h-4" /> Account Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3">
-                  <ExternalLink className="w-4 h-4" /> Public Profile
-                </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border/50" />
                 <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3">
                   <LogOut className="w-4 h-4" /> Terminate Session
@@ -337,13 +347,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 lg:p-12 custom-scrollbar liquid-mesh">
-          <div className="max-w-[1600px] mx-auto space-y-12 animate-fade-in-up">
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar liquid-mesh">
+          <div className="max-w-[1600px] mx-auto space-y-8 md:space-y-12 animate-fade-in-up">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0">
               <Link href="/dashboard" className="hover:text-primary transition-colors">OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
-                  <ChevronRight className="w-3 h-3" />
+                  <ChevronRight className="w-3 h-3 shrink-0" />
                   <span className={cn(i === arr.length - 1 && "text-primary/80")}>
                     {part.replace(/-/g, ' ')}
                   </span>
