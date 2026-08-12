@@ -19,7 +19,7 @@ export interface BaseEntity {
 
 export type ApnRole = 
   | 'SUPER_ADMIN' | 'OWNER' | 'CEO' | 'CTO' | 'CFO' | 'COO' 
-  | 'CORE_TEAM' | 'FINANCE' | 'MARKETING' | 'SUPPORT' | 'CLIENT';
+  | 'CORE_TEAM' | 'FINANCE' | 'MARKETING' | 'SUPPORT' | 'CLIENT' | 'EMPLOYEE';
 
 export interface NotificationPreferences {
   email: boolean;
@@ -54,6 +54,42 @@ export interface UserProfile extends BaseEntity {
   identityVerified?: boolean;
   notificationPreferences: NotificationPreferences;
   audioPreferences: AudioPreferences;
+}
+
+// =========================================================================
+// HUMAN RESOURCES MESH
+// =========================================================================
+
+export type OnboardingStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+export type EmploymentType = 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERN';
+export type ContractStatus = 'ACTIVE' | 'EXPIRED' | 'RENEWAL_PENDING' | 'TERMINATED';
+
+export interface CompensationData {
+  baseSalary: number;
+  currency: string;
+  payFrequency: 'MONTHLY' | 'BI_WEEKLY' | 'HOURLY';
+  bonuses: { amount: number; reason: string; date: any }[];
+  equityNodes: { percentage: number; vestingEnd: any }[];
+  bankDetails?: string; // Encrypted node
+}
+
+export interface HREmployeeProfile extends BaseEntity {
+  linkedUserId: string;
+  employeeId: string;
+  name: string;
+  officialEmail: string;
+  department: string;
+  role: string;
+  employmentType: EmploymentType;
+  startDate: any;
+  probationEndDate?: any;
+  managerId?: string;
+  contractStatus: ContractStatus;
+  leavePolicyId: string;
+  workingHoursPerWeek: number;
+  onboardingStatus: OnboardingStatus;
+  hrDocuments: { title: string; url: string; uploadedAt: any }[];
+  compensation: CompensationData;
 }
 
 // =========================================================================
@@ -97,6 +133,12 @@ export interface Project extends BaseEntity {
   progress: number; 
   status: ProjectStatus;
   health: ProjectHealth;
+  taskStats?: {
+    total: number;
+    completed: number;
+    overdue: number;
+    blocked: number;
+  };
 }
 
 export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';
@@ -199,7 +241,7 @@ export interface ExecutiveSynthesis {
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
 
-export interface NotificationEvent = 
+export type NotificationEvent = 
   | 'PROJECT_CREATED'
   | 'PROJECT_ASSIGNMENT'
   | 'PROJECT_ACTIVATED'
@@ -218,3 +260,38 @@ export interface NotificationEvent =
   | 'DOMAIN_RENEWAL_ALERT'
   | 'HOSTING_RENEWAL_ALERT'
   | 'EXECUTIVE_MONTHLY_REPORT';
+
+export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
+export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
+
+export type ChatRoomType = 'PROJECT' | 'INTERNAL' | 'DM' | 'LEADERSHIP' | 'GLOBAL';
+
+export type EmailFolder = 'INBOX' | 'SENT' | 'DRAFTS' | 'ARCHIVE' | 'TRASH';
+
+export interface EmailMessage extends BaseEntity {
+  mailboxId: string;
+  from: { email: string; name: string };
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  folder: EmailFolder;
+  isRead: boolean;
+  isStarred: boolean;
+  hasAttachments: boolean;
+  attachments: { fileName: string; size: number; url: string }[];
+  timestamp: any;
+  clientId?: string;
+  projectId?: string;
+  invoiceId?: string;
+}
+
+export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION';
+
+export interface SmsMessage {
+  to: string;
+  body: string;
+  event: SmsEvent;
+  metadata?: Record<string, any>;
+}

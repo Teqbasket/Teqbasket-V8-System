@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -42,7 +41,8 @@ import {
   Activity,
   ShieldAlert,
   Database,
-  ShieldEllipsis
+  ShieldEllipsis,
+  UserCheck
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -103,6 +103,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
+        { icon: UserCheck, label: 'HR Management', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Wallet, label: isClient ? 'Billing & Invoices' : 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Paperclip, label: 'Document Center', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
@@ -261,7 +262,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Menu className="w-6 h-6" />
             </Button>
 
-            {/* Responsive Search Implementation */}
             <div className={cn(
               "flex-1 max-w-lg transition-all",
               showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4" : "hidden sm:block"

@@ -6,6 +6,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
+import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -22,20 +23,17 @@ export async function inviteTeamMember(
   if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
 
   try {
-    // Rate limit: 20 invitations per hour per admin IP
     const rateLimit = await checkRateLimit('invite_member', 20, 3600);
     if (!rateLimit.allowed) {
       throw new Error(`Security Protocol: Invitation threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
-    // High-entropy secure token for public-facing handshake
     const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
-    expiry.setHours(expiry.getHours() + 48); // 48-hour clinical window
+    expiry.setHours(expiry.getHours() + 48);
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // 1. Create Invitation Registry Entry
     await adminDb.collection('invitations').doc(token).set({
       email: data.email,
       name: data.name,
@@ -49,13 +47,12 @@ export async function inviteTeamMember(
       isDeleted: false,
     });
 
-    // 2. Dispatch Branded Email
     const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002'}/auth/accept-invite?token=${token}`;
     
     await sendEmail(
       data.email,
       'APN Business OS: Official Team Invitation',
-      `Greetings ${data.name},\n\nYou have been invited to join the APN WebWorks Business OS as ${data.designation}.\n\nClick the link below to initialize your identity and access the registry:\n${inviteLink}\n\nThis invitation expires in 48 hours for your security. If you did not expect this, contact the Security Kernel.`
+      `Greetings ${data.name},\n\nYou have been invited to join the APN WebWorks Business OS as ${data.designation}.\n\nClick the link below to initialize your identity and access the registry:\n${inviteLink}\n\nThis invitation expires in 48 hours for your security.`
     );
 
     await logAuditEvent({
@@ -70,32 +67,29 @@ export async function inviteTeamMember(
 
     return { success: true };
   } catch (error: any) {
-    console.error('[ADMIN OPS] Invite Error:', error);
     return { success: false, error: error.message };
   }
 }
 
 export async function verifyInviteToken(token: string) {
   try {
-    // Brute force protection on token verification
     const rateLimit = await checkRateLimit('verify_token', 10, 60);
     if (!rateLimit.allowed) throw new Error('Security Protocol: Too many verification attempts.');
 
     if (!token || token.length < 32) return { valid: false, error: 'Malformed invitation node.' };
 
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
-    
     if (!inviteDoc.exists) return { valid: false, error: 'Invalid invitation token.' };
     
     const data = inviteDoc.data()!;
-    if (data.status !== 'pending') return { valid: false, error: 'Invitation has already been utilized.' };
+    if (data.status !== 'pending') return { valid: false, error: 'Invitation utilized.' };
     
     const expiresAt = (data.expiresAt as admin.firestore.Timestamp).toDate();
-    if (new Date() > expiresAt) return { valid: false, error: 'Invitation has reached its temporal terminus (expired).' };
+    if (new Date() > expiresAt) return { valid: false, error: 'Invitation expired.' };
 
     return { valid: true, data };
   } catch (error: any) {
-    return { valid: false, error: error.message || 'Security Kernel Handshake Timeout' };
+    return { valid: false, error: error.message };
   }
 }
 
@@ -107,7 +101,6 @@ export async function finalizeOnboarding(token: string, password: string) {
   const isClient = inviteData.roles?.includes('CLIENT');
 
   try {
-    // 1. Create Firebase Auth Node
     const authUser = await adminAuth.createUser({
       email: inviteData.email,
       displayName: inviteData.name,
@@ -116,19 +109,17 @@ export async function finalizeOnboarding(token: string, password: string) {
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // 2. Initialize Identity Mesh
     await adminDb.collection('users').doc(authUser.uid).set({
       uid: authUser.uid,
       email: inviteData.email,
       roles: inviteData.roles,
       permissions: [],
-      status: 'active', // Clients are active immediately, staff pending approval
+      status: isClient ? 'active' : 'pending_approval',
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     });
 
-    // 3. Initialize Staff Registry only if NOT a client
     if (!isClient) {
       await adminDb.collection('staff_members').doc(authUser.uid).set({
         uid: authUser.uid,
@@ -143,11 +134,10 @@ export async function finalizeOnboarding(token: string, password: string) {
         isDeleted: false,
       });
 
-      // Staff status remains pending_approval
-      await adminDb.collection('users').doc(authUser.uid).update({ status: 'pending_approval' });
+      // --- AUTOMATIC HR STABILIZATION ---
+      await stabilizeHREmployeeProfile(authUser.uid, inviteData);
     }
 
-    // 4. Mark Invite as Stabilized (Invalidate Token)
     await adminDb.collection('invitations').doc(token).update({
       status: 'stabilized',
       stabilizedAt: timestamp,
@@ -165,7 +155,6 @@ export async function finalizeOnboarding(token: string, password: string) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[AUTH OPS] Onboarding Error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -178,6 +167,7 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { onboardingStatus: 'COMPLETED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     
     await batch.commit();
 
@@ -204,16 +194,14 @@ export async function createUserNode(
   if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
 
   try {
-    // 1. Create in Firebase Auth
     const authUser = await adminAuth.createUser({
       email: data.email,
       displayName: data.name,
-      password: crypto.randomBytes(16).toString('hex'), // Initial secure temp password
+      password: crypto.randomBytes(16).toString('hex'),
     });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // 2. Initialize Identity Mesh (users)
     await adminDb.collection('users').doc(authUser.uid).set({
       uid: authUser.uid,
       email: data.email,
@@ -225,7 +213,6 @@ export async function createUserNode(
       isDeleted: false,
     });
 
-    // 3. Initialize Staff Registry (profile)
     await adminDb.collection('staff_members').doc(authUser.uid).set({
       uid: authUser.uid,
       email: data.email,
@@ -239,6 +226,9 @@ export async function createUserNode(
       isDeleted: false,
     });
 
+    // --- AUTOMATIC HR STABILIZATION ---
+    await stabilizeHREmployeeProfile(authUser.uid, data);
+
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
@@ -251,7 +241,6 @@ export async function createUserNode(
 
     return { success: true, uid: authUser.uid };
   } catch (error: any) {
-    console.error('[ADMIN OPS] Create User Error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -267,6 +256,7 @@ export async function updateUserRoles(
   try {
     const userRef = adminDb.collection('users').doc(targetUid);
     const staffRef = adminDb.collection('staff_members').doc(targetUid);
+    const hrRef = adminDb.collection('hr_employees').doc(targetUid);
     
     const oldUser = await userRef.get();
     const oldRoles = oldUser.exists ? oldUser.data()?.roles : [];
@@ -274,6 +264,11 @@ export async function updateUserRoles(
     const batch = adminDb.batch();
     batch.update(userRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(staffRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    
+    const hrDoc = await hrRef.get();
+    if (hrDoc.exists) {
+      batch.update(hrRef, { role: roles[0] || 'AGENT', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    }
     
     await batch.commit();
 
@@ -335,6 +330,7 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { contractStatus: 'TERMINATED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     
     await batch.commit();
 
@@ -361,6 +357,7 @@ export async function reactivateUserNode(adminUid: string, targetUid: string) {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { contractStatus: 'ACTIVE', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     
     await batch.commit();
 
