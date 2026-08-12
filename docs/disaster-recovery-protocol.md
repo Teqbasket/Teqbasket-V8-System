@@ -1,3 +1,4 @@
+
 # APN WebWorks - Disaster Recovery & Backup Protocol
 
 ## 1. Executive Summary
@@ -14,17 +15,16 @@ This protocol establishes the clinical framework for the stabilization and resto
 *   **Object Versioning**: Enabled for all buckets (`media`, `clients`, `identity`). Prevents accidental purge of mission-critical documents.
 *   **Replication**: Cross-region replication active for the `clients` mesh to ensure high-fidelity availability.
 
-### 2.3 Configuration & Metadata
-*   **Secret Mesh**: All environment variables and technical tokens are versioned within the Secure Environment Kernel (GCP Secret Manager).
-*   **IaC Registry**: Security rules and infrastructure parameters are versioned within the primary Git repository.
+## 3. Clinical Data Retention Cycle
+To maintain peak operational velocity and compliance, the following retention mesh is enforced:
 
-## 3. Retention Policy
-| Registry Node | Hot Storage (Days) | Cold Archive (Years) | Priority |
+| Registry Node | Hot Storage (Days) | Cold Archive (Years) | Archival Trigger |
 | :--- | :--- | :--- | :--- |
-| Identity Mesh | 30 | 5 | CRITICAL |
-| Financial Ledger | 90 | 7 | CRITICAL |
-| Project Artifacts | 30 | 2 | HIGH |
-| Audit/Activity Logs | 14 | 1 | MEDIUM |
+| Identity Mesh | 30 | 5 | Administrative Review |
+| Financial Ledger | 90 | 7 | Annual Audit |
+| Project Artifacts | 30 | 2 | Mission Completion + 30d |
+| Audit/Activity Logs | 14 | 1 | Automatic (90-day cycle) |
+| Security Events | 7 | 5 | Immediate Investigation |
 
 ## 4. Restoration Drill Protocol (RDP)
 To ensure the protocol is not merely theoretical, the following "Handshake Test" is executed on the 1st of every month:
@@ -37,4 +37,4 @@ To ensure the protocol is not merely theoretical, the following "Handshake Test"
 In the event of a total node failure, the **Master Admin** (`teqbasketcanada@gmail.com`) is authorized to initialize the "Planetary Reset" sequence via the Google Cloud Console using the recovery tokens stored in the offline vault.
 
 ---
-*Authorized by APN Security Kernel • Revision 1.0.0*
+*Authorized by APN Security Kernel • Revision 1.1.0*

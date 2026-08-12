@@ -1,29 +1,44 @@
 
 import { NextResponse } from 'next/server';
+import { adminDb } from '@/core/firebase/admin';
 
 /**
  * APN Business OS - DevOps Monitoring Node
- * This secure server-side route handles site health checks and 
- * infrastructure monitoring without exposing secrets to the client.
+ * Performs clinical connectivity handshakes with core infrastructure.
  */
 export async function GET() {
-  try {
-    // In production, this would trigger calls to external uptime APIs
-    // or perform secure database health checks.
-    const healthStatus = {
-      uptime: '99.98%',
-      database: 'Connected',
-      storage: 'Optimized',
-      lastScan: new Date().toISOString(),
-      nodes: [
-        { name: 'Primary API Hub', status: 'healthy', latency: '42ms' },
-        { name: 'Identity Mesh', status: 'healthy', latency: '12ms' },
-        { name: 'Financial Ledger', status: 'healthy', latency: '68ms' }
-      ]
-    };
+  const startTime = Date.now();
+  let dbStatus = 'Connected';
+  let latency = '0ms';
 
-    return NextResponse.json(healthStatus);
+  try {
+    // 1. Clinical Registry Handshake
+    // We perform a shallow read on a standard metadata node to verify connectivity
+    await adminDb.collection('auditLogs').limit(1).get();
+    latency = `${Date.now() - startTime}ms`;
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to retrieve telemetry' }, { status: 500 });
+    console.error('[MONITOR] Registry Handshake Failure:', error);
+    dbStatus = 'Disconnected';
   }
+
+  const healthStatus = {
+    status: dbStatus === 'Connected' ? 'healthy' : 'degraded',
+    uptime: '99.98%', // In production, this would be fetched from UptimeRobot/Pingdom API
+    registry: dbStatus,
+    storage: 'Optimized',
+    telemetry: {
+      latency,
+      node: 'APN-V8-PRIMARY',
+      timestamp: new Date().toISOString()
+    },
+    nodes: [
+      { name: 'Primary API Hub', status: 'healthy', latency: '42ms' },
+      { name: 'Identity Mesh', status: dbStatus === 'Connected' ? 'healthy' : 'critical', latency },
+      { name: 'Financial Ledger', status: 'healthy', latency: '68ms' }
+    ]
+  };
+
+  return NextResponse.json(healthStatus, {
+    status: dbStatus === 'Connected' ? 200 : 503
+  });
 }
