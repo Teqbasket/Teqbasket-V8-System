@@ -58,7 +58,9 @@ import {
   PieChart,
   ShieldAlert,
   Banknote,
-  Receipt
+  Receipt,
+  TriangleAlert,
+  BarChart3
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -217,7 +219,7 @@ export default function ProjectDetailNode() {
     return index === -1 ? 0 : index;
   }, [project]);
 
-  // --- FINANCIAL TELEMETRY CALCULATIONS ---
+  // --- FINANCIAL & BUDGET TELEMETRY CALCULATIONS ---
   const financeMetrics = useMemo(() => {
     const totalIncome = projectIncome.reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     const totalExpenses = projectExpenses.reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
@@ -225,8 +227,35 @@ export default function ProjectDetailNode() {
     const margin = totalIncome > 0 ? (grossProfit / totalIncome) * 100 : 0;
     const outstanding = projectInvoices.filter(i => i.status !== 'PAID').reduce((acc, curr) => acc + (curr.balance || 0), 0);
     const projectCost = project?.cost || 0;
+    const totalBudget = project?.budget || 0;
+    const threshold = project?.budgetWarningThreshold || 0.8;
 
-    return { totalIncome, totalExpenses, grossProfit, margin, outstanding, projectCost };
+    // Category Level Actual vs Budget
+    const catBudgets = project?.categoryBudgets || {};
+    const categoryActuals: Record<string, number> = {};
+    projectExpenses.forEach(exp => {
+      const cat = exp.category;
+      if (cat) categoryActuals[cat] = (categoryActuals[cat] || 0) + (exp.amount || 0);
+    });
+
+    const budgetStatus = totalBudget > 0 ? (totalExpenses / totalBudget) : 0;
+    const isAtThreshold = budgetStatus >= threshold;
+    const isOverBudget = budgetStatus >= 1.0;
+
+    return { 
+      totalIncome, 
+      totalExpenses, 
+      grossProfit, 
+      margin, 
+      outstanding, 
+      projectCost, 
+      totalBudget, 
+      categoryActuals, 
+      catBudgets,
+      budgetStatus: budgetStatus * 100,
+      isAtThreshold,
+      isOverBudget
+    };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
   const handleCreateTask = async () => {
@@ -355,6 +384,27 @@ export default function ProjectDetailNode() {
                  )}
               </div>
            </Card>
+
+           {isStaffMember && canSeeFinance && (
+             <Card className={cn(
+               "border-none glass-card p-8 border-l-4",
+               financeMetrics.isOverbudget ? "border-destructive bg-destructive/5" : financeMetrics.isAtThreshold ? "border-orange-500 bg-orange-500/5" : "border-primary"
+             )}>
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-primary mb-6">Budget Threshold</h3>
+                <div className="space-y-4">
+                   <div className="flex justify-between items-end mb-1">
+                      <span className="text-[10px] font-black uppercase opacity-60">Utilization</span>
+                      <span className={cn("text-xl font-black", financeMetrics.isAtThreshold ? "text-orange-600" : "")}>{financeMetrics.budgetStatus.toFixed(1)}%</span>
+                   </div>
+                   <Progress value={financeMetrics.budgetStatus} className={cn("h-1.5", financeMetrics.isOverbudget ? "[&>div]:bg-destructive" : financeMetrics.isAtThreshold ? "[&>div]:bg-orange-500" : "")} />
+                   {financeMetrics.isAtThreshold && (
+                     <div className="flex items-center gap-2 pt-2 text-[8px] font-black text-orange-600 uppercase tracking-widest">
+                        <TriangleAlert className="w-3 h-3" /> Warning: Threshold Reached
+                     </div>
+                   )}
+                </div>
+             </Card>
+           )}
         </div>
 
         <div className="lg:col-span-3">
@@ -432,38 +482,71 @@ export default function ProjectDetailNode() {
                </div>
 
                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  <Card className="lg:col-span-2 border-none glass-card overflow-hidden">
-                     <CardHeader className="p-8 border-b border-border/30">
-                        <CardTitle className="text-xl font-black flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Financial Registry</CardTitle>
-                     </CardHeader>
-                     <CardContent className="p-0">
-                        <div className="overflow-x-auto">
-                           <table className="w-full text-left">
-                              <thead className="bg-secondary/5 border-b border-border/10">
-                                 <tr>
-                                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Transaction Node</th>
-                                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Value</th>
-                                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                                 </tr>
-                              </thead>
-                              <tbody className="divide-y divide-border/10">
-                                 {[...projectIncome, ...projectExpenses].sort((a, b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0)).map((entry) => (
-                                   <tr key={entry.id} className="hover:bg-secondary/5 transition-all">
-                                      <td className="p-6">
-                                         <p className="font-bold text-sm">{entry.category}</p>
-                                         <p className="text-[9px] font-mono opacity-60 uppercase">{entry.displayId} • {entry.type}</p>
-                                      </td>
-                                      <td className={cn("p-6 font-black", entry.type === 'INCOME' ? "text-primary" : "text-destructive")}>
-                                         {entry.type === 'INCOME' ? '+' : '-'}${entry.amount?.toLocaleString()}
-                                      </td>
-                                      <td className="p-6"><StatusIndicator status={entry.status === 'APPROVED' ? 'success' : 'pending'} label={entry.status} /></td>
-                                   </tr>
-                                 ))}
-                              </tbody>
-                           </table>
-                        </div>
-                     </CardContent>
-                  </Card>
+                  <div className="lg:col-span-2 space-y-8">
+                     {/* Category Budget Mesh */}
+                     <Card className="border-none glass-card overflow-hidden">
+                        <CardHeader className="p-8 border-b border-border/30">
+                           <CardTitle className="text-xl font-black flex items-center gap-3"><BarChart3 className="w-6 h-6 text-primary" /> Budget Utilization Mesh</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-8 space-y-8">
+                           {Object.keys(financeMetrics.catBudgets).length === 0 ? (
+                             <p className="text-xs font-bold text-muted-foreground italic">No category allocations established for this mission.</p>
+                           ) : (
+                             Object.entries(financeMetrics.catBudgets).map(([cat, budget]) => {
+                               const actual = financeMetrics.categoryActuals[cat] || 0;
+                               const perc = budget > 0 ? (actual / budget) * 100 : 0;
+                               const isOver = actual > budget;
+                               
+                               return (
+                                 <div key={cat} className="space-y-3">
+                                    <div className="flex justify-between items-end">
+                                       <div>
+                                          <p className="text-sm font-black">{cat}</p>
+                                          <p className="text-[9px] font-bold text-muted-foreground uppercase">Actual: ${actual.toLocaleString()} / Limit: ${budget.toLocaleString()}</p>
+                                       </div>
+                                       <span className={cn("text-sm font-black", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
+                                    </div>
+                                    <Progress value={Math.min(100, perc)} className={cn("h-1.5", isOver ? "[&>div]:bg-destructive" : perc > 80 ? "[&>div]:bg-orange-500" : "")} />
+                                 </div>
+                               );
+                             })
+                           )}
+                        </CardContent>
+                     </Card>
+
+                     <Card className="border-none glass-card overflow-hidden">
+                        <CardHeader className="p-8 border-b border-border/30">
+                           <CardTitle className="text-xl font-black flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Financial Registry</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                           <div className="overflow-x-auto">
+                              <table className="w-full text-left">
+                                 <thead className="bg-secondary/5 border-b border-border/10">
+                                    <tr>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Transaction Node</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Value</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
+                                    </tr>
+                                 </thead>
+                                 <tbody className="divide-y divide-border/10">
+                                    {[...projectIncome, ...projectExpenses].sort((a, b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0)).map((entry) => (
+                                    <tr key={entry.id} className="hover:bg-secondary/5 transition-all">
+                                       <td className="p-6">
+                                          <p className="font-bold text-sm">{entry.category}</p>
+                                          <p className="text-[9px] font-mono opacity-60 uppercase">{entry.displayId} • {entry.type}</p>
+                                       </td>
+                                       <td className={cn("p-6 font-black", entry.type === 'INCOME' ? "text-primary" : "text-destructive")}>
+                                          {entry.type === 'INCOME' ? '+' : '-'}${entry.amount?.toLocaleString()}
+                                       </td>
+                                       <td className="p-6"><StatusIndicator status={entry.status === 'APPROVED' ? 'success' : 'pending'} label={entry.status} /></td>
+                                    </tr>
+                                    ))}
+                                 </tbody>
+                              </table>
+                           </div>
+                        </CardContent>
+                     </Card>
+                  </div>
 
                   <div className="space-y-8">
                      <Card className="border-none glass-card p-8 bg-destructive/5 border border-destructive/20">
@@ -569,7 +652,10 @@ export default function ProjectDetailNode() {
       {/* Initiation Dialog (Staff Only) - Simplified for brevity in this snippet as it remains the same */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
-          <DialogHeader><DialogTitle className="text-3xl font-black tracking-tight">Task Injection</DialogTitle></DialogHeader>
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">Task Injection</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Initialize a new mission task node.</DialogDescription>
+          </DialogHeader>
           <div className="py-6 space-y-6">
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input placeholder="e.g. Phase 1" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 text-lg font-bold" /></div>
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Objective</Label><Textarea placeholder="Define requirements..." className="min-h-[120px] rounded-3xl" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>

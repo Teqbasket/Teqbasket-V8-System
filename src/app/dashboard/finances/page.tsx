@@ -48,7 +48,9 @@ import {
   Info,
   Upload,
   File,
-  Image as ImageIcon
+  Image as ImageIcon,
+  BarChart3,
+  TriangleAlert
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -93,11 +95,10 @@ const CURRENCIES = [
 const INVOICE_STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'VOID', 'REFUNDED'];
 
 const EXPENSE_CATEGORIES = [
-  'Domain',
+  'Contractor',
   'Hosting',
   'SSL',
   'Software',
-  'Contractor',
   'Design Asset',
   'API',
   'Marketing',
@@ -155,7 +156,29 @@ function ExecutiveFinanceHub({
     lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
 
-  // --- DEPENDENT SELECTOR MESH ---
+  // --- BUDGET INTELLIGENCE MESH ---
+  const budgetAnalytics = useMemo(() => {
+    const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
+    const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
+    
+    const catBudgets: Record<string, { allocated: number, spent: number }> = {};
+    EXPENSE_CATEGORIES.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
+    
+    projects.forEach(p => {
+      if (p.categoryBudgets) {
+        Object.entries(p.categoryBudgets).forEach(([cat, amt]) => {
+          if (catBudgets[cat]) catBudgets[cat].allocated += (amt as number);
+        });
+      }
+    });
+
+    expenses.filter(e => e.status === 'APPROVED').forEach(e => {
+      if (catBudgets[e.category]) catBudgets[e.category].spent += (e.amount || 0);
+    });
+
+    return { totalAllocated, totalSpent, catBudgets };
+  }, [projects, expenses]);
+
   const availableProjects = useMemo(() => {
     if (!invoiceForm.clientId) return projects;
     return projects.filter((p: any) => p.clientId === invoiceForm.clientId);
@@ -194,18 +217,14 @@ function ExecutiveFinanceHub({
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      
-      // Validation Check
       if (file.size > 10 * 1024 * 1024) {
         toast({ variant: "destructive", title: "Scale Violation", description: "Artifact exceeds 10MB clinical limit." });
         continue;
       }
-
       const timestamp = Date.now();
       const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       const storagePath = `finance/${user.uid}/${timestamp}_${safeName}`;
       const storageRef = ref(storage, storagePath);
-
       const uploadTask = uploadBytesResumable(storageRef, file);
 
       uploadTask.on('state_changed',
@@ -220,13 +239,7 @@ function ExecutiveFinanceHub({
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({
             ...prev,
-            attachments: [...prev.attachments, { 
-              name: file.name, 
-              url, 
-              size: file.size, 
-              mimeType: file.type,
-              uploadedAt: new Date()
-            }]
+            attachments: [...prev.attachments, { name: file.name, url, size: file.size, mimeType: file.type, uploadedAt: new Date() }]
           }));
           setUploadProgress(prev => {
             const next = { ...prev };
@@ -246,7 +259,6 @@ function ExecutiveFinanceHub({
         ...form,
         status: hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) ? 'APPROVED' : 'PENDING'
       });
-
       if (result.success) {
         toast({ title: "Capital Node Stabilized" });
         setIsDialogOpen(false);
@@ -270,21 +282,11 @@ function ExecutiveFinanceHub({
         unitPrice: parseFloat(item.unitPrice as string) || 0,
         total: (parseFloat(item.unitPrice as string) || 0) * (item.quantity || 1)
       }));
-
       const subtotal = lineItems.reduce((acc, curr) => acc + curr.total, 0);
       const discount = parseFloat(invoiceForm.discount) || 0;
       const taxRate = parseFloat(invoiceForm.taxRate) || 0;
       const tax = (subtotal - discount) * (taxRate / 100);
-
-      const result = await createInvoiceNode({
-        ...invoiceForm,
-        lineItems,
-        amount: subtotal,
-        discount,
-        tax,
-        taxRate
-      } as any);
-
+      const result = await createInvoiceNode({ ...invoiceForm, lineItems, amount: subtotal, discount, tax, taxRate } as any);
       if (result.success) {
         toast({ title: "Invoice Generated", description: `Unique number: ${result.displayId}` });
         setIsInvoiceDialogOpen(false);
@@ -333,10 +335,7 @@ function ExecutiveFinanceHub({
     const cleanPrice = addon.price ? parseFloat(addon.price.replace(/[^0-9.]/g, '')) : 0;
     setInvoiceForm(prev => ({
       ...prev,
-      lineItems: [
-        ...prev.lineItems,
-        { description: `Add-on: ${addon.name} (${pkgName})`, quantity: 1, unitPrice: cleanPrice.toString() }
-      ]
+      lineItems: [...prev.lineItems, { description: `Add-on: ${addon.name} (${pkgName})`, quantity: 1, unitPrice: cleanPrice.toString() }]
     }));
     toast({ title: "Add-on Ingested", description: `Extension "${addon.name}" injected.` });
   };
@@ -421,6 +420,7 @@ function ExecutiveFinanceHub({
             <TabsTrigger value="income" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Revenue Ledger</TabsTrigger>
             <TabsTrigger value="expenses" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Expenditure</TabsTrigger>
             <TabsTrigger value="invoices" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Invoices</TabsTrigger>
+            <TabsTrigger value="budgets" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Budget Oversight</TabsTrigger>
           </TabsList>
           
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:max-w-3xl">
@@ -576,6 +576,73 @@ function ExecutiveFinanceHub({
                </div>
              </Card>
            )}
+        </TabsContent>
+
+        <TabsContent value="budgets" className="animate-fade-in-up space-y-12">
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="border-none glass-card p-10 space-y-8">
+                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Cross-Project Ingestion</h3>
+                 <div className="space-y-6">
+                    <div className="space-y-2">
+                       <div className="flex justify-between items-end">
+                          <span className="text-[10px] font-black uppercase opacity-60">Global Utilization</span>
+                          <span className="text-xl font-black">{budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100).toFixed(1) : 0}%</span>
+                       </div>
+                       <Progress value={budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100) : 0} className="h-2" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-6 pt-4">
+                       <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                          <p className="text-[9px] font-black uppercase text-muted-foreground">Total Allocated</p>
+                          <p className="text-lg font-black">${budgetAnalytics.totalAllocated.toLocaleString()}</p>
+                       </div>
+                       <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                          <p className="text-[9px] font-black uppercase text-muted-foreground">Actual Combined</p>
+                          <p className="text-lg font-black">${budgetAnalytics.totalSpent.toLocaleString()}</p>
+                       </div>
+                    </div>
+                 </div>
+              </Card>
+
+              <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 flex flex-col justify-center gap-6">
+                 <div className="flex items-center gap-4">
+                    <ShieldCheck className="w-8 h-8 text-primary" />
+                    <div>
+                       <h4 className="text-xl font-black tracking-tight">Oversight Protocol</h4>
+                       <p className="text-sm font-medium text-muted-foreground">Systematic budget synchronization across all mission nodes.</p>
+                    </div>
+                 </div>
+                 <p className="text-xs text-muted-foreground leading-relaxed font-medium">
+                    This mesh visualizes the aggregate limits defined within individual project registries against clinical expenditure records. Approved expenses are processed in real-time.
+                 </p>
+              </div>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {Object.entries(budgetAnalytics.catBudgets).map(([cat, val]) => {
+                const perc = val.allocated > 0 ? (val.spent / val.allocated * 100) : 0;
+                const isOver = val.spent > val.allocated && val.allocated > 0;
+                
+                return (
+                  <Card key={cat} className={cn("border-none glass-card p-8 space-y-6", isOver && "border-l-4 border-destructive bg-destructive/5")}>
+                     <div className="flex justify-between items-start">
+                        <Badge variant="outline" className="font-black">{cat}</Badge>
+                        {isOver && <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" />}
+                     </div>
+                     <div className="space-y-4">
+                        <div className="flex justify-between items-end">
+                           <span className="text-[10px] font-bold opacity-60">Status</span>
+                           <span className={cn("text-lg font-black", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
+                        </div>
+                        <Progress value={Math.min(100, perc)} className={cn("h-1", isOver ? "[&>div]:bg-destructive" : "")} />
+                        <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                           <span>Exp: ${val.spent.toLocaleString()}</span>
+                           <span>Lim: ${val.allocated.toLocaleString()}</span>
+                        </div>
+                     </div>
+                  </Card>
+                );
+              })}
+           </div>
         </TabsContent>
       </Tabs>
 
@@ -793,7 +860,7 @@ function ExecutiveFinanceHub({
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Method</Label>
                    <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
-                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                          <SelectItem value="Corporate Card">Corporate Card</SelectItem>
@@ -988,7 +1055,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                          <td className="p-6"><p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>{inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Outstanding: {inv.currency} {inv.balance.toLocaleString()}</p>}</td>
                          <td className="p-6 text-xs uppercase font-medium">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
                          <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
-                         <td className="p-6 text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl rounded-xl">{inv.status === 'PAID' ? <FileText className="w-3.5 h-3.5" /> : <CreditCard className="w-3.5 h-3.5" />}{inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}</Button></Link></td>
+                         <td className="p-6 text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl rounded-xl">{inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}</Button></Link></td>
                        </tr>
                      ))}</tbody>
                  </table>

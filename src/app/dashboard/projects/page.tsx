@@ -17,7 +17,10 @@ import {
   UserPlus,
   Edit3,
   Zap,
-  ArrowUpRight
+  ArrowUpRight,
+  TrendingUp,
+  TriangleAlert,
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -48,6 +51,18 @@ import { format, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
+
+const BUDGET_CATEGORIES = [
+  'Contractor',
+  'Hosting',
+  'SSL',
+  'Software',
+  'Design Asset',
+  'API',
+  'Marketing',
+  'Travel',
+  'Other'
+];
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -84,6 +99,8 @@ export default function ProjectDesk() {
     serviceId: '',
     cost: '',
     budget: '',
+    budgetWarningThreshold: '0.8',
+    categoryBudgets: {} as Record<string, string>,
     startDate: '',
     targetDate: '',
     priority: 'NORMAL',
@@ -97,12 +114,27 @@ export default function ProjectDesk() {
     if (!user) return;
     setIsProcessing(true);
     try {
-      const result = await createProjectNode(form);
+      // Clean category budgets
+      const cleanCategoryBudgets: Record<string, number> = {};
+      Object.entries(form.categoryBudgets).forEach(([cat, val]) => {
+        if (val) cleanCategoryBudgets[cat] = parseFloat(val);
+      });
+
+      const payload = {
+        ...form,
+        cost: parseFloat(form.cost) || 0,
+        budget: parseFloat(form.budget) || 0,
+        budgetWarningThreshold: parseFloat(form.budgetWarningThreshold) || 0.8,
+        categoryBudgets: cleanCategoryBudgets
+      };
+
+      const result = await createProjectNode(payload);
       if (result.success) {
         toast({ title: "Node Stabilized", description: `Project ${result.displayId} has been propagated.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
+          budgetWarningThreshold: '0.8', categoryBudgets: {},
           startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: []
         });
       } else {
@@ -293,70 +325,105 @@ export default function ProjectDesk() {
       {/* Initiation Dialog (Staff Only) */}
       {!isClient && (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
               <DialogTitle className="text-3xl font-black tracking-tight">Project Initiation</DialogTitle>
               <DialogDescription className="text-lg font-medium">Orchestrate a clinical production node within the APN mesh.</DialogDescription>
             </DialogHeader>
-            <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
+                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Identity & Scope</h3>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label>
-                      <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} />
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Title</Label>
+                      <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target Entity (Client)</Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                         <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Client" /></SelectTrigger>
-                         <SelectContent>{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                         <SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative</Label>
-                      <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px]" />
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Narrative</Label>
+                      <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
                     </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Start Date</Label>
+                           <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="h-11 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target Date</Label>
+                           <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} className="h-11 rounded-xl" />
+                        </div>
+                     </div>
                   </div>
-                  <div className="space-y-6">
-                     <div className="grid grid-cols-2 gap-4">
+
+                  <div className="space-y-8">
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-4 h-4" /> Capital & Budget Mesh</h3>
+                     
+                     <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Cost</Label>
-                           <Input type="number" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} />
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Fee (Cost)</Label>
+                           <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Budget</Label>
-                           <Input type="number" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} />
-                        </div>
-                     </div>
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Date</Label>
-                           <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} />
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Date</Label>
-                           <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} />
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Total Limit (Budget)</Label>
+                           <Input type="number" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background font-black" />
                         </div>
                      </div>
-                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority</Label>
-                        <Select value={form.priority} onValueChange={(v: any) => setForm({...form, priority: v})}>
-                           <SelectTrigger><SelectValue /></SelectTrigger>
-                           <SelectContent>
-                              <SelectItem value="NORMAL">Normal</SelectItem>
-                              <SelectItem value="HIGH">High</SelectItem>
-                              <SelectItem value="URGENT">Urgent</SelectItem>
-                           </SelectContent>
-                        </Select>
+
+                     <div className="space-y-6">
+                        <div className="flex justify-between items-center px-1">
+                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Category Allocations</h4>
+                           <div className="flex items-center gap-3">
+                              <Label className="text-[9px] font-black uppercase opacity-60">Alert Threshold</Label>
+                              <Select value={form.budgetWarningThreshold} onValueChange={v => setForm({...form, budgetWarningThreshold: v})}>
+                                 <SelectTrigger className="h-8 w-20 rounded-lg text-[10px] font-black"><SelectValue /></SelectTrigger>
+                                 <SelectContent className="rounded-xl">
+                                    <SelectItem value="0.7">70%</SelectItem>
+                                    <SelectItem value="0.8">80%</SelectItem>
+                                    <SelectItem value="0.9">90%</SelectItem>
+                                    <SelectItem value="1.0">100%</SelectItem>
+                                 </SelectContent>
+                              </Select>
+                           </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                           {BUDGET_CATEGORIES.map(cat => (
+                             <div key={cat} className="space-y-1.5">
+                                <Label className="text-[9px] font-black uppercase opacity-40 ml-1">{cat}</Label>
+                                <Input 
+                                  type="number" 
+                                  placeholder="0.00" 
+                                  value={form.categoryBudgets[cat] || ''} 
+                                  onChange={e => setForm({
+                                    ...form, 
+                                    categoryBudgets: { ...form.categoryBudgets, [cat]: e.target.value }
+                                  })}
+                                  className="h-10 rounded-xl bg-secondary/5 text-xs"
+                                />
+                             </div>
+                           ))}
+                        </div>
+                     </div>
+
+                     <div className="p-4 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-3">
+                        <TriangleAlert className="w-4 h-4 text-orange-500 shrink-0" />
+                        <p className="text-[9px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                          Warnings will be dispatched to authorized executives when expenditure reaches {parseFloat(form.budgetWarningThreshold)*100}% of allocations.
+                        </p>
                      </div>
                   </div>
                </div>
             </div>
             <DialogFooter className="pt-8 border-t border-border/20">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
-              <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId} className="px-12 shadow-2xl">
+              <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
-                Stabilize Node
+                Propagate Mission Node
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -424,7 +491,7 @@ export default function ProjectDesk() {
             ))}
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)}>Abort</Button>
+            <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={handleUpdateTeam} disabled={isProcessing} className="px-12 shadow-2xl">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               Synchronize Team

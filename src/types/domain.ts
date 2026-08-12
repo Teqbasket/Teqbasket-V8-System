@@ -174,6 +174,8 @@ export interface Project extends BaseEntity {
   description: string;
   cost: number;
   budget: number;
+  categoryBudgets?: Record<string, number>;
+  budgetWarningThreshold?: number; // 0.0 to 1.0
   startDate?: any;
   targetDate?: any;
   actualCompletionDate?: any;
