@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -18,7 +17,8 @@ import {
   MessageSquare,
   Search,
   ChevronRight,
-  Monitor
+  Monitor,
+  Switch as SwitchIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { stabilizeNotificationTemplate, testTemplatePropagation } from '@/app/actions/notification-templates';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
