@@ -6,6 +6,7 @@ import { generateAPNId } from '@/lib/id-generator';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createBookingCheckoutSession } from '@/services/billing';
+import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
@@ -55,11 +56,14 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
         }
       }
 
-      // 3. Dispatch Notifications via Mesh
-      const adminEmail = 'teqbasketcanada@gmail.com'; 
-      const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
-      if (!adminSnap.empty) {
-        await dispatchNotification('BOOKING_SUBMITTED', adminSnap.docs[0].id, {
+      // 3. Resolve Executive Mesh for Internal Alerts
+      const adminsSnap = await adminDb.collection('users')
+        .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
+        .limit(10)
+        .get();
+      
+      const notificationPromises = adminsSnap.docs.map(doc => 
+        dispatchNotification('BOOKING_SUBMITTED', doc.id, {
           displayId,
           company: data.company,
           name: data.name,
@@ -67,10 +71,21 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
           resource: 'bookings',
           resourceId: docRef.id,
           severity: data.advancePayment ? 'critical' : 'info'
-        });
-      }
-    } catch (propagationError) {
-      console.warn('[BOOKING KERNEL] Secondary Propagation Anomaly:', propagationError);
+        })
+      );
+
+      // 4. Client Handshake Confirmation Email
+      notificationPromises.push(sendEmail(
+        data.email,
+        'APN WebWorks: Project Initiation Node Stabilized',
+        `Greetings ${data.name},\n\nYour service request (${displayId}) for ${data.company || 'your entity'} has been clinically stabilized in the APN Business OS registry.\n\nTechnical discovery will initiate within 12 operational hours.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED`
+      ).catch(e => console.error('[BOOKING KERNEL] Client email failed:', e.message)));
+
+      await Promise.all(notificationPromises);
+      console.log(`[BOOKING KERNEL] Propagation mesh completed for ${displayId}`);
+
+    } catch (propagationError: any) {
+      console.warn('[BOOKING KERNEL] Secondary Propagation Anomaly:', propagationError.message);
       // We continue since the record is already stabilized in Firestore
     }
 

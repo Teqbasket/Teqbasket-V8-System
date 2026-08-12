@@ -5,6 +5,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { finalizeInvoicePayment } from '@/app/actions/finance';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
 
 /**
@@ -52,18 +53,22 @@ export async function POST(request: Request) {
                 updatedAt: timestamp
               });
 
-              await adminDb.collection('notifications').add({
-                type: 'PAYMENT_VERIFIED',
-                title: 'Priority Deposit Synchronized',
-                message: `Capital node verified for ${bookingData.company || bookingData.name} (${bookingData.displayId}).`,
-                resource: 'bookings',
-                resourceId: bookingId,
-                status: 'unread',
-                severity: 'success',
-                createdAt: timestamp,
-                updatedAt: timestamp,
-                isDeleted: false
-              });
+              // Resolve Executive Mesh for Internal Payment Alert
+              const adminsSnap = await adminDb.collection('users')
+                .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
+                .limit(5)
+                .get();
+
+              for (const adminDoc of adminsSnap.docs) {
+                await dispatchNotification('PAYMENT_VERIFIED', adminDoc.id, {
+                  displayId: bookingData.displayId,
+                  company: bookingData.company,
+                  name: bookingData.name,
+                  resource: 'bookings',
+                  resourceId: bookingId,
+                  severity: 'success'
+                });
+              }
 
               await sendEmail(
                 bookingData.email,
@@ -115,8 +120,8 @@ export async function POST(request: Request) {
               metadata: { email: clientData?.email }
             });
 
-          } catch (e) {
-            console.error('[WEBHOOK] Invoice Finalization Failed:', e);
+          } catch (e: any) {
+            console.error('[WEBHOOK] Invoice Finalization Failed:', e.message);
             // Return 500 to allow Stripe to retry the handshake
             return NextResponse.json({ error: 'Registry Synchronization Failure' }, { status: 500 });
           }
