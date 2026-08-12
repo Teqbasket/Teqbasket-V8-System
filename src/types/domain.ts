@@ -264,6 +264,20 @@ export interface Task extends BaseEntity {
 
 export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'VOID';
 
+export interface InvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
+export interface InvoiceSendHistory {
+  sentAt: any;
+  sentBy: string;
+  sentByEmail: string;
+  recipient: string;
+}
+
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
@@ -274,8 +288,12 @@ export interface Invoice extends BaseEntity {
   balance: number;
   dueDate: string;
   status: InvoiceStatus;
-  lineItems: any[];
+  lineItems: InvoiceLineItem[];
   taxRate: number;
+  notes?: string;
+  sendHistory?: InvoiceSendHistory[];
+  stripeSessionId?: string;
+  paymentIntentId?: string;
 }
 
 export interface FinancialEntry extends BaseEntity {

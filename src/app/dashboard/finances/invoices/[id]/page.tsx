@@ -20,33 +20,61 @@ import {
   History,
   Inbox,
   Send,
-  FileCheck
+  FileCheck,
+  History as HistoryIcon,
+  User,
+  Shield,
+  FileEdit,
+  X,
+  PlusCircle,
+  Save,
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { initializeInvoicePayment } from '@/app/actions/finance';
+import { initializeInvoicePayment, sendInvoiceToClient, updateInvoiceNode } from '@/app/actions/finance';
 import { useToast } from '@/hooks/use-toast';
-import type { EmailMessage } from '@/types/domain';
+import { usePermissions } from '@/hooks/use-permissions';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import type { EmailMessage, Invoice, InvoiceLineItem } from '@/types/domain';
 
 export default function InvoiceDocument() {
   const { id } = useParams();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { profile } = usePermissions();
   const printRef = useRef<HTMLDivElement>(null);
-  const [isPaying, setIsPaying] = useState(false);
   
-  const { data: invoice, loading: invoiceLoading } = useDocMesh<any>('invoices', id as string);
+  const [isPaying, setIsPaying] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  const { data: invoice, loading: invoiceLoading } = useDocMesh<Invoice>('invoices', id as string);
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
   const { data: projects } = useQueryMesh<any>('projects');
   const project = projects.find((p: any) => p.id === invoice?.projectId);
   const { data: emails } = useQueryMesh<EmailMessage>('emails', [where('invoiceId', '==', id)]);
+
+  // Edit State
+  const [editForm, setEditForm] = useState<any>(null);
 
   const handlePrint = () => window.print();
 
@@ -62,6 +90,52 @@ export default function InvoiceDocument() {
     } finally {
       setIsPaying(false);
     }
+  };
+
+  const handleDispatch = async () => {
+    setIsSending(true);
+    try {
+      const result = await sendInvoiceToClient(id as string);
+      if (result.success) {
+        toast({ title: "Document Propagated", description: "Identity node has been notified." });
+      }
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleOpenEdit = () => {
+    if (!invoice) return;
+    setEditForm({
+      dueDate: invoice.dueDate,
+      notes: invoice.notes || '',
+      taxRate: invoice.taxRate?.toString() || '0',
+      lineItems: [...(invoice.lineItems || [])]
+    });
+    setIsEditing(true);
+  };
+
+  const handleUpdate = async () => {
+    setIsProcessing(true);
+    try {
+      const subtotal = editForm.lineItems.reduce((acc: number, curr: any) => acc + (parseFloat(curr.unitPrice) * curr.quantity), 0);
+      const res = await updateInvoiceNode(id as string, {
+        ...editForm,
+        amount: subtotal
+      });
+      if (res.success) {
+        toast({ title: "Registry Synchronized" });
+        setIsEditing(false);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const updateLineItem = (idx: number, field: string, val: string) => {
+    const items = [...editForm.lineItems];
+    (items[idx] as any)[field] = val;
+    setEditForm({ ...editForm, lineItems: items });
   };
 
   if (invoiceLoading || clientLoading) {
@@ -82,7 +156,9 @@ export default function InvoiceDocument() {
     );
   }
 
+  const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isPaid = invoice.status === 'PAID';
+  const isDraft = invoice.status === 'DRAFT';
 
   return (
     <div className="space-y-12 pb-32">
@@ -98,12 +174,25 @@ export default function InvoiceDocument() {
             <Badge variant="outline" className="font-mono text-[10px] opacity-60 uppercase">{invoice.displayId}</Badge>
           </div>
         </div>
-        <div className="flex gap-4">
-          <Button variant="outline" onClick={handlePrint} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest">
+        <div className="flex flex-wrap gap-4">
+          <Button variant="outline" onClick={handlePrint} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
             <Printer className="w-4 h-4" /> Print Artifact
           </Button>
-          {!isPaid && (
-            <Button onClick={handlePay} disabled={isPaying} className="rounded-2xl gap-2 h-12 shadow-2xl px-10 font-black uppercase text-[10px] tracking-widest">
+
+          {isStaff && !isPaid && (
+            <>
+               <Button variant="outline" onClick={handleOpenEdit} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
+                  <FileEdit className="w-4 h-4" /> Modify Node
+               </Button>
+               <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
+                  {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : <Send className="w-4 h-4" />}
+                  Propagate to Client
+               </Button>
+            </>
+          )}
+
+          {!isPaid && !isStaff && (
+            <Button onClick={handlePay} disabled={isPaying} className="rounded-2xl gap-2 h-12 shadow-2xl px-10 font-black uppercase text-[10px] tracking-widest bg-primary text-primary-foreground">
               {isPaying ? <Loader2 className="animate-spin w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
               Initialize Payment
             </Button>
@@ -186,7 +275,7 @@ export default function InvoiceDocument() {
                         {project && <p className="text-[9px] font-black uppercase text-primary/60 mt-1">Project: {project.title}</p>}
                       </div>
                       <div className="col-span-1 text-center font-bold text-xs opacity-60">{item.quantity}</div>
-                      <div className="col-span-3 text-right font-black text-sm">${item.total.toLocaleString()}</div>
+                      <div className="col-span-3 text-right font-black text-sm">${item.total?.toLocaleString()}</div>
                    </div>
                  ))}
                </div>
@@ -203,16 +292,16 @@ export default function InvoiceDocument() {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-xs font-bold opacity-60 uppercase tracking-widest">
                        <span>Subtotal</span>
-                       <span>${invoice.amount.toLocaleString()}</span>
+                       <span>${invoice.amount?.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center text-xs font-bold opacity-60 uppercase tracking-widest">
                        <span>Tax ({invoice.taxRate}%)</span>
-                       <span>${invoice.tax.toLocaleString()}</span>
+                       <span>${invoice.tax?.toLocaleString()}</span>
                     </div>
                     <div className="h-[1px] w-full bg-border/50" />
                     <div className="flex justify-between items-end">
                        <span className="text-[11px] font-black uppercase tracking-widest text-primary">Net Total</span>
-                       <span className="text-4xl font-black tracking-tighter">${invoice.total.toLocaleString()}</span>
+                       <span className="text-4xl font-black tracking-tighter">${invoice.total?.toLocaleString()}</span>
                     </div>
                   </div>
                   
@@ -224,7 +313,7 @@ export default function InvoiceDocument() {
                   ) : (
                     <div className="flex justify-between items-center pt-6 border-t border-border/20">
                        <span className="text-[10px] font-black uppercase opacity-60">Outstanding</span>
-                       <span className="text-lg font-black text-destructive">${invoice.balance.toLocaleString()}</span>
+                       <span className="text-lg font-black text-destructive">${invoice.balance?.toLocaleString()}</span>
                     </div>
                   )}
                </div>
@@ -244,31 +333,128 @@ export default function InvoiceDocument() {
           </CardContent>
         </Card>
 
-        {/* Communication Ledger */}
-        {emails.length > 0 && (
-          <div className="mt-12 space-y-6 print:hidden animate-fade-in-up">
-             <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-               <History className="w-5 h-5 text-primary" /> Audit Communication Ledger
-             </h3>
-             <div className="space-y-3">
-                {emails.map(msg => (
-                  <Card key={msg.id} className="border-none glass-card p-6 flex items-center justify-between group hover:bg-primary/5 transition-all">
-                     <div className="flex items-center gap-6">
-                        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
-                           {msg.folder === 'INBOX' ? <Inbox className="w-5 h-5" /> : <Send className="w-5 h-5" />}
-                        </div>
-                        <div>
-                           <p className="font-bold text-sm">{msg.subject}</p>
-                           <p className="text-[10px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
-                        </div>
-                     </div>
-                     <Badge variant="outline" className="text-[8px] font-mono">{msg.displayId}</Badge>
-                  </Card>
-                ))}
+        {/* Forensic History Ledger (Staff Only) */}
+        {isStaff && (
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8 print:hidden animate-fade-in-up">
+             <div className="space-y-6">
+                <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                  <HistoryIcon className="w-5 h-5 text-primary" /> Propagation Ledger
+                </h3>
+                <div className="space-y-3">
+                   {invoice.sendHistory?.length === 0 ? (
+                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
+                   ) : (
+                     invoice.sendHistory?.map((send, i) => (
+                        <Card key={i} className="border-none glass-card p-4 flex items-center justify-between">
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
+                                 <Send className="w-4 h-4 text-primary" />
+                              </div>
+                              <div>
+                                 <p className="font-bold text-xs">Dispatched by {send.sentByEmail}</p>
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground">to {send.recipient}</p>
+                              </div>
+                           </div>
+                           <span className="text-[8px] font-black text-muted-foreground uppercase">{format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
+                        </Card>
+                     ))
+                   )}
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                  <HistoryIcon className="w-5 h-5 text-accent" /> Audit Communication
+                </h3>
+                <div className="space-y-3">
+                   {emails.length === 0 ? (
+                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No linked correspondence.</p>
+                   ) : (
+                     emails.map(msg => (
+                        <Card key={msg.id} className="border-none glass-card p-4 flex items-center justify-between group hover:bg-primary/5 transition-all">
+                           <div className="flex items-center gap-4">
+                              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
+                                 {msg.folder === 'INBOX' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                              </div>
+                              <div className="min-w-0">
+                                 <p className="font-bold text-xs truncate">{msg.subject}</p>
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
+                              </div>
+                           </div>
+                           <Badge variant="outline" className="text-[7px] font-mono shrink-0">{msg.displayId}</Badge>
+                        </Card>
+                     ))
+                   )}
+                </div>
              </div>
           </div>
         )}
       </div>
+
+      {/* Manual Correction Dialog */}
+      <Dialog open={isEditing} onOpenChange={setIsEditing}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">Invoice Override</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Record clinical manual modifications for node {invoice.displayId}.</DialogDescription>
+          </DialogHeader>
+
+          {editForm && (
+            <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+               <div className="grid grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">New Terminus (Due Date)</Label>
+                     <Input type="date" value={editForm.dueDate} onChange={e => setEditForm({...editForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
+                     <Input type="number" value={editForm.taxRate} onChange={e => setEditForm({...editForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
+                  </div>
+               </div>
+
+               <div className="space-y-6">
+                  <div className="flex justify-between items-center">
+                     <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Mesh</h4>
+                     <Button variant="ghost" size="sm" onClick={() => setEditForm({...editForm, lineItems: [...editForm.lineItems, { description: '', quantity: 1, unitPrice: '' }]})} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                        <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                     </Button>
+                  </div>
+                  <div className="space-y-3">
+                     {editForm.lineItems.map((item: any, idx: number) => (
+                        <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-4 rounded-2xl border border-border/50">
+                           <div className="col-span-6">
+                              <Input placeholder="Description" value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-10 text-xs" />
+                           </div>
+                           <div className="col-span-2">
+                              <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-10 text-xs" />
+                           </div>
+                           <div className="col-span-3">
+                              <Input type="number" placeholder="Rate" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-10 text-xs" />
+                           </div>
+                           <div className="col-span-1 flex justify-end">
+                              <Button variant="ghost" size="icon" onClick={() => setEditForm({...editForm, lineItems: editForm.lineItems.filter((_: any, i: number) => i !== idx)})} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+               </div>
+
+               <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
+                  <Textarea placeholder="Modify narrative..." value={editForm.notes} onChange={e => setEditForm({...editForm, notes: e.target.value})} className="rounded-2xl" />
+               </div>
+            </div>
+          )}
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsEditing(false)}>Abort</Button>
+             <Button onClick={handleUpdate} disabled={isProcessing} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Stabilize Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

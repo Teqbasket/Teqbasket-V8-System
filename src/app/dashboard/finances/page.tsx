@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -30,7 +29,9 @@ import {
   Receipt,
   Download,
   ShieldCheck,
-  Clock
+  Clock,
+  User,
+  PlusCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -54,11 +55,12 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { createFinancialEntry, adjudicateFinancialEntry, createInvoiceNode } from '@/app/actions/finance';
+import { createFinancialEntry, createInvoiceNode } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Label } from '@/components/ui/label';
 
 function ExecutiveFinanceHub({ 
   income, expenses, invoices, projects, clients, user, hasPermission 
@@ -69,6 +71,7 @@ function ExecutiveFinanceHub({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -90,7 +93,7 @@ function ExecutiveFinanceHub({
       const taxRate = parseFloat(form.taxRate) || 0;
       const taxAmount = amount * (taxRate / 100);
 
-      const result = await createFinancialEntry(user.uid, {
+      const result = await createFinancialEntry({
         ...form,
         taxAmount,
         status: hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) ? 'APPROVED' : 'PENDING'
@@ -119,7 +122,7 @@ function ExecutiveFinanceHub({
       const taxRate = parseFloat(invoiceForm.taxRate) || 0;
       const tax = subtotal * (taxRate / 100);
 
-      const result = await createInvoiceNode(user.uid, {
+      const result = await createInvoiceNode({
         ...invoiceForm,
         lineItems,
         amount: subtotal,
@@ -137,9 +140,17 @@ function ExecutiveFinanceHub({
     }
   };
 
-  // Strategic Deduplication: Treatment of income registry as single source of truth for revenue.
+  const updateLineItem = (idx: number, field: string, val: string) => {
+    const items = [...invoiceForm.lineItems];
+    (items[idx] as any)[field] = val;
+    setInvoiceForm({ ...invoiceForm, lineItems: items });
+  };
+
+  const addLineItem = () => {
+    setInvoiceForm({ ...invoiceForm, lineItems: [...invoiceForm.lineItems, { description: '', quantity: 1, unitPrice: '' }] });
+  };
+
   const totals = useMemo(() => {
-    // Sum only APPROVED income entries (includes both direct and invoice-linked)
     const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     const operationalSpend = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     
@@ -150,8 +161,16 @@ function ExecutiveFinanceHub({
     };
   }, [income, expenses]);
 
+  const filteredInvoices = useMemo(() => {
+    return invoices.filter(inv => {
+      const clientName = clients.find(c => c.id === inv.clientId)?.company || '';
+      return clientName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+             inv.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
+    });
+  }, [invoices, clients, searchQuery]);
+
   return (
-    <div className="space-y-8 md:space-y-12">
+    <div className="space-y-8 md:space-y-12 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
@@ -207,6 +226,16 @@ function ExecutiveFinanceHub({
             <TabsTrigger value="income" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">Revenue Ledger</TabsTrigger>
             <TabsTrigger value="invoices" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">Invoices</TabsTrigger>
           </TabsList>
+          
+          <div className="relative w-full lg:max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search registry..." 
+              className="pl-12 h-12 rounded-2xl"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
         </div>
 
         <TabsContent value="income" className="animate-fade-in-up">
@@ -253,7 +282,7 @@ function ExecutiveFinanceHub({
                    </tr>
                  </thead>
                  <tbody className="divide-y divide-border/10">
-                   {invoices.map((inv: any) => (
+                   {filteredInvoices.map((inv: any) => (
                      <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
                        <td className="p-6">
                          <p className="font-bold text-sm">{clients.find(c => c.id === inv.clientId)?.company || 'Resolving...'}</p>
@@ -264,11 +293,11 @@ function ExecutiveFinanceHub({
                           <p className="text-[9px] font-bold text-muted-foreground mt-0.5">Bal: ${inv.balance.toLocaleString()}</p>
                        </td>
                        <td className="p-6 font-medium text-xs uppercase">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
-                       <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : 'warning'} label={inv.status} /></td>
+                       <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
                        <td className="p-6 text-right">
                          <Link href={`/dashboard/finances/invoices/${inv.id}`}>
-                           <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest">
-                             View <ArrowUpRight className="w-3.5 h-3.5" />
+                           <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all">
+                             Manage Node <ArrowUpRight className="w-3.5 h-3.5" />
                            </Button>
                          </Link>
                        </td>
@@ -280,12 +309,143 @@ function ExecutiveFinanceHub({
            </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Invoice Creation Dialog */}
+      <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">Invoice Initiation</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Orchestrate a new capital stabilization node for a client identity.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label>
+                   <Select value={invoiceForm.clientId} onValueChange={v => setInvoiceForm({...invoiceForm, clientId: v})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Select value={invoiceForm.projectId} onValueChange={v => setInvoiceForm({...invoiceForm, projectId: v})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project (Optional)" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">No Project Link</SelectItem>
+                         {projects.filter(p => p.clientId === invoiceForm.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminus (Due Date)</Label>
+                   <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
+                   <Input type="number" value={invoiceForm.taxRate} onChange={e => setInvoiceForm({...invoiceForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Mesh</h4>
+                   <Button variant="ghost" size="sm" onClick={addLineItem} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                      <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                   </Button>
+                </div>
+                
+                <div className="space-y-3">
+                   {invoiceForm.lineItems.map((item, idx) => (
+                     <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-4 rounded-2xl border border-border/50">
+                        <div className="col-span-6">
+                           <Input placeholder="Technical Deliverable" value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-10 text-xs" />
+                        </div>
+                        <div className="col-span-2">
+                           <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-10 text-xs" />
+                        </div>
+                        <div className="col-span-3">
+                           <Input type="number" placeholder="Rate" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-10 text-xs" />
+                        </div>
+                        <div className="col-span-1 flex justify-end">
+                           <Button variant="ghost" size="icon" onClick={() => setInvoiceForm({...invoiceForm, lineItems: invoiceForm.lineItems.filter((_, i) => i !== idx)})} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
+                <Textarea placeholder="Specific payment instructions or narrative..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-2xl min-h-[100px]" />
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+             <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                Propagate Invoice
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Basic Financial Entry Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">Financial Stabilization</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Record a manual capital entry into the ecosystem ledger.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-6">
+             <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Entry Type</Label>
+                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
+                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                         <SelectItem value="INCOME">Gross Revenue</SelectItem>
+                         <SelectItem value="EXPENSE">Operational Spend</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Amount</Label>
+                   <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl text-lg font-black" />
+                </div>
+             </div>
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category Designation</Label>
+                <Input placeholder="e.g. Server Infrastructure, Client Service" value={form.category} onChange={e => setForm({...form, category: e.target.value})} />
+             </div>
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Narrative Description</Label>
+                <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="rounded-2xl" />
+             </div>
+          </div>
+
+          <DialogFooter>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount} className="px-12 shadow-2xl">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Entry"}
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const stats = useMemo(() => {
     const pending = invoices.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
@@ -297,15 +457,18 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   }, [invoices]);
 
   const filteredInvoices = useMemo(() => {
-    switch (activeTab) {
-      case 'pending': return invoices.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
-      case 'paid': return invoices.filter(i => i.status === 'PAID');
-      default: return invoices;
+    let list = invoices;
+    if (activeTab === 'pending') list = list.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
+    else if (activeTab === 'paid') list = list.filter(i => i.status === 'PAID');
+    
+    if (searchQuery) {
+      list = list.filter(i => i.displayId?.toLowerCase().includes(searchQuery.toLowerCase()));
     }
-  }, [invoices, activeTab]);
+    return list;
+  }, [invoices, activeTab, searchQuery]);
 
   return (
-    <div className="space-y-8 md:space-y-12 pb-12">
+    <div className="space-y-8 md:space-y-12 pb-24">
       <div className="space-y-2">
         <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
           Billing Portal
@@ -334,13 +497,19 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
       </div>
 
       <Tabs defaultValue="pending" className="space-y-6 md:space-y-8" onValueChange={setActiveTab}>
-        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
-          <TabsTrigger value="pending" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Unpaid</TabsTrigger>
-          <TabsTrigger value="paid" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Receipts</TabsTrigger>
-          <TabsTrigger value="all" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">History</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
+             <TabsTrigger value="pending" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Unpaid Nodes</TabsTrigger>
+             <TabsTrigger value="paid" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Official Receipts</TabsTrigger>
+             <TabsTrigger value="all" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">Full History</TabsTrigger>
+           </TabsList>
+           <div className="relative w-full lg:max-w-md">
+             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+             <Input placeholder="Query Invoice ID..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+           </div>
+        </div>
 
-        <TabsContent value="pending" className="animate-fade-in-up">
+        <TabsContent value={activeTab} className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? (
              <EmptyState icon={Receipt} title="Registry Quiescent" description="No billing records found for current parameters." />
            ) : (
@@ -349,8 +518,8 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                  <table className="w-full text-left border-collapse min-w-[600px]">
                    <thead className="bg-secondary/5 border-b border-border/10">
                      <tr>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Document</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Document / ID</th>
+                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Intensity</th>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest">Terminus</th>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
                        <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
@@ -360,19 +529,20 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                      {filteredInvoices.map((inv: any) => (
                        <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
                          <td className="p-6">
-                           <p className="font-bold text-sm">Invoice {inv.displayId}</p>
+                           <p className="font-bold text-sm">Invoice Node</p>
+                           <p className="text-[10px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p>
                          </td>
                          <td className="p-6">
                             <p className="font-black text-sm">${inv.total.toLocaleString()}</p>
-                            {inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Due: ${inv.balance.toLocaleString()}</p>}
+                            {inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Outstanding: ${inv.balance.toLocaleString()}</p>}
                          </td>
                          <td className="p-6 text-xs uppercase font-medium">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
-                         <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : 'warning'} label={inv.status} /></td>
+                         <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
                          <td className="p-6 text-right flex justify-end gap-2">
                            <Link href={`/dashboard/finances/invoices/${inv.id}`}>
                              <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl">
                                {inv.status === 'PAID' ? <FileText className="w-3.5 h-3.5" /> : <CreditCard className="w-3.5 h-3.5" />}
-                               {inv.status === 'PAID' ? 'View' : 'Pay'}
+                               {inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}
                              </Button>
                            </Link>
                          </td>

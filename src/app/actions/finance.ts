@@ -11,8 +11,10 @@ import { createInvoiceCheckoutSession } from '@/services/billing';
 import { extendDomainTerminus } from '@/app/actions/domain-management';
 import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
+import type { Invoice, InvoiceStatus, InvoiceLineItem, InvoiceSendHistory } from '@/types/domain';
 
 /**
  * APN Finance Intelligence Kernel
@@ -97,7 +99,7 @@ export async function adjudicateFinancialEntry(id: string, type: 'INCOME' | 'EXP
   }
 }
 
-export async function createInvoiceNode(data: any) {
+export async function createInvoiceNode(data: Partial<Invoice>) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -105,7 +107,7 @@ export async function createInvoiceNode(data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    const totals = calculateInvoiceTotals(parseFloat(data.amount) || 0, parseFloat(data.taxRate) || 0);
+    const totals = calculateInvoiceTotals(parseFloat(data.amount?.toString() || '0'), parseFloat(data.taxRate?.toString() || '0'));
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
@@ -119,6 +121,7 @@ export async function createInvoiceNode(data: any) {
       amountPaid: 0,
       balance: totals.total,
       status: 'DRAFT',
+      sendHistory: [],
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false
@@ -136,7 +139,120 @@ export async function createInvoiceNode(data: any) {
       metadata: { displayId, total: payload.total }
     });
 
-    return { success: true, id: docRef.id };
+    return { success: true, id: docRef.id, displayId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const invoiceRef = adminDb.collection('invoices').doc(id);
+    const invoiceDoc = await invoiceRef.get();
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
+
+    const currentData = invoiceDoc.data()!;
+    if (currentData.status === 'PAID') throw new Error('Cannot modify stabilized (PAID) invoice node.');
+
+    const totals = calculateInvoiceTotals(parseFloat(data.amount?.toString() || currentData.amount), parseFloat(data.taxRate?.toString() || currentData.taxRate));
+
+    await invoiceRef.update({
+      ...data,
+      amount: totals.amount,
+      tax: totals.tax,
+      total: totals.total,
+      balance: totals.total - (currentData.amountPaid || 0),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-finance',
+      action: 'INVOICE_UPDATE',
+      resource: 'invoices',
+      resourceId: id,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function sendInvoiceToClient(invoiceId: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_SEND);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+    const invoiceDoc = await invoiceRef.get();
+    if (!invoiceDoc.exists) throw new Error('Invoice not resolved');
+
+    const invoice = invoiceDoc.data() as Invoice;
+    const clientDoc = await adminDb.collection('clients').doc(invoice.clientId).get();
+    if (!clientDoc.exists) throw new Error('Client node not resolved');
+    const client = clientDoc.data()!;
+
+    const adminUser = await adminDb.collection('users').doc(adminUid).get();
+    const senderName = adminUser.data()?.displayName || 'APN Finance Officer';
+    const senderEmail = adminUser.data()?.email || 'finance@apn.com';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const sendRecord: InvoiceSendHistory = {
+      sentAt: timestamp,
+      sentBy: adminUid,
+      sentByEmail: senderEmail,
+      recipient: client.email
+    };
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
+    const payLink = `${appUrl}/dashboard/finances/invoices/${invoiceId}`;
+
+    // 1. Dispatch Email
+    await sendEmail(
+      client.email,
+      `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`,
+      `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: $${invoice.total.toLocaleString()} USD\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`
+    );
+
+    // 2. Update Registry
+    await invoiceRef.update({
+      status: 'SENT',
+      sendHistory: admin.firestore.FieldValue.arrayUnion(sendRecord),
+      updatedAt: timestamp
+    });
+
+    // 3. Dispatch Notification
+    await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
+      displayId: invoice.displayId,
+      amount: `$${invoice.total.toLocaleString()}`,
+      due_date: format(new Date(invoice.dueDate), 'MMM dd, yyyy'),
+      resource: 'invoices',
+      resourceId: invoiceId,
+      severity: 'critical'
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: senderEmail,
+      action: 'INVOICE_SENT',
+      resource: 'invoices',
+      resourceId: invoiceId,
+      status: 'success',
+      metadata: { recipient: client.email }
+    });
+
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
