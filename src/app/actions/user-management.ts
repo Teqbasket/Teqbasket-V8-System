@@ -50,7 +50,8 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
         await adminAuth.updateUser(uid, { password: data.password, displayName: data.name });
       }
     } catch (e: any) {
-      if (e.code === 'auth/user-not-found') {
+      // Handle both string and numeric codes for cross-environment robustness
+      if (e.code === 'auth/user-not-found' || e.code === 5 || e.message?.includes('not found')) {
         const authUser = await adminAuth.createUser({
           email: data.email,
           displayName: data.name,
@@ -73,7 +74,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 5. Stabilize Identity Mesh (users)
+    // 5. Stabilize Identity Mesh (users) - Use SET with MERGE to prevent NOT_FOUND
     const userRef = adminDb.collection('users').doc(uid);
     batch.set(userRef, {
       uid,
@@ -86,7 +87,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       isDeleted: false,
     }, { merge: true });
 
-    // 6. Stabilize Staff Registry (staff_members)
+    // 6. Stabilize Staff Registry (staff_members) - Use SET with MERGE to prevent NOT_FOUND
     const staffRef = adminDb.collection('staff_members').doc(uid);
     batch.set(staffRef, {
       uid,
@@ -124,7 +125,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     return { success: true };
   } catch (error: any) {
     console.error('[BOOTSTRAP KERNEL] Failure:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error.message || 'Unknown gRPC Anomaly' };
   }
 }
 

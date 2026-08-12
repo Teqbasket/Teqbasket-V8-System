@@ -61,7 +61,8 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       isDeleted: false
     };
 
-    await hrRef.set(payload);
+    // Use SET with MERGE to avoid NOT_FOUND errors
+    await hrRef.set(payload, { merge: true });
 
     await logAuditEvent({
       actorUid: 'system-hr',

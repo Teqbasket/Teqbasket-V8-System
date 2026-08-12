@@ -127,7 +127,7 @@ export async function reportAuthSuccess(uid: string) {
       updatedAt: timestamp
     }, { merge: true });
 
-    // 2. Update Staff Registry if exists
+    // 2. Update Staff Registry - Use set with merge if it doesn't exist yet (to support console-created users)
     if (staffDoc.exists) {
       batch.update(staffRef, {
         failedAttempts: 0,
@@ -135,6 +135,16 @@ export async function reportAuthSuccess(uid: string) {
         lastLogin: timestamp,
         updatedAt: timestamp
       });
+    } else {
+      // Create minimal staff record if missing during success reporting
+      batch.set(staffRef, {
+        uid,
+        failedAttempts: 0,
+        lastLogin: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false,
+        status: 'active'
+      }, { merge: true });
     }
     
     await batch.commit();
