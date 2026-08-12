@@ -16,6 +16,84 @@ import crypto from 'crypto';
  * Clinical orchestration of identity nodes and privilege escalation.
  */
 
+export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
+  try {
+    // 1. Forensic Integrity Check: Only allow if no SUPER_ADMIN exists
+    const existingAdmin = await adminDb.collection('users')
+      .where('roles', 'array-contains', 'SUPER_ADMIN')
+      .limit(1)
+      .get();
+
+    if (!existingAdmin.empty) {
+      throw new Error('System already initialized. Registration restricted to authorized invitation nodes.');
+    }
+
+    // 2. Create Auth Identity
+    const authUser = await adminAuth.createUser({
+      email: data.email,
+      displayName: data.name,
+      password: data.password,
+    });
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    const batch = adminDb.batch();
+
+    // 3. Stabilize Identity Mesh
+    const userRef = adminDb.collection('users').doc(authUser.uid);
+    batch.set(userRef, {
+      uid: authUser.uid,
+      email: data.email,
+      roles: ['SUPER_ADMIN'],
+      permissions: [],
+      status: 'active',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    });
+
+    // 4. Stabilize Staff Registry
+    const staffRef = adminDb.collection('staff_members').doc(authUser.uid);
+    batch.set(staffRef, {
+      uid: authUser.uid,
+      email: data.email,
+      name: data.name,
+      designation: 'Master Admin',
+      roles: ['SUPER_ADMIN'],
+      status: 'active',
+      failedAttempts: 0,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    });
+
+    await batch.commit();
+
+    // 5. Automatic HR Stabilization
+    await stabilizeHREmployeeProfile(authUser.uid, {
+      email: data.email,
+      name: data.name,
+      designation: 'Master Admin'
+    });
+
+    // 6. Forensic Logging
+    await logAuditEvent({
+      actorUid: authUser.uid,
+      actorEmail: data.email,
+      action: 'SYSTEM_BOOTSTRAP_COMPLETE',
+      resource: 'global',
+      resourceId: 'kernel',
+      status: 'success',
+      metadata: { method: 'DIRECT_BOOTSTRAP' }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[BOOTSTRAP KERNEL] Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
 export async function inviteTeamMember(
   adminUid: string,
   data: { email: string; name: string; designation: string; roles: string[] }
