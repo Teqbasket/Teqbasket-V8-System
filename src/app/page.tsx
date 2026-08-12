@@ -74,6 +74,9 @@ export default function Home() {
       .slice(0, 6);
   }, [allProjects]);
 
+  // Clone portfolio for seamless continuous marquee loop
+  const marqueeItems = useMemo(() => [...portfolio, ...portfolio], [portfolio]);
+
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
       {/* Background Mesh Propagation */}
@@ -164,6 +167,70 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Partners Continuous Marquee */}
+      {portfolio.length > 0 && (
+        <section className="py-20 bg-secondary/5 border-y border-border/30 overflow-hidden relative">
+          <div className="max-w-7xl mx-auto px-6 mb-12 text-center">
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
+              Trusted by Global Identity Nodes
+            </p>
+          </div>
+          
+          <div className="flex relative">
+            <div className="flex animate-marquee whitespace-nowrap gap-12 py-4">
+              {marqueeItems.map((prj, idx) => (
+                <div key={`${prj.id}-${idx}`} className="inline-block">
+                  {prj.showcaseMetadata?.portfolioLink || prj.productionUrl ? (
+                    <Link 
+                      href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} 
+                      target="_blank"
+                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
+                    >
+                      {prj.showcaseMetadata?.clientLogo ? (
+                        <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all">
+                          <Image 
+                            src={prj.showcaseMetadata.clientLogo} 
+                            alt="" 
+                            width={40} 
+                            height={40} 
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      ) : (
+                        <Building2 className="w-6 h-6 text-muted-foreground/40" />
+                      )}
+                      <div className="flex flex-col">
+                        <span className="text-xs font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
+                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
+                        </span>
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                          View Node <ExternalLink className="w-2.5 h-2.5" />
+                        </div>
+                      </div>
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-4 px-8 py-4 bg-background/20 backdrop-blur-md border border-border/20 rounded-2xl opacity-60">
+                       {prj.showcaseMetadata?.clientLogo ? (
+                        <Image src={prj.showcaseMetadata.clientLogo} alt="" width={32} height={32} className="grayscale object-contain" />
+                      ) : (
+                        <Building2 className="w-5 h-5 text-muted-foreground/20" />
+                      )}
+                      <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                        {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            
+            {/* Gradient Overlays for smooth entry/exit */}
+            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10" />
+            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10" />
+          </div>
+        </section>
+      )}
+
       {/* Feature Mesh Grid */}
       <section className="py-32 relative" id="solutions">
         <div className="max-w-7xl mx-auto px-6">
@@ -217,7 +284,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-6">
             <div className="text-center space-y-6 mb-24">
               <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Global Reputation Mesh</h2>
-              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Our Clients & Partners</p>
+              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">High-Fidelity Portfolio</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
