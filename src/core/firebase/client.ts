@@ -15,32 +15,37 @@ import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
 /**
- * Robust Singleton Mesh
+ * Hardened Singleton Mesh
  * We utilize globalThis to preserve service instances across Next.js HMR cycles.
  * This definitively resolves the "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)" anomaly.
  */
 const g = globalThis as any;
 
 // 1. Initialize Firebase App (Strict Singleton)
-const app: FirebaseApp = g._apn_app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
+export const app: FirebaseApp = g._apn_app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
 if (!g._apn_app) g._apn_app = app;
 
 // 2. Initialize Auth (Strict Singleton)
-const auth: Auth = g._apn_auth || getAuth(app);
+export const auth: Auth = g._apn_auth || getAuth(app);
 if (!g._apn_auth) g._apn_auth = auth;
 
 // 3. Initialize Storage (Strict Singleton)
-const storage: FirebaseStorage = g._apn_storage || getStorage(app);
+export const storage: FirebaseStorage = g._apn_storage || getStorage(app);
 if (!g._apn_storage) g._apn_storage = storage;
 
-// 4. Initialize Firestore (Hardened Singleton Mesh)
-const db: Firestore = g._apn_db || (() => {
+/**
+ * Resolves the canonical Firestore instance.
+ * Explicitly checks for existing initialization to prevent "ve: -1" state corruption.
+ */
+function resolveDb(): Firestore {
+  if (g._apn_db) return g._apn_db;
+  
   let instance: Firestore;
   try {
-    // Attempt to resolve an existing instance via the default getter first
+    // Attempt to resolve an existing instance first
     instance = getFirestore(app);
   } catch (e) {
-    // Fallback to initialization only if not resolved
+    // Initialize only if no instance exists
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
@@ -49,6 +54,6 @@ const db: Firestore = g._apn_db || (() => {
   
   g._apn_db = instance;
   return instance;
-})();
+}
 
-export { app, auth, storage, db };
+export const db: Firestore = resolveDb();

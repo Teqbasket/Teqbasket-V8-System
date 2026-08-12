@@ -217,16 +217,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
-      <Link 
-        href="#main-content" 
-        className="sr-only"
-      >
-        Skip to main content
-      </Link>
+      <Link href="#main-content" className="sr-only">Skip to main content</Link>
       
       <GlassPanel 
         className={cn(
-          "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0",
+          "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0 shrink-0",
           collapsed ? 'w-20' : 'w-72'
         )}
       >
@@ -366,7 +361,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </GlassNav>
 
-        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-6 custom-scrollbar" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar" tabIndex={-1}>
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
             <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
               <Link href="/dashboard" className="hover:text-primary transition-colors">APN OS</Link>

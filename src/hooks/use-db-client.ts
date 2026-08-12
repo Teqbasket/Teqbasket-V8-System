@@ -12,7 +12,6 @@ import {
   startAfter,
   getDocs,
   queryEqual,
-  type Query,
   type QueryConstraint,
   type QueryDocumentSnapshot,
   type DocumentData
@@ -23,56 +22,45 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup and query equality checks to prevent listener loops.
+ * Uses strict cleanup and query equality checks to prevent listener storms.
  */
-
-const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
 
 export function useQueryMesh<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
+  constraints: QueryConstraint[] = [],
   dataLimit: number = 50
 ) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Track active query and listener
-  const activeQueryRef = useRef<Query<DocumentData> | null>(null);
-  const unsubscribeRef = useRef<(() => void) | null>(null);
+  const activeQueryRef = useRef<any>(null);
+  const isInitialLoad = useRef(true);
 
   useEffect(() => {
     if (!db) return;
     
     let isMounted = true;
 
+    // Construct query parameters
+    const currentQuery = query(
+      collection(db, collectionName),
+      where('isDeleted', '==', false),
+      ...constraints,
+      orderBy('createdAt', 'desc'),
+      firestoreLimit(dataLimit)
+    );
+
+    // Query Equality Guard: Prevent redundant listener cycles if functionally identical
+    if (activeQueryRef.current && queryEqual(activeQueryRef.current, currentQuery)) {
+      return;
+    }
+
+    activeQueryRef.current = currentQuery;
+    if (isInitialLoad.current) setLoading(true);
+
     try {
-      // 1. Synthesize current query parameters
-      const q = query(
-        collection(db, collectionName),
-        where('isDeleted', '==', false),
-        ...constraints,
-        orderBy('createdAt', 'desc'),
-        firestoreLimit(dataLimit)
-      );
-
-      // 2. Query Equality Check: Prevent redundant listener cycles
-      if (activeQueryRef.current && queryEqual(activeQueryRef.current, q)) {
-        if (loading) setLoading(false);
-        return;
-      }
-
-      // 3. Teardown existing listener if query has changed
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
-      }
-
-      activeQueryRef.current = q;
-      setLoading(true);
-
-      // 4. Initialize Real-time Subscription
-      const unsubscribe = onSnapshot(q, 
+      const unsubscribe = onSnapshot(currentQuery, 
         (snapshot) => {
           if (!isMounted) return;
           
@@ -83,11 +71,11 @@ export function useQueryMesh<T>(
           
           setData(items);
           setLoading(false);
+          isInitialLoad.current = false;
           setError(null);
         },
         (err) => {
           if (!isMounted) return;
-          // Ignore cancellation errors during HMR
           if (err.name === 'FirebaseError' && err.message.includes('cancelled')) return;
           
           console.error(`[MESH] Subscription Error (${collectionName}):`, err);
@@ -96,14 +84,9 @@ export function useQueryMesh<T>(
         }
       );
 
-      unsubscribeRef.current = unsubscribe;
-
       return () => {
         isMounted = false;
-        if (unsubscribeRef.current) {
-          unsubscribeRef.current();
-          unsubscribeRef.current = null;
-        }
+        unsubscribe();
         activeQueryRef.current = null;
       };
     } catch (err) {
@@ -113,7 +96,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit, loading]); 
+  }, [collectionName, constraints, dataLimit]);
 
   return { data, loading, error };
 }
@@ -163,7 +146,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
 
 export async function fetchMeshOnce<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
+  constraints: QueryConstraint[] = [],
   dataLimit: number = 50
 ): Promise<T[]> {
   const q = query(
@@ -183,7 +166,7 @@ export async function fetchMeshOnce<T>(
 
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
+  constraints: QueryConstraint[] = [],
   pageSize: number = 20
 ) {
   const [data, setData] = useState<T[]>([]);

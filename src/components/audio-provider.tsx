@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useState, useEffect, useRef } from 'react';
@@ -44,13 +43,20 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   // 1. Synchronize Preferences with Identity Mesh
   useEffect(() => {
-    if (!user) return;
-    const unsub = onSnapshot(doc(db, 'users', user.uid), (snap) => {
-      if (snap.exists() && snap.data().audioPreferences) {
-        setPreferences(snap.data().audioPreferences);
-      }
-    });
-    return () => unsub();
+    if (!user || !db) return;
+    
+    try {
+      const unsub = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+        if (snap.exists() && snap.data().audioPreferences) {
+          setPreferences(snap.data().audioPreferences);
+        }
+      }, (err) => {
+        console.warn('[AUDIO MESH] Registry sync interrupted', err.message);
+      });
+      return () => unsub();
+    } catch (e) {
+      console.error('[AUDIO MESH] Initialization failure', e);
+    }
   }, [user]);
 
   // 2. Initialize Audio Elements
@@ -80,7 +86,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const updatePreferences = async (newPrefs: Partial<AudioPreferences>) => {
     const updated = { ...preferences, ...newPrefs };
     setPreferences(updated);
-    if (user) {
+    if (user && db) {
       try {
         await updateDoc(doc(db, 'users', user.uid), {
           audioPreferences: updated,
