@@ -22,7 +22,12 @@ import crypto from 'crypto';
  */
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
-    // 1. Forensic Integrity Check: Only allow if no SUPER_ADMIN exists
+    // 1. Forensic Integrity Check: Verify Admin Services are initialized
+    if (!adminDb || !adminAuth) {
+      throw new Error('Registry Gateway Offline: Firebase Admin credentials are not stabilized in this environment.');
+    }
+
+    // 2. Only allow if no SUPER_ADMIN exists
     const existingAdmin = await adminDb.collection('users')
       .where('roles', 'array-contains', 'SUPER_ADMIN')
       .limit(1)
@@ -32,7 +37,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       throw new Error('System already initialized. Master Node already stabilized in registry.');
     }
 
-    // 2. Create Auth Identity
+    // 3. Create Auth Identity
     const authUser = await adminAuth.createUser({
       email: data.email,
       displayName: data.name,
@@ -42,7 +47,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 3. Stabilize Identity Mesh
+    // 4. Stabilize Identity Mesh
     const userRef = adminDb.collection('users').doc(authUser.uid);
     batch.set(userRef, {
       uid: authUser.uid,
@@ -55,7 +60,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       isDeleted: false,
     });
 
-    // 4. Stabilize Staff Registry
+    // 5. Stabilize Staff Registry
     const staffRef = adminDb.collection('staff_members').doc(authUser.uid);
     batch.set(staffRef, {
       uid: authUser.uid,
@@ -72,14 +77,14 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
     await batch.commit();
 
-    // 5. Automatic HR Stabilization
+    // 6. Automatic HR Stabilization
     await stabilizeHREmployeeProfile(authUser.uid, {
       email: data.email,
       name: data.name,
       designation: 'Master Admin'
     });
 
-    // 6. Forensic Logging
+    // 7. Forensic Logging
     await logAuditEvent({
       actorUid: authUser.uid,
       actorEmail: data.email,

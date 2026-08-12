@@ -9,43 +9,54 @@ import { env } from '@/core/config/env';
  * Enforces server-only isolation to prevent credential leakage.
  */
 
-function formatPrivateKey(key: string | undefined) {
-  return key?.replace(/\\n/g, '\n');
+/**
+ * Robust formatter for the RSA Private Key node.
+ * Handles escaped newlines and ensures proper PEM headers/footers.
+ */
+function formatPrivateKey(key: string | undefined): string | undefined {
+  if (!key) return undefined;
+  
+  // Handle literal escaped newlines that often occur in environment strings
+  let formatted = key.replace(/\\n/g, '\n');
+  
+  // Ensure the key has the correct PEM envelope
+  if (!formatted.includes('-----BEGIN PRIVATE KEY-----')) {
+    formatted = `-----BEGIN PRIVATE KEY-----\n${formatted}\n-----END PRIVATE KEY-----\n`;
+  }
+  
+  return formatted;
 }
 
 if (!admin.apps.length) {
   try {
     const privateKey = formatPrivateKey(env.FIREBASE_ADMIN_PRIVATE_KEY);
-    
-    if (
-      env.FIREBASE_ADMIN_PROJECT_ID && 
-      env.FIREBASE_ADMIN_CLIENT_EMAIL && 
-      privateKey
-    ) {
+    const clientEmail = env.FIREBASE_ADMIN_CLIENT_EMAIL;
+    const projectId = env.FIREBASE_ADMIN_PROJECT_ID;
+
+    if (projectId && clientEmail && privateKey) {
       admin.initializeApp({
         credential: admin.credential.cert({
-          projectId: env.FIREBASE_ADMIN_PROJECT_ID,
-          clientEmail: env.FIREBASE_ADMIN_CLIENT_EMAIL,
+          projectId,
+          clientEmail,
           privateKey,
         }),
       });
-      console.log('✅ APN Firebase Admin SDK Initialized with explicit credentials');
+      console.log('✅ APN Admin Kernel: Explicit Credentials Stabilized');
     } else {
-      // Fallback to Application Default Credentials (ADC)
-      // This is necessary for environments like Firebase App Hosting or Cloud Functions.
-      // We attempt a generic initialization which is required for the service getters below to evaluate.
+      // Fallback to ADC (Application Default Credentials)
+      // Required for Cloud Run, App Hosting, and local ADC-configured machines.
       admin.initializeApp();
-      console.log('✅ APN Firebase Admin SDK Initialized with ADC');
+      console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
     }
-  } catch (error) {
-    console.warn('⚠️ APN Firebase Admin Initialization Warning: Missing or invalid credentials. Privileged operations may fail.', error);
+  } catch (error: any) {
+    console.warn('⚠️ APN Admin Kernel: Initialization Anomaly Detected', error.message);
   }
 }
 
 /**
- * Safely export services only if an app exists to prevent module evaluation crashes.
- * If initialization failed, these will be null (casted to any for type compatibility), 
- * and runtime errors will occur only when the service is actually accessed.
+ * Safely export services.
+ * In dev environments without credentials, these getters may throw if called.
+ * We cast to 'any' to preserve type compatibility while ensuring runtime safety.
  */
 export const adminDb = admin.apps.length ? admin.firestore() : null as any;
 export const adminAuth = admin.apps.length ? admin.auth() : null as any;
