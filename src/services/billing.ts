@@ -6,6 +6,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Billing & Stripe Kernel
  * Synchronizes financial handshakes with the global banking mesh.
+ * Enforces metadata propagation for forensic webhook anchoring.
  */
 
 export const stripe = env.STRIPE_SECRET_KEY 
@@ -49,6 +50,13 @@ export async function createBookingCheckoutSession(params: {
         bookingId: params.bookingId,
         nodeType: 'BKG_ADVANCE_DEPOSIT',
       },
+      // Ensure metadata propagates to PaymentIntent for comprehensive webhook telemetry
+      payment_intent_data: {
+        metadata: {
+          bookingId: params.bookingId,
+          nodeType: 'BKG_ADVANCE_DEPOSIT',
+        }
+      }
     });
 
     return session;
@@ -97,6 +105,13 @@ export async function createInvoiceCheckoutSession(params: {
         displayId: params.displayId,
         nodeType: 'INV_PAYMENT',
       },
+      payment_intent_data: {
+        metadata: {
+          invoiceId: params.invoiceId,
+          displayId: params.displayId,
+          nodeType: 'INV_PAYMENT',
+        }
+      }
     });
 
     return session;

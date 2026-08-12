@@ -1,3 +1,4 @@
+
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { verifyWebhookSignature } from '@/services/billing';
@@ -10,6 +11,7 @@ import * as admin from 'firebase-admin';
 /**
  * APN Business OS - Financial Webhook Mesh
  * Clinically verifies Stripe events and synchronizes registry state.
+ * This is the EXCLUSIVE source of truth for payment status transitions.
  */
 export async function POST(request: Request) {
   const body = await request.text();
@@ -25,12 +27,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized Handshake' }, { status: 400 });
   }
 
+  const session = event.data.object as any;
+  const nodeType = session.metadata?.nodeType;
+
   // Orchestrate Event Types
   switch (event.type) {
     case 'checkout.session.completed':
-      const session = event.data.object as any;
-      const nodeType = session.metadata?.nodeType;
-
+    case 'checkout.session.async_payment_succeeded':
       if (nodeType === 'BKG_ADVANCE_DEPOSIT') {
         const bookingId = session.metadata?.bookingId;
         if (bookingId) {
@@ -40,46 +43,45 @@ export async function POST(request: Request) {
 
           if (bookingDoc.exists) {
             const bookingData = bookingDoc.data()!;
+            
+            // Only update if not already accepted to maintain idempotency
+            if (bookingData.status !== 'ACCEPTED') {
+              await bookingRef.update({
+                paymentStatus: 'succeeded',
+                status: 'ACCEPTED', 
+                paymentIntentId: session.payment_intent,
+                updatedAt: timestamp
+              });
 
-            // 1. Stabilize Registry with Verified Payment
-            await bookingRef.update({
-              paymentStatus: 'succeeded',
-              status: 'ACCEPTED', // Priority nodes are accepted immediately upon deposit
-              paymentIntentId: session.payment_intent,
-              updatedAt: timestamp
-            });
+              await adminDb.collection('notifications').add({
+                type: 'PAYMENT_VERIFIED',
+                title: 'Priority Deposit Synchronized',
+                message: `Capital node verified for ${bookingData.company || bookingData.name} (${bookingData.displayId}).`,
+                resource: 'bookings',
+                resourceId: bookingId,
+                status: 'unread',
+                severity: 'success',
+                createdAt: timestamp,
+                updatedAt: timestamp,
+                isDeleted: false
+              });
 
-            // 2. Dispatch Success Notification to Admin Mesh
-            await adminDb.collection('notifications').add({
-              type: 'PAYMENT_VERIFIED',
-              title: 'Priority Deposit Synchronized',
-              message: `Capital node verified for ${bookingData.company || bookingData.name} (${bookingData.displayId}).`,
-              resource: 'bookings',
-              resourceId: bookingId,
-              status: 'unread',
-              severity: 'success',
-              createdAt: timestamp,
-              updatedAt: timestamp,
-              isDeleted: false
-            });
+              await sendEmail(
+                bookingData.email,
+                'APN WebWorks: Priority Node Stabilized',
+                `Greetings ${bookingData.name},\n\nYour priority deposit has been verified. Your project node (${bookingData.displayId}) is now locked for immediate execution.\n\nRegistry Status: ACCEPTED\nPayment Status: VERIFIED\n\nA senior command officer will initiate technical discovery within 12 operational hours.`
+              );
 
-            // 3. Dispatch Branded Receipt/Confirmation
-            await sendEmail(
-              bookingData.email,
-              'APN WebWorks: Priority Node Stabilized',
-              `Greetings ${bookingData.name},\n\nYour priority deposit has been verified. Your project node (${bookingData.displayId}) is now locked for immediate execution.\n\nRegistry Status: ACCEPTED\nPayment Status: VERIFIED\n\nA senior command officer will initiate technical discovery within 12 operational hours.`
-            );
-
-            // 4. Immutable Audit Log
-            await logAuditEvent({
-              actorUid: 'stripe-webhook',
-              actorEmail: 'billing@apn.com',
-              action: 'PAYMENT_VERIFY_SUCCESS',
-              resource: 'bookings',
-              resourceId: bookingId,
-              status: 'success',
-              metadata: { sessionId: session.id, amount: session.amount_total }
-            });
+              await logAuditEvent({
+                actorUid: 'stripe-webhook',
+                actorEmail: 'billing@apn.com',
+                action: 'PAYMENT_VERIFY_SUCCESS',
+                resource: 'bookings',
+                resourceId: bookingId,
+                status: 'success',
+                metadata: { sessionId: session.id, amount: session.amount_total }
+              });
+            }
           }
         }
       } else if (nodeType === 'INV_PAYMENT') {
@@ -88,7 +90,6 @@ export async function POST(request: Request) {
           try {
             await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent);
             
-            // Dispatch Receipt to Client
             const invDoc = await adminDb.collection('invoices').doc(invoiceId).get();
             const invData = invDoc.data()!;
             const clientDoc = await adminDb.collection('clients').doc(invData.clientId).get();
@@ -110,11 +111,23 @@ export async function POST(request: Request) {
       }
       break;
 
+    case 'checkout.session.async_payment_failed':
     case 'checkout.session.expired':
-      // Handle cleanup if necessary
+      // Log failure event for security auditing
+      await adminDb.collection('securityEvents').add({
+        type: 'PAYMENT_FAILURE',
+        nodeType,
+        sessionId: session.id,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        reason: event.type,
+        metadata: session.metadata
+      });
+      
+      console.warn(`[WEBHOOK MESH] Payment failed or expired: ${event.type} for session ${session.id}`);
       break;
 
     default:
+      // Log unhandled but verified events
       console.log(`[WEBHOOK MESH] Unhandled Event Type: ${event.type}`);
   }
 
