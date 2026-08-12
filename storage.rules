@@ -85,6 +85,13 @@ service firebase.storage {
       allow write: if isOwner(uid) && isStandardImage() && validateSize(2);
     }
 
+    // 5. FINANCE ARTIFACT MESH (Receipts & Invoices)
+    match /finance/{uid}/{fileId} {
+      // Only staff can access corporate financial artifacts
+      allow read, write: if isStaff() && isDocument() && validateSize(10);
+      allow delete: if isAdmin();
+    }
+
     // DENY BY DEFAULT
     match /{allPaths=**} {
       allow read, write: if false;

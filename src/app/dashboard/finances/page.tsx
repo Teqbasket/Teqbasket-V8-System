@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -45,7 +45,9 @@ import {
   Send,
   Tags,
   Building2,
-  Info
+  Info,
+  Upload,
+  File
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -75,6 +77,9 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/core/firebase/client';
 import type { InvoiceStatus } from '@/types/domain';
 
 const CURRENCIES = [
@@ -121,6 +126,7 @@ function ExecutiveFinanceHub({
   const [clientFilter, setClientFilter] = useState<string>('ALL');
   const router = useRouter();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     amount: '', 
@@ -135,8 +141,10 @@ function ExecutiveFinanceHub({
     clientId: '',
     taxRate: '0', 
     notes: '', 
-    attachments: [] as { name: string; url: string }[]
+    attachments: [] as { name: string; url: string; size: number; mimeType: string }[]
   });
+
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
 
   const [invoiceForm, setInvoiceForm] = useState({
     clientId: '', projectId: '', issueDate: format(new Date(), 'yyyy-MM-dd'),
@@ -171,6 +179,48 @@ function ExecutiveFinanceHub({
       setInvoiceForm(prev => ({ ...prev, clientId, projectId: '' }));
     } else {
       setForm(prev => ({ ...prev, clientId, projectId: '' }));
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || !user) return;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const timestamp = Date.now();
+      const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const storagePath = `finance/${user.uid}/${timestamp}_${safeName}`;
+      const storageRef = ref(storage, storagePath);
+
+      const uploadTask = uploadBytesResumable(storageRef, file);
+
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(prev => ({ ...prev, [file.name]: progress }));
+        },
+        (error) => {
+          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+        },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setForm(prev => ({
+            ...prev,
+            attachments: [...prev.attachments, { 
+              name: file.name, 
+              url, 
+              size: file.size, 
+              mimeType: file.type 
+            }]
+          }));
+          setUploadProgress(prev => {
+            const next = { ...prev };
+            delete next[file.name];
+            return next;
+          });
+        }
+      );
     }
   };
 
@@ -241,7 +291,6 @@ function ExecutiveFinanceHub({
     setInvoiceForm({ ...invoiceForm, lineItems: [...invoiceForm.lineItems, { description: '', quantity: 1, unitPrice: '' }] });
   };
 
-  // --- LIBRARY INGESTION HANDLERS ---
   const ingestService = (service: any) => {
     const cleanPrice = service.price ? parseFloat(service.price.replace(/[^0-9.]/g, '')) : 0;
     setInvoiceForm(prev => ({
@@ -668,7 +717,7 @@ function ExecutiveFinanceHub({
 
       {/* Manual Stabilization Dialog (Unified Entry) */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className={cn("w-20 h-20 rounded-2xl flex items-center justify-center border mx-auto", form.type === 'INCOME' ? "bg-primary/10 border-primary/20" : "bg-destructive/10 border-destructive/20")}>
                 {form.type === 'INCOME' ? <TrendingUp className="w-10 h-10 text-primary" /> : <TrendingDown className="w-10 h-10 text-destructive" />}
@@ -760,13 +809,73 @@ function ExecutiveFinanceHub({
                 />
              </div>
 
+             {/* Protected Artifact Upload Zone */}
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Paperclip className="w-4 h-4" /> Protected Artifact Mesh
+                </h4>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-32 border-2 border-dashed border-border/50 rounded-3xl bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all flex flex-col items-center justify-center cursor-pointer group"
+                   >
+                      <Upload className="w-8 h-8 text-muted-foreground mb-2 group-hover:scale-110 group-hover:text-primary transition-all" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Receipt/Invoice</span>
+                      <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        multiple 
+                        accept="image/*,application/pdf" 
+                        onChange={handleFileUpload}
+                      />
+                   </div>
+
+                   <div className="space-y-3">
+                      {Object.entries(uploadProgress).map(([name, progress]) => (
+                        <div key={name} className="p-3 bg-secondary/5 rounded-xl border border-border/50 space-y-2">
+                           <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest">
+                              <span className="truncate max-w-[120px]">{name}</span>
+                              <span className="text-primary">{Math.round(progress)}%</span>
+                           </div>
+                           <Progress value={progress} className="h-1" />
+                        </div>
+                      ))}
+
+                      {form.attachments.map((file, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20 animate-fade-in-up">
+                           <div className="flex items-center gap-3">
+                              {file.mimeType === 'application/pdf' ? <File className="w-4 h-4 text-primary" /> : <ImageIcon className="w-4 h-4 text-primary" />}
+                              <span className="text-[10px] font-bold truncate max-w-[150px]">{file.name}</span>
+                           </div>
+                           <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))}
+                            className="h-6 w-6 rounded-lg text-destructive hover:bg-destructive/10"
+                           >
+                              <X className="w-3.5 h-3.5" />
+                           </Button>
+                        </div>
+                      ))}
+
+                      {form.attachments.length === 0 && Object.keys(uploadProgress).length === 0 && (
+                        <div className="h-full flex items-center justify-center border border-dashed border-border/30 rounded-3xl">
+                           <p className="text-[9px] font-black uppercase text-muted-foreground opacity-40">No artifacts attached</p>
+                        </div>
+                      )}
+                   </div>
+                </div>
+             </div>
+
              <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 space-y-4">
                 <div className="flex items-center gap-3">
                    <ShieldAlert className="w-5 h-5 text-primary" />
                    <p className="text-[10px] font-black uppercase tracking-widest">Audit Protocol Node</p>
                 </div>
                 <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                   Every manual stabilization is forensicially logged with creator ID and timestamp. Approval mesh is required for final ledger inclusion.
+                   Every manual stabilization is forensicially logged with creator ID and timestamp. Approval mesh is required for final ledger inclusion. Artifacts are stored in an encrypted node.
                 </p>
              </div>
           </div>
