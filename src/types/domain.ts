@@ -215,7 +215,7 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'INDUSTRY' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO';
+export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO';
 export type ManagedStatus = 'draft' | 'published' | 'archived';
 
 export interface SEOMetadata {
@@ -260,6 +260,39 @@ export interface DevOpsDomain extends BaseEntity {
 }
 
 // =========================================================================
+// AUTOMATION & LOGIC
+// =========================================================================
+
+export type AutomationTrigger = 
+  | "PROJECT_CREATED" 
+  | "PROJECT_ACTIVATED" 
+  | "PROJECT_COMPLETED" 
+  | "TASK_ASSIGNED" 
+  | "TASK_OVERDUE" 
+  | "CLIENT_ACTIVATED" 
+  | "INVOICE_DUE" 
+  | "PAYMENT_RECEIVED" 
+  | "DOMAIN_EXPIRING" 
+  | "SSL_EXPIRING" 
+  | "REVIEW_RECEIVED";
+
+export type AutomationActionType = "CREATE_NOTIFICATION" | "SEND_EMAIL" | "SEND_SMS" | "CREATE_TASK" | "CREATE_DOCUMENT" | "UPDATE_STATUS";
+
+export interface AutomationAction {
+  type: AutomationActionType;
+  params: Record<string, any>;
+}
+
+export interface AutomationRule extends BaseEntity {
+  name: string;
+  trigger: AutomationTrigger;
+  actions: AutomationAction[];
+  isActive: boolean;
+}
+
+export type AutomationLogStatus = 'SUCCESS' | 'PARTIAL' | 'FAILURE';
+
+// =========================================================================
 // AUDIT & INTELLIGENCE
 // =========================================================================
 
@@ -290,11 +323,18 @@ export interface ExecutiveSynthesis {
     paidInvoices: ExecutiveSynthesisMetric;
     outstandingReceivables: ExecutiveSynthesisMetric;
   };
-  growth: { newClients: number; delta: number; };
+  growth: { newClients: number; delta: number; inactiveClients: number; };
   production: { started: number; completed: number; overdue: number; };
   operations: { totalHours: ExecutiveSynthesisMetric; taskCompletionRate: ExecutiveSynthesisMetric; };
   risks: { renewalRisks: number; websiteIncidents: number; };
-  insights: any[];
+  insights: ExecutiveInsight[];
+}
+
+export interface ExecutiveInsight {
+  label: string;
+  statement: string;
+  severity: 'success' | 'warning' | 'critical' | 'info';
+  category: 'CAPITAL' | 'GROWTH' | 'PRODUCTION' | 'OPERATIONS' | 'RISK';
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';

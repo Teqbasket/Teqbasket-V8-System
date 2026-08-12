@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -42,6 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -237,7 +237,7 @@ export default function IntelligenceHub() {
                 <Card className="border-none glass-card p-8">
                    <UserCheck className="w-8 h-8 mb-6 text-primary" />
                    <p className="text-4xl font-black tracking-tighter">{stats.taskMetrics.approved}</p>
-                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Mission Adjudications (Approved)</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Mission Adjudications</p>
                 </Card>
                 <Card className="border-none glass-card p-8">
                    <Timer className="w-8 h-8 mb-6 text-accent" />
@@ -290,8 +290,23 @@ export default function IntelligenceHub() {
         </TabsContent>
 
         <TabsContent value="synthesis" className="animate-fade-in-up space-y-12">
+          <div className="flex justify-between items-center bg-primary/5 p-6 rounded-[2rem] border border-primary/20">
+             <div className="flex items-center gap-4">
+                <Sparkles className="w-8 h-8 text-primary" />
+                <div>
+                   <h3 className="text-xl font-black">Executive Performance Synthesis</h3>
+                   <p className="text-sm font-medium text-muted-foreground">Clinical monthly delta across all ecosystem registries.</p>
+                </div>
+             </div>
+             <Button onClick={handleDispatchBrief} disabled={isDispatching} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest shadow-2xl h-12 px-8">
+                {isDispatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+                Dispatch Monthly Brief
+             </Button>
+          </div>
+
           {loadingSynthesis ? <div className="flex justify-center py-32"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div> : synthesis && (
             <div className="space-y-12">
+               {/* 1. Capital Velocity Dashboard */}
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <Card className="border-none glass-card p-10 space-y-10">
                      <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Performance Delta</h3>
@@ -301,8 +316,53 @@ export default function IntelligenceHub() {
                            <Progress value={synthesis.operations.taskCompletionRate.current} className="h-2" />
                            <TrendIndicator metric={synthesis.operations.taskCompletionRate} />
                         </div>
+                        <div className="space-y-2">
+                           <div className="flex justify-between font-black uppercase text-[10px]"><p>Profit Optimization</p><p>${synthesis.capital.profit.current.toLocaleString()}</p></div>
+                           <Progress value={Math.min(100, synthesis.capital.profit.current / 1000)} className="h-2" />
+                           <TrendIndicator metric={synthesis.capital.profit} />
+                        </div>
                      </div>
                   </Card>
+
+                  <Card className="border-none glass-card p-10">
+                     <h3 className="text-2xl font-black tracking-tight mb-8">Intelligence Alerts</h3>
+                     <div className="space-y-4">
+                        {synthesis.insights.map((insight, i) => (
+                           <div key={i} className="flex items-start gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
+                              <div className={cn(
+                                 "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0",
+                                 insight.severity === 'critical' ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                                 insight.severity === 'warning' ? "bg-orange-500/10 border-orange-500/20 text-orange-500" :
+                                 "bg-primary/10 border-primary/20 text-primary"
+                              )}>
+                                 {insight.severity === 'critical' ? <ShieldAlert className="w-5 h-5" /> : <Info className="w-5 h-5" />}
+                              </div>
+                              <div className="space-y-1">
+                                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{insight.label}</p>
+                                 <p className="text-sm font-bold leading-relaxed">{insight.statement}</p>
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                  </Card>
+               </div>
+
+               {/* 2. Quad-Metric Mesh */}
+               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  {[
+                    { label: 'Revenue', metric: synthesis.capital.revenue, prefix: '$' },
+                    { label: 'Expenditure', metric: synthesis.capital.expenses, prefix: '$', inverted: true },
+                    { label: 'Total Hours', metric: synthesis.operations.totalHours, suffix: 'h' },
+                    { label: 'Receivables', metric: synthesis.capital.outstandingReceivables, prefix: '$', inverted: true }
+                  ].map((m, i) => (
+                    <Card key={i} className="border-none glass-card p-8">
+                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{m.label}</p>
+                       <p className="text-3xl font-black tracking-tighter">
+                         {m.prefix}{m.metric.current.toLocaleString()}{m.suffix}
+                       </p>
+                       <div className="mt-4"><TrendIndicator metric={m.metric} inverted={m.inverted} /></div>
+                    </Card>
+                  ))}
                </div>
             </div>
           )}
