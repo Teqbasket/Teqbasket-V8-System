@@ -191,7 +191,10 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       progress: 100,
       actualCompletionDate: timestamp,
       productionUrl,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Initialize as candidate - must not force public publication
+      'showcaseMetadata.isEnabled': false,
+      'showcaseMetadata.isApproved': false
     });
 
     // 1. Generate Completion Artifact
@@ -256,6 +259,15 @@ export async function publishProjectNode(projectId: string) {
       status: 'PUBLISHED',
       publishedAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_PUBLISH',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success'
     });
 
     return { success: true };

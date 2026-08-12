@@ -65,7 +65,8 @@ import {
   ExternalLink,
   ImageIcon,
   Link as LinkIcon,
-  BadgeCheck
+  BadgeCheck,
+  Checkbox
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -98,7 +99,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAudio } from '@/hooks/use-audio';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { completeProjectNode, updateProjectShowcase } from '@/app/actions/project-management';
+import { completeProjectNode, updateProjectShowcase, publishProjectNode } from '@/app/actions/project-management';
 import { 
   createTaskNode, 
   submitTaskForReview, 
@@ -367,6 +368,21 @@ export default function ProjectDetailNode() {
     }
   };
 
+  const handlePublish = async () => {
+    if (!project) return;
+    setIsProcessing(true);
+    try {
+      const result = await publishProjectNode(project.id);
+      if (result.success) {
+        toast({ title: "Node Published", description: "Mission now live in global reputation mesh." });
+      } else {
+        toast({ variant: "destructive", title: "Publication Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
@@ -380,7 +396,7 @@ export default function ProjectDetailNode() {
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">{client?.company || 'Resolving Entity...'}</p>
         </div>
         <div className="flex gap-4">
-           {hasPermission(APN_PERMISSIONS.PROJECTS_COMPLETE) && project?.status !== 'COMPLETED' && (
+           {hasPermission(APN_PERMISSIONS.PROJECTS_COMPLETE) && project?.status !== 'COMPLETED' && project?.status !== 'PUBLISHED' && (
              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-14 px-10 rounded-2xl gap-3 shadow-2xl">
                 <Rocket className="w-5 h-5" /> Stabilize Mission
              </Button>
@@ -582,15 +598,34 @@ export default function ProjectDetailNode() {
                      </div>
                   </div>
 
-                  <div className="pt-8 border-t border-border/20 flex justify-end">
+                  <div className="pt-8 border-t border-border/20 flex flex-wrap justify-end gap-4">
                      <Button 
                       onClick={handleUpdateShowcase} 
                       disabled={isProcessing}
-                      className="px-10 h-14 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest"
+                      variant="outline"
+                      className="px-8 h-14 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border-border/50"
                      >
-                        {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <BadgeCheck className="w-5 h-5" />}
-                        Synchronize Reputation Node
+                        {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
+                        Synchronize Attributes
                      </Button>
+
+                     {project.status === 'COMPLETED' && showcaseForm.isApproved && (
+                       <Button 
+                        onClick={handlePublish} 
+                        disabled={isProcessing}
+                        className="px-10 h-14 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest"
+                       >
+                          {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-5 h-5" />}
+                          Publish to Global Showcase
+                       </Button>
+                     )}
+
+                     {project.status === 'PUBLISHED' && (
+                       <div className="flex items-center gap-3 px-6 bg-green-500/10 text-green-600 rounded-2xl border border-green-500/20">
+                          <CheckCircle2 className="w-5 h-5" />
+                          <span className="text-[10px] font-black uppercase tracking-widest">Currently Live in Mesh</span>
+                       </div>
+                     )}
                   </div>
                </Card>
             </TabsContent>
