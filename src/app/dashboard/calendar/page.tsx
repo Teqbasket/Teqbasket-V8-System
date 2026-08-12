@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQueryMesh } from '@/hooks/use-db-client';
+import { usePermissions } from '@/hooks/use-permissions';
 import { 
   format, 
   startOfMonth, 
@@ -56,11 +57,13 @@ import {
   setMinutes,
   startOfDay,
   endOfDay,
-  isAfter
+  isAfter,
+  isBefore
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { GlassCard, GlassSurface } from '@/components/shared/glass';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { where, orderBy } from 'firebase/firestore';
 
 type CalendarView = 'month' | 'week' | 'day' | 'agenda';
 
@@ -81,15 +84,20 @@ export default function BusinessCalendarHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [activeView, setActiveView] = useState<CalendarView>('month');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
+  const { profile, hasPermission } = usePermissions();
 
-  // 1. High-Fidelity Data Sync Mesh
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
-  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', [{ type: 'where', field: 'status', op: '==', value: 'APPROVED' } as any]);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices');
-  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains');
-  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns');
-  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders');
+  const isClient = profile?.roles?.includes('CLIENT');
+
+  // 1. High-Fidelity Data Sync Mesh with Identity Isolation
+  const clientConstraints = useMemo(() => isClient ? [where('clientId', '==', profile?.uid || '')] : [], [isClient, profile?.uid]);
+  
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', clientConstraints);
+  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', clientConstraints);
+  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', isClient ? [where('employeeId', '==', 'NEVER')] : [where('status', '==', 'APPROVED')]);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints);
+  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains', clientConstraints);
+  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', isClient ? [where('isDeleted', '==', true), where('isDeleted', '==', false)] : []); // Clients see nothing
+  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', [where('userId', '==', profile?.uid || '')]);
 
   // 2. Unified Event Synthesis Kernel
   const allEvents = useMemo(() => {
@@ -170,7 +178,9 @@ export default function BusinessCalendarHub() {
     else setCurrentDate(subDays(currentDate, 1));
   };
 
-  if (loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns || loadingReminders) {
+  const isLoading = loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns || loadingReminders;
+
+  if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -240,14 +250,14 @@ export default function BusinessCalendarHub() {
               <div className="space-y-2">
                  {[
                     { id: 'ALL', label: 'All Sources', icon: LayoutGrid },
-                    { id: 'PROJECT', label: 'Mission Termini', icon: Briefcase },
-                    { id: 'TASK', label: 'Mission Tasks', icon: ListTodo },
-                    { id: 'LEAVE', label: 'Personnel Absence', icon: HeartPulse },
-                    { id: 'INVOICE', label: 'Capital Handshakes', icon: FileText },
-                    { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe },
-                    { id: 'CAMPAIGN', label: 'Newsletter Dispatches', icon: Radio },
-                    { id: 'REMINDER', label: 'Registry Alerts', icon: Bell },
-                 ].map((source) => (
+                    { id: 'PROJECT', label: 'Mission Termini', icon: Briefcase, restricted: false },
+                    { id: 'TASK', label: 'Mission Tasks', icon: ListTodo, restricted: false },
+                    { id: 'LEAVE', label: 'Personnel Absence', icon: HeartPulse, restricted: isClient },
+                    { id: 'INVOICE', label: 'Capital Handshakes', icon: FileText, restricted: false },
+                    { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe, restricted: false },
+                    { id: 'CAMPAIGN', label: 'Newsletter Dispatches', icon: Radio, restricted: isClient },
+                    { id: 'REMINDER', label: 'Registry Alerts', icon: Bell, restricted: false },
+                 ].filter(s => !s.restricted).map((source) => (
                    <button
                     key={source.id}
                     onClick={() => setActiveFilter(source.id)}
@@ -510,4 +520,3 @@ function AgendaView({ date, events }: { date: Date, events: CalendarEvent[] }) {
     </div>
   );
 }
-
