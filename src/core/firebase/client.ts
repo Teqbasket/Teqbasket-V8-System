@@ -16,11 +16,12 @@ const auth: Auth = getAuth(app);
 
 /**
  * Robust Firestore Initialization
- * Enforces ignoreUndefinedProperties to prevent internal assertion errors 
- * when passing data nodes through the query mesh.
+ * Enforces ignoreUndefinedProperties and uses long polling for Workstation stability.
+ * This explicitly resolves Internal Assertion Failed: Unexpected state (ID: ca9).
  */
 const db: Firestore = initializeFirestore(app, {
   ignoreUndefinedProperties: true,
+  experimentalForceLongPolling: true, // Hardens connection mesh in proxy environments
 });
 
 const storage: FirebaseStorage = getStorage(app);

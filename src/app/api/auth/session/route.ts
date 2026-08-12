@@ -24,18 +24,23 @@ export async function POST(request: Request) {
       const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
       
       const cookieStore = await cookies();
+      
+      /**
+       * WORKSTATION STABILIZATION:
+       * Forced secure: true and sameSite: 'none' for workstation proxy compatibility.
+       * This resolves the login refresh loop where cookies were being discarded.
+       */
       cookieStore.set('__session', sessionCookie, {
         maxAge: expiresIn,
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: true, // Always true for HTTPS workstation origins
         path: '/',
-        sameSite: 'lax',
+        sameSite: 'none',
       });
 
       // Create high-fidelity session document in Firestore for administrative control
-      const sessionId = crypto.randomUUID(); // Unique ID for this session document
+      const sessionId = crypto.randomUUID(); 
       
-      // Basic device parsing from UA (Non-invasive)
       const isMobile = /mobile/i.test(userAgent);
       const browser = userAgent.includes('Chrome') ? 'Chrome' : 
                       userAgent.includes('Firefox') ? 'Firefox' : 
@@ -56,13 +61,12 @@ export async function POST(request: Request) {
         isDeleted: false,
       });
 
-      // Also store the sessionId in a separate cookie for middleware lookups
       cookieStore.set('__apn_session_id', sessionId, {
         maxAge: expiresIn,
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: true,
         path: '/',
-        sameSite: 'lax',
+        sameSite: 'none',
       });
 
       return NextResponse.json({ status: 'success' });
