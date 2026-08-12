@@ -24,7 +24,9 @@ import {
   ChevronRight,
   TrendingUp,
   UserCheck,
-  AlertCircle
+  AlertCircle,
+  Inbox,
+  FileCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -52,7 +54,7 @@ export default function EmployeeHRDetail() {
   const { data: staffMember } = useDocMesh<any>('staff_members', id as string);
   const { data: tasks } = useQueryMesh<any>('tasks', [where('assignees', 'array-contains', id)]);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
-  const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)], 10);
+  const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('actorUid', '==', id)], 20);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
@@ -95,6 +97,7 @@ export default function EmployeeHRDetail() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="flex items-center gap-8">
           <Avatar className="h-24 w-24 border-4 border-background shadow-2xl rounded-[2rem]">
+            <AvatarImage src={staffMember?.photoURL} />
             <AvatarFallback className="text-3xl font-black bg-primary/10 text-primary">
               {hrProfile.name.charAt(0)}
             </AvatarFallback>
@@ -125,7 +128,7 @@ export default function EmployeeHRDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" onValueChange={setActiveTab} className="space-y-8">
+      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           {tabs.filter(t => !t.restricted).map(tab => (
             <TabsTrigger 
@@ -143,7 +146,7 @@ export default function EmployeeHRDetail() {
             <Card className="border-none glass-card p-8 space-y-6">
               <div className="space-y-1">
                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Onboarding State</p>
-                <p className="text-xl font-black">{hrProfile.onboardingStatus.replace('_', ' ')}</p>
+                <p className="text-xl font-black">{hrProfile.onboardingStatus.replace(/_/g, ' ')}</p>
               </div>
               <Progress value={hrProfile.onboardingStatus === 'COMPLETED' ? 100 : 40} className="h-1.5" />
               <div className="flex items-center gap-2 pt-4">
@@ -160,28 +163,49 @@ export default function EmployeeHRDetail() {
                 </p>
               </div>
               <div className="flex gap-2 pt-4">
-                <Badge variant="outline" className="text-[8px]">Standard: {hrProfile.workingHoursPerWeek}h</Badge>
+                <Badge variant="outline" className="text-[8px]">Standard: {hrProfile.workingHoursPerWeek}h / week</Badge>
               </div>
             </Card>
 
             <Card className="border-none glass-card p-8 space-y-6">
               <div className="space-y-1">
                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Contract Adjacency</p>
-                <p className="text-xl font-black">{hrProfile.employmentType.replace('_', ' ')}</p>
+                <p className="text-xl font-black">{hrProfile.employmentType.replace(/_/g, ' ')}</p>
               </div>
               <div className="flex items-center gap-2 pt-4">
                 <ShieldCheck className="w-4 h-4 text-green-500" />
-                <span className="text-[10px] font-black uppercase opacity-60">Terminus Active</span>
+                <span className="text-[10px] font-black uppercase opacity-60">Registry Active</span>
               </div>
             </Card>
           </div>
+
+          <Card className="border-none glass-card p-10">
+            <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6">Identity Summary</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+               <div className="space-y-4">
+                  <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                    This identity node is forensicially linked to the APN Identity Mesh. All operational telemetry, mission adjudications, and capital stabilization events are recorded under this registry ID.
+                  </p>
+               </div>
+               <div className="grid grid-cols-2 gap-8">
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Start Date</p>
+                    <p className="font-bold">{hrProfile.startDate ? format(hrProfile.startDate.toDate(), 'MMM dd, yyyy') : 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Employee ID</p>
+                    <p className="font-mono font-bold text-primary">{hrProfile.employeeId}</p>
+                  </div>
+               </div>
+            </div>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="employment" className="animate-fade-in-up">
+        <TabsContent value="employment" className="animate-fade-in-up space-y-8">
           <Card className="border-none glass-card p-10">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
                <div className="space-y-2">
-                 <p className="text-[9px] font-black uppercase text-primary tracking-widest">Start Date</p>
+                 <p className="text-[9px] font-black uppercase text-primary tracking-widest">Registry Start</p>
                  <p className="text-lg font-bold">{hrProfile.startDate ? format(hrProfile.startDate.toDate(), 'MMMM dd, yyyy') : 'N/A'}</p>
                </div>
                <div className="space-y-2">
@@ -198,6 +222,29 @@ export default function EmployeeHRDetail() {
                </div>
             </div>
           </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             <Card className="border-none glass-card p-8 space-y-6">
+                <h3 className="text-sm font-black uppercase tracking-widest">Departmental Hub</h3>
+                <div className="flex items-center gap-4 p-5 bg-secondary/10 rounded-2xl border border-border/50">
+                   <Building2 className="w-8 h-8 text-primary" />
+                   <div>
+                      <p className="font-bold">{hrProfile.department}</p>
+                      <p className="text-[10px] font-black uppercase opacity-60">Primary Operations Node</p>
+                   </div>
+                </div>
+             </Card>
+             <Card className="border-none glass-card p-8 space-y-6">
+                <h3 className="text-sm font-black uppercase tracking-widest">Operational Role</h3>
+                <div className="flex items-center gap-4 p-5 bg-secondary/10 rounded-2xl border border-border/50">
+                   <Briefcase className="w-8 h-8 text-accent" />
+                   <div>
+                      <p className="font-bold">{hrProfile.role}</p>
+                      <p className="text-[10px] font-black uppercase opacity-60">Designated Mandate</p>
+                   </div>
+                </div>
+             </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="compensation" className="animate-fade-in-up">
@@ -238,19 +285,87 @@ export default function EmployeeHRDetail() {
               <div className="mt-12 p-6 bg-primary/10 rounded-[2rem] border border-primary/20 flex items-center gap-4">
                  <ShieldAlert className="w-6 h-6 text-primary" />
                  <p className="text-[10px] font-bold text-primary leading-relaxed uppercase tracking-widest">
-                   Access to this tab is recorded in the forensic security mesh. All telemetry is encrypted server-side.
+                   Access to this tab is forensicially recorded. All capital telemetry is encrypted and strictly permission-bound.
                  </p>
               </div>
            </Card>
         </TabsContent>
 
-        {/* Fallback for other tabs */}
-        {['attendance', 'leave', 'timesheets', 'performance', 'documents', 'onboarding', 'activity'].map(tid => (
+        <TabsContent value="activity" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10">
+              <h3 className="text-xl font-black uppercase tracking-widest text-primary mb-10 flex items-center gap-3">
+                 <Activity className="w-6 h-6" /> Forensic Activity Ledger
+              </h3>
+              <div className="space-y-6">
+                 {auditLogs.length === 0 ? (
+                   <p className="p-12 text-center text-muted-foreground italic border-2 border-dashed rounded-3xl">No activity nodes synchronized for this identity.</p>
+                 ) : (
+                   auditLogs.map((log: any, i: number) => (
+                     <div key={log.id} className="flex gap-6 group">
+                        <div className="w-1.5 h-auto bg-border/30 rounded-full relative">
+                           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-primary border-2 border-background" />
+                        </div>
+                        <div className="pb-10 space-y-1.5">
+                           <div className="flex items-center gap-3">
+                              <Badge variant="outline" className="text-[7px] font-black tracking-widest">{log.action}</Badge>
+                              <span className="text-[9px] font-bold text-muted-foreground uppercase">{log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm:ss') : 'LIVE'}</span>
+                           </div>
+                           <p className="text-sm font-bold text-foreground/80 leading-tight">Synchronized {log.resource} node</p>
+                           <p className="text-[10px] font-medium text-muted-foreground">Status: <span className="text-primary font-black uppercase">{log.status}</span></p>
+                        </div>
+                     </div>
+                   ))
+                 )}
+              </div>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="documents" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10">
+              <div className="flex justify-between items-center mb-10">
+                 <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                    <FileText className="w-6 h-6" /> Artifact Registry
+                 </h3>
+                 <Button variant="outline" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <Plus className="w-4 h-4" /> Ingest Artifact
+                 </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 {hrProfile.hrDocuments.length === 0 ? (
+                   <div className="col-span-2 p-20 text-center border-2 border-dashed rounded-[2.5rem]">
+                      <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+                      <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No professional artifacts stabilized.</p>
+                   </div>
+                 ) : (
+                   hrProfile.hrDocuments.map((doc, i) => (
+                     <div key={i} className="p-6 bg-secondary/5 border border-border/50 rounded-2xl flex items-center justify-between group hover:bg-primary/5 transition-all">
+                        <div className="flex items-center gap-4">
+                           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                              <FileCheck className="w-6 h-6 text-primary" />
+                           </div>
+                           <div>
+                              <p className="font-bold text-sm">{doc.title}</p>
+                              <p className="text-[10px] font-black uppercase text-muted-foreground opacity-60">Stabilized {format(doc.uploadedAt.toDate(), 'MMM dd, yyyy')}</p>
+                           </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="rounded-xl hover:bg-primary/10 text-primary opacity-0 group-hover:opacity-100 transition-all">
+                           <ChevronRight className="w-5 h-5" />
+                        </Button>
+                     </div>
+                   ))
+                 )}
+              </div>
+           </Card>
+        </TabsContent>
+
+        {/* Other Tabs Fallback */}
+        {['attendance', 'leave', 'timesheets', 'performance', 'onboarding'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up">
             <EmptyState 
               icon={History} 
-              title={`${tid.toUpperCase()} Node`} 
-              description={`The ${tid} registry for this identity is currently quiescent.`} 
+              title={`${tid.toUpperCase()} Node Quiescent`} 
+              description={`The ${tid} registry for this identity node is currently in the initialization phase.`} 
             />
           </TabsContent>
         ))}

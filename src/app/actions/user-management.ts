@@ -7,6 +7,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
 import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
+import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -19,7 +20,10 @@ export async function inviteTeamMember(
   adminUid: string,
   data: { email: string; name: string; designation: string; roles: string[] }
 ) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_CREATE);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
   if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
 
   try {
@@ -42,7 +46,7 @@ export async function inviteTeamMember(
       token,
       expiresAt: admin.firestore.Timestamp.fromDate(expiry),
       status: 'pending',
-      invitedBy: adminUid,
+      invitedBy: verifiedAdminUid,
       createdAt: timestamp,
       isDeleted: false,
     });
@@ -56,7 +60,7 @@ export async function inviteTeamMember(
     );
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_INVITE_USER',
       resource: 'invitations',
@@ -160,19 +164,28 @@ export async function finalizeOnboarding(token: string, password: string) {
 }
 
 export async function approveStaffMember(adminUid: string, targetUid: string) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_UPDATE);
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(adminDb.collection('hr_employees').doc(targetUid), { onboardingStatus: 'COMPLETED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    
+    // Check for HR Profile and finalize onboarding state
+    const hrRef = adminDb.collection('hr_employees').doc(targetUid);
+    const hrDoc = await hrRef.get();
+    if (hrDoc.exists) {
+      batch.update(hrRef, { onboardingStatus: 'COMPLETED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    }
     
     await batch.commit();
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_APPROVE_USER',
       resource: 'users',
@@ -190,8 +203,13 @@ export async function createUserNode(
   adminUid: string,
   data: { email: string; name: string; designation: string; roles: string[] }
 ) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_CREATE);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
   if (!isAuthorized) throw new Error('Unauthorized Access Attempt');
+
+  const isClient = data.roles.includes('CLIENT');
 
   try {
     const authUser = await adminAuth.createUser({
@@ -213,24 +231,26 @@ export async function createUserNode(
       isDeleted: false,
     });
 
-    await adminDb.collection('staff_members').doc(authUser.uid).set({
-      uid: authUser.uid,
-      email: data.email,
-      name: data.name,
-      designation: data.designation,
-      roles: data.roles,
-      status: 'active',
-      failedAttempts: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
-    });
+    if (!isClient) {
+      await adminDb.collection('staff_members').doc(authUser.uid).set({
+        uid: authUser.uid,
+        email: data.email,
+        name: data.name,
+        designation: data.designation,
+        roles: data.roles,
+        status: 'active',
+        failedAttempts: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false,
+      });
 
-    // --- AUTOMATIC HR STABILIZATION ---
-    await stabilizeHREmployeeProfile(authUser.uid, data);
+      // --- AUTOMATIC HR STABILIZATION ---
+      await stabilizeHREmployeeProfile(authUser.uid, data);
+    }
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_CREATE_USER',
       resource: 'users',
@@ -250,7 +270,10 @@ export async function updateUserRoles(
   targetUid: string, 
   roles: string[]
 ) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_UPDATE);
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
@@ -273,7 +296,7 @@ export async function updateUserRoles(
     await batch.commit();
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_UPDATE_ROLES',
       resource: 'users',
@@ -293,7 +316,10 @@ export async function updateUserPermissions(
   targetUid: string, 
   permissions: string[]
 ) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_UPDATE);
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
@@ -307,7 +333,7 @@ export async function updateUserPermissions(
     });
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_UPDATE_PERMISSION_OVERRIDES',
       resource: 'users',
@@ -323,19 +349,27 @@ export async function updateUserPermissions(
 }
 
 export async function deactivateUserNode(adminUid: string, targetUid: string) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_LOCK);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_LOCK);
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(adminDb.collection('hr_employees').doc(targetUid), { contractStatus: 'TERMINATED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    
+    const hrRef = adminDb.collection('hr_employees').doc(targetUid);
+    const hrDoc = await hrRef.get();
+    if (hrDoc.exists) {
+      batch.update(hrRef, { contractStatus: 'TERMINATED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    }
     
     await batch.commit();
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_DEACTIVATE_USER',
       resource: 'users',
@@ -350,19 +384,27 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
 }
 
 export async function reactivateUserNode(adminUid: string, targetUid: string) {
-  const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UNLOCK);
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid || verifiedAdminUid !== adminUid) throw new Error('Unauthenticated');
+
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_UNLOCK);
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(adminDb.collection('hr_employees').doc(targetUid), { contractStatus: 'ACTIVE', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    
+    const hrRef = adminDb.collection('hr_employees').doc(targetUid);
+    const hrDoc = await hrRef.get();
+    if (hrDoc.exists) {
+      batch.update(hrRef, { contractStatus: 'ACTIVE', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    }
     
     await batch.commit();
 
     await logAuditEvent({
-      actorUid: adminUid,
+      actorUid: verifiedAdminUid,
       actorEmail: 'system-admin',
       action: 'ADMIN_REACTIVATE_USER',
       resource: 'users',

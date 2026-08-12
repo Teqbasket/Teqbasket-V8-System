@@ -11,6 +11,7 @@ import type { HREmployeeProfile } from '@/types/domain';
 
 /**
  * APN HR Orchestration Kernel
+ * Orchestrates clinical stabilization of human capital records.
  */
 
 export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
@@ -18,13 +19,18 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const existing = await hrRef.get();
     
-    if (existing.exists) return { success: true, message: 'HR Profile already stabilized.' };
+    if (existing.exists) {
+      console.log(`[HR KERNEL] Profile already stabilized for ${uid}. Skipping initialization.`);
+      return { success: true, message: 'HR Profile already stabilized.' };
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
-    const employeeId = generateAPNId('CL', serial).replace('CL', 'EMP'); // Custom EMP prefix
+    const employeeId = generateAPNId('DOC', serial).replace('DOC', 'EMP'); 
 
     const payload: Partial<HREmployeeProfile> = {
+      id: uid,
+      displayId: employeeId,
       linkedUserId: uid,
       employeeId,
       name: userData.name || userData.displayName || 'Unnamed Officer',
@@ -54,12 +60,12 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     await logAuditEvent({
       actorUid: 'system-hr',
-      actorEmail: 'hr@apn.com',
+      actorEmail: 'hr-kernel@apn.com',
       action: 'HR_PROFILE_INITIALIZED',
       resource: 'hr_employees',
       resourceId: uid,
       status: 'success',
-      metadata: { employeeId }
+      metadata: { employeeId, email: userData.email }
     });
 
     return { success: true, id: uid };
@@ -72,21 +78,25 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
+    if (!actorUid) throw new Error('Unauthenticated identity node.');
 
+    // Only allow USERS_UPDATE permission holders to modify HR data
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized HR access.');
+    if (!isAuthorized) throw new Error('Unauthorized HR access attempt.');
 
-    // Security: Filter out compensation data if user doesn't have finance/exec perms
+    // Security Mesh: Strictly filter out compensation data if user doesn't have finance/exec perms
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
     if (data.compensation && !hasFinancePerm) {
+      console.warn(`[HR KERNEL] Unauthorized compensation update attempt by ${actorUid} on ${targetUid}`);
       delete data.compensation;
     }
 
-    await adminDb.collection('hr_employees').doc(targetUid).update({
+    const updatePayload = {
       ...data,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    };
+
+    await adminDb.collection('hr_employees').doc(targetUid).update(updatePayload);
 
     await logAuditEvent({
       actorUid: actorUid,
@@ -94,11 +104,13 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       action: 'HR_PROFILE_UPDATE',
       resource: 'hr_employees',
       resourceId: targetUid,
-      status: 'success'
+      status: 'success',
+      metadata: { updatedFields: Object.keys(data) }
     });
 
     return { success: true };
   } catch (error: any) {
+    console.error('[HR KERNEL] Update Failure:', error);
     return { success: false, error: error.message };
   }
 }
