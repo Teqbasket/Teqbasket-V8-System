@@ -42,15 +42,6 @@ export default function Home() {
     [orderBy('displayOrder', 'asc')]
   );
 
-  // Synchronize Packages from Firestore Mesh
-  const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
-    'packages',
-    [
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
-    ]
-  );
-
   // Synchronize APPROVED Reviews for Testimonials Mesh
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>(
     'reviews',
@@ -60,8 +51,8 @@ export default function Home() {
     ]
   );
 
-  // Synchronize PUBLISHED projects for the Partner Showcase
-  // Forensic Filtering: Status must be PUBLISHED and Approval node must be Stabilized
+  // Synchronize PERMITTED projects for the Partner Showcase
+  // Forensic Filtering: Status must be PUBLISHED AND permission flags must be STABILIZED (true)
   const { data: allProjects, loading: loadingPortfolio } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
@@ -69,9 +60,14 @@ export default function Home() {
 
   const portfolio = useMemo(() => {
     return allProjects
-      .filter(p => p.status === 'PUBLISHED' && p.showcaseMetadata?.isEnabled && p.showcaseMetadata?.isApproved)
+      .filter(p => 
+        p.status === 'PUBLISHED' && 
+        p.showcaseMetadata?.isEnabled === true && 
+        p.showcaseMetadata?.isApproved === true &&
+        !!p.showcaseMetadata?.clientLogo // STRICT: Only display if logo is present and permitted
+      )
       .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0))
-      .slice(0, 6);
+      .slice(0, 10); // Limit to top 10 permitted partners
   }, [allProjects]);
 
   // Clone portfolio for seamless continuous marquee loop
@@ -167,12 +163,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Partners Continuous Marquee */}
+      {/* Partners Continuous Marquee: Only display logos with explicit permission */}
       {portfolio.length > 0 && (
         <section className="py-20 bg-secondary/5 border-y border-border/30 overflow-hidden relative">
           <div className="max-w-7xl mx-auto px-6 mb-12 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
-              Trusted by Global Identity Nodes
+              Trusted by Permitted Global Identity Nodes
             </p>
           </div>
           
@@ -180,51 +176,33 @@ export default function Home() {
             <div className="flex animate-marquee whitespace-nowrap gap-12 py-4">
               {marqueeItems.map((prj, idx) => (
                 <div key={`${prj.id}-${idx}`} className="inline-block">
-                  {prj.showcaseMetadata?.portfolioLink || prj.productionUrl ? (
-                    <Link 
-                      href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} 
-                      target="_blank"
-                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
-                    >
-                      {prj.showcaseMetadata?.clientLogo ? (
-                        <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all">
-                          <Image 
-                            src={prj.showcaseMetadata.clientLogo} 
-                            alt="" 
-                            width={40} 
-                            height={40} 
-                            className="object-contain w-full h-full"
-                          />
-                        </div>
-                      ) : (
-                        <Building2 className="w-6 h-6 text-muted-foreground/40" />
-                      )}
-                      <div className="flex flex-col">
-                        <span className="text-xs font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
-                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                          View Node <ExternalLink className="w-2.5 h-2.5" />
-                        </div>
-                      </div>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-4 px-8 py-4 bg-background/20 backdrop-blur-md border border-border/20 rounded-2xl opacity-60">
-                       {prj.showcaseMetadata?.clientLogo ? (
-                        <Image src={prj.showcaseMetadata.clientLogo} alt="" width={32} height={32} className="grayscale object-contain" />
-                      ) : (
-                        <Building2 className="w-5 h-5 text-muted-foreground/20" />
-                      )}
-                      <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                  <Link 
+                    href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} 
+                    target="_blank"
+                    className="group flex items-center gap-6 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
+                  >
+                    <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
+                      <Image 
+                        src={prj.showcaseMetadata!.clientLogo!} 
+                        alt={prj.showcaseMetadata?.publicDisplayName || 'Partner'} 
+                        width={48} 
+                        height={48} 
+                        className="object-contain w-full h-full"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
                         {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
                       </span>
+                      <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                        Clinical Review <ExternalLink className="w-2.5 h-2.5" />
+                      </div>
                     </div>
-                  )}
+                  </Link>
                 </div>
               ))}
             </div>
             
-            {/* Gradient Overlays for smooth entry/exit */}
             <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10" />
             <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10" />
           </div>
@@ -277,131 +255,6 @@ export default function Home() {
           )}
         </div>
       </section>
-
-      {/* Dynamic Partner Showcase Mesh */}
-      {portfolio.length > 0 && (
-        <section className="py-32 bg-secondary/5 border-y border-border/30 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="text-center space-y-6 mb-24">
-              <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Global Reputation Mesh</h2>
-              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">High-Fidelity Portfolio</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-              {portfolio.map((prj) => (
-                <GlassCard key={prj.id} className="group p-0 overflow-hidden border-border/40 hover:border-primary/20">
-                  <div className="relative h-64 bg-secondary/20 overflow-hidden">
-                    {prj.image ? (
-                      <Image 
-                        src={prj.image} 
-                        alt={prj.title} 
-                        fill 
-                        className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110" 
-                        data-ai-hint="project showcase"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center opacity-20">
-                         <Briefcase className="w-16 h-16" />
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
-                    <div className="absolute top-6 left-8 flex items-center gap-3">
-                       {prj.showcaseMetadata?.clientLogo && (
-                         <div className="w-12 h-12 bg-white rounded-xl p-1.5 shadow-xl border border-white/20 overflow-hidden">
-                           <Image src={prj.showcaseMetadata.clientLogo} alt="" width={40} height={40} className="object-contain w-full h-full" />
-                         </div>
-                       )}
-                    </div>
-                    <div className="absolute bottom-6 left-8">
-                       <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest px-3">
-                          Node Stabilized: {prj.displayId}
-                       </Badge>
-                    </div>
-                  </div>
-                  
-                  <div className="p-10 space-y-4">
-                    <div className="space-y-1">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">{prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Enterprise Partner'}</p>
-                      <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{prj.title}</h3>
-                    </div>
-                    
-                    <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-2">
-                       {prj.showcaseMetadata?.tagline || prj.description}
-                    </p>
-
-                    <div className="pt-8 border-t border-border/10 flex items-center justify-between">
-                       <div className="flex gap-2">
-                          {prj.showcaseMetadata?.technologies?.slice(0, 2).map((tech, i) => (
-                            <Badge key={i} variant="secondary" className="text-[7px] font-black uppercase px-2">{tech}</Badge>
-                          ))}
-                       </div>
-                       {(prj.showcaseMetadata?.portfolioLink || prj.productionUrl) && (
-                         <Link href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} target="_blank" className="p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all">
-                            <ExternalLink className="w-4 h-4" />
-                         </Link>
-                       )}
-                    </div>
-                  </div>
-                </GlassCard>
-              ))}
-            </div>
-
-            <div className="mt-20 text-center">
-               <div className="inline-flex items-center gap-8 py-6 px-12 bg-background/50 backdrop-blur-xl rounded-[2rem] border border-border/50">
-                  <div className="flex items-center gap-3">
-                     <Shield className="w-5 h-5 text-green-500" />
-                     <span className="text-[10px] font-black uppercase tracking-widest">Verified Implementations</span>
-                  </div>
-                  <div className="w-[1px] h-4 bg-border" />
-                  <div className="flex items-center gap-3">
-                     <Users className="w-5 h-5 text-primary" />
-                     <span className="text-[10px] font-black uppercase tracking-widest">Global Identity Mesh</span>
-                  </div>
-               </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Testimonials Reputation Mesh */}
-      {reviews.length > 0 && (
-        <section className="py-32 relative overflow-hidden" id="reviews">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="text-center space-y-6 mb-24">
-              <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Reputation Ledger</h2>
-              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Forensic Validation</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {reviews.map((review: any) => (
-                <GlassCard key={review.id} className="p-10 border-border/40 relative group hover:bg-primary/[0.03]">
-                  <Quote className="absolute top-10 right-10 w-12 h-12 text-primary/5 group-hover:text-primary/10 transition-colors" />
-                  
-                  <div className="flex gap-1.5 mb-8">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className={cn("w-4 h-4", i < review.rating ? "fill-primary text-primary" : "text-muted-foreground/20")} />
-                    ))}
-                  </div>
-
-                  <p className="text-lg font-medium leading-relaxed italic text-muted-foreground mb-10 line-clamp-4">
-                    "{review.content}"
-                  </p>
-
-                  <div className="flex items-center gap-4 pt-8 border-t border-border/10">
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center font-black text-primary border border-primary/20 shadow-inner">
-                      {review.displayName?.charAt(0) || 'U'}
-                    </div>
-                    <div>
-                      <p className="font-black text-sm">{review.displayName}</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">{review.companyName || 'Corporate Partner'}</p>
-                    </div>
-                  </div>
-                </GlassCard>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Footer Mesh */}
       <footer className="py-24 border-t border-border/30 bg-background/50 backdrop-blur-3xl relative overflow-hidden">

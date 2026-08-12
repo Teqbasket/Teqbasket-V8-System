@@ -288,36 +288,6 @@ export default function ProjectDetailNode() {
     };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
-  const financialArtifacts = useMemo(() => {
-    const list: any[] = [];
-    projectInvoices.forEach(inv => {
-      list.push({
-        id: inv.id,
-        type: 'INVOICE',
-        title: `Invoice ${inv.displayId}`,
-        date: inv.createdAt?.toDate(),
-        url: `/dashboard/finances/invoices/${inv.id}`,
-        status: inv.status
-      });
-    });
-    projectExpenses.forEach(exp => {
-      if (exp.attachments && exp.attachments.length > 0) {
-        exp.attachments.forEach((att: any, idx: number) => {
-          list.push({
-            id: `${exp.id}-${idx}`,
-            type: 'RECEIPT',
-            title: att.name || `Receipt: ${exp.vendor}`,
-            date: att.uploadedAt?.toDate() || exp.createdAt?.toDate(),
-            url: att.url,
-            status: 'STABILIZED',
-            parentDisplayId: exp.displayId
-          });
-        });
-      }
-    });
-    return list.sort((a, b) => b.date - a.date);
-  }, [projectInvoices, projectExpenses]);
-
   const handleCreateTask = async () => {
     if (!user || !taskForm.projectId) return;
     setIsProcessing(true);
@@ -572,14 +542,14 @@ export default function ProjectDetailNode() {
                               />
                            </div>
                            <div className="space-y-2">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Staff Approval</Label>
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Logo Usage Permission</Label>
                               <div className="h-11 flex items-center gap-3 px-4 bg-secondary/10 rounded-xl border border-border/50">
                                  <Checkbox 
                                   id="publication-approval" 
                                   checked={showcaseForm.isApproved} 
                                   onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isApproved: c === true})} 
                                  />
-                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Approved for Live</Label>
+                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Permitted to Publish</Label>
                               </div>
                            </div>
                         </div>
@@ -596,6 +566,13 @@ export default function ProjectDetailNode() {
                            </div>
                         </div>
                      </div>
+                  </div>
+
+                  <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4">
+                     <ShieldAlert className="w-5 h-5 text-orange-500 shrink-0" />
+                     <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                        Strict Protocol: Only display logos APN is forensicially permitted to publish. Ensure both "Public Visibility" and "Logo Usage Permission" are verified before launch.
+                     </p>
                   </div>
 
                   <div className="pt-8 border-t border-border/20 flex flex-wrap justify-end gap-4">
