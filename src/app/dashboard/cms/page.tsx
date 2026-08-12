@@ -32,7 +32,9 @@ import {
   DollarSign,
   ThumbsUp,
   ThumbsDown,
-  EyeOff
+  EyeOff,
+  Globe2,
+  ShieldCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -58,7 +60,10 @@ import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from '
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { moderateReview } from '@/app/actions/review-management';
+import { publishPortfolioEntry, stabilizePortfolioEntry, purgePortfolioEntry } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import type { ReviewStatus } from '@/types/domain';
 
 const ICON_OPTIONS = [
@@ -75,7 +80,21 @@ export default function CMSManager() {
   const [activeTab, setActiveTab] = useState('blogs');
   const { toast } = useToast();
   const { user } = useUser();
+  const { hasPermission } = usePermissions();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+  // Portfolio Editor State
+  const [isPortfolioDialogOpen, setIsPortfolioDialogOpen] = useState(false);
+  const [selectedPortfolio, setSelectedPortfolio] = useState<any>(null);
+  const [portfolioForm, setPortfolioForm] = useState({
+    title: '',
+    description: '',
+    clientName: '',
+    productionUrl: '',
+    image: '',
+    tags: '',
+    category: 'web-platform'
+  });
 
   // Service Editor State
   const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
@@ -123,11 +142,13 @@ export default function CMSManager() {
 
   // Unified CMS Telemetry Mesh
   const { data: blogs, loading: loadingBlogs } = useQueryMesh<any>('blogs');
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('portfolio');
+  const { data: portfolio, loading: loadingPortfolio } = useQueryMesh<any>('portfolio');
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services');
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('industries');
   const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews');
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages');
+
+  const canPublish = hasPermission(APN_PERMISSIONS.PROJECTS_PUBLISH);
 
   const handleModerate = async (reviewId: string, status: ReviewStatus) => {
     if (!user) return;
@@ -136,6 +157,60 @@ export default function CMSManager() {
       const result = await moderateReview(user.uid, reviewId, status);
       if (result.success) {
         toast({ title: 'Moderation Synchronized', description: `Review is now clinically ${status}.` });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePortfolioPublish = async (id: string, isPublic: boolean) => {
+    if (!user) return;
+    setIsProcessing(id);
+    try {
+      const result = await publishPortfolioEntry(id, isPublic);
+      if (result.success) {
+        toast({ title: isPublic ? 'Mission Dispatched' : 'Mission Hidden', description: `Portfolio node is now ${isPublic ? 'live' : 'draft'}.` });
+      } else {
+        toast({ variant: 'destructive', title: 'Publication Failed', description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleOpenPortfolioDialog = (item: any = null) => {
+    if (item) {
+      setSelectedPortfolio(item);
+      setPortfolioForm({
+        title: item.title,
+        description: item.description,
+        clientName: item.clientName,
+        productionUrl: item.productionUrl || '',
+        image: item.image || '',
+        tags: item.tags?.join(', ') || '',
+        category: item.category || 'web-platform'
+      });
+    } else {
+      setSelectedPortfolio(null);
+      setPortfolioForm({
+        title: '', description: '', clientName: '', productionUrl: '', image: '', tags: '', category: 'web-platform'
+      });
+    }
+    setIsPortfolioDialogOpen(true);
+  };
+
+  const handleSavePortfolio = async () => {
+    setIsProcessing('save-portfolio');
+    try {
+      const payload = {
+        ...portfolioForm,
+        id: selectedPortfolio?.id,
+        tags: portfolioForm.tags.split(',').map(t => t.trim()).filter(Boolean)
+      };
+      const result = await stabilizePortfolioEntry(payload);
+      if (result.success) {
+        toast({ title: 'Artifact Stabilized', description: 'Portfolio node updated in registry.' });
+        setIsPortfolioDialogOpen(false);
       }
     } finally {
       setIsProcessing(null);
@@ -377,7 +452,8 @@ export default function CMSManager() {
         </div>
         <button 
           onClick={() => {
-            if (activeTab === 'services') handleOpenServiceDialog();
+            if (activeTab === 'portfolio') handleOpenPortfolioDialog();
+            else if (activeTab === 'services') handleOpenServiceDialog();
             else if (activeTab === 'industries') handleOpenIndustryDialog();
             else if (activeTab === 'packages') handleOpenPackageDialog();
           }}
@@ -458,39 +534,56 @@ export default function CMSManager() {
 
         <TabsContent value="portfolio" className="animate-fade-in-up">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {projects.length === 0 ? (
+            {portfolio.length === 0 ? (
               <div className="lg:col-span-3">
                 <Card className="border-none glass-card p-12 text-center">
                   <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No project nodes detected.</p>
                 </Card>
               </div>
             ) : (
-              projects.map((project) => (
-                <Card key={project.id} className="border-none glass-card overflow-hidden group">
+              portfolio.map((item) => (
+                <Card key={item.id} className="border-none glass-card overflow-hidden group">
                   <div className="h-48 bg-secondary/30 relative overflow-hidden">
                     <Image 
-                      src={project.image || `https://picsum.photos/seed/${project.id}/600/400`} 
+                      src={item.image || `https://picsum.photos/seed/${item.id}/600/400`} 
                       fill
                       className="object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700" 
-                      alt={project.title} 
+                      alt={item.title} 
                       data-ai-hint="portfolio project"
                     />
-                    <div className="absolute top-4 right-4 z-10">
-                      <Badge variant={project.isPublic ? 'success' : 'secondary'}>{project.isPublic ? 'Public' : 'Hidden'}</Badge>
+                    <div className="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
+                      <Badge variant={item.isPublic ? 'success' : 'secondary'}>{item.isPublic ? 'Public' : 'Draft'}</Badge>
+                      {item.status === 'published' && <div className="p-1 bg-green-500 rounded-full shadow-lg"><ShieldCheck className="w-3 h-3 text-white" /></div>}
                     </div>
                   </div>
                   <CardContent className="p-8">
-                    <h3 className="text-xl font-black tracking-tight mb-2">{project.title}</h3>
-                    <p className="text-sm text-muted-foreground font-medium mb-6 line-clamp-2">{project.description}</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex flex-wrap gap-2">
-                        {project.tags?.slice(0, 2).map((tag: string) => (
-                          <Badge key={tag} variant="outline" className="text-[8px]">{tag}</Badge>
+                    <h3 className="text-xl font-black tracking-tight mb-2">{item.title}</h3>
+                    <p className="text-[10px] font-black uppercase text-primary mb-4">{item.clientName}</p>
+                    <p className="text-sm text-muted-foreground font-medium mb-6 line-clamp-2">{item.description}</p>
+                    <div className="flex items-center justify-between pt-4 border-t border-border/10">
+                      <div className="flex gap-2">
+                        {canPublish && (
+                          <button 
+                            onClick={() => handlePortfolioPublish(item.id, !item.isPublic)}
+                            disabled={isProcessing === item.id}
+                            className={cn(
+                              "p-2 rounded-xl transition-all",
+                              item.isPublic ? "bg-orange-500/10 text-orange-600 hover:bg-orange-500/20" : "bg-green-500/10 text-green-600 hover:bg-green-500/20"
+                            )}
+                            title={item.isPublic ? "Hide Node" : "Publish Node"}
+                          >
+                            {isProcessing === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : item.isPublic ? <EyeOff className="w-4 h-4" /> : <Globe2 className="w-4 h-4" />}
+                          </button>
+                        )}
+                        <button onClick={() => handleOpenPortfolioDialog(item)} className="p-2 rounded-xl hover:bg-primary/10 transition-colors text-primary">
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 justify-end">
+                        {item.tags?.slice(0, 2).map((tag: string) => (
+                          <Badge key={tag} variant="outline" className="text-[7px] uppercase">{tag}</Badge>
                         ))}
                       </div>
-                      <button className="p-2 rounded-xl hover:bg-primary/10 transition-colors text-primary">
-                        <Edit3 className="w-4 h-4" />
-                      </button>
                     </div>
                   </CardContent>
                 </Card>
@@ -735,6 +828,63 @@ export default function CMSManager() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Portfolio Editor Dialog */}
+      <Dialog open={isPortfolioDialogOpen} onOpenChange={setIsPortfolioDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">{selectedPortfolio ? 'Edit Portfolio Node' : 'Initialize Portfolio Node'}</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Orchestrate a clinical project showcase for public discovery.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Title</label>
+                   <Input value={portfolioForm.title} onChange={e => setPortfolioForm({...portfolioForm, title: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Entity</label>
+                   <Input value={portfolioForm.clientName} onChange={e => setPortfolioForm({...portfolioForm, clientName: e.target.value})} />
+                </div>
+             </div>
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Value Narrative</label>
+                <Textarea value={portfolioForm.description} onChange={e => setPortfolioForm({...portfolioForm, description: e.target.value})} className="min-h-[100px]" />
+             </div>
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production URL</label>
+                <Input value={portfolioForm.productionUrl} onChange={e => setPortfolioForm({...portfolioForm, productionUrl: e.target.value})} />
+             </div>
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Showcase Image URL</label>
+                <Input value={portfolioForm.image} onChange={e => setPortfolioForm({...portfolioForm, image: e.target.value})} />
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</label>
+                   <Select value={portfolioForm.category} onValueChange={v => setPortfolioForm({...portfolioForm, category: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                         <SelectItem value="web-platform">Web Platform</SelectItem>
+                         <SelectItem value="enterprise-erp">Enterprise ERP</SelectItem>
+                         <SelectItem value="fintech-mesh">FinTech Mesh</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tags (Comma Separated)</label>
+                   <Input value={portfolioForm.tags} onChange={e => setPortfolioForm({...portfolioForm, tags: e.target.value})} />
+                </div>
+             </div>
+          </div>
+          <DialogFooter className="pt-6 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsPortfolioDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSavePortfolio} disabled={isProcessing === 'save-portfolio'}>
+                {isProcessing === 'save-portfolio' ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stabilize Artifact"}
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Service Editor Dialog */}
       <Dialog open={isServiceDialogOpen} onOpenChange={setIsServiceDialogOpen}>

@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -146,13 +145,6 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
     if (!projectDoc.exists) throw new Error('Project node not found');
     const projectData = projectDoc.data()!;
 
-    await processAutomationTrigger('PROJECT_COMPLETED', 'projects', projectId, {
-      title: projectData.title,
-      clientId: projectData.clientId,
-      productionUrl,
-      userId: adminUid
-    });
-
     await projectRef.update({
       status: 'COMPLETED',
       progress: 100,
@@ -161,6 +153,24 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       updatedAt: timestamp
     });
 
+    // Generate Completion Report Artifact
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial);
+    
+    await adminDb.collection('documents').add({
+      displayId,
+      title: `Completion Report: ${projectData.title}`,
+      category: 'COMPLETION_REPORT',
+      url: `/dashboard/projects/${projectId}/report`,
+      projectId,
+      clientId: projectData.clientId,
+      uploadedBy: adminUid,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // Initialize DevOps Node
     let hostname = 'unknown-node';
     try {
       hostname = new URL(productionUrl).hostname;
@@ -179,20 +189,11 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       isDeleted: false
     });
 
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
-    
-    await adminDb.collection('documents').add({
-      displayId,
-      title: `Completion Report: ${projectData.title}`,
-      category: 'COMPLETION_REPORT',
-      url: `/dashboard/projects/${projectId}/report`,
-      projectId,
+    await processAutomationTrigger('PROJECT_COMPLETED', 'projects', projectId, {
+      title: projectData.title,
       clientId: projectData.clientId,
-      uploadedBy: adminUid,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
+      productionUrl,
+      userId: adminUid
     });
 
     await logAuditEvent({
@@ -203,6 +204,46 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       resourceId: projectId,
       status: 'success',
       metadata: { productionUrl }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function publishProjectNode(projectId: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_PUBLISH);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for public propagation.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+    
+    if (!projectDoc.exists) throw new Error('Project node not found');
+    const projectData = projectDoc.data()!;
+
+    if (projectData.status !== 'COMPLETED') {
+      throw new Error('Mission must be in COMPLETED state before public propagation.');
+    }
+
+    await projectRef.update({
+      status: 'PUBLISHED',
+      publishedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_PUBLISHED',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success'
     });
 
     return { success: true };

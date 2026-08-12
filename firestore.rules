@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -74,8 +73,9 @@ service cloud.firestore {
 
     match /projects/{projectId} {
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid && resource.data.status != 'PLANNING');
-      // Clients cannot modify mission nodes. Staff only.
-      allow create, update: if isStaff();
+      // Status transition to PUBLISHED is protected server-side via permissions kernel
+      allow create, update: if isStaff() && 
+                            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'publishedAt']);
       allow delete: if isAdmin();
     }
 
@@ -147,7 +147,15 @@ service cloud.firestore {
     }
 
     match /blogs/{id=**} { allow read: if true; allow write: if hasRole('MARKETING') || isAdmin(); }
-    match /portfolio/{id=**} { allow read: if true; allow write: if hasRole('MARKETING') || isAdmin(); }
+    
+    match /portfolio/{id} { 
+      allow read: if true; 
+      allow create, delete: if hasRole('MARKETING') || isAdmin();
+      // Protect publication state - must use server actions for status/isPublic
+      allow update: if (hasRole('MARKETING') || isAdmin()) && 
+                    !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'isPublic']);
+    }
+    
     match /reviews/{id=**} { allow read: if true; allow create: if true; allow update, delete: if isAdmin(); }
     match /media/{id=**} { allow read: if true; allow write: if isStaff(); }
 

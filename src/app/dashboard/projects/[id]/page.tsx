@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -56,7 +55,8 @@ import {
   User,
   Mail,
   Inbox,
-  Rocket
+  Rocket,
+  Globe2
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, query, collection, onSnapshot, limit } from 'firebase/firestore';
@@ -89,7 +89,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { db } from '@/core/firebase/client';
 import type { TaskStatus, EmailMessage } from '@/types/domain';
-import { completeProjectNode } from '@/app/actions/project-management';
+import { completeProjectNode, publishProjectNode } from '@/app/actions/project-management';
 import Link from 'next/link';
 
 export default function ProjectDetailNode() {
@@ -101,6 +101,7 @@ export default function ProjectDetailNode() {
   
   const isClient = profile?.roles?.includes('CLIENT');
   const canComplete = hasPermission(APN_PERMISSIONS.PROJECTS_COMPLETE);
+  const canPublish = hasPermission(APN_PERMISSIONS.PROJECTS_PUBLISH);
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -167,6 +168,21 @@ export default function ProjectDetailNode() {
     }
   };
 
+  const handlePublishMission = async () => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await publishProjectNode(id as string);
+      if (result.success) {
+        toast({ title: "Mission Propagated", description: "Project has been clinically published to the global registry." });
+      } else {
+        toast({ variant: "destructive", title: "Publication Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const tabItems = [
     { id: 'overview', label: 'Overview', icon: Briefcase },
     { id: 'communication', label: 'Chat Hub', icon: MessageSquare },
@@ -184,18 +200,24 @@ export default function ProjectDetailNode() {
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"><ArrowLeft className="w-4 h-4" /> Back</button>
           <div className="flex items-center gap-4">
             <h1 className="text-5xl font-black tracking-tighter text-gradient leading-none">{project?.title}</h1>
-            <Badge variant={project?.status === 'COMPLETED' ? 'success' : 'default'}>{project?.status}</Badge>
+            <Badge variant={project?.status === 'COMPLETED' || project?.status === 'PUBLISHED' ? 'success' : 'default'}>{project?.status}</Badge>
           </div>
           <p className="text-muted-foreground text-lg font-medium">{client?.company}</p>
         </div>
 
         <div className="flex gap-4">
-           {canComplete && project?.status !== 'COMPLETED' && (
+           {canComplete && project?.status !== 'COMPLETED' && project?.status !== 'PUBLISHED' && (
              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs">
                 <Rocket className="w-5 h-5" /> Complete Mission
              </Button>
            )}
-           {project?.status === 'COMPLETED' && (
+           {canPublish && project?.status === 'COMPLETED' && (
+             <Button onClick={handlePublishMission} disabled={isProcessing} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl bg-green-600 text-white font-black uppercase tracking-widest text-xs">
+                {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Globe2 className="w-5 h-5" />}
+                Publish Node
+             </Button>
+           )}
+           {(project?.status === 'COMPLETED' || project?.status === 'PUBLISHED') && (
              <Link href={`/dashboard/projects/${id}/report`}>
                <Button variant="outline" className="h-14 px-8 rounded-2xl gap-3 font-black uppercase tracking-widest text-xs border-primary/20 text-primary">
                   <FileText className="w-5 h-5" /> View Report
@@ -314,7 +336,7 @@ export default function ProjectDetailNode() {
 
       {/* Completion Stabilization Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+         <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4 text-center">
                <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto border border-primary/20">
                   <Rocket className="w-10 h-10 text-primary" />
@@ -327,7 +349,7 @@ export default function ProjectDetailNode() {
                <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Approved Production URL</label>
                   <div className="relative">
-                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                    <Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
                     <Input 
                       placeholder="https://www.example.com" 
                       className="pl-12 h-14 text-lg font-bold rounded-2xl"
