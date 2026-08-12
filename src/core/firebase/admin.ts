@@ -11,15 +11,21 @@ import { env } from '@/core/config/env';
 
 /**
  * Robust formatter for the RSA Private Key node.
- * Handles escaped newlines and ensures proper PEM headers/footers.
+ * Handles escaped newlines, surrounding quotes, and ensures proper PEM headers/footers.
  */
 function formatPrivateKey(key: string | undefined): string | undefined {
   if (!key) return undefined;
   
-  // Handle literal escaped newlines that often occur in environment strings
-  let formatted = key.replace(/\\n/g, '\n');
+  // 1. Remove any surrounding quotes that might have been added in the .env registry
+  let formatted = key.trim();
+  if (formatted.startsWith('"') && formatted.endsWith('"')) {
+    formatted = formatted.substring(1, formatted.length - 1);
+  }
   
-  // Ensure the key has the correct PEM envelope
+  // 2. Handle literal escaped newlines that often occur in environment strings
+  formatted = formatted.replace(/\\n/g, '\n');
+  
+  // 3. Ensure the key has the correct PEM envelope
   if (!formatted.includes('-----BEGIN PRIVATE KEY-----')) {
     formatted = `-----BEGIN PRIVATE KEY-----\n${formatted}\n-----END PRIVATE KEY-----\n`;
   }
@@ -40,26 +46,27 @@ if (!admin.apps.length) {
           clientEmail,
           privateKey,
         }),
+        // Ensure we explicitly target the default database for this project
+        databaseURL: `https://${projectId}.firebaseio.com`
       });
-      console.log('✅ APN Admin Kernel: Explicit Credentials Stabilized');
+      console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
     } else {
       // Fallback to ADC (Application Default Credentials)
-      // Required for Cloud Run, App Hosting, and local ADC-configured machines.
       try {
         admin.initializeApp();
         console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
       } catch (e) {
-        console.warn('⚠️ APN Admin Kernel: Initialization Deferred (Missing Credentials)');
+        console.warn('⚠️ APN Admin Kernel: Initialization Deferred (Credentials missing from registry)');
       }
     }
   } catch (error: any) {
-    console.warn('⚠️ APN Admin Kernel: Initialization Anomaly Detected', error.message);
+    console.error('❌ APN Admin Kernel: Initialization Anomaly Detected', error.message);
   }
 }
 
 /**
  * Safely export services.
- * We guard the exports to prevent module-level crashes if the app isn't initialized.
+ * Guards ensure the application does not crash during module evaluation if initialization is pending.
  */
 export const adminDb = admin.apps.length ? admin.firestore() : null as any;
 export const adminAuth = admin.apps.length ? admin.auth() : null as any;

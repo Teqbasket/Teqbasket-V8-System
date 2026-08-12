@@ -19,10 +19,10 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     if (!uid) return { success: false, error: 'UID is required for HR stabilization.' };
     
     const hrRef = adminDb.collection('hr_employees').doc(uid);
-    const existing = await hrRef.get();
     
+    // Check for existing profile only to avoid overwriting completed status
+    const existing = await hrRef.get();
     if (existing.exists && existing.data()?.onboardingStatus === 'COMPLETED') {
-      console.log(`[HR KERNEL] Profile already stabilized for ${uid}. Skipping initialization.`);
       return { success: true, message: 'HR Profile already stabilized.' };
     }
 
@@ -63,8 +63,10 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       isDeleted: false
     };
 
-    // Use SET with MERGE to avoid 5 NOT_FOUND errors
-    // This allows the doc to be created if missing or patched if present
+    /**
+     * ATOMIC STABILIZATION: Using set with merge prevents 5 NOT_FOUND errors 
+     * when initializing a new HR node during bootstrap.
+     */
     await hrRef.set(payload, { merge: true });
 
     await logAuditEvent({
@@ -89,14 +91,11 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated identity node.');
 
-    // Only allow USERS_UPDATE permission holders to modify HR data
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized HR access attempt.');
 
-    // Security Mesh: Strictly filter out compensation data if user doesn't have finance/exec perms
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
     if (data.compensation && !hasFinancePerm) {
-      console.warn(`[HR KERNEL] Unauthorized compensation update attempt by ${actorUid} on ${targetUid}`);
       delete data.compensation;
     }
 
@@ -105,7 +104,6 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
-    // Using set with merge to ensure the document exists
     await adminDb.collection('hr_employees').doc(targetUid).set(updatePayload, { merge: true });
 
     await logAuditEvent({

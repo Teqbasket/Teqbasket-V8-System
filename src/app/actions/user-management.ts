@@ -29,10 +29,17 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     }
 
     // 2. Lockout Check: Only allow if no SUPER_ADMIN exists in the registry
-    const existingAdmin = await adminDb.collection('users')
-      .where('roles', 'array-contains', 'SUPER_ADMIN')
-      .limit(1)
-      .get();
+    // This query triggers the 5 NOT_FOUND if the Project ID or Database is malformed
+    let existingAdmin;
+    try {
+      existingAdmin = await adminDb.collection('users')
+        .where('roles', 'array-contains', 'SUPER_ADMIN')
+        .limit(1)
+        .get();
+    } catch (e: any) {
+      console.error('[BOOTSTRAP KERNEL] Registry Access Failure (Check Project ID/Database):', e.message);
+      throw new Error(`Registry Anomaly (Code ${e.code || 'UNKNOWN'}): ${e.message}`);
+    }
 
     if (!existingAdmin.empty) {
       throw new Error('System already initialized. Master Node already stabilized in registry.');
@@ -45,13 +52,12 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       const existingAuth = await adminAuth.getUserByEmail(data.email);
       uid = existingAuth.uid;
       
-      // Update password if provided for existing user
+      // Update password if provided for existing user to ensure master access
       if (data.password) {
         await adminAuth.updateUser(uid, { password: data.password, displayName: data.name });
       }
     } catch (e: any) {
-      // Handle both string and numeric codes for cross-environment robustness
-      // Status 5 is NOT_FOUND in gRPC
+      // Status 5 is NOT_FOUND in gRPC / auth/user-not-found
       if (e.code === 'auth/user-not-found' || e.code === 5 || e.message?.includes('not found')) {
         const authUser = await adminAuth.createUser({
           email: data.email,
@@ -77,7 +83,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 5. Stabilize Identity Mesh (users) - Use SET with MERGE to prevent 5 NOT_FOUND
+    // 5. Stabilize Identity Mesh (users) - Use SET with MERGE to prevent NOT_FOUND
     const userRef = adminDb.collection('users').doc(uid);
     batch.set(userRef, {
       uid,
@@ -90,7 +96,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       isDeleted: false,
     }, { merge: true });
 
-    // 6. Stabilize Staff Registry (staff_members) - Use SET with MERGE to prevent 5 NOT_FOUND
+    // 6. Stabilize Staff Registry (staff_members) - Use SET with MERGE to prevent NOT_FOUND
     const staffRef = adminDb.collection('staff_members').doc(uid);
     batch.set(staffRef, {
       uid,
@@ -108,7 +114,6 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     await batch.commit();
 
     // 7. Automatic HR Stabilization
-    // This function now uses set/merge to prevent NOT_FOUND
     await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
@@ -129,17 +134,15 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     return { success: true };
   } catch (error: any) {
     console.error('[BOOTSTRAP KERNEL] Failure:', error.message);
-    // Explicitly identify which registry path might be failing
     return { 
       success: false, 
-      error: `Bootstrap Anomaly (Code ${error.code || 'UNKNOWN'}): ${error.message}` 
+      error: error.message || 'Unknown Bootstrap Anomaly'
     };
   }
 }
 
 /**
  * Clinical Promotion Utility
- * Upgrades an existing user to SUPER_ADMIN.
  */
 export async function promoteExistingUserToAdmin(adminUid: string, targetUid: string) {
   try {
@@ -207,7 +210,7 @@ export async function inviteTeamMember(
     await adminDb.collection('invitations').doc(token).set({
       email: data.email,
       name: data.name,
-      designation: data.description || data.designation,
+      designation: data.designation,
       roles: data.roles,
       token,
       expiresAt: admin.firestore.Timestamp.fromDate(expiry),
@@ -304,7 +307,6 @@ export async function finalizeOnboarding(token: string, password: string) {
         isDeleted: false,
       });
 
-      // --- AUTOMATIC HR STABILIZATION ---
       await stabilizeHREmployeeProfile(authUser.uid, inviteData);
     }
 
@@ -341,7 +343,6 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     
-    // Check for HR Profile and finalize onboarding state
     const hrRef = adminDb.collection('hr_employees').doc(targetUid);
     const hrDoc = await hrRef.get();
     if (hrDoc.exists) {
@@ -402,7 +403,7 @@ export async function createUserNode(
         uid: authUser.uid,
         email: data.email,
         name: data.name,
-        designation: data.description,
+        designation: data.designation,
         roles: data.roles,
         status: 'active',
         failedAttempts: 0,
@@ -411,7 +412,6 @@ export async function createUserNode(
         isDeleted: false,
       });
 
-      // --- AUTOMATIC HR STABILIZATION ---
       await stabilizeHREmployeeProfile(authUser.uid, data);
     }
 

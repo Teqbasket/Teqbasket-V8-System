@@ -93,7 +93,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       });
     }
 
-    // Use set with merge to avoid 5 NOT_FOUND
+    // Use set with merge to avoid 5 NOT_FOUND for documents that may not be fully initialized
     await userDoc.ref.set(updateData, { merge: true });
 
     // Audit Log
@@ -123,8 +123,13 @@ export async function reportAuthSuccess(uid: string) {
 
     const batch = adminDb.batch();
 
+    /**
+     * ATOMIC STABILIZATION: Using set with merge is the only 100% safe way 
+     * to avoid 5 NOT_FOUND for new users created in Firebase Auth Console 
+     * that do not yet have corresponding Firestore profiles.
+     */
+
     // 1. Update Identity Mesh (users)
-    // Using set with merge is the only 100% safe way to avoid 5 NOT_FOUND for new users
     batch.set(userRef, {
       uid,
       previousLogin,
@@ -133,7 +138,6 @@ export async function reportAuthSuccess(uid: string) {
     }, { merge: true });
 
     // 2. Update Staff Registry (staff_members)
-    // We reset failed attempts and sync time nodes
     batch.set(staffRef, {
       uid,
       failedAttempts: 0,
@@ -168,9 +172,6 @@ export async function requestPasswordResetLink(email: string) {
     }
 
     const link = await adminAuth.generatePasswordResetLink(email);
-    
-    // In production, you would email this link via sendEmail
-    // For this Business OS node, we log it for audit (and future email dispatcher integration)
     console.log(`[SECURITY KERNEL] Password Reset Link for ${email}: ${link}`);
     
     return { success: true };
