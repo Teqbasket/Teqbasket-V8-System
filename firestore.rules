@@ -115,7 +115,48 @@ service cloud.firestore {
       allow write: if true; // Public submission (guarded by token in app logic)
     }
 
-    // --- COMMUNICATION MESH ---
+    // --- COMMUNICATION & TEMPLATE MESH ---
+
+    match /agreements/{id=**} {
+      allow read: if isStaff() || isOwner(resource.data.clientId);
+      allow write: if isStaff();
+    }
+
+    match /agreementTemplates/{id=**} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    match /notificationTemplates/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /documents/{id=**} {
+      allow read: if isStaff() || isOwner(resource.data.clientId);
+      allow write: if isStaff();
+    }
+
+    match /newsletterTemplates/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_contacts/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_suppressions/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_campaigns/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /mail_accounts/{id=**} {
+      // Users can see their own authorized mailboxes
+      allow read: if isStaff() && (request.auth.uid in resource.data.authorizedUids || resource.data.ownerUid == request.auth.uid);
+      allow write: if isStaff();
+    }
 
     match /chatRooms/{roomId} {
       allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
