@@ -60,7 +60,9 @@ import {
   Banknote,
   Receipt,
   TriangleAlert,
-  BarChart3
+  BarChart3,
+  FileSearch,
+  ExternalLink
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -104,7 +106,7 @@ import {
 } from '@/app/actions/task-management';
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Link from 'next/link';
+import Link from 'link';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -258,6 +260,42 @@ export default function ProjectDetailNode() {
     };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
+  // --- ARTIFACT MESH AGGREGATION ---
+  const financialArtifacts = useMemo(() => {
+    const list: any[] = [];
+    
+    // Invoices
+    projectInvoices.forEach(inv => {
+      list.push({
+        id: inv.id,
+        type: 'INVOICE',
+        title: `Invoice ${inv.displayId}`,
+        date: inv.createdAt?.toDate(),
+        url: `/dashboard/finances/invoices/${inv.id}`,
+        status: inv.status
+      });
+    });
+    
+    // Expense Attachments
+    projectExpenses.forEach(exp => {
+      if (exp.attachments && exp.attachments.length > 0) {
+        exp.attachments.forEach((att: any, idx: number) => {
+          list.push({
+            id: `${exp.id}-${idx}`,
+            type: 'RECEIPT',
+            title: att.name || `Receipt: ${exp.vendor}`,
+            date: att.uploadedAt?.toDate() || exp.createdAt?.toDate(),
+            url: att.url,
+            status: 'STABILIZED',
+            parentDisplayId: exp.displayId
+          });
+        });
+      }
+    });
+    
+    return list.sort((a, b) => b.date - a.date);
+  }, [projectInvoices, projectExpenses]);
+
   const handleCreateTask = async () => {
     if (!user || !taskForm.projectId) return;
     setIsProcessing(true);
@@ -360,7 +398,6 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
            
-           {/* Financial Context Sidebar Snippet */}
            <Card className="border-none glass-card p-8">
               <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><DollarSign className="w-4 h-4" /> Capital Telemetry</h3>
               <div className="space-y-6">
@@ -388,7 +425,7 @@ export default function ProjectDetailNode() {
            {isStaffMember && canSeeFinance && (
              <Card className={cn(
                "border-none glass-card p-8 border-l-4",
-               financeMetrics.isOverbudget ? "border-destructive bg-destructive/5" : financeMetrics.isAtThreshold ? "border-orange-500 bg-orange-500/5" : "border-primary"
+               financeMetrics.isOverBudget ? "border-destructive bg-destructive/5" : financeMetrics.isAtThreshold ? "border-orange-500 bg-orange-500/5" : "border-primary"
              )}>
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-primary mb-6">Budget Threshold</h3>
                 <div className="space-y-4">
@@ -396,7 +433,7 @@ export default function ProjectDetailNode() {
                       <span className="text-[10px] font-black uppercase opacity-60">Utilization</span>
                       <span className={cn("text-xl font-black", financeMetrics.isAtThreshold ? "text-orange-600" : "")}>{financeMetrics.budgetStatus.toFixed(1)}%</span>
                    </div>
-                   <Progress value={financeMetrics.budgetStatus} className={cn("h-1.5", financeMetrics.isOverbudget ? "[&>div]:bg-destructive" : financeMetrics.isAtThreshold ? "[&>div]:bg-orange-500" : "")} />
+                   <Progress value={financeMetrics.budgetStatus} className={cn("h-1.5", financeMetrics.isOverBudget ? "[&>div]:bg-destructive" : financeMetrics.isAtThreshold ? "[&>div]:bg-orange-500" : "")} />
                    {financeMetrics.isAtThreshold && (
                      <div className="flex items-center gap-2 pt-2 text-[8px] font-black text-orange-600 uppercase tracking-widest">
                         <TriangleAlert className="w-3 h-3" /> Warning: Threshold Reached
@@ -462,22 +499,22 @@ export default function ProjectDetailNode() {
                   <Card className="border-none glass-card p-8 bg-primary text-primary-foreground shadow-2xl">
                      <TrendingUp className="w-8 h-8 mb-6 opacity-80" />
                      <p className="text-4xl font-black tracking-tighter">${financeMetrics.totalIncome.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Project Income</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Gross Revenue</p>
                   </Card>
                   <Card className="border-none glass-card p-8">
                      <TrendingDown className="w-8 h-8 mb-6 text-destructive" />
                      <p className="text-4xl font-black tracking-tighter text-destructive">${financeMetrics.totalExpenses.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Project Expenses</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Operational Spend</p>
                   </Card>
                   <Card className="border-none glass-card p-8">
                      <PieChart className="w-8 h-8 mb-6 text-primary" />
                      <p className="text-4xl font-black tracking-tighter">${financeMetrics.grossProfit.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Gross Profit</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Net Stabilization</p>
                   </Card>
                   <Card className="border-none glass-card p-8">
                      <Zap className="w-8 h-8 mb-6 text-accent" />
                      <p className="text-4xl font-black tracking-tighter">{financeMetrics.margin.toFixed(1)}%</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Operational Margin</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Profit Margin</p>
                   </Card>
                </div>
 
@@ -494,15 +531,15 @@ export default function ProjectDetailNode() {
                            ) : (
                              Object.entries(financeMetrics.catBudgets).map(([cat, budget]) => {
                                const actual = financeMetrics.categoryActuals[cat] || 0;
-                               const perc = budget > 0 ? (actual / budget) * 100 : 0;
-                               const isOver = actual > budget;
+                               const perc = budget > 0 ? (actual / (budget as number) * 100) : 0;
+                               const isOver = actual > (budget as number);
                                
                                return (
                                  <div key={cat} className="space-y-3">
                                     <div className="flex justify-between items-end">
                                        <div>
                                           <p className="text-sm font-black">{cat}</p>
-                                          <p className="text-[9px] font-bold text-muted-foreground uppercase">Actual: ${actual.toLocaleString()} / Limit: ${budget.toLocaleString()}</p>
+                                          <p className="text-[9px] font-bold text-muted-foreground uppercase">Actual: ${actual.toLocaleString()} / Limit: ${(budget as number).toLocaleString()}</p>
                                        </div>
                                        <span className={cn("text-sm font-black", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
                                     </div>
@@ -549,12 +586,12 @@ export default function ProjectDetailNode() {
                   </div>
 
                   <div className="space-y-8">
-                     <Card className="border-none glass-card p-8 bg-destructive/5 border border-destructive/20">
+                     <Card className="border-none glass-card p-8 bg-destructive/5 border border-destructive/20 shadow-2xl shadow-destructive/10">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive mb-6 flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> Receivable Risk</h4>
                         <div className="space-y-6">
                            <div>
                               <p className="text-3xl font-black text-destructive">${financeMetrics.outstanding.toLocaleString()}</p>
-                              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Pending Balance Node</p>
+                              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Outstanding Capital Node</p>
                            </div>
                            <div className="space-y-3">
                               {projectInvoices.filter(i => i.status !== 'PAID').slice(0, 3).map(inv => (
@@ -569,27 +606,46 @@ export default function ProjectDetailNode() {
                         </div>
                      </Card>
 
-                     <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4">
-                        <div className="flex items-center gap-3">
-                           <ShieldCheck className="w-5 h-5 text-primary" />
-                           <p className="text-[10px] font-black uppercase tracking-widest">Financial Assurance</p>
-                        </div>
-                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                           All capital telemetry is forensicially synchronized with the global financial ledger. Margin is calculated based on approved entries only.
-                        </p>
-                     </div>
+                     <Card className="border-none glass-card overflow-hidden">
+                        <CardHeader className="p-8 border-b border-border/30">
+                           <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><FileSearch className="w-4 h-4 text-primary" /> Artifact Mesh</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-4 space-y-2">
+                           {financialArtifacts.length === 0 ? (
+                             <p className="text-[10px] font-bold text-muted-foreground italic text-center py-8">No linked artifacts resolved.</p>
+                           ) : (
+                             financialArtifacts.map((art) => (
+                               <div 
+                                key={art.id} 
+                                onClick={() => art.type === 'INVOICE' ? router.push(art.url) : window.open(art.url, '_blank')}
+                                className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-primary/20 transition-all cursor-pointer group"
+                               >
+                                  <div className="flex items-center gap-3">
+                                     <div className={cn("p-2 rounded-lg", art.type === 'INVOICE' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent")}>
+                                        {art.type === 'INVOICE' ? <Receipt className="w-3.5 h-3.5" /> : <Paperclip className="w-3.5 h-3.5" />}
+                                     </div>
+                                     <div className="min-w-0">
+                                        <p className="text-[10px] font-bold truncate group-hover:text-primary transition-colors">{art.title}</p>
+                                        <p className="text-[8px] font-black uppercase opacity-40">{art.date ? format(art.date, 'MMM dd, yyyy') : 'N/A'}</p>
+                                     </div>
+                                  </div>
+                                  <ChevronRight className="w-3 h-3 opacity-20 group-hover:opacity-100 transition-all" />
+                               </div>
+                             ))
+                           )}
+                        </CardContent>
+                     </Card>
                   </div>
                </div>
             </TabsContent>
 
             <TabsContent value="docs" className="animate-fade-in-up">
-               <EmptyState icon={FileText} title="Artifact Mesh Quiescent" description="Production blueprints and reports will be archived here." />
+               <EmptyState icon={FileText} title="Registry Artifacts" description="Project blueprints, technical reports, and completion documents are archived in the Document Center." actionLabel="View in Document Hub" onAction={() => router.push('/dashboard/documents')} />
             </TabsContent>
           </Tabs>
         </div>
       </div>
 
-      {/* Initiation Dialogs... [Retained existing dialogs for completeness] */}
       <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[85vh]">
           {selectedTask && (
@@ -611,11 +667,11 @@ export default function ProjectDetailNode() {
                        <div className="text-base font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap bg-secondary/5 p-8 rounded-[2rem] border border-border/50">{selectedTask.description}</div>
                     </div>
                  </div>
-                 <div className="w-full xl:w-[400px] bg-secondary/5 flex flex-col overflow-hidden" ref={chatScrollRef}>
+                 <div className="w-full xl:w-[400px] bg-secondary/5 flex flex-col overflow-hidden">
                     <header className="p-6 border-b border-border/30 bg-background/50 backdrop-blur-md flex items-center justify-between">
                        <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><MessageSquare className="w-4 h-4 text-primary" /> Task Mesh Chat</h3>
                     </header>
-                    <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6" ref={chatScrollRef}>
                        {taskComments.map((comment) => {
                           const isMe = comment.authorUid === user?.uid;
                           return (
@@ -649,7 +705,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      {/* Initiation Dialog (Staff Only) - Simplified for brevity in this snippet as it remains the same */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -663,6 +718,41 @@ export default function ProjectDetailNode() {
           <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button><Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">{isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Propagate Task"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                <Rocket className="w-10 h-10 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Stabilize Mission</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Transition mission to COMPLETED state and generate final delivery artifacts.</DialogDescription>
+          </DialogHeader>
+          <div className="py-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Node URL</Label>
+                <Input placeholder="https://..." value={productionUrl} onChange={e => setProductionUrl(e.target.value)} className="h-12 rounded-xl" />
+             </div>
+          </div>
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button>
+             <Button 
+               onClick={async () => {
+                 setIsProcessing(true);
+                 await completeProjectNode(id as string, productionUrl);
+                 setIsProcessing(false);
+                 setIsCompletionDialogOpen(false);
+                 toast({ title: "Mission Stabilized" });
+               }} 
+               disabled={isProcessing || !productionUrl} 
+               className="flex-1 shadow-2xl bg-primary"
+             >
+                Confirm Stability
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
