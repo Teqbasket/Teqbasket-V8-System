@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
   Download, 
@@ -32,7 +32,8 @@ import {
   RotateCcw,
   BadgeAlert,
   Banknote,
-  Percent
+  Percent,
+  FileSearch
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -142,8 +143,10 @@ export default function InvoiceDocument() {
         amount: subtotal
       });
       if (res.success) {
-        toast({ title: "Registry Synchronized" });
+        toast({ title: "Registry Synchronized", description: "Invoice parameters stabilized." });
         setIsEditing(false);
+      } else {
+        toast({ variant: "destructive", title: "Update Failed", description: res.error });
       }
     } finally {
       setIsProcessing(false);
@@ -194,7 +197,7 @@ export default function InvoiceDocument() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 print:hidden">
         <div className="space-y-2">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group">
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Ledger
           </button>
           <div className="flex items-center gap-4">
             <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">
@@ -210,7 +213,7 @@ export default function InvoiceDocument() {
 
           {isStaff && (
             <>
-               <Button variant="outline" onClick={handleOpenEdit} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
+               <Button variant="outline" onClick={handleOpenEdit} disabled={isPaid} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
                   <FileEdit className="w-4 h-4" /> Modify Node
                </Button>
                {!isPaid && (
@@ -404,53 +407,86 @@ export default function InvoiceDocument() {
 
         {/* Forensic History Ledger (Staff Only) */}
         {isStaff && (
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8 print:hidden animate-fade-in-up">
-             <div className="space-y-6">
-                <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                  <HistoryIcon className="w-5 h-5 text-primary" /> Propagation Ledger
-                </h3>
-                <div className="space-y-3">
-                   {invoice.sendHistory?.length === 0 ? (
-                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
-                   ) : (
-                     invoice.sendHistory?.map((send, i) => (
-                        <Card key={i} className="border-none glass-card p-4 flex items-center justify-between">
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
-                                 <Send className="w-4 h-4 text-primary" />
+          <div className="mt-12 space-y-12 print:hidden animate-fade-in-up">
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                   <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                     <Send className="w-5 h-5 text-primary" /> Propagation Ledger
+                   </h3>
+                   <div className="space-y-3">
+                      {invoice.sendHistory?.length === 0 ? (
+                        <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
+                      ) : (
+                        invoice.sendHistory?.map((send, i) => (
+                           <Card key={i} className="border-none glass-card p-4 flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                 <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
+                                    <Send className="w-4 h-4 text-primary" />
+                                 </div>
+                                 <div>
+                                    <p className="font-bold text-xs">Dispatched by {send.sentByEmail}</p>
+                                    <p className="text-[9px] font-black uppercase text-muted-foreground">to {send.recipient}</p>
+                                 </div>
                               </div>
-                              <div>
-                                 <p className="font-bold text-xs">Dispatched by {send.sentByEmail}</p>
-                                 <p className="text-[9px] font-black uppercase text-muted-foreground">to {send.recipient}</p>
+                              <span className="text-[8px] font-black text-muted-foreground uppercase">{format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
+                           </Card>
+                        ))
+                      )}
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                     <FileSearch className="w-5 h-5 text-accent" /> Audit Communication
+                   </h3>
+                   <div className="space-y-3">
+                      {emails.length === 0 ? (
+                        <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No linked correspondence.</p>
+                      ) : (
+                        emails.map(msg => (
+                           <Card key={msg.id} className="border-none glass-card p-4 flex items-center justify-between group hover:bg-primary/5 transition-all">
+                              <div className="flex items-center gap-4">
+                                 <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
+                                    {msg.folder === 'INBOX' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                                 </div>
+                                 <div className="min-w-0">
+                                    <p className="font-bold text-xs truncate">{msg.subject}</p>
+                                    <p className="text-[9px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
+                                 </div>
                               </div>
-                           </div>
-                           <span className="text-[8px] font-black text-muted-foreground uppercase">{format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
-                        </Card>
-                     ))
-                   )}
+                              <Badge variant="outline" className="text-[7px] font-mono shrink-0">{msg.displayId}</Badge>
+                           </Card>
+                        ))
+                      )}
+                   </div>
                 </div>
              </div>
 
              <div className="space-y-6">
                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                  <HistoryIcon className="w-5 h-5 text-accent" /> Audit Communication
+                  <HistoryIcon className="w-5 h-5 text-primary" /> Revision & Modification Ledger
                 </h3>
                 <div className="space-y-3">
-                   {emails.length === 0 ? (
-                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No linked correspondence.</p>
+                   {!invoice.editHistory || invoice.editHistory.length === 0 ? (
+                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No manual overrides recorded.</p>
                    ) : (
-                     emails.map(msg => (
-                        <Card key={msg.id} className="border-none glass-card p-4 flex items-center justify-between group hover:bg-primary/5 transition-all">
-                           <div className="flex items-center gap-4">
-                              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
-                                 {msg.folder === 'INBOX' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                     invoice.editHistory.map((edit, i) => (
+                        <Card key={i} className="border-none glass-card p-6 flex flex-col gap-3">
+                           <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                                    <FileEdit className="w-5 h-5 text-primary" />
+                                 </div>
+                                 <div>
+                                    <p className="font-bold text-sm">Modified by {edit.actorEmail}</p>
+                                    <p className="text-[9px] font-black uppercase text-muted-foreground">{format(edit.timestamp.toDate(), 'MMM dd, yyyy HH:mm:ss')}</p>
+                                 </div>
                               </div>
-                              <div className="min-w-0">
-                                 <p className="font-bold text-xs truncate">{msg.subject}</p>
-                                 <p className="text-[9px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
-                              </div>
+                              <Badge variant="outline" className="text-[8px] uppercase">Manual Override</Badge>
                            </div>
-                           <Badge variant="outline" className="text-[7px] font-mono shrink-0">{msg.displayId}</Badge>
+                           <p className="text-xs font-medium text-muted-foreground leading-relaxed italic border-l-2 border-primary/20 pl-4 py-1">
+                              {edit.summary}
+                           </p>
                         </Card>
                      ))
                    )}
@@ -565,6 +601,15 @@ export default function InvoiceDocument() {
                      <Textarea placeholder="Modify terms..." value={editForm.terms} onChange={e => setEditForm({...editForm, terms: e.target.value})} className="rounded-2xl" />
                   </div>
                </div>
+
+               {invoice.status !== 'DRAFT' && (
+                  <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4">
+                     <BadgeAlert className="w-6 h-6 text-orange-500 shrink-0" />
+                     <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                        This node is in an issued state. Saving these changes will record a forensic entry in the modification ledger.
+                     </p>
+                  </div>
+               )}
             </div>
           )}
 

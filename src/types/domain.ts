@@ -278,6 +278,13 @@ export interface InvoiceSendHistory {
   recipient: string;
 }
 
+export interface InvoiceEditHistory {
+  timestamp: any;
+  actorUid: string;
+  actorEmail: string;
+  summary: string;
+}
+
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
@@ -298,6 +305,7 @@ export interface Invoice extends BaseEntity {
   notes?: string;
   terms?: string;
   sendHistory?: InvoiceSendHistory[];
+  editHistory?: InvoiceEditHistory[];
   stripeSessionId?: string;
   paymentIntentId?: string;
 }

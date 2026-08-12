@@ -13,7 +13,7 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
-import type { Invoice, InvoiceStatus, InvoiceLineItem, InvoiceSendHistory } from '@/types/domain';
+import type { Invoice, InvoiceStatus, InvoiceLineItem, InvoiceSendHistory, InvoiceEditHistory } from '@/types/domain';
 
 /**
  * APN Finance Intelligence Kernel
@@ -76,7 +76,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for capital initiation.');
+    if (!isAuthorized) throw new Error('Insufficient privilege level for capital initiation.');
 
     const discount = parseFloat(data.discount?.toString() || '0') || 0;
     const subtotal = parseFloat(data.amount?.toString() || '0') || 0;
@@ -102,6 +102,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
       status: 'DRAFT',
       currency: data.currency || 'USD',
       sendHistory: [],
+      editHistory: [],
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false
@@ -134,40 +135,60 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    const userDoc = await adminDb.collection('users').doc(adminUid).get();
+    const actorEmail = userDoc.data()?.email || 'finance@apn.com';
+
     const invoiceRef = adminDb.collection('invoices').doc(id);
     const invoiceDoc = await invoiceRef.get();
-    if (!invoiceDoc.exists) throw new Error('Invoice not found');
+    if (!invoiceDoc.exists) throw new Error('Invoice node not resolved.');
 
-    const currentData = invoiceDoc.data()!;
+    const currentData = invoiceDoc.data() as Invoice;
     if (currentData.status === 'PAID') throw new Error('Cannot modify stabilized (PAID) invoice node.');
 
-    const discount = parseFloat(data.discount?.toString() || currentData.discount || '0') || 0;
-    const subtotal = parseFloat(data.amount?.toString() || currentData.amount || '0') || 0;
+    const discount = parseFloat(data.discount?.toString() || currentData.discount?.toString() || '0') || 0;
+    const subtotal = parseFloat(data.amount?.toString() || currentData.amount?.toString() || '0') || 0;
     const baseForTax = subtotal - discount;
+    const taxRate = parseFloat(data.taxRate?.toString() || currentData.taxRate?.toString() || '0');
     
-    const totals = calculateInvoiceTotals(baseForTax, parseFloat(data.taxRate?.toString() || currentData.taxRate));
+    const totals = calculateInvoiceTotals(baseForTax, taxRate);
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    await invoiceRef.update({
+    const updatePayload: any = {
       ...data,
       amount: subtotal,
       discount,
       tax: totals.tax,
       total: totals.total,
       balance: totals.total - (currentData.amountPaid || 0),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+      updatedAt: timestamp
+    };
+
+    // --- AUDIT HISTORY LEGER FOR ISSUED INVOICES ---
+    if (currentData.status !== 'DRAFT') {
+      const editEntry: InvoiceEditHistory = {
+        timestamp,
+        actorUid: adminUid,
+        actorEmail,
+        summary: `Manual registry override for issued node ${currentData.displayId}. Components shifted: ${Object.keys(data).join(', ')}.`
+      };
+      updatePayload.editHistory = admin.firestore.FieldValue.arrayUnion(editEntry);
+    }
+
+    await invoiceRef.update(updatePayload);
 
     await logAuditEvent({
       actorUid: adminUid,
-      actorEmail: 'system-finance',
+      actorEmail,
       action: 'INVOICE_UPDATE',
       resource: 'invoices',
       resourceId: id,
-      status: 'success'
+      status: 'success',
+      metadata: { status: currentData.status }
     });
 
     return { success: true };
   } catch (error: any) {
+    console.error('[FINANCE KERNEL] Update Failure:', error);
     return { success: false, error: error.message };
   }
 }
