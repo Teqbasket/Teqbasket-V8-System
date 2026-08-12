@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -31,7 +31,11 @@ import {
   ShieldCheck,
   Clock,
   User,
-  PlusCircle
+  PlusCircle,
+  Library,
+  Layers,
+  Zap,
+  Package as PackageIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -63,9 +67,9 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Label } from '@/components/ui/label';
 
 function ExecutiveFinanceHub({ 
-  income, expenses, invoices, projects, clients, user, hasPermission 
+  income, expenses, invoices, projects, clients, services, packages, user, hasPermission 
 }: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; user: any; hasPermission: any 
+  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; user: any; hasPermission: any 
 }) {
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -84,6 +88,33 @@ function ExecutiveFinanceHub({
     clientId: '', projectId: '', dueDate: format(addDays(new Date(), 30), 'yyyy-MM-dd'),
     taxRate: '13', notes: '', lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
+
+  // Intelligent Dependency Resolution
+  const availableProjects = useMemo(() => {
+    if (!invoiceForm.clientId) return projects;
+    return projects.filter((p: any) => p.clientId === invoiceForm.clientId);
+  }, [projects, invoiceForm.clientId]);
+
+  const handleProjectSelect = (projId: string) => {
+    const proj = projects.find((p: any) => p.id === projId);
+    if (proj) {
+      setInvoiceForm(prev => ({ 
+        ...prev, 
+        projectId: projId, 
+        clientId: proj.clientId // Auto-resolve client
+      }));
+    } else {
+      setInvoiceForm(prev => ({ ...prev, projectId: '' }));
+    }
+  };
+
+  const handleClientSelect = (clientId: string) => {
+    setInvoiceForm(prev => ({ 
+      ...prev, 
+      clientId, 
+      projectId: '' // Reset project when client changes to ensure link integrity
+    }));
+  };
 
   const handleSaveEntry = async () => {
     if (!user) return;
@@ -148,6 +179,30 @@ function ExecutiveFinanceHub({
 
   const addLineItem = () => {
     setInvoiceForm({ ...invoiceForm, lineItems: [...invoiceForm.lineItems, { description: '', quantity: 1, unitPrice: '' }] });
+  };
+
+  const ingestService = (service: any) => {
+    const cleanPrice = service.price ? parseFloat(service.price.replace(/[^0-9.]/g, '')) : 0;
+    setInvoiceForm(prev => ({
+      ...prev,
+      lineItems: [
+        ...prev.lineItems.filter(li => li.description !== ''),
+        { description: `Technical Service: ${service.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
+      ]
+    }));
+    toast({ title: "Library Node Ingested", description: `Service "${service.title}" added to mesh.` });
+  };
+
+  const ingestPackage = (pkg: any) => {
+    const cleanPrice = pkg.price ? parseFloat(pkg.price.replace(/[^0-9.]/g, '')) : 0;
+    setInvoiceForm(prev => ({
+      ...prev,
+      lineItems: [
+        ...prev.lineItems.filter(li => li.description !== ''),
+        { description: `Standard Package: ${pkg.name}`, quantity: 1, unitPrice: cleanPrice.toString() }
+      ]
+    }));
+    toast({ title: "Library Node Ingested", description: `Package "${pkg.name}" added to mesh.` });
   };
 
   const totals = useMemo(() => {
@@ -310,40 +365,47 @@ function ExecutiveFinanceHub({
         </TabsContent>
       </Tabs>
 
-      {/* Invoice Creation Dialog */}
+      {/* Invoice Initiation Dialog */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12">
           <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black tracking-tight">Invoice Initiation</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Orchestrate a new capital stabilization node for a client identity.</DialogDescription>
+             <DialogTitle className="text-4xl font-black tracking-tight">Invoice Initiation</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Orchestrate a new capital stabilization node with intelligent entity resolution.</DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="py-6 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+             {/* 1. Entity Resolution Mesh */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2rem] border border-primary/10">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label>
-                   <Select value={invoiceForm.clientId} onValueChange={v => setInvoiceForm({...invoiceForm, clientId: v})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Node (Project)</Label>
+                   <Select value={invoiceForm.projectId} onValueChange={handleProjectSelect}>
+                      <SelectTrigger className="rounded-2xl h-12 bg-background/50">
+                        <SelectValue placeholder="Select Project (Optional)" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">Standalone Dispatch (No Project)</SelectItem>
+                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                   <p className="text-[9px] font-bold text-muted-foreground ml-1">Selecting a project automatically resolves the client identity.</p>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
+                   <Select value={invoiceForm.clientId} onValueChange={handleClientSelect}>
+                      <SelectTrigger className="rounded-2xl h-12 bg-background/50">
+                        <SelectValue placeholder="Select Client" />
+                      </SelectTrigger>
                       <SelectContent className="rounded-2xl">
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
-                   <Select value={invoiceForm.projectId} onValueChange={v => setInvoiceForm({...invoiceForm, projectId: v})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project (Optional)" /></SelectTrigger>
-                      <SelectContent className="rounded-2xl">
-                         <SelectItem value="NONE">No Project Link</SelectItem>
-                         {projects.filter(p => p.clientId === invoiceForm.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
              </div>
 
+             {/* 2. Temporal & Tax Mesh */}
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminus (Due Date)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminus Window (Due Date)</Label>
                    <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
@@ -352,28 +414,74 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
+             {/* 3. Library Ingestion Mesh */}
+             <div className="space-y-6">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Library className="w-4 h-4" /> Ingest from Registry
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="outline" className="h-14 rounded-2xl gap-3 border-border/50 bg-secondary/5">
+                            <Zap className="w-4 h-4 text-primary" />
+                            <span className="text-[10px] font-black uppercase tracking-widest">Inject Technical Service</span>
+                         </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Service Mesh</DropdownMenuLabel>
+                         {services.map(s => (
+                           <DropdownMenuItem key={s.id} onClick={() => ingestService(s)} className="rounded-xl p-3 font-bold gap-3">
+                              <ArrowUpRight className="w-4 h-4 text-primary" /> {s.title}
+                           </DropdownMenuItem>
+                         ))}
+                      </DropdownMenuContent>
+                   </DropdownMenu>
+
+                   <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="outline" className="h-14 rounded-2xl gap-3 border-border/50 bg-secondary/5">
+                            <PackageIcon className="w-4 h-4 text-accent" />
+                            <span className="text-[10px] font-black uppercase tracking-widest">Inject Solution Package</span>
+                         </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Package Mesh</DropdownMenuLabel>
+                         {packages.map(p => (
+                           <DropdownMenuItem key={p.id} onClick={() => ingestPackage(p)} className="rounded-xl p-3 font-bold gap-3">
+                              <ArrowUpRight className="w-4 h-4 text-accent" /> {p.name}
+                           </DropdownMenuItem>
+                         ))}
+                      </DropdownMenuContent>
+                   </DropdownMenu>
+                </div>
+             </div>
+
+             {/* 4. Line Item Orchestration */}
              <div className="space-y-6">
                 <div className="flex justify-between items-center">
-                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Mesh</h4>
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Orchestration</h4>
                    <Button variant="ghost" size="sm" onClick={addLineItem} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                      <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                      <PlusCircle className="w-4 h-4" /> Manual Node
                    </Button>
                 </div>
                 
-                <div className="space-y-3">
+                <div className="space-y-4">
                    {invoiceForm.lineItems.map((item, idx) => (
-                     <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-4 rounded-2xl border border-border/50">
-                        <div className="col-span-6">
-                           <Input placeholder="Technical Deliverable" value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-10 text-xs" />
+                     <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-6 rounded-[1.5rem] border border-border/50 group animate-fade-in-up">
+                        <div className="col-span-12 md:col-span-6">
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Description</Label>
+                           <Input placeholder="Technical Deliverable..." value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-11 rounded-xl bg-background/50" />
                         </div>
-                        <div className="col-span-2">
-                           <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-10 text-xs" />
+                        <div className="col-span-4 md:col-span-2">
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Qty</Label>
+                           <Input type="number" placeholder="1" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-11 rounded-xl bg-background/50" />
                         </div>
-                        <div className="col-span-3">
-                           <Input type="number" placeholder="Rate" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-10 text-xs" />
+                        <div className="col-span-6 md:col-span-3">
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Unit Value</Label>
+                           <Input type="number" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-11 rounded-xl bg-background/50 font-bold" />
                         </div>
-                        <div className="col-span-1 flex justify-end">
-                           <Button variant="ghost" size="icon" onClick={() => setInvoiceForm({...invoiceForm, lineItems: invoiceForm.lineItems.filter((_, i) => i !== idx)})} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                        <div className="col-span-2 md:col-span-1 flex justify-end pt-5">
+                           <Button variant="ghost" size="icon" onClick={() => setInvoiceForm({...invoiceForm, lineItems: invoiceForm.lineItems.filter((_, i) => i !== idx)})} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"><Trash2 className="w-4 h-4" /></Button>
                         </div>
                      </div>
                    ))}
@@ -381,16 +489,16 @@ function ExecutiveFinanceHub({
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
-                <Textarea placeholder="Specific payment instructions or narrative..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-2xl min-h-[100px]" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative (Notes)</Label>
+                <Textarea placeholder="Specific payment instructions or clinical narrative..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
              </div>
           </div>
 
-          <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
-             <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-                Propagate Invoice
+          <DialogFooter className="pt-10 border-t border-border/30">
+             <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing} className="px-10 h-14 rounded-2xl">Abort Mission</Button>
+             <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId || invoiceForm.lineItems.some(l => !l.description)} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                Propagate Invoice Node
              </Button>
           </DialogFooter>
         </DialogContent>
@@ -509,7 +617,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
            </div>
         </div>
 
-        <TabsContent value={activeTab} className="animate-fade-in-up">
+        <TabsContent value="pending" className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? (
              <EmptyState icon={Receipt} title="Registry Quiescent" description="No billing records found for current parameters." />
            ) : (
@@ -569,6 +677,8 @@ export default function FinanceHub() {
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices');
   const { data: projects } = useQueryMesh<any>('projects');
   const { data: clients } = useQueryMesh<any>('clients');
+  const { data: services } = useQueryMesh<any>('services');
+  const { data: packages } = useQueryMesh<any>('packages');
 
   const isLoading = loadingIncome || loadingExpenses || loadingInvoices;
 
@@ -584,7 +694,8 @@ export default function FinanceHub() {
   return (
     <ExecutiveFinanceHub 
       income={income} expenses={expenses} invoices={invoices} 
-      projects={projects} clients={clients} user={user} hasPermission={hasPermission} 
+      projects={projects} clients={clients} services={services} packages={packages}
+      user={user} hasPermission={hasPermission} 
     />
   );
 }
