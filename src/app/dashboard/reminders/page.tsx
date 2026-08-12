@@ -25,7 +25,13 @@ import {
   Layers,
   Archive,
   RefreshCw,
-  X
+  X,
+  Users,
+  Briefcase,
+  Lock,
+  Globe,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +48,9 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -60,7 +69,12 @@ export default function ReminderControlCenter() {
   
   const { user } = useUser();
   const { toast } = useToast();
+
+  // Multi-Registry Synchronization
   const { data: reminders, loading } = useQueryMesh<Reminder>('reminders');
+  const { data: staff } = useQueryMesh<any>('staff_members');
+  const { data: clients } = useQueryMesh<any>('clients');
+  const { data: projects } = useQueryMesh<any>('projects');
 
   const [form, setForm] = useState<Partial<Reminder>>({
     title: '',
@@ -68,7 +82,11 @@ export default function ReminderControlCenter() {
     scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
     type: 'ONE_TIME',
     recurrence: { frequency: 'DAILY', interval: 1 },
-    channels: ['IN_APP']
+    channels: ['IN_APP'],
+    participants: [],
+    clientId: '',
+    projectId: '',
+    visibility: 'INTERNAL'
   });
 
   const filteredReminders = useMemo(() => {
@@ -77,7 +95,8 @@ export default function ReminderControlCenter() {
     else if (activeTab === 'completed') list = list.filter(r => r.status === 'COMPLETED');
     
     if (searchQuery) {
-      list = list.filter(r => r.title.toLowerCase().includes(searchQuery.toLowerCase()));
+      const q = searchQuery.toLowerCase();
+      list = list.filter(r => r.title.toLowerCase().includes(q));
     }
     return list;
   }, [reminders, activeTab, searchQuery]);
@@ -86,19 +105,22 @@ export default function ReminderControlCenter() {
     if (!user) return;
     setIsProcessing('save');
     try {
-      // Ensure date is processed for Firestore
       const payload = {
         ...form,
-        scheduledTime: adminTimestamp(form.scheduledTime)
+        scheduledTime: new Date(form.scheduledTime)
       };
       const result = await stabilizeReminderNode(payload);
       if (result.success) {
         toast({ title: "Node Synchronized", description: "Reminder node propagated to temporal mesh." });
-        setIsDialogOpen(true);
+        setIsDialogOpen(false);
+        setForm({
+          title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+          type: 'ONE_TIME', recurrence: { frequency: 'DAILY', interval: 1 },
+          channels: ['IN_APP'], participants: [], clientId: '', projectId: '', visibility: 'INTERNAL'
+        });
       }
     } finally {
       setIsProcessing(null);
-      setIsDialogOpen(false);
     }
   };
 
@@ -106,7 +128,7 @@ export default function ReminderControlCenter() {
     setIsProcessing(id);
     try {
       const res = await completeReminderInstance(id);
-      if (res.success) toast({ title: "Node Handled", description: "Registry status updated." });
+      if (res.success) toast({ title: "Node Handled" });
     } finally {
       setIsProcessing(null);
     }
@@ -116,15 +138,10 @@ export default function ReminderControlCenter() {
     setIsProcessing(id);
     try {
       const res = await snoozeReminder(id, mins);
-      if (res.success) toast({ title: "Node Isolated", description: `Snoozed for ${mins} minutes.` });
+      if (res.success) toast({ title: "Node Isolated", description: `Snoozed for ${mins}m.` });
     } finally {
       setIsProcessing(null);
     }
-  };
-
-  const adminTimestamp = (dateStr: any) => {
-    if (!dateStr) return null;
-    return new Date(dateStr);
   };
 
   return (
@@ -155,7 +172,7 @@ export default function ReminderControlCenter() {
            </div>
         </div>
 
-        <TabsContent value={activeTab} className="animate-fade-in-up">
+        <TabsContent value="pending" className="animate-fade-in-up">
            {loading ? (
              <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
            ) : filteredReminders.length === 0 ? (
@@ -173,7 +190,7 @@ export default function ReminderControlCenter() {
                              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">{rem.displayId}</p>
                              {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[7px]"><RotateCcw className="w-2.5 h-2.5 mr-1" /> RECURRING</Badge>}
                           </div>
-                          <CardTitle className="text-2xl font-black tracking-tight leading-tight group-hover:text-primary transition-colors">{rem.title}</CardTitle>
+                          <CardTitle className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{rem.title}</CardTitle>
                        </div>
                        <StatusIndicator status={rem.status === 'COMPLETED' ? 'success' : rem.status === 'SNOOZED' ? 'warning' : 'pending'} label={rem.status} />
                     </CardHeader>
@@ -190,9 +207,9 @@ export default function ReminderControlCenter() {
                           <div className="space-y-1.5">
                              <p className="text-[10px] font-black uppercase text-muted-foreground">Propagation Mesh</p>
                              <div className="flex items-center gap-2">
-                                {rem.channels.includes('IN_APP') && <Bell className="w-3.5 h-3.5 text-primary" />}
-                                {rem.channels.includes('EMAIL') && <Mail className="w-3.5 h-3.5 text-accent" />}
-                                {rem.channels.includes('SMS') && <Smartphone className="w-3.5 h-3.5 text-orange-500" />}
+                                {rem.channels?.includes('IN_APP') && <Bell className="w-3.5 h-3.5 text-primary" />}
+                                {rem.channels?.includes('EMAIL') && <Mail className="w-3.5 h-3.5 text-accent" />}
+                                {rem.channels?.includes('SMS') && <Smartphone className="w-3.5 h-3.5 text-orange-500" />}
                              </div>
                           </div>
                        </div>
@@ -232,32 +249,36 @@ export default function ReminderControlCenter() {
 
       {/* Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Bell className="w-10 h-10 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black tracking-tight text-center">Node Initiation</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Orchestrate a new temporal reminder node within the ecosystem.</DialogDescription>
+             <DialogDescription className="text-lg font-medium text-center">Orchestrate a new high-fidelity reminder node within the APN mesh.</DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Identifier (Title)</label>
-                <Input placeholder="e.g. Monthly Capital Synchronization" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="space-y-6">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Identifier (Title)</Label>
+                   <Input placeholder="e.g. Monthly Capital Synchronization" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Objective Narrative (Description)</Label>
+                   <Textarea placeholder="Define the operational goal..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px] rounded-2xl" />
+                </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminal Window (Scheduled Time)</label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminal Window (Scheduled Time)</Label>
                    <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Type</label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Type</Label>
                    <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
-                      <SelectTrigger className="rounded-2xl h-12">
-                         <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
                          <SelectItem value="ONE_TIME">ONE-TIME HANDSHAKE</SelectItem>
                          <SelectItem value="RECURRING">RECURRING SERIES</SelectItem>
@@ -266,62 +287,108 @@ export default function ReminderControlCenter() {
                 </div>
              </div>
 
-             {form.type === 'RECURRING' && (
-               <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50 space-y-6 animate-fade-in-up">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Recurrence Logic</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest opacity-60">Frequency</label>
-                        <Select value={form.recurrence?.frequency} onValueChange={(v: any) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
-                           <SelectTrigger><SelectValue /></SelectTrigger>
-                           <SelectContent>
-                              <SelectItem value="DAILY">DAILY</SelectItem>
-                              <SelectItem value="WEEKLY">WEEKLY</SelectItem>
-                              <SelectItem value="MONTHLY">MONTHLY</SelectItem>
-                              <SelectItem value="YEARLY">YEARLY</SelectItem>
-                           </SelectContent>
-                        </Select>
-                     </div>
-                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest opacity-60">Interval Factor</label>
-                        <Input type="number" min="1" value={form.recurrence?.interval} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, interval: parseInt(e.target.value) }})} />
-                     </div>
-                  </div>
-               </div>
-             )}
+             {/* Mission Link Mesh */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Hub (Client)</Label>
+                   <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">No Client Node</SelectItem>
+                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         <SelectItem value="NONE">No Project Link</SelectItem>
+                         {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+             </div>
 
+             {/* Participant Mesh */}
              <div className="space-y-4">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Propagation Mesh (Channels)</label>
-                <div className="flex flex-wrap gap-4">
-                   {[
-                     { id: 'IN_APP', label: 'In-App', icon: Bell },
-                     { id: 'EMAIL', label: 'Email Node', icon: Mail },
-                     { id: 'SMS', label: 'SMS Handshake', icon: Smartphone },
-                   ].map(ch => (
-                     <div key={ch.id} className={cn(
-                       "flex items-center gap-3 p-4 rounded-2xl border transition-all cursor-pointer",
-                       form.channels?.includes(ch.id as any) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:bg-secondary/10"
-                     )} onClick={() => {
-                        const current = form.channels || [];
-                        const updated = current.includes(ch.id as any) ? current.filter(c => c !== ch.id) : [...current, ch.id as any];
-                        setForm({...form, channels: updated});
-                     }}>
-                        <ch.icon className={cn("w-4 h-4", form.channels?.includes(ch.id as any) ? "text-primary" : "text-muted-foreground")} />
-                        <span className="text-[10px] font-black uppercase tracking-widest">{ch.label}</span>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                   <Users className="w-3.5 h-3.5" /> Personnel Mesh (Participants)
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                   {staff.map((member: any) => (
+                     <div 
+                      key={member.uid} 
+                      onClick={() => {
+                        const current = form.participants || [];
+                        const updated = current.includes(member.uid) ? current.filter(id => id !== member.uid) : [...current, member.uid];
+                        setForm({...form, participants: updated});
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
+                        form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:bg-secondary/10"
+                      )}
+                     >
+                        <Avatar className="h-8 w-8 border border-primary/10">
+                           <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
+                        {form.participants?.includes(member.uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
                      </div>
                    ))}
                 </div>
              </div>
 
-             <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative (Description)</label>
-                <Textarea placeholder="Define the operational objective..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-[2rem]" />
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-border/20 pt-8">
+                <div className="space-y-4">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visibility Protocol</Label>
+                   <div className="flex items-center gap-4 bg-secondary/5 p-4 rounded-2xl border border-border/50">
+                      <div className={cn("p-2 rounded-lg", form.visibility === 'PUBLIC' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
+                         {form.visibility === 'PUBLIC' ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                      </div>
+                      <div className="flex-1">
+                         <p className="text-[10px] font-black uppercase tracking-widest">{form.visibility}</p>
+                         <p className="text-[8px] font-medium text-muted-foreground uppercase">{form.visibility === 'PUBLIC' ? 'Client Node Visible' : 'Internal Personnel Only'}</p>
+                      </div>
+                      <Switch 
+                        checked={form.visibility === 'PUBLIC'} 
+                        onCheckedChange={(c) => setForm({...form, visibility: c ? 'PUBLIC' : 'INTERNAL'})}
+                      />
+                   </div>
+                </div>
+                <div className="space-y-4">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Propagation Mesh</Label>
+                   <div className="flex gap-2">
+                      {[
+                        { id: 'IN_APP', label: 'App', icon: Bell },
+                        { id: 'EMAIL', label: 'Mail', icon: Mail },
+                        { id: 'SMS', label: 'SMS', icon: Smartphone },
+                      ].map(ch => (
+                        <button 
+                          key={ch.id} 
+                          onClick={() => {
+                            const current = form.channels || [];
+                            const updated = current.includes(ch.id as any) ? current.filter(c => c !== ch.id) : [...current, ch.id as any];
+                            setForm({...form, channels: updated});
+                          }}
+                          className={cn(
+                            "flex-1 flex flex-col items-center justify-center p-3 rounded-2xl border transition-all gap-1.5",
+                            form.channels?.includes(ch.id as any) ? "bg-primary/5 border-primary text-primary" : "bg-secondary/5 border-transparent text-muted-foreground hover:bg-secondary/10"
+                          )}
+                        >
+                           <ch.icon className="w-4 h-4" />
+                           <span className="text-[8px] font-black uppercase tracking-widest">{ch.label}</span>
+                        </button>
+                      ))}
+                   </div>
+                </div>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort Mission</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>
@@ -332,7 +399,7 @@ export default function ReminderControlCenter() {
   );
 }
 
-// Simple dropdown menu for snooze
+// Dropdown components
 import { 
   DropdownMenu, 
   DropdownMenuContent, 

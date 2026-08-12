@@ -517,4 +517,8 @@ export interface Reminder extends BaseEntity {
   lastDispatchedAt?: any;
   completedAt?: any;
   instanceIndex?: number;
+  participants: string[];
+  clientId?: string;
+  projectId?: string;
+  visibility: 'INTERNAL' | 'PUBLIC';
 }

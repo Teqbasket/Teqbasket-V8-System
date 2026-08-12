@@ -38,20 +38,25 @@ export async function stabilizeReminderNode(data: Partial<Reminder>) {
 
     const isNew = !data.id;
     
-    // Calculate initial nextOccurrence if recurring
-    let nextOccurrence = data.scheduledTime;
-    if (data.type === 'RECURRING' && data.recurrence) {
-      // If we are editing, we don't necessarily want to jump to next unless time changed
-    }
+    // Process dates for Firestore
+    const scheduledTime = data.scheduledTime instanceof Date 
+      ? admin.firestore.Timestamp.fromDate(data.scheduledTime)
+      : data.scheduledTime;
 
     const payload = {
       ...data,
       id: docId,
       userId: actorUid,
       status: data.status || 'PENDING',
-      nextOccurrence: nextOccurrence || data.scheduledTime,
+      scheduledTime,
+      nextOccurrence: scheduledTime,
       updatedAt: timestamp,
-      isDeleted: false
+      isDeleted: false,
+      participants: data.participants || [],
+      clientId: data.clientId || null,
+      projectId: data.projectId || null,
+      visibility: data.visibility || 'INTERNAL',
+      isSeriesMaster: isNew ? (data.type === 'RECURRING') : data.isSeriesMaster
     };
 
     if (isNew) {
@@ -65,13 +70,13 @@ export async function stabilizeReminderNode(data: Partial<Reminder>) {
     }
 
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'system-temporal',
       action: isNew ? 'REMINDER_INITIALIZE' : 'REMINDER_STABILIZE',
       resource: 'reminders',
       resourceId: docId,
       status: 'success',
-      metadata: { title: data.title, type: data.type }
+      metadata: { title: data.title, type: data.type, visibility: payload.visibility }
     });
 
     return { success: true, id: docId };
