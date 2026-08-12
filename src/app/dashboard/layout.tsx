@@ -64,7 +64,7 @@ import { useAudio } from '@/hooks/use-audio';
 import { GlassPanel, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -219,7 +219,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       <Link 
         href="#main-content" 
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-xl"
+        className="sr-only"
       >
         Skip to main content
       </Link>
@@ -256,7 +256,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </GlassPanel>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Background Mesh Propagation */}
         <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
 
         <GlassNav className="h-20 flex items-center justify-between z-50 gap-4 border-t-0 border-x-0">

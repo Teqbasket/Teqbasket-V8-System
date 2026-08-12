@@ -11,6 +11,8 @@ import {
   limit as firestoreLimit,
   startAfter,
   getDocs,
+  queryEqual,
+  type Query,
   type QueryConstraint,
   type QueryDocumentSnapshot,
   type DocumentData
@@ -21,15 +23,11 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup, signature-based dependencies, and instance-guarded listeners.
+ * Uses strict cleanup and query equality checks to prevent listener loops.
  */
 
 const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
 
-/**
- * APN Business OS - Client Query Mesh (Real-time)
- * Optimized to prevent listener storms during Next.js Hot Module Replacement.
- */
 export function useQueryMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
@@ -39,26 +37,17 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Track the current active listener ID to ensure clinical cleanup during HMR
-  const activeListenerRef = useRef<string | null>(null);
-
-  // Create a stable dependency key based on the query signature
-  // This prevents re-initialization when functionally identical but referentially new arrays are passed.
-  const signature = useMemo(() => {
-    return `${collectionName}-${dataLimit}-${constraints.length}`;
-  }, [collectionName, dataLimit, constraints.length]);
+  // Track active query and listener
+  const activeQueryRef = useRef<Query<DocumentData> | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!db) return;
     
     let isMounted = true;
-    const currentListenerId = Math.random().toString(36).substring(7);
-    activeListenerRef.current = currentListenerId;
-    
-    setLoading(true);
-    
+
     try {
-      // 1. Synthesize stable query node
+      // 1. Synthesize current query parameters
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -67,10 +56,24 @@ export function useQueryMesh<T>(
         firestoreLimit(dataLimit)
       );
 
-      // 2. Initialize Real-time Subscription
+      // 2. Query Equality Check: Prevent redundant listener cycles
+      if (activeQueryRef.current && queryEqual(activeQueryRef.current, q)) {
+        return;
+      }
+
+      // 3. Teardown existing listener if query has changed
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
+      }
+
+      activeQueryRef.current = q;
+      setLoading(true);
+
+      // 4. Initialize Real-time Subscription
       const unsubscribe = onSnapshot(q, 
         (snapshot) => {
-          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          if (!isMounted) return;
           
           const items = snapshot.docs.map(doc => ({
             id: doc.id,
@@ -82,7 +85,8 @@ export function useQueryMesh<T>(
           setError(null);
         },
         (err) => {
-          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          if (!isMounted) return;
+          // Ignore cancellation errors during HMR
           if (err.name === 'FirebaseError' && err.message.includes('cancelled')) return;
           
           console.error(`[MESH] Subscription Error (${collectionName}):`, err);
@@ -91,13 +95,15 @@ export function useQueryMesh<T>(
         }
       );
 
-      // 3. Clinical Cleanup Node
+      unsubscribeRef.current = unsubscribe;
+
       return () => {
         isMounted = false;
-        unsubscribe();
-        if (activeListenerRef.current === currentListenerId) {
-          activeListenerRef.current = null;
+        if (unsubscribeRef.current) {
+          unsubscribeRef.current();
+          unsubscribeRef.current = null;
         }
+        activeQueryRef.current = null;
       };
     } catch (err) {
       if (isMounted) {
@@ -106,19 +112,15 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [signature, constraints]); // Identity stabilization depends on memoized constraints
+  }, [collectionName, constraints, dataLimit]); 
 
   return { data, loading, error };
 }
 
-/**
- * APN Business OS - Document Synchronization Node
- */
 export function useDocMesh<T>(collectionName: string, docId: string) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const activeListenerRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!db || !docId) {
@@ -127,14 +129,12 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     }
 
     let isMounted = true;
-    const currentListenerId = Math.random().toString(36).substring(7);
-    activeListenerRef.current = currentListenerId;
     setLoading(true);
     
     const unsubscribe = onSnapshot(
       doc(db, collectionName, docId),
       (snapshot) => {
-        if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+        if (!isMounted) return;
         if (snapshot.exists()) {
           setData({ id: snapshot.id, ...snapshot.data() } as T);
         } else {
@@ -144,7 +144,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
         setError(null);
       },
       (err) => {
-        if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+        if (!isMounted) return;
         console.error(`[MESH] Document Sync Error (${collectionName}/${docId}):`, err);
         setError(err as Error);
         setLoading(false);
@@ -154,18 +154,12 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     return () => {
       isMounted = false;
       unsubscribe();
-      if (activeListenerRef.current === currentListenerId) {
-        activeListenerRef.current = null;
-      }
     };
   }, [collectionName, docId]);
 
   return { data, loading, error };
 }
 
-/**
- * APN Business OS - One-time Fetch Mesh
- */
 export async function fetchMeshOnce<T>(
   collectionName: string,
   constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
@@ -186,9 +180,6 @@ export async function fetchMeshOnce<T>(
   })) as T[];
 }
 
-/**
- * APN Business OS - Paginated One-time Fetch Mesh
- */
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,

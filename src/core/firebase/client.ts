@@ -34,10 +34,6 @@ const storage: FirebaseStorage = g._apn_storage || getStorage(app);
 if (!g._apn_storage) g._apn_storage = storage;
 
 // 4. Initialize Firestore (Hardened Singleton Mesh)
-/**
- * The ID: ca9 error is caused by redundant initialization.
- * We must ensure initializeFirestore is called ONLY ONCE with the specific workstation settings.
- */
 const db: Firestore = (() => {
   if (g._apn_db) return g._apn_db;
 
@@ -45,9 +41,8 @@ const db: Firestore = (() => {
   try {
     // Attempt to resolve an existing instance via the default getter first
     instance = getFirestore(app);
-    console.log('✅ APN Registry: Existing Firestore node resolved via SDK cache.');
   } catch (e) {
-    console.log('⚡ APN Registry: Initializing Firestore stabilization node.');
+    // Fallback to initialization only if not resolved
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
