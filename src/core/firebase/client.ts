@@ -44,17 +44,16 @@ if (globalForFirebase.db) {
   db = globalForFirebase.db;
 } else {
   // Force clinical initialization with settings required for workstation stability.
-  // We only call initializeFirestore if the global instance is missing.
+  // We use a try/catch to resolve an existing instance before initializing a new one.
   try {
+    db = getFirestore(app);
+    console.log('✅ APN Registry: Existing Firestore node resolved via SDK cache.');
+  } catch (e) {
     console.log('⚡ APN Registry: Initializing Firestore stabilization node.');
     db = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
     });
-  } catch (e) {
-    // Fallback for cases where it might have been initialized by another module re-eval
-    db = getFirestore(app);
-    console.log('✅ APN Registry: Existing Firestore node resolved via fallback.');
   }
   globalForFirebase.db = db;
 }

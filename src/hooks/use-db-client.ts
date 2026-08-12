@@ -21,7 +21,7 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup, stable dependency keys, and instance-guarded listeners.
+ * Uses strict cleanup, signature-based dependencies, and instance-guarded listeners.
  */
 
 const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
@@ -42,10 +42,9 @@ export function useQueryMesh<T>(
   // Track the current active listener ID to ensure clinical cleanup during HMR
   const activeListenerRef = useRef<string | null>(null);
 
-  // Stabilize the dependency array. 
-  // We use the length and collection name as a primary key.
-  // Callers should useMemo for constraints to ensure stability.
-  const constraintKey = `${collectionName}-${dataLimit}-${constraints.length}`;
+  // Create a stable dependency key based on the query signature
+  // We use the collection name and data limit. Callers MUST memoize constraints.
+  const signature = `${collectionName}-${dataLimit}-${constraints.length}`;
 
   useEffect(() => {
     if (!db) return;
@@ -58,6 +57,7 @@ export function useQueryMesh<T>(
     
     try {
       // 1. Synthesize stable query node
+      // We apply standard ordering and isDeleted protection to all mesh queries
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -83,6 +83,9 @@ export function useQueryMesh<T>(
         },
         (err) => {
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          // Silent fail for cancelled listeners to avoid error screens during HMR
+          if (err.name === 'FirebaseError' && err.message.includes('cancelled')) return;
+          
           console.error(`[MESH] Subscription Error (${collectionName}):`, err);
           setError(err as Error);
           setLoading(false);
@@ -104,7 +107,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [constraintKey, constraints]); 
+  }, [signature, constraints]); // Identity stabilization depends on caller memoization
 
   return { data, loading, error };
 }

@@ -20,7 +20,8 @@ import {
   BadgeAlert,
   ArrowUpRight,
   TrendingUp,
-  HeartPulse
+  HeartPulse,
+  FileEdit
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +46,7 @@ import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { where } from 'firebase/firestore';
 
 export default function TimesheetHub() {
   const { profile, hasPermission } = usePermissions();
@@ -61,11 +63,14 @@ export default function TimesheetHub() {
   const weekEnd = endOfWeek(selectedWeek, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
 
+  // Stabilize constraints to prevent listener storms (ID: ca9)
+  const leaveConstraints = useMemo(() => [where('status', '==', 'APPROVED')], []);
+
   const { data: entries, loading } = useQueryMesh<any>('timeEntries');
   const { data: tasks } = useQueryMesh<any>('tasks');
   const { data: projects } = useQueryMesh<any>('projects');
   const { data: staff } = useQueryMesh<any>('staff_members');
-  const { data: leaves } = useQueryMesh<any>('leave_requests', [where('status', '==', 'APPROVED')]);
+  const { data: leaves } = useQueryMesh<any>('leave_requests', leaveConstraints);
 
   const handleEditTime = (entry: any) => {
     if (!hasPermission(APN_PERMISSIONS.TASKS_TIME_MANUAL_CORRECTION)) {
@@ -370,6 +375,3 @@ export default function TimesheetHub() {
     </div>
   );
 }
-
-import { where } from 'firebase/firestore';
-import { FileEdit } from 'lucide-react';
