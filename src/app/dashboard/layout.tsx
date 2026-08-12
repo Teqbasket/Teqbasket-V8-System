@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -138,7 +139,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const NavContent = () => (
     <>
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-        <Link href="/" className="flex items-center gap-3 group cursor-pointer">
+        <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="APN OS Home">
           <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
@@ -151,7 +152,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </Link>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar">
+      <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar" aria-label="Main Navigation">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
           if (visibleItems.length === 0) return null;
@@ -175,11 +176,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
                         : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
                     )}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     <item.icon className={cn(
                       "w-5 h-5 shrink-0 transition-all duration-300",
                       isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
-                    )} />
+                    )} aria-hidden="true" />
                     {(!collapsed || mobileOpen) && <span className="text-sm font-semibold tracking-tight">{item.label}</span>}
                   </Link>
                 );
@@ -194,6 +196,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <button 
           onClick={() => setCollapsed(!collapsed)}
           className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-secondary/80 transition-all group"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
             <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
@@ -210,6 +213,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+      
       <aside 
         className={cn(
           "hidden lg:flex transition-all duration-500 border-r glass-card flex-col z-[60]",
@@ -231,9 +236,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           "fixed inset-y-0 left-0 w-72 bg-card border-r z-[80] lg:hidden transition-transform duration-300 flex flex-col",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
+        aria-label="Mobile Navigation"
       >
         <div className="absolute top-4 right-4 lg:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close menu">
             <X className="w-5 h-5" />
           </Button>
         </div>
@@ -248,6 +254,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               size="icon" 
               className="lg:hidden" 
               onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
             >
               <Menu className="w-6 h-6" />
             </Button>
@@ -258,11 +265,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4" : "hidden sm:block"
             )}>
               {showMobileSearch && (
-                <Button variant="ghost" size="icon" onClick={() => setShowMobileSearch(false)}>
+                <Button variant="ghost" size="icon" onClick={() => setShowMobileSearch(false)} aria-label="Close search">
                   <ChevronLeft className="w-5 h-5" />
                 </Button>
               )}
-              <form onSubmit={handleSearch} className="relative w-full">
+              <form onSubmit={handleSearch} className="relative w-full" role="search">
                 {isSearching ? (
                   <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
                 ) : (
@@ -275,9 +282,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Query OS Registry..." 
                   className={cn(
-                    "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary/20 rounded-2xl text-sm focus:outline-none transition-all font-medium",
+                    "w-full pl-12 pr-4 py-3 bg-secondary/30 border-transparent border focus:border-primary rounded-2xl text-sm focus:outline-none transition-all font-medium",
                     isValidAPNId(searchQuery.toUpperCase()) && "border-primary/40 text-primary"
                   )}
+                  aria-label="Search across the ecosystem"
                 />
               </form>
             </div>
@@ -289,6 +297,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               size="icon" 
               className="sm:hidden"
               onClick={() => setShowMobileSearch(true)}
+              aria-label="Open search"
             >
               <Search className="w-5 h-5 text-muted-foreground" />
             </Button>
@@ -299,27 +308,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 size="icon" 
                 className="rounded-2xl border border-transparent hover:border-border/50"
                 onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
-                title={preferences.masterMute ? "Unmute Nodes" : "Mute Nodes"}
+                aria-label={preferences.masterMute ? "Unmute system audio" : "Mute system audio"}
               >
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
               </Button>
-              <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50">
+              <Button variant="ghost" size="icon" className="relative rounded-2xl border border-transparent hover:border-border/50" aria-label="View notifications">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </Button>
             </div>
             
-            <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" />
+            <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" aria-hidden="true" />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-secondary/50 transition-all focus:outline-none group">
+                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-secondary/50 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="User Profile menu">
                   <div className="text-right hidden sm:block mr-1">
                     <p className="text-sm font-bold tracking-tight">{user?.displayName || 'System User'}</p>
                     <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Active Session</p>
                   </div>
                   <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all">
-                    <AvatarImage src={user?.photoURL || ''} />
+                    <AvatarImage src={user?.photoURL || ''} alt="" />
                     <AvatarFallback className="bg-primary/10 text-primary font-black">
                       {user?.displayName?.charAt(0) || 'U'}
                     </AvatarFallback>
@@ -347,19 +356,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar liquid-mesh">
+        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar liquid-mesh" tabIndex={-1}>
           <div className="max-w-[1600px] mx-auto space-y-8 md:space-y-12 animate-fade-in-up">
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0">
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
               <Link href="/dashboard" className="hover:text-primary transition-colors">OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
-                  <ChevronRight className="w-3 h-3 shrink-0" />
+                  <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span className={cn(i === arr.length - 1 && "text-primary/80")}>
                     {part.replace(/-/g, ' ')}
                   </span>
                 </React.Fragment>
               ))}
-            </div>
+            </nav>
             {children}
           </div>
         </main>

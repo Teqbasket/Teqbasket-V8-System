@@ -87,14 +87,24 @@
 }
 
 @layer base {
-  * { @apply border-border; }
+  * { @apply border-border outline-none; }
+  
   body { 
     @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+
+  /* High-Contrast Global Focus Node */
+  :focus-visible {
+    @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
 }
 
 @layer utilities {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-primary focus:text-primary-foreground focus:px-6 focus:py-3 focus:rounded-2xl focus:shadow-2xl focus:font-black focus:uppercase focus:text-xs focus:tracking-widest;
+  }
+
   .glass-card {
     @apply bg-card/75 backdrop-blur-xl border border-white/20 dark:border-white/5 shadow-2xl;
   }
@@ -117,6 +127,22 @@
 
   .animate-urgent-glow {
     animation: urgent-glow 2s ease-in-out infinite;
+  }
+}
+
+/* Reduced Motion Protocol */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-delay: -1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    background-attachment: initial !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+  .animate-liquid, .animate-gradient-text, .animate-fade-in-up {
+    animation: none !important;
   }
 }
 
