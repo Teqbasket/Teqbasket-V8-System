@@ -51,6 +51,11 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
         bonuses: [],
         equityNodes: []
       },
+      leaveBalances: {
+        ANNUAL: 20,
+        SICK: 10,
+        PERSONAL: 5
+      },
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false

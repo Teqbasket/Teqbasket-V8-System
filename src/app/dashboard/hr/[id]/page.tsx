@@ -88,7 +88,6 @@ export default function EmployeeHRDetail() {
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
   const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('actorUid', '==', id)], 20);
   const { data: leaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
-  const { data: projects } = useQueryMesh<any>('projects');
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
@@ -181,7 +180,6 @@ export default function EmployeeHRDetail() {
 
   return (
     <div className="space-y-12 pb-32">
-      {/* Identity Header Node */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="flex items-center gap-8">
           <Avatar className="h-28 w-28 border-4 border-background shadow-2xl rounded-[2.5rem]">
@@ -237,23 +235,14 @@ export default function EmployeeHRDetail() {
                 <p className="text-xl font-black">{hrProfile.onboardingStatus.replace(/_/g, ' ')}</p>
               </div>
               <Progress value={hrProfile.onboardingStatus === 'COMPLETED' ? 100 : 40} className="h-1.5" />
-              <div className="flex items-center gap-2 pt-4">
-                <CheckCircle2 className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-black uppercase opacity-60">Identity Stabilized</span>
-              </div>
             </GlassCard>
 
             <GlassCard className="p-8 space-y-6">
               <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Temporal Throughput</p>
-                <p className="text-xl font-black">
-                  {Math.round(totalTrackedSeconds / 3600)}h Logged
-                </p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Throughput</p>
+                <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Logged</p>
               </div>
-              <div className="flex items-center gap-2 pt-4">
-                <Timer className="w-4 h-4 text-accent" />
-                <span className="text-[10px] font-black uppercase opacity-60">Working Hours: {hrProfile.workingHoursPerWeek}h/wk</span>
-              </div>
+              <Timer className="w-6 h-6 text-accent" />
             </GlassCard>
 
             <GlassCard className="p-8 space-y-6">
@@ -261,41 +250,17 @@ export default function EmployeeHRDetail() {
                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Registry Status</p>
                 <p className="text-xl font-black">{hrProfile.contractStatus}</p>
               </div>
-              <div className="flex items-center gap-2 pt-4">
-                <ShieldCheck className="w-4 h-4 text-green-500" />
-                <span className="text-[10px] font-black uppercase opacity-60">Contract Active</span>
-              </div>
+              <ShieldCheck className="w-6 h-6 text-green-500" />
             </GlassCard>
           </div>
         </TabsContent>
 
         <TabsContent value="attendance" className="animate-fade-in-up space-y-8">
-           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <GlassCard className="p-6 bg-primary/5">
-                 <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Consistency Rate</p>
-                 <p className="text-3xl font-black">94%</p>
-                 <div className="flex items-center gap-2 mt-4 text-[9px] font-bold text-muted-foreground uppercase">
-                    <TrendingUp className="w-3 h-3 text-green-500" /> +2% vs Prev
-                 </div>
-              </GlassCard>
-              <GlassCard className="p-6">
-                 <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">Active Overtime</p>
-                 <p className="text-3xl font-black text-orange-500">{attendanceMesh.filter(d => d.isOvertime).length} Cycles</p>
-                 <p className="text-[9px] font-bold text-muted-foreground uppercase mt-4">Last 14 Operational Days</p>
-              </GlassCard>
-              <GlassCard className="p-6">
-                 <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">Corrected Nodes</p>
-                 <p className="text-3xl font-black text-accent">{attendanceMesh.filter(d => d.hasCorrection).length}</p>
-                 <p className="text-[9px] font-bold text-muted-foreground uppercase mt-4">Manual Registry Overrides</p>
-              </GlassCard>
-           </div>
-
            <Card className="border-none glass-card overflow-hidden">
               <CardHeader className="p-8 border-b border-border/30">
                  <CardTitle className="text-xl font-black tracking-tight flex items-center gap-3">
-                    <HeartPulse className="w-6 h-6 text-primary" /> Integrated Attendance Ledger
+                    <HeartPulse className="w-6 h-6 text-primary" /> Attendance Ledger
                  </CardTitle>
-                 <CardDescription className="font-medium mt-1">Forensic cross-mesh synchronization of time tracking and leave registries.</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                  <div className="overflow-x-auto">
@@ -309,35 +274,23 @@ export default function EmployeeHRDetail() {
                           </tr>
                        </thead>
                        <tbody className="divide-y divide-border/20">
-                          {attendanceMesh.map((day, i) => {
-                             const hours = (day.totalSeconds / 3600).toFixed(2);
-                             return (
-                               <tr key={i} className={cn("hover:bg-secondary/5 transition-all", day.status === 'WEEKEND' && "bg-secondary/[0.02] opacity-40")}>
-                                  <td className="p-6 font-bold text-sm">{format(day.date, 'EEEE, MMM dd')}</td>
-                                  <td className="p-6">
-                                     <div className="flex items-center gap-3">
-                                        <StatusIndicator 
-                                          status={day.status === 'PRESENT' ? 'success' : day.status === 'LEAVE' ? 'info' : 'pending'} 
-                                          label={day.status} 
-                                        />
-                                        {day.leaveType && <Badge variant="outline" className="text-[7px]">{day.leaveType}</Badge>}
-                                     </div>
-                                  </td>
-                                  <td className="p-6">
-                                     <div className="flex items-center gap-4">
-                                        <span className={cn("text-lg font-black", day.isOvertime ? "text-orange-500" : "text-foreground")}>{hours}h</span>
-                                        {day.isOvertime && <Badge variant="warning" className="text-[7px] px-1.5 h-4">OVERTIME</Badge>}
-                                     </div>
-                                  </td>
-                                  <td className="p-6 text-right">
-                                     <div className="flex justify-end gap-2">
-                                        {day.hasCorrection && <div className="p-2 bg-accent/10 border border-accent/20 rounded-xl"><FileEdit className="w-4 h-4 text-accent" /></div>}
-                                        {day.status === 'PRESENT' && <CheckCircle2 className="w-5 h-5 text-green-500 opacity-60" />}
-                                     </div>
-                                  </td>
-                               </tr>
-                             );
-                          })}
+                          {attendanceMesh.map((day, i) => (
+                            <tr key={i} className={cn("hover:bg-secondary/5 transition-all", day.status === 'WEEKEND' && "bg-secondary/[0.02] opacity-40")}>
+                               <td className="p-6 font-bold text-sm">{format(day.date, 'EEEE, MMM dd')}</td>
+                               <td className="p-6">
+                                  <StatusIndicator 
+                                    status={day.status === 'PRESENT' ? 'success' : day.status === 'LEAVE' ? 'info' : 'pending'} 
+                                    label={day.status} 
+                                  />
+                               </td>
+                               <td className="p-6">
+                                  <span className={cn("text-lg font-black", day.isOvertime ? "text-orange-500" : "text-foreground")}>{(day.totalSeconds / 3600).toFixed(2)}h</span>
+                               </td>
+                               <td className="p-6 text-right">
+                                  {day.hasCorrection && <div className="p-2 bg-accent/10 border border-accent/20 rounded-xl inline-block"><FileEdit className="w-4 h-4 text-accent" /></div>}
+                               </td>
+                            </tr>
+                          ))}
                        </tbody>
                     </table>
                  </div>
@@ -346,22 +299,20 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         <TabsContent value="leave" className="animate-fade-in-up space-y-8">
-           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {['ANNUAL', 'SICK', 'PERSONAL'].map(type => (
                 <GlassCard key={type} className="p-6">
                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">{type} Balance</p>
-                   <p className="text-3xl font-black">{hrProfile.leaveBalances?.[type] || 0}d</p>
+                   <p className="text-3xl font-black">{hrProfile.leaveBalances?.[type as keyof typeof hrProfile.leaveBalances] || 0}d</p>
                 </GlassCard>
               ))}
            </div>
-
            <Card className="border-none glass-card overflow-hidden">
               <table className="w-full text-left">
                  <thead className="bg-secondary/5 border-b border-border/30">
                     <tr>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Type</th>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Period</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Days</th>
                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
                        <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Decision</th>
                     </tr>
@@ -371,7 +322,6 @@ export default function EmployeeHRDetail() {
                       <tr key={l.id} className="hover:bg-secondary/5 transition-all">
                          <td className="p-6 font-bold text-xs">{l.type}</td>
                          <td className="p-6 text-xs">{format(l.startDate.toDate(), 'MMM dd')} - {format(l.endDate.toDate(), 'MMM dd, yyyy')}</td>
-                         <td className="p-6 font-black">{l.totalDays}d</td>
                          <td className="p-6"><StatusIndicator status={l.status === 'APPROVED' ? 'success' : l.status === 'REJECTED' ? 'error' : 'pending'} label={l.status} /></td>
                          <td className="p-6 text-right">
                             {l.status === 'PENDING' && (
@@ -387,34 +337,24 @@ export default function EmployeeHRDetail() {
            </Card>
         </TabsContent>
 
-        <TabsContent value="compensation" className="animate-fade-in-up space-y-8">
+        <TabsContent value="compensation" className="animate-fade-in-up">
            <GlassCard className="p-10 space-y-8 border-primary/20">
               <div className="flex items-start gap-6">
-                 <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shrink-0">
-                    <Wallet className="w-8 h-8 text-primary" />
-                 </div>
-                 <div className="space-y-1">
-                    <h3 className="text-2xl font-black tracking-tight">Compensation Protocol</h3>
+                 <Wallet className="w-8 h-8 text-primary" />
+                 <div>
+                    <h3 className="text-2xl font-black tracking-tight">Compensation Mesh</h3>
                     <p className="text-muted-foreground text-sm font-medium">Privileged financial nodes associated with this identity.</p>
                  </div>
               </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-border/10">
-                 <div className="space-y-2">
+                 <div>
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Base Scale</p>
-                    <p className="text-3xl font-black tracking-tighter">${hrProfile.compensation?.baseSalary.toLocaleString()} {hrProfile.compensation?.currency}</p>
+                    <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} {hrProfile.compensation?.currency}</p>
                  </div>
-                 <div className="space-y-2">
+                 <div>
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Payment Cycle</p>
-                    <p className="text-3xl font-black tracking-tighter uppercase">{hrProfile.compensation?.payFrequency}</p>
+                    <p className="text-3xl font-black uppercase">{hrProfile.compensation?.payFrequency}</p>
                  </div>
-              </div>
-
-              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
-                 <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
-                 <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                    Access to this node is forensicially recorded. Sensitive bank credentials remain strictly isolated in the corporate vault.
-                 </p>
               </div>
            </GlassCard>
         </TabsContent>
@@ -422,28 +362,20 @@ export default function EmployeeHRDetail() {
         {/* Other Tabs Fallback */}
         {['employment', 'timesheets', 'performance', 'documents', 'onboarding', 'activity'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up">
-            <EmptyState 
-              icon={tid === 'employment' ? Briefcase : tid === 'performance' ? Award : tid === 'documents' ? FileText : tid === 'onboarding' ? UserCheck : Activity} 
-              title={`${tid.toUpperCase()} Node Quiescent`} 
-              description={`The ${tid} registry for this identity node is currently in the initial stabilization phase.`} 
-            />
+            <EmptyState icon={Activity} title={`${tid.toUpperCase()} Node`} description={`The ${tid} registry for this identity is currently in stabilization.`} />
           </TabsContent>
         ))}
       </Tabs>
 
       <Dialog open={isAdjudicateOpen} onOpenChange={setIsAdjudicateOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader>
              <DialogTitle className="text-3xl font-black tracking-tight text-center">Leave Adjudication</DialogTitle>
           </DialogHeader>
           <div className="py-8 space-y-6">
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Adjudication Narrative</Label>
-                <Textarea 
-                  placeholder="Provide feedback node for employee..." 
-                  value={reviewNote}
-                  onChange={e => setReviewNote(e.target.value)}
-                />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative</Label>
+                <Textarea placeholder="Provide feedback node..." value={reviewNote} onChange={e => setReviewNote(e.target.value)} />
              </div>
           </div>
           <DialogFooter className="gap-3">

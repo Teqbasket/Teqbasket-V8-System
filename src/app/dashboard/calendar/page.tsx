@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Info,
   ExternalLink,
-  Users
+  Users,
+  HeartPulse
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -90,10 +91,6 @@ export default function BusinessCalendarHub() {
     return list;
   }, [projects, tasks, leave]);
 
-  const selectedDateEvents = useMemo(() => {
-    return events.filter(e => isSameDay(e.date, new Date()));
-  }, [events]);
-
   if (loadingProjects || loadingTasks || loadingLeave) {
     return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
   }
@@ -115,7 +112,6 @@ export default function BusinessCalendarHub() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Main Grid Mesh */}
         <Card className="lg:col-span-3 border-none glass-card overflow-hidden">
           <div className="grid grid-cols-7 border-b border-border/30 bg-secondary/10">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
@@ -123,7 +119,7 @@ export default function BusinessCalendarHub() {
             ))}
           </div>
           <div className="grid grid-cols-7">
-            {calendarDays.map((day, i) => {
+            {calendarDays.map((day) => {
               const dayEvents = events.filter(e => isSameDay(e.date, day));
               const isCurrentMonth = isSameDay(startOfMonth(day), monthStart);
               
@@ -161,7 +157,6 @@ export default function BusinessCalendarHub() {
           </div>
         </Card>
 
-        {/* Intelligence Sidebar */}
         <div className="space-y-8">
            <GlassCard className="p-8 space-y-6">
               <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -196,20 +191,8 @@ export default function BusinessCalendarHub() {
                  </div>
               </div>
            </Card>
-
-           <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-4">
-              <div className="flex items-center gap-3">
-                 <ShieldCheck className="w-4 h-4 text-primary" />
-                 <p className="text-[10px] font-black uppercase tracking-widest">Temporal Intelligence</p>
-              </div>
-              <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                This registry node forensicially aggregates all temporal data from production and HR meshes to provide an optimal oversight of ecosystem capacity.
-              </p>
-           </div>
         </div>
       </div>
     </div>
   );
 }
-
-import { Menu } from 'lucide-react';
