@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -57,7 +58,10 @@ import {
   Inbox,
   Rocket,
   Globe2,
-  Star
+  Star,
+  CheckCircle2 as CheckCircle2Icon,
+  MessageCircle,
+  XCircle
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, query, collection, onSnapshot, limit } from 'firebase/firestore';
@@ -91,6 +95,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { db } from '@/core/firebase/client';
 import type { TaskStatus, EmailMessage } from '@/types/domain';
 import { completeProjectNode, publishProjectNode } from '@/app/actions/project-management';
+import { createTaskNode, submitTaskForReview, reviewTask } from '@/app/actions/task-management';
 import Link from 'next/link';
 
 export default function ProjectDetailNode() {
@@ -103,6 +108,7 @@ export default function ProjectDetailNode() {
   const isClient = profile?.roles?.includes('CLIENT');
   const canComplete = hasPermission(APN_PERMISSIONS.PROJECTS_COMPLETE);
   const canPublish = hasPermission(APN_PERMISSIONS.PROJECTS_PUBLISH);
+  const canReviewTasks = hasPermission(APN_PERMISSIONS.TASKS_REVIEW);
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -111,11 +117,20 @@ export default function ProjectDetailNode() {
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id)]);
   const { data: invoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
   const { data: reviews } = useQueryMesh<any>('reviews', [where('projectId', '==', id)]);
+  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
+  const { data: staff } = useQueryMesh<any>('staff_members');
 
   // UI State
+  const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+  const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [productionUrl, setProductionUrl] = useState('');
+  
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [taskForm, setTaskForm] = useState({ title: '', description: '', priority: 'NORMAL', assignees: [] as string[] });
+  const [reviewForm, setReviewForm] = useState({ decision: 'approve' as 'approve' | 'request_changes', feedback: '' });
 
   // Roadmap Configuration
   const lifecycleNodes = [
@@ -133,11 +148,58 @@ export default function ProjectDetailNode() {
     return 0;
   }, [project]);
 
+  const handleCreateTask = async () => {
+    if (!user) return;
+    setIsProcessing(true);
+    try {
+      const result = await createTaskNode({
+        ...taskForm,
+        projectId: id,
+        projectTitle: project.title,
+        status: 'TODO'
+      });
+      if (result.success) {
+        toast({ title: "Task Initialized", description: "Mission node propagated to team mesh." });
+        setIsTaskDialogOpen(false);
+        setTaskForm({ title: '', description: '', priority: 'NORMAL', assignees: [] });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleSubmitTask = async (taskId: string) => {
+    setIsProcessing(true);
+    try {
+      const result = await submitTaskForReview(taskId);
+      if (result.success) {
+        toast({ title: "Mission Item Submitted", description: "Node waiting for clinical adjudication." });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleReviewTask = async () => {
+    if (!selectedTask) return;
+    setIsProcessing(true);
+    try {
+      const result = await reviewTask(selectedTask.id, reviewForm.decision, reviewForm.feedback);
+      if (result.success) {
+        toast({ title: "Review Stabilized", description: `Task clinically ${reviewForm.decision === 'approve' ? 'approved' : 'returned for iterations'}.` });
+        setIsReviewDialogOpen(false);
+        setReviewForm({ decision: 'approve', feedback: '' });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleCompleteMission = async () => {
     if (!user || !productionUrl) return;
     setIsProcessing(true);
     try {
-      const result = await completeProjectNode(user.uid, id as string, productionUrl);
+      const result = await completeProjectNode(id as string, productionUrl);
       if (result.success) {
         toast({ title: "Mission Successfully Stabilized", description: "Project completion reports and DevOps assets generated." });
         setIsCompletionDialogOpen(false);
@@ -241,7 +303,6 @@ export default function ProjectDetailNode() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Column: Mission Control & Action Nodes */}
         <div className="lg:col-span-1 space-y-8">
            <Card className="border-none glass-card p-8">
               <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6">Mission Control</h3>
@@ -263,17 +324,13 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* Action Nodes surfacing Lifecycle steps */}
            <div className="space-y-4">
               <h3 className="text-xs font-black uppercase tracking-widest text-primary ml-1">Action Registry</h3>
-              
               {pendingAgreement && (
                 <Link href={`/dashboard/agreements/${pendingAgreement.id}`} className="block">
                   <Card className="border-none glass-card p-6 bg-orange-500/5 border-orange-500/20 hover:bg-orange-500/10 transition-all group">
                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                           <FileSignature className="w-5 h-5 text-orange-500" />
-                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center"><FileSignature className="w-5 h-5 text-orange-500" /></div>
                         <div className="flex-1 min-w-0">
                            <p className="text-[10px] font-black uppercase text-orange-600">Pending Execution</p>
                            <p className="text-sm font-bold truncate group-hover:text-orange-700 transition-colors">Sign Strategic Instrument</p>
@@ -283,64 +340,11 @@ export default function ProjectDetailNode() {
                   </Card>
                 </Link>
               )}
-
-              {pendingInvoice && (
-                <Link href={`/dashboard/finances/invoices/${pendingInvoice.id}`} className="block">
-                  <Card className="border-none glass-card p-6 bg-primary/5 border-primary/20 hover:bg-primary/10 transition-all group">
-                     <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                           <CreditCard className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                           <p className="text-[10px] font-black uppercase text-primary">Handshake Required</p>
-                           <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">Pay Deposit / Balance</p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-primary" />
-                     </div>
-                  </Card>
-                </Link>
-              )}
-
-              {pendingReview && (
-                <Link href={`/reviews/${pendingReview.token}`} className="block">
-                  <Card className="border-none glass-card p-6 bg-accent/5 border-accent/20 hover:bg-accent/10 transition-all group">
-                     <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                           <Star className="w-5 h-5 text-accent" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                           <p className="text-[10px] font-black uppercase text-accent">Reputation Capture</p>
-                           <p className="text-sm font-bold truncate group-hover:text-accent transition-colors">Submit Mission Feedback</p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-accent" />
-                     </div>
-                  </Card>
-                </Link>
-              )}
-
-              {project.status === 'COMPLETED' && canPublish && (
-                <Card 
-                  onClick={handlePublishMission}
-                  className="border-none glass-card p-6 bg-green-500/5 border-green-500/20 hover:bg-green-500/10 transition-all group cursor-pointer"
-                >
-                   <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                         <Globe2 className="w-5 h-5 text-green-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                         <p className="text-[10px] font-black uppercase text-green-600">Final Handoff</p>
-                         <p className="text-sm font-bold truncate group-hover:text-green-700 transition-colors">Publish to Portfolio</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-green-500" />
-                   </div>
-                </Card>
-              )}
            </div>
         </div>
 
-        {/* Right Column: Unified Mesh Content */}
         <div className="lg:col-span-3 space-y-8">
-          <Tabs defaultValue="overview" className="space-y-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
             <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
               {tabItems.map(item => (
                 <TabsTrigger key={item.id} value={item.id} className="px-5 py-3 rounded-[1.5rem] data-[state=active]:bg-background data-[state=active]:text-primary font-bold gap-2">
@@ -350,155 +354,149 @@ export default function ProjectDetailNode() {
             </TabsList>
 
             <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-               <Card className="border-none glass-card p-10">
-                  <div className="space-y-6">
-                    <h3 className="text-2xl font-black tracking-tight">Mission Narrative</h3>
-                    <p className="text-muted-foreground leading-relaxed text-lg">{project.description}</p>
-                  </div>
-               </Card>
+               <Card className="border-none glass-card p-10"><div className="space-y-6"><h3 className="text-2xl font-black tracking-tight">Mission Narrative</h3><p className="text-muted-foreground leading-relaxed text-lg">{project.description}</p></div></Card>
+            </TabsContent>
 
-               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  <Card className="border-none glass-card p-8">
-                     <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">Capital Node</p>
-                     <p className="text-4xl font-black tracking-tighter">${project.cost?.toLocaleString()}</p>
-                     <p className="text-xs font-bold text-muted-foreground mt-2">Project Cost Basis</p>
-                  </Card>
-                  <Card className="border-none glass-card p-8">
-                     <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">Production Endpoint</p>
-                     {project.productionUrl ? (
-                       <div className="space-y-2">
-                          <p className="text-sm font-bold truncate">{project.productionUrl}</p>
-                          <Button variant="outline" size="sm" onClick={() => window.open(project.productionUrl, '_blank')} className="w-full gap-2 rounded-xl text-[10px] uppercase font-black">
-                             <ExternalLink className="w-3 h-3" /> Initialize Handshake
-                          </Button>
-                       </div>
-                     ) : (
-                       <p className="text-xs font-bold text-muted-foreground italic">Awaiting completion node stabilization.</p>
-                     )}
-                  </Card>
-                  <Card className="border-none glass-card p-8">
-                     <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">Identity Mesh</p>
-                     <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border-2 border-primary/20">
-                          <AvatarFallback className="font-black">{client?.company?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-bold text-sm truncate max-w-[120px]">{client?.company}</p>
-                          <p className="text-[9px] font-black uppercase opacity-60">Client Liaison</p>
-                        </div>
-                     </div>
-                  </Card>
+            <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
+               <div className="flex justify-between items-center px-4">
+                  <h3 className="text-xl font-black tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Mission Workspace</h3>
+                  {!isClient && <Button onClick={() => setIsTaskDialogOpen(true)} className="rounded-xl h-10 gap-2 text-xs font-black uppercase tracking-widest"><Plus className="w-4 h-4" /> Add Task</Button>}
                </div>
+
+               {tasksLoading ? <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div> : tasks.length === 0 ? <EmptyState icon={ClipboardCheck} title="Workspace Clean" description="No active tasks have been synchronized for this cycle." /> : (
+                 <div className="space-y-3">
+                    {tasks.map((task: any) => {
+                       const isAssignee = task.assignees?.includes(user?.uid);
+                       const canReview = canReviewTasks && task.status === 'SUBMITTED';
+
+                       return (
+                        <Card key={task.id} className="border-none glass-card group transition-all">
+                          <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                            <div className="flex items-center gap-6 min-w-0">
+                               <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                                  {task.status === 'APPROVED' ? <CheckCircle2Icon className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+                               </div>
+                               <div>
+                                  <p className="font-bold text-sm leading-tight">{task.title}</p>
+                                  <div className="flex items-center gap-3 mt-1">
+                                     <StatusIndicator status={task.status === 'APPROVED' ? 'success' : task.status === 'SUBMITTED' ? 'info' : task.status === 'CHANGES_REQUESTED' ? 'warning' : 'pending'} label={task.status} />
+                                     <Badge variant="outline" className="text-[7px] border-border/50 uppercase tracking-tighter">{task.priority}</Badge>
+                                  </div>
+                               </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-4 shrink-0">
+                               {isAssignee && task.status !== 'SUBMITTED' && task.status !== 'APPROVED' && (
+                                 <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => handleSubmitTask(task.id)}
+                                  disabled={isProcessing}
+                                  className="text-[9px] font-black uppercase tracking-widest rounded-lg h-9 gap-2 border-primary/20 text-primary"
+                                 >
+                                   <Send className="w-3.5 h-3.5" /> Submit for Review
+                                 </Button>
+                               )}
+                               {canReview && (
+                                 <Button 
+                                  size="sm" 
+                                  onClick={() => { setSelectedTask(task); setIsReviewDialogOpen(true); }}
+                                  className="text-[9px] font-black uppercase tracking-widest rounded-lg h-9 gap-2 shadow-lg"
+                                 >
+                                   <ShieldCheck className="w-3.5 h-3.5" /> Adjudicate
+                                 </Button>
+                               )}
+                               <Button variant="ghost" size="icon" className="rounded-lg h-9 w-9 border border-border/50 opacity-40 hover:opacity-100"><MoreVertical className="w-4 h-4" /></Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                       );
+                    })}
+                 </div>
+               )}
             </TabsContent>
 
             <TabsContent value="emails" className="animate-fade-in-up">
-               {emailsLoading ? (
-                 <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
-               ) : emails.length === 0 ? (
-                 <EmptyState icon={Mail} title="No Linked Dispatches" description="No corporate email nodes have been clinically anchored to this mission." />
-               ) : (
+               {emailsLoading ? <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div> : emails.length === 0 ? <EmptyState icon={Mail} title="No Linked Dispatches" description="No corporate email nodes have been clinically anchored to this mission." /> : (
                  <div className="space-y-4">
                     {emails.map(msg => (
-                      <Card key={msg.id} className="border-none glass-card p-6 group hover:bg-primary/5 transition-all">
-                        <div className="flex justify-between items-start mb-4">
-                           <div className="flex items-center gap-4">
-                              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
-                                 {msg.folder === 'INBOX' ? <Inbox className="w-5 h-5" /> : <Send className="w-5 h-5" />}
-                              </div>
-                              <div>
-                                 <p className="font-bold text-sm">{msg.subject}</p>
-                                 <p className="text-[10px] font-black uppercase text-muted-foreground">{msg.folder} • {format(msg.timestamp?.toDate() || new Date(), 'MMM dd, HH:mm')}</p>
-                              </div>
-                           </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed ml-14">{msg.body}</p>
-                      </Card>
+                      <Card key={msg.id} className="border-none glass-card p-6 group hover:bg-primary/5 transition-all"><p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed ml-14">{msg.body}</p></Card>
                     ))}
                  </div>
                )}
             </TabsContent>
 
             <TabsContent value="activity" className="animate-fade-in-up">
-               <Card className="border-none glass-card p-10">
-                  <div className="space-y-12">
-                     {timelineEvents.map((ev: any, i: number) => (
-                       <div key={i} className="flex gap-8 relative group">
-                          {i !== timelineEvents.length - 1 && <div className="absolute left-[27px] top-14 bottom-[-48px] w-[2px] bg-border/30" />}
-                          <div className="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center shrink-0 border border-border/50 group-hover:bg-primary/5 group-hover:border-primary/20 transition-all">
-                             <Activity className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                          </div>
-                          <div className="space-y-1">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-primary/80">{ev.action?.replace(/_/g, ' ')}</p>
-                             <p className="text-lg font-bold text-foreground leading-tight">{ev.actorEmail} stabilized a mission artifact.</p>
-                             <p className="text-xs font-medium text-muted-foreground">{ev.createdAt ? format(ev.createdAt.toDate(), 'MMMM dd, yyyy HH:mm:ss') : 'Just now'}</p>
-                          </div>
-                       </div>
-                     ))}
-                     {timelineEvents.length === 0 && <EmptyState icon={History} title="No Timeline History" description="The forensic activity mesh for this project is currently initializing." />}
-                  </div>
+               <Card className="border-none glass-card p-10 space-y-12">
+                  {timelineEvents.map((ev: any, i: number) => (
+                    <div key={i} className="flex gap-8 relative group">
+                       {i !== timelineEvents.length - 1 && <div className="absolute left-[27px] top-14 bottom-[-48px] w-[2px] bg-border/30" />}
+                       <div className="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center shrink-0 border border-border/50 group-hover:bg-primary/5 group-hover:border-primary/20 transition-all"><Activity className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" /></div>
+                       <div className="space-y-1"><p className="text-[10px] font-black uppercase tracking-widest text-primary/80">{ev.action?.replace(/_/g, ' ')}</p><p className="text-lg font-bold text-foreground leading-tight">{ev.actorEmail} stabilized a mission artifact.</p><p className="text-xs font-medium text-muted-foreground">{ev.createdAt ? format(ev.createdAt.toDate(), 'MMMM dd, yyyy HH:mm:ss') : 'Just now'}</p></div>
+                    </div>
+                  ))}
                </Card>
             </TabsContent>
-
-            {/* Tasks and Documents Placeholder */}
-            {['tasks', 'documents'].map(tid => (
-              <TabsContent key={tid} value={tid} className="animate-fade-in-up">
-                 <div className="p-24 text-center opacity-40"><Loader2 className="animate-spin mx-auto" /></div>
-              </TabsContent>
-            ))}
           </Tabs>
         </div>
       </div>
+
+      {/* Task Initiation Dialog */}
+      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-10">
+          <DialogHeader className="space-y-2"><DialogTitle className="text-2xl font-black">Add Mission Task</DialogTitle></DialogHeader>
+          <div className="py-6 space-y-6">
+             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Task Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Narrative</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase ml-1">Priority</Label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="NORMAL">Normal</SelectItem><SelectItem value="HIGH">High</SelectItem><SelectItem value="URGENT">Urgent</SelectItem></SelectContent></Select></div>
+             </div>
+          </div>
+          <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button><Button onClick={handleCreateTask} disabled={isProcessing}>Initialize Task</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Task Adjudication Dialog */}
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-10">
+          <DialogHeader className="space-y-2 text-center">
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20"><ShieldCheck className="w-8 h-8 text-primary" /></div>
+             <DialogTitle className="text-2xl font-black">Mission Adjudication</DialogTitle>
+             <DialogDescription className="text-sm font-medium">Verify execution quality for task {selectedTask?.displayId}.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-6">
+             <div className="space-y-1.5">
+                <Label className="text-[10px] font-black uppercase ml-1">Decision Mesh</Label>
+                <Select value={reviewForm.decision} onValueChange={(v: any) => setReviewForm({...reviewForm, decision: v})}>
+                   <SelectTrigger className="h-14 rounded-2xl text-lg font-bold"><SelectValue /></SelectTrigger>
+                   <SelectContent className="rounded-2xl">
+                      <SelectItem value="approve">Stabilize (Approve)</SelectItem>
+                      <SelectItem value="request_changes">Request Refinement</SelectItem>
+                   </SelectContent>
+                </Select>
+             </div>
+             <div className="space-y-1.5">
+                <Label className="text-[10px] font-black uppercase ml-1">Feedback Narrative</Label>
+                <Textarea placeholder="Provide clinical feedback for the assignee..." value={reviewForm.feedback} onChange={e => setReviewForm({...reviewForm, feedback: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
+             </div>
+          </div>
+          <DialogFooter className="pt-6 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsReviewDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleReviewTask} disabled={isProcessing} className="px-12 shadow-2xl">Record Decision</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Completion Stabilization Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
          <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4 text-center">
-               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto border border-primary/20">
-                  <Rocket className="w-10 h-10 text-primary" />
-               </div>
+               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto border border-primary/20"><Rocket className="w-10 h-10 text-primary" /></div>
                <DialogTitle className="text-3xl font-black tracking-tight">Mission Stabilization</DialogTitle>
                <DialogDescription className="text-lg font-medium">Capture the final production endpoint to complete the delivery handshake.</DialogDescription>
             </DialogHeader>
-
-            <div className="py-8 space-y-6">
-               <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Approved Production URL</label>
-                  <div className="relative">
-                    <Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
-                    <Input 
-                      placeholder="https://www.example.com" 
-                      className="pl-12 h-14 text-lg font-bold rounded-2xl"
-                      value={productionUrl}
-                      onChange={e => setProductionUrl(e.target.value)}
-                    />
-                  </div>
-                  <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-2 ml-1 italic">
-                    This endpoint will be clinically registered in the DevOps Domain Mesh.
-                  </p>
-               </div>
-
-               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-3">
-                  <div className="flex items-center gap-3">
-                     <ShieldCheck className="w-4 h-4 text-primary" />
-                     <p className="text-xs font-black uppercase tracking-widest">Automation Handshake</p>
-                  </div>
-                  <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
-                     Proceeding with stabilization will:
-                     <br/>• Promote project progress to 100%
-                     <br/>• Initialize a DevOps domain node for monitoring
-                     <br/>• Dispatch client thank-you dispatches & review requests
-                     <br/>• Synthesize a forensic completion report
-                  </p>
-               </div>
-            </div>
-
-            <DialogFooter className="pt-8 border-t border-border/20">
-               <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing}>Abort Handshake</Button>
-               <Button onClick={handleCompleteMission} disabled={isProcessing || !productionUrl} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
-                  {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
-                  Finalize Stabilization
-               </Button>
-            </DialogFooter>
+            <div className="py-8 space-y-6"><div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Approved Production URL</label><div className="relative"><Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" /><Input placeholder="https://www.example.com" className="pl-12 h-14 text-lg font-bold rounded-2xl" value={productionUrl} onChange={e => setProductionUrl(e.target.value)} /></div></div></div>
+            <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)}>Abort</Button><Button onClick={handleCompleteMission} disabled={isProcessing || !productionUrl} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">Finalize Stabilization</Button></DialogFooter>
          </DialogContent>
       </Dialog>
     </div>
