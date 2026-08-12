@@ -51,6 +51,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       }
     } catch (e: any) {
       // Handle both string and numeric codes for cross-environment robustness
+      // Status 5 is NOT_FOUND in gRPC
       if (e.code === 'auth/user-not-found' || e.code === 5 || e.message?.includes('not found')) {
         const authUser = await adminAuth.createUser({
           email: data.email,
@@ -64,6 +65,8 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       }
     }
 
+    if (!uid) throw new Error('Identity stabilization failed: No UID resolved.');
+
     // 4. Assign Highly Restricted Super Admin Custom Claims
     await adminAuth.setCustomUserClaims(uid, { 
       admin: true, 
@@ -74,7 +77,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 5. Stabilize Identity Mesh (users) - Use SET with MERGE to prevent NOT_FOUND
+    // 5. Stabilize Identity Mesh (users) - Use SET with MERGE to prevent 5 NOT_FOUND
     const userRef = adminDb.collection('users').doc(uid);
     batch.set(userRef, {
       uid,
@@ -87,7 +90,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       isDeleted: false,
     }, { merge: true });
 
-    // 6. Stabilize Staff Registry (staff_members) - Use SET with MERGE to prevent NOT_FOUND
+    // 6. Stabilize Staff Registry (staff_members) - Use SET with MERGE to prevent 5 NOT_FOUND
     const staffRef = adminDb.collection('staff_members').doc(uid);
     batch.set(staffRef, {
       uid,
@@ -105,6 +108,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     await batch.commit();
 
     // 7. Automatic HR Stabilization
+    // This function now uses set/merge to prevent NOT_FOUND
     await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
@@ -124,8 +128,12 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
     return { success: true };
   } catch (error: any) {
-    console.error('[BOOTSTRAP KERNEL] Failure:', error);
-    return { success: false, error: error.message || 'Unknown gRPC Anomaly' };
+    console.error('[BOOTSTRAP KERNEL] Failure:', error.message);
+    // Explicitly identify which registry path might be failing
+    return { 
+      success: false, 
+      error: `Bootstrap Anomaly (Code ${error.code || 'UNKNOWN'}): ${error.message}` 
+    };
   }
 }
 
@@ -146,15 +154,15 @@ export async function promoteExistingUserToAdmin(adminUid: string, targetUid: st
     const userRef = adminDb.collection('users').doc(targetUid);
     const staffRef = adminDb.collection('staff_members').doc(targetUid);
 
-    batch.update(userRef, { 
+    batch.set(userRef, { 
       roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
       updatedAt: timestamp 
-    });
+    }, { merge: true });
 
-    batch.update(staffRef, { 
+    batch.set(staffRef, { 
       roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
       updatedAt: timestamp 
-    });
+    }, { merge: true });
 
     await batch.commit();
 
@@ -337,7 +345,7 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     const hrRef = adminDb.collection('hr_employees').doc(targetUid);
     const hrDoc = await hrRef.get();
     if (hrDoc.exists) {
-      batch.update(hrRef, { onboardingStatus: 'COMPLETED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.set(hrRef, { onboardingStatus: 'COMPLETED', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
     
     await batch.commit();
@@ -443,12 +451,12 @@ export async function updateUserRoles(
     const oldRoles = oldUser.exists ? oldUser.data()?.roles : [];
 
     const batch = adminDb.batch();
-    batch.update(userRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(staffRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.set(userRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    batch.set(staffRef, { roles, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     
     const hrDoc = await hrRef.get();
     if (hrDoc.exists) {
-      batch.update(hrRef, { role: roles[0] || 'AGENT', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.set(hrRef, { role: roles[0] || 'AGENT', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
     
     await batch.commit();
@@ -485,10 +493,10 @@ export async function updateUserPermissions(
     const oldUser = await userRef.get();
     const oldPerms = oldUser.exists ? oldUser.data()?.permissions : [];
 
-    await userRef.update({
+    await userRef.set({
       permissions,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    }, { merge: true });
 
     await logAuditEvent({
       actorUid: verifiedAdminUid,
@@ -515,13 +523,13 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
 
   try {
     const batch = adminDb.batch();
-    batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.set(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    batch.set(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     
     const hrRef = adminDb.collection('hr_employees').doc(targetUid);
     const hrDoc = await hrRef.get();
     if (hrDoc.exists) {
-      batch.update(hrRef, { contractStatus: 'TERMINATED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.set(hrRef, { contractStatus: 'TERMINATED', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
     
     await batch.commit();
@@ -550,13 +558,13 @@ export async function reactivateUserNode(adminUid: string, targetUid: string) {
 
   try {
     const batch = adminDb.batch();
-    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    batch.set(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    batch.set(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     
     const hrRef = adminDb.collection('hr_employees').doc(targetUid);
     const hrDoc = await hrRef.get();
     if (hrDoc.exists) {
-      batch.update(hrRef, { contractStatus: 'ACTIVE', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.set(hrRef, { contractStatus: 'ACTIVE', updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
     
     await batch.commit();

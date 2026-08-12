@@ -93,7 +93,8 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       });
     }
 
-    await userDoc.ref.update(updateData);
+    // Use set with merge to avoid 5 NOT_FOUND
+    await userDoc.ref.set(updateData, { merge: true });
 
     // Audit Log
     await adminDb.collection('auditLogs').add({
@@ -110,42 +111,37 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 export async function reportAuthSuccess(uid: string) {
   try {
+    if (!uid) return;
+    
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
     
-    const [staffDoc, userDoc] = await Promise.all([staffRef.get(), userRef.get()]);
-    
+    // We attempt a fetch only for previous login metadata
+    const userDoc = await userRef.get();
     const previousLogin = userDoc.exists ? userDoc.data()?.lastLogin : null;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
 
-    // 1. Update Identity Mesh - Use set with merge to avoid crashing on new users
+    // 1. Update Identity Mesh (users)
+    // Using set with merge is the only 100% safe way to avoid 5 NOT_FOUND for new users
     batch.set(userRef, {
+      uid,
       previousLogin,
       lastLogin: timestamp,
       updatedAt: timestamp
     }, { merge: true });
 
-    // 2. Update Staff Registry - Use set with merge if it doesn't exist yet (to support console-created users)
-    if (staffDoc.exists) {
-      batch.update(staffRef, {
-        failedAttempts: 0,
-        lockedUntil: null,
-        lastLogin: timestamp,
-        updatedAt: timestamp
-      });
-    } else {
-      // Create minimal staff record if missing during success reporting
-      batch.set(staffRef, {
-        uid,
-        failedAttempts: 0,
-        lastLogin: timestamp,
-        updatedAt: timestamp,
-        isDeleted: false,
-        status: 'active'
-      }, { merge: true });
-    }
+    // 2. Update Staff Registry (staff_members)
+    // We reset failed attempts and sync time nodes
+    batch.set(staffRef, {
+      uid,
+      failedAttempts: 0,
+      lockedUntil: null,
+      lastLogin: timestamp,
+      updatedAt: timestamp,
+      status: 'active'
+    }, { merge: true });
     
     await batch.commit();
 
@@ -158,8 +154,8 @@ export async function reportAuthSuccess(uid: string) {
       resourceId: uid,
       status: 'success'
     });
-  } catch (error) {
-    console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error);
+  } catch (error: any) {
+    console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error.message);
   }
 }
 

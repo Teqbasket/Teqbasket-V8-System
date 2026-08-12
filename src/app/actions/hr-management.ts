@@ -16,10 +16,12 @@ import type { HREmployeeProfile } from '@/types/domain';
 
 export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   try {
+    if (!uid) return { success: false, error: 'UID is required for HR stabilization.' };
+    
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const existing = await hrRef.get();
     
-    if (existing.exists) {
+    if (existing.exists && existing.data()?.onboardingStatus === 'COMPLETED') {
       console.log(`[HR KERNEL] Profile already stabilized for ${uid}. Skipping initialization.`);
       return { success: true, message: 'HR Profile already stabilized.' };
     }
@@ -61,7 +63,8 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       isDeleted: false
     };
 
-    // Use SET with MERGE to avoid NOT_FOUND errors
+    // Use SET with MERGE to avoid 5 NOT_FOUND errors
+    // This allows the doc to be created if missing or patched if present
     await hrRef.set(payload, { merge: true });
 
     await logAuditEvent({
@@ -76,8 +79,8 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     return { success: true, id: uid };
   } catch (error: any) {
-    console.error('[HR KERNEL] Stabilization Failure:', error);
-    return { success: false, error: error.message };
+    console.error('[HR KERNEL] Stabilization Failure:', error.message);
+    return { success: false, error: `HR Registry Error: ${error.message}` };
   }
 }
 
@@ -102,7 +105,8 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
-    await adminDb.collection('hr_employees').doc(targetUid).update(updatePayload);
+    // Using set with merge to ensure the document exists
+    await adminDb.collection('hr_employees').doc(targetUid).set(updatePayload, { merge: true });
 
     await logAuditEvent({
       actorUid: actorUid,
@@ -116,7 +120,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
 
     return { success: true };
   } catch (error: any) {
-    console.error('[HR KERNEL] Update Failure:', error);
+    console.error('[HR KERNEL] Update Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
