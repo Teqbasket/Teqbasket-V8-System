@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -184,8 +183,15 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
     });
 
     // 3. Initialize Domain Monitoring Node
+    let hostname = 'unknown-node';
+    try {
+      hostname = new URL(productionUrl).hostname;
+    } catch (e) {
+      console.warn('[PROJECT KERNEL] Malformed production URL node. Using fallback hostname.');
+    }
+
     await adminDb.collection('domains').add({
-      domain: new URL(productionUrl).hostname,
+      domain: hostname,
       productionUrl,
       clientId: projectData.clientId,
       projectId,

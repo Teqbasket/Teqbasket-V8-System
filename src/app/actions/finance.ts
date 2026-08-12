@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -203,19 +202,33 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
   try {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
-    const invoiceDoc = await invoiceRef.get();
+    
+    // Idempotency check: Ensure we don't process a payment twice
+    const result = await adminDb.runTransaction(async (transaction) => {
+      const invoiceDoc = await transaction.get(invoiceRef);
+      if (!invoiceDoc.exists) throw new Error('Invoice not found');
+      
+      const invoice = invoiceDoc.data()!;
+      if (invoice.status === 'PAID') return { alreadyPaid: true };
 
-    if (!invoiceDoc.exists) throw new Error('Invoice not found');
-    const invoice = invoiceDoc.data()!;
+      transaction.update(invoiceRef, {
+        status: 'PAID',
+        amountPaid: invoice.total,
+        balance: 0,
+        stripeSessionId,
+        paymentIntentId,
+        updatedAt: timestamp
+      });
 
-    await invoiceRef.update({
-      status: 'PAID',
-      amountPaid: invoice.total,
-      balance: 0,
-      stripeSessionId,
-      paymentIntentId,
-      updatedAt: timestamp
+      return { alreadyPaid: false, invoice };
     });
+
+    if (result.alreadyPaid) {
+      console.log(`[FINANCE] Invoice ${invoiceId} already stabilized as PAID. Skipping.`);
+      return { success: true };
+    }
+
+    const invoice = result.invoice!;
 
     if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
       await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);

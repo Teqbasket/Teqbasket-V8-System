@@ -1,4 +1,3 @@
-
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';

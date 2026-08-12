@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -34,7 +33,7 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
     const prevStart = startOfMonth(subMonths(now, 1));
     const prevEnd = endOfMonth(subMonths(now, 1));
 
-    // 1. Unified Registry Query Mesh
+    // 1. Unified Registry Query Mesh with Safety Limits
     const [
       currIncome, prevIncome,
       currExpense, prevExpense,
@@ -60,8 +59,8 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       queryMonthly('timeEntries', 'createdAt', prevStart, prevEnd),
       queryMonthly('clients', 'createdAt', currentStart, currentEnd),
       queryMonthly('clients', 'createdAt', prevStart, prevEnd),
-      adminDb.collection('domains').where('isDeleted', '==', false).get(),
-      adminDb.collection('auditLogs').where('action', '==', 'INFRASTRUCTURE_NODE_DOWN').where('createdAt', '>=', currentStart).get()
+      adminDb.collection('domains').where('isDeleted', '==', false).limit(500).get(),
+      adminDb.collection('auditLogs').where('action', '==', 'INFRASTRUCTURE_NODE_DOWN').where('createdAt', '>=', currentStart).limit(100).get()
     ]);
 
     // 2. Metric Calculation Kernel
@@ -90,10 +89,12 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
     // 3. Operational Integrity Pulse
     const overdueProjectsCount = (await adminDb.collection('projects')
       .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'ARCHIVED'])
+      .limit(500)
       .get()).docs.filter(d => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(now))).length;
 
     const prevOverdueCount = (await adminDb.collection('projects')
       .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'ARCHIVED'])
+      .limit(500)
       .get()).docs.filter(d => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(subMonths(now, 1)))).length;
 
     const renewalRisksCount = allDomains.docs.filter(d => {
@@ -169,12 +170,12 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       },
       growth: {
         newClients: currClients.size,
-        inactiveClients: (await adminDb.collection('clients').where('status', '==', 'INACTIVE').where('updatedAt', '>=', currentStart).get()).size,
+        inactiveClients: (await adminDb.collection('clients').where('status', '==', 'INACTIVE').where('updatedAt', '>=', currentStart).limit(500).get()).size,
         delta: currClients.size - (prevClients.size)
       },
       production: {
         started: currProjects.size,
-        completed: (await adminDb.collection('projects').where('status', '==', 'COMPLETED').where('actualCompletionDate', '>=', currentStart).get()).size,
+        completed: (await adminDb.collection('projects').where('status', '==', 'COMPLETED').where('actualCompletionDate', '>=', currentStart).limit(500).get()).size,
         overdue: overdueProjectsCount
       },
       operations: {
@@ -212,6 +213,7 @@ export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
     // 1. Resolve Ownership Registry
     const ownersSnap = await adminDb.collection('users')
       .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
+      .limit(50)
       .get();
 
     if (ownersSnap.empty) return { success: false, error: 'No active owners resolved in registry.' };
@@ -255,6 +257,7 @@ async function queryMonthly(collection: string, dateField: string, start: Date, 
     .where('isDeleted', '==', false)
     .where(dateField, '>=', start)
     .where(dateField, '<=', end)
+    .limit(1000)
     .get();
 }
 
