@@ -111,14 +111,15 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 export async function reportAuthSuccess(uid: string) {
   try {
-    if (!uid) return;
+    if (!uid) return { success: false, mfaEnabled: false };
     
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
     
     // We attempt a fetch only for previous login metadata
     const userDoc = await userRef.get();
-    const previousLogin = userDoc.exists ? userDoc.data()?.lastLogin : null;
+    const previousLogin = userDoc.exists ? userDoc.data()?.previousLogin : null;
+    const mfaEnabled = userDoc.exists ? userDoc.data()?.mfaEnabled : false;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
@@ -132,7 +133,7 @@ export async function reportAuthSuccess(uid: string) {
     // 1. Update Identity Mesh (users)
     batch.set(userRef, {
       uid,
-      previousLogin,
+      previousLogin: userDoc.exists ? userDoc.data()?.lastLogin : null,
       lastLogin: timestamp,
       updatedAt: timestamp
     }, { merge: true });
@@ -158,8 +159,11 @@ export async function reportAuthSuccess(uid: string) {
       resourceId: uid,
       status: 'success'
     });
+
+    return { success: true, mfaEnabled };
   } catch (error: any) {
     console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error.message);
+    return { success: false, mfaEnabled: false };
   }
 }
 

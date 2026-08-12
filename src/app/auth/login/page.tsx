@@ -35,8 +35,13 @@ export default function LoginPage() {
     });
     
     if (res.ok) {
-      await reportAuthSuccess(user.uid);
-      router.push(redirect);
+      const successData = await reportAuthSuccess(user.uid);
+      
+      if (successData.mfaEnabled) {
+        router.push(`/auth/mfa?redirect=${encodeURIComponent(redirect)}`);
+      } else {
+        router.push(redirect);
+      }
       router.refresh();
     } else {
       throw new Error('Failed to synchronize session');
