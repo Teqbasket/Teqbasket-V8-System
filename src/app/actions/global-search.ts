@@ -197,13 +197,13 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
         
         snap.docs.forEach(doc => {
           const d = doc.data();
-          if (d.displayId === upperQuery || d.name.toLowerCase().includes(q) || d.company?.toLowerCase().includes(q)) {
+          if (d.displayId === upperQuery || d.name?.toLowerCase().includes(q) || d.company?.toLowerCase().includes(q)) {
             results.push({
               id: doc.id,
               displayId: d.displayId,
               type: 'BOOKING',
               title: d.company || d.name,
-              subtitle: `Service: ${d.serviceId || 'Discovery'}`,
+              subtitle: `Service ID: ${d.serviceId || 'Discovery'}`,
               url: `/dashboard/bookings`,
               status: d.status
             });
