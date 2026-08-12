@@ -18,7 +18,9 @@ import {
   setMonth,
   startOfDay,
   isAfter,
-  isBefore
+  isBefore,
+  isValid,
+  parseISO
 } from 'date-fns';
 import type { Reminder, RecurrenceRule, ReminderStatus } from '@/types/domain';
 
@@ -27,7 +29,7 @@ import type { Reminder, RecurrenceRule, ReminderStatus } from '@/types/domain';
  * Orchestrates clinical temporal dispatches with idempotent delivery safeguards.
  */
 
-export async function stabilizeReminderNode(data: Partial<Reminder>) {
+export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INSTANCE' | 'SERIES' = 'SERIES') {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
@@ -41,9 +43,11 @@ export async function stabilizeReminderNode(data: Partial<Reminder>) {
     // Process dates for Firestore
     const scheduledTime = data.scheduledTime instanceof Date 
       ? admin.firestore.Timestamp.fromDate(data.scheduledTime)
-      : data.scheduledTime;
+      : typeof data.scheduledTime === 'string' 
+        ? admin.firestore.Timestamp.fromDate(new Date(data.scheduledTime))
+        : data.scheduledTime;
 
-    const payload = {
+    const payload: any = {
       ...data,
       id: docId,
       userId: actorUid,
@@ -61,18 +65,20 @@ export async function stabilizeReminderNode(data: Partial<Reminder>) {
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
-      (payload as any).displayId = generateAPNId('DOC', serial).replace('DOC', 'REM');
-      (payload as any).createdAt = timestamp;
-      (payload as any).instanceIndex = 0;
+      payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'REM');
+      payload.createdAt = timestamp;
+      payload.instanceIndex = 0;
       await ref.set(payload);
     } else {
+      // If editing an instance of a series but not the master, we could fork it
+      // For this implementation, we support editing the Master Series or a standalone
       await ref.update(payload);
     }
 
     await logAuditEvent({
       actorUid: actorUid,
       actorEmail: 'system-temporal',
-      action: isNew ? 'REMINDER_INITIALIZE' : 'REMINDER_STABILIZE',
+      action: isNew ? 'REMINDER_INITIALIZE' : `REMINDER_STABILIZE_${scope}`,
       resource: 'reminders',
       resourceId: docId,
       status: 'success',
@@ -87,7 +93,7 @@ export async function stabilizeReminderNode(data: Partial<Reminder>) {
 }
 
 /**
- * Transition an occurrence to completion and optionally generate the next node.
+ * Transition an occurrence to completion and automatically calculate the next node in the series.
  */
 export async function completeReminderInstance(reminderId: string) {
   try {
@@ -108,10 +114,13 @@ export async function completeReminderInstance(reminderId: string) {
         updatedAt: timestamp
       });
     } else {
-      // Recurring Logic: Stabilize current and calculate next
+      // Recurring Logic: Stabilize current and calculate next valid temporal coordinate
       const nextDate = calculateNextOccurrence(data.nextOccurrence.toDate(), data.recurrence);
       
-      if (nextDate && (!data.recurrence.endDate || isBefore(nextDate, data.recurrence.endDate.toDate()))) {
+      const isEndReached = data.recurrence.endDate && isAfter(nextDate, data.recurrence.endDate.toDate());
+      const isCountReached = data.recurrence.count && (data.instanceIndex || 0) + 1 >= data.recurrence.count;
+
+      if (nextDate && !isEndReached && !isCountReached) {
         await ref.update({
           status: 'PENDING',
           instanceIndex: (data.instanceIndex || 0) + 1,
@@ -171,7 +180,7 @@ export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES'
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
     } else {
-      // Cancellation logic for instance usually implies skipping to next or deleting if one-time
+      // Cancellation logic for an instance in a recurring series
       return completeReminderInstance(id);
     }
 
@@ -184,32 +193,41 @@ export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES'
 /**
  * Clinical Recurrence Engine
  * Calculates the next valid temporal coordinate based on frequency rules.
+ * Enforces timezone-safe addition for months and years.
  */
-function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Date | null {
+export function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Date {
   const { frequency, interval = 1 } = rule;
 
   switch (frequency) {
     case 'DAILY':
       return addDays(current, interval);
     case 'WEEKLY':
-      return addWeeks(current, interval);
-    case 'MONTHLY':
-      // Timezone-safe month addition. Handles 31st of Jan -> 28/29th of Feb correctly.
-      return addMonths(current, interval);
-    case 'YEARLY':
-      return addYears(current, interval);
-    case 'CUSTOM':
-      // Placeholder for custom logic: e.g. specific days of week
+      // If daysOfWeek are specified, find the next day in the set
       if (rule.daysOfWeek && rule.daysOfWeek.length > 0) {
-        // Simple logic: add 1 day until we hit a day in the array
         let next = addDays(current, 1);
-        for (let i = 0; i < 7; i++) {
+        // Look up to 14 days ahead to find the next match in the set
+        for (let i = 0; i < 14; i++) {
           if (rule.daysOfWeek.includes(next.getDay())) return next;
           next = addDays(next, 1);
         }
       }
-      return addDays(current, 1);
+      return addWeeks(current, interval);
+    case 'MONTHLY':
+      // Timezone-safe month addition. date-fns handles 31st of Jan -> 28/29th of Feb correctly.
+      return addMonths(current, interval);
+    case 'YEARLY':
+      return addYears(current, interval);
+    case 'CUSTOM':
+      // Custom usually follows day-of-week logic similar to Weekly but with specific intervals
+      if (rule.daysOfWeek && rule.daysOfWeek.length > 0) {
+        let next = addDays(current, 1);
+        for (let i = 0; i < 31; i++) {
+          if (rule.daysOfWeek.includes(next.getDay())) return next;
+          next = addDays(next, 1);
+        }
+      }
+      return addDays(current, interval);
     default:
-      return null;
+      return addDays(current, interval);
   }
 }

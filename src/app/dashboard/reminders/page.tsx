@@ -61,6 +61,24 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import type { Reminder, RecurrenceFrequency, NotificationChannel } from '@/types/domain';
 
+const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
+  { id: 'DAILY', label: 'Every Day' },
+  { id: 'WEEKLY', label: 'Every Week' },
+  { id: 'MONTHLY', label: 'Every Month' },
+  { id: 'YEARLY', label: 'Every Year' },
+  { id: 'CUSTOM', label: 'Custom Protocol' },
+];
+
+const DAYS_OF_WEEK = [
+  { id: 1, label: 'M' },
+  { id: 2, label: 'T' },
+  { id: 3, label: 'W' },
+  { id: 4, label: 'T' },
+  { id: 5, label: 'F' },
+  { id: 6, label: 'S' },
+  { id: 0, label: 'S' },
+];
+
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,7 +99,7 @@ export default function ReminderControlCenter() {
     description: '',
     scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
     type: 'ONE_TIME',
-    recurrence: { frequency: 'DAILY', interval: 1 },
+    recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
     channels: ['IN_APP'],
     participants: [],
     clientId: '',
@@ -105,17 +123,13 @@ export default function ReminderControlCenter() {
     if (!user) return;
     setIsProcessing('save');
     try {
-      const payload = {
-        ...form,
-        scheduledTime: new Date(form.scheduledTime)
-      };
-      const result = await stabilizeReminderNode(payload);
+      const result = await stabilizeReminderNode(form);
       if (result.success) {
         toast({ title: "Node Synchronized", description: "Reminder node propagated to temporal mesh." });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
-          type: 'ONE_TIME', recurrence: { frequency: 'DAILY', interval: 1 },
+          type: 'ONE_TIME', recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
           channels: ['IN_APP'], participants: [], clientId: '', projectId: '', visibility: 'INTERNAL'
         });
       }
@@ -142,6 +156,12 @@ export default function ReminderControlCenter() {
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const toggleDay = (dayId: number) => {
+    const current = form.recurrence?.daysOfWeek || [];
+    const updated = current.includes(dayId) ? current.filter(d => d !== dayId) : [...current, dayId];
+    setForm({ ...form, recurrence: { ...form.recurrence!, daysOfWeek: updated } });
   };
 
   return (
@@ -286,6 +306,58 @@ export default function ReminderControlCenter() {
                    </Select>
                 </div>
              </div>
+
+             {form.type === 'RECURRING' && (
+               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Recurrence Mesh Protocol</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Frequency Cycle</Label>
+                        <Select value={form.recurrence?.frequency} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
+                           <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {FREQUENCIES.map(f => <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Cycle Interval</Label>
+                        <Input type="number" min={1} value={form.recurrence?.interval} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, interval: parseInt(e.target.value) || 1 }})} className="h-11 rounded-xl" />
+                     </div>
+                  </div>
+
+                  {(form.recurrence?.frequency === 'WEEKLY' || form.recurrence?.frequency === 'CUSTOM') && (
+                    <div className="space-y-3">
+                       <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Target Workdays</Label>
+                       <div className="flex gap-2">
+                          {DAYS_OF_WEEK.map(day => (
+                            <button
+                              key={day.id}
+                              onClick={() => toggleDay(day.id)}
+                              className={cn(
+                                "h-10 w-10 rounded-xl border-2 transition-all font-black text-xs",
+                                form.recurrence?.daysOfWeek?.includes(day.id) ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/30"
+                              )}
+                            >
+                              {day.label}
+                            </button>
+                          ))}
+                       </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Series Terminus (End Date)</Label>
+                      <Input type="date" value={form.recurrence?.endDate ? format(form.recurrence.endDate instanceof Date ? form.recurrence.endDate : form.recurrence.endDate.toDate(), 'yyyy-MM-dd') : ''} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, endDate: e.target.value ? new Date(e.target.value) : undefined }})} className="h-11 rounded-xl" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Occurrence Quota (Max Count)</Label>
+                      <Input type="number" placeholder="No Limit" value={form.recurrence?.count || ''} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, count: e.target.value ? parseInt(e.target.value) : undefined }})} className="h-11 rounded-xl" />
+                    </div>
+                  </div>
+               </div>
+             )}
 
              {/* Mission Link Mesh */}
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
