@@ -39,7 +39,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { synchronizeDeadlineMesh } from '@/app/actions/deadline-kernel';
 import { getSyncHighlights, SyncHighlight } from '@/app/actions/sync-brief';
-import { format, isToday, isTomorrow, isAfter, isBefore, addDays, startOfDay, endOfDay, differenceInDays } from 'date-fns';
+import { format, isToday, isTomorrow, isAfter, isBefore, addDays, startOfDay, endOfDay } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { Badge } from '@/components/ui/badge';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -49,7 +49,6 @@ import { Button } from '@/components/ui/button';
 
 /**
  * Sync Intelligence Component
- * Surfaces high-value events occurred since previous session.
  */
 function SyncIntelligenceBrief({ userId }: { userId: string }) {
   const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
@@ -281,7 +280,7 @@ function PersonnelHub({
 }
 
 /**
- * APN Executive Command Hub (Owner/Admin View)
+ * APN Executive Command Hub
  */
 function ExecutiveHub({ 
   projects, clients, staff, income, expenses, invoices, security, activity, user
@@ -373,7 +372,7 @@ function ExecutiveHub({
                        <div><p className="font-bold text-sm">{member.name}</p><p className="text-[9px] uppercase font-black text-muted-foreground">{member.designation}</p></div>
                     </div>
                     <div className="text-right">
-                       <p className="text-xs font-black uppercase tracking-widest text-primary">5 Active Missions</p>
+                       <p className="text-xs font-black uppercase tracking-widest text-primary">Active Missions</p>
                        <Progress value={75} className="h-1 w-24 mt-2" />
                     </div>
                  </div>
@@ -383,7 +382,7 @@ function ExecutiveHub({
         </div>
 
         <div className="space-y-8">
-          {/* Security Command - Constricted Query */}
+          {/* Security Command */}
           <Card className="border-none glass-card bg-destructive/5 border-destructive/20 shadow-2xl shadow-destructive/10">
             <CardHeader className="p-8"><CardTitle className="text-xl font-black flex items-center gap-3 text-destructive"><ShieldAlert className="w-6 h-6" /> Security Command</CardTitle></CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
@@ -400,7 +399,7 @@ function ExecutiveHub({
             </CardContent>
           </Card>
 
-          {/* Live Activity Mesh - Optimized 10-node limit */}
+          {/* Live Activity Mesh */}
           <Card className="border-none glass-card">
             <CardHeader className="p-8 pb-4">
               <div className="flex items-center justify-between">
@@ -411,7 +410,7 @@ function ExecutiveHub({
             <CardContent className="p-8 pt-0 space-y-6">
                {activity.slice(0, 10).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
-                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary" /></div>
+                    <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" /></div>
                     <div className="pb-4 space-y-1">
                        <p className="text-[9px] font-black uppercase tracking-widest text-primary/80">{log.action}</p>
                        <p className="text-[10px] font-bold leading-tight line-clamp-1">{log.actorEmail} initialized on {log.resource}</p>
@@ -429,7 +428,7 @@ function ExecutiveHub({
   );
 }
 
-// Stable static constraints to prevent listener storms
+// Stable static constraints
 const STATIC_CONSTRAINTS = [where('isDeleted', '==', false)];
 
 export default function DashboardHub() {
@@ -462,15 +461,15 @@ export default function DashboardHub() {
   ], [user?.uid]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
+  const { data: allTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
   const { data: clients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
   const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS);
   const { data: notifications } = useQueryMesh<any>('notifications', notificationConstraints, 10);
-  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
-  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
+  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10, !isClient);
+  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5, !isClient);
   
-  const { data: income } = useQueryMesh<any>('income', STATIC_CONSTRAINTS);
-  const { data: expenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS);
+  const { data: income } = useQueryMesh<any>('income', STATIC_CONSTRAINTS, 50, isExecutive);
+  const { data: expenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS, 50, isExecutive);
   const { data: invoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
 
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', timeEntryConstraints);
@@ -486,7 +485,7 @@ export default function DashboardHub() {
     }
   };
 
-  if (loadingProjects || loadingTasks) {
+  if (loadingProjects) {
     return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
   }
 

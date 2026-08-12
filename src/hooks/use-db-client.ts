@@ -17,30 +17,33 @@ import {
   type DocumentData
 } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * APN Business OS - Registry Synchronization Mesh
- * 
- * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup and query equality checks to prevent listener storms.
  */
 
 export function useQueryMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
-  dataLimit: number = 50
+  dataLimit: number = 50,
+  enabled: boolean = true
 ) {
   const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
   const activeQueryRef = useRef<any>(null);
-  const isInitialLoad = useRef(true);
 
   useEffect(() => {
-    if (!db) return;
+    if (!db || !enabled) {
+      if (!enabled) setLoading(false);
+      return;
+    }
     
     let isMounted = true;
+    setLoading(true);
 
     // Construct query parameters
     const currentQuery = query(
@@ -51,13 +54,13 @@ export function useQueryMesh<T>(
       firestoreLimit(dataLimit)
     );
 
-    // Query Equality Guard: Prevent redundant listener cycles if functionally identical
+    // Query Equality Guard
     if (activeQueryRef.current && queryEqual(activeQueryRef.current, currentQuery)) {
+      setLoading(false);
       return;
     }
 
     activeQueryRef.current = currentQuery;
-    if (isInitialLoad.current) setLoading(true);
 
     try {
       const unsubscribe = onSnapshot(currentQuery, 
@@ -71,14 +74,20 @@ export function useQueryMesh<T>(
           
           setData(items);
           setLoading(false);
-          isInitialLoad.current = false;
           setError(null);
         },
-        (err) => {
+        async (err) => {
           if (!isMounted) return;
-          if (err.name === 'FirebaseError' && err.message.includes('cancelled')) return;
           
-          console.error(`[MESH] Subscription Error (${collectionName}):`, err);
+          // Emit forensic permission error if appropriate
+          if (err.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+              path: collectionName,
+              operation: 'list',
+            });
+            errorEmitter.emit(permissionError);
+          }
+          
           setError(err as Error);
           setLoading(false);
         }
@@ -91,12 +100,11 @@ export function useQueryMesh<T>(
       };
     } catch (err) {
       if (isMounted) {
-        console.error(`[MESH] Initialization Error (${collectionName}):`, err);
         setError(err as Error);
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit]);
+  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled]);
 
   return { data, loading, error };
 }
@@ -127,9 +135,17 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
         setLoading(false);
         setError(null);
       },
-      (err) => {
+      async (err) => {
         if (!isMounted) return;
-        console.error(`[MESH] Document Sync Error (${collectionName}/${docId}):`, err);
+        
+        if (err.code === 'permission-denied') {
+          const permissionError = new FirestorePermissionError({
+            path: `${collectionName}/${docId}`,
+            operation: 'get',
+          });
+          errorEmitter.emit(permissionError);
+        }
+
         setError(err as Error);
         setLoading(false);
       }
@@ -200,8 +216,14 @@ export function usePaginatedFetchMesh<T>(
       setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
       setHasMore(snapshot.docs.length === pageSize);
       setError(null);
-    } catch (err) {
-      console.error(`[PAGINATED] Error (${collectionName}):`, err);
+    } catch (err: any) {
+      if (err.code === 'permission-denied') {
+        const permissionError = new FirestorePermissionError({
+          path: collectionName,
+          operation: 'list',
+        });
+        errorEmitter.emit(permissionError);
+      }
       setError(err as Error);
     } finally {
       setLoading(false);

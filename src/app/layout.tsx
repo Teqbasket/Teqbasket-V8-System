@@ -1,10 +1,10 @@
-
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from '@/components/ui/toaster';
 import { AudioProvider } from '@/components/audio-provider';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -30,6 +30,7 @@ export default function RootLayout({
           <AudioProvider>
             {children}
             <Toaster />
+            <FirebaseErrorListener />
           </AudioProvider>
         </ThemeProvider>
       </body>
