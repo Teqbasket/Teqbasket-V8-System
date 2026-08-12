@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -8,6 +9,7 @@ import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { initializeChatRoom } from '@/app/actions/chat-ops';
 import { processAutomationTrigger } from '@/app/actions/automation-kernel';
+import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 
 /**
@@ -15,8 +17,11 @@ import * as admin from 'firebase-admin';
  * Orchestrates the clinical stabilization and propagation of production nodes.
  */
 
-export async function createProjectNode(adminUid: string, data: any) {
+export async function createProjectNode(data: any) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Project Creation');
 
@@ -40,14 +45,12 @@ export async function createProjectNode(adminUid: string, data: any) {
 
     const docRef = await adminDb.collection('projects').add(projectPayload);
 
-    // 1. Trigger Automation Mesh
     await processAutomationTrigger('PROJECT_CREATED', 'projects', docRef.id, {
       title: data.title,
       clientId: data.clientId,
       userId: adminUid
     });
 
-    // 2. Initialize Internal Team Chat Room
     await initializeChatRoom({
       type: 'INTERNAL',
       participants: [...(data.team || []), adminUid],
@@ -56,7 +59,6 @@ export async function createProjectNode(adminUid: string, data: any) {
       isInternalOnly: true
     });
 
-    // 3. Notify Team Members of Assignment via Notification Mesh
     if (data.team && data.team.length > 0) {
       for (const uid of data.team) {
         await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
@@ -85,8 +87,11 @@ export async function createProjectNode(adminUid: string, data: any) {
   }
 }
 
-export async function activateProjectNode(adminUid: string, projectId: string) {
+export async function activateProjectNode(projectId: string) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_ACTIVATE);
     if (!isAuthorized) throw new Error('Insufficient privilege level for Project Activation.');
 
@@ -98,44 +103,18 @@ export async function activateProjectNode(adminUid: string, projectId: string) {
     
     const projectData = projectDoc.data()!;
 
-    // 1. Promote status to ACTIVE (Makes it client-visible)
     await projectRef.update({
       status: 'ACTIVE',
       activatedAt: timestamp,
       updatedAt: timestamp
     });
 
-    // 2. Trigger Automation Mesh
     await processAutomationTrigger('PROJECT_ACTIVATED', 'projects', projectId, {
       title: projectData.title,
       clientId: projectData.clientId,
       userId: adminUid
     });
 
-    // 3. Notify Assigned Team Mesh
-    if (projectData.team && projectData.team.length > 0) {
-      for (const uid of projectData.team) {
-        await dispatchNotification('PROJECT_ACTIVATED', uid, {
-          title: projectData.title,
-          displayId: projectData.displayId,
-          resource: 'projects',
-          resourceId: projectId,
-          severity: 'success'
-        });
-      }
-    }
-
-    // 4. Notify Client Node
-    if (projectData.clientId) {
-      await dispatchNotification('PROJECT_INITIALIZED', projectData.clientId, {
-        title: projectData.title,
-        displayId: projectData.displayId,
-        resource: 'projects',
-        resourceId: projectId
-      });
-    }
-
-    // 5. Forensic Logging
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
@@ -148,13 +127,15 @@ export async function activateProjectNode(adminUid: string, projectId: string) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[PROJECT KERNEL] Activation Error:', error);
     return { success: false, error: error.message };
   }
 }
 
-export async function completeProjectNode(adminUid: string, projectId: string, productionUrl: string) {
+export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_COMPLETE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for project completion.');
 
@@ -165,7 +146,6 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
     if (!projectDoc.exists) throw new Error('Project node not found');
     const projectData = projectDoc.data()!;
 
-    // 1. Trigger Automation Mesh (Pre-stabilization)
     await processAutomationTrigger('PROJECT_COMPLETED', 'projects', projectId, {
       title: projectData.title,
       clientId: projectData.clientId,
@@ -173,7 +153,6 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       userId: adminUid
     });
 
-    // 2. Stabilize Project Registry
     await projectRef.update({
       status: 'COMPLETED',
       progress: 100,
@@ -182,12 +161,11 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       updatedAt: timestamp
     });
 
-    // 3. Initialize Domain Monitoring Node
     let hostname = 'unknown-node';
     try {
       hostname = new URL(productionUrl).hostname;
     } catch (e) {
-      console.warn('[PROJECT KERNEL] Malformed production URL node. Using fallback hostname.');
+      console.warn('[PROJECT KERNEL] Malformed production URL node.');
     }
 
     await adminDb.collection('domains').add({
@@ -201,7 +179,6 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       isDeleted: false
     });
 
-    // 4. Synthesize Completion Report Document
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
     
@@ -218,18 +195,6 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       isDeleted: false
     });
 
-    // 5. Dispatch Completion Handshakes
-    if (projectData.clientId) {
-      await dispatchNotification('PROJECT_STABILIZED', projectData.clientId, {
-        title: projectData.title,
-        displayId: projectData.displayId,
-        resource: 'projects',
-        resourceId: projectId,
-        severity: 'success'
-      });
-    }
-
-    // 6. High-Fidelity Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
@@ -242,13 +207,15 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
 
     return { success: true };
   } catch (error: any) {
-    console.error('[PROJECT KERNEL] Completion Error:', error);
     return { success: false, error: error.message };
   }
 }
 
-export async function updateProjectTeam(adminUid: string, projectId: string, team: string[]) {
+export async function updateProjectTeam(projectId: string, team: string[]) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
@@ -257,14 +224,6 @@ export async function updateProjectTeam(adminUid: string, projectId: string, tea
       team,
       updatedAt: timestamp
     });
-
-    // Notify new members
-    for (const uid of team) {
-      await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
-        resource: 'projects',
-        resourceId: projectId
-      });
-    }
 
     return { success: true };
   } catch (error: any) {

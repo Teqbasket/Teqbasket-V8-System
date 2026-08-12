@@ -4,6 +4,7 @@
 import { adminDb } from '@/core/firebase/admin';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 import type { ChatRoomType } from '@/types/domain';
 
@@ -19,6 +20,9 @@ export async function initializeChatRoom(data: {
   isInternalOnly?: boolean;
 }) {
   try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
     // Prevent duplicate DMs or Internal Project rooms
     const queryBase = adminDb.collection('chatRooms')
       .where('type', '==', data.type)
@@ -54,10 +58,9 @@ export async function initializeChatRoom(data: {
 
     const docRef = await adminDb.collection('chatRooms').add(roomPayload);
 
-    // Timeline Integration: Log the initialization of significant rooms
     if (data.projectId) {
       await logAuditEvent({
-        actorUid: 'system-chat',
+        actorUid: actorUid,
         actorEmail: 'chat-kernel@apn.com',
         action: data.isInternalOnly ? 'INTERNAL_CHAT_INITIALIZED' : 'PROJECT_CHAT_INITIALIZED',
         resource: 'projects',
@@ -74,7 +77,6 @@ export async function initializeChatRoom(data: {
 }
 
 export async function sendMessage(roomId: string, message: {
-  senderId: string;
   senderName: string;
   content: string;
   type?: 'text' | 'system' | 'file';
@@ -83,6 +85,9 @@ export async function sendMessage(roomId: string, message: {
   replyTo?: string;
 }) {
   try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const roomRef = adminDb.collection('chatRooms').doc(roomId);
     const roomDoc = await roomRef.get();
@@ -90,12 +95,17 @@ export async function sendMessage(roomId: string, message: {
     if (!roomDoc.exists) throw new Error('Target room node not found.');
     const roomData = roomDoc.data()!;
 
-    // 1. Add Message Node
+    // Security Check: Verify actor is a participant
+    if (!roomData.participants.includes(actorUid)) {
+      throw new Error('Access Denied: Not a participant of this mesh.');
+    }
+
     const msgRef = await roomRef.collection('messages').add({
       ...message,
+      senderId: actorUid,
       type: message.type || 'text',
       timestamp,
-      readBy: [message.senderId],
+      readBy: [actorUid],
       reactions: {},
       isPinned: false,
       createdAt: timestamp,
@@ -103,10 +113,9 @@ export async function sendMessage(roomId: string, message: {
       isDeleted: false
     });
 
-    // 2. Update Room Preview Metadata & Unread Counts
     const unreadUpdate: Record<string, any> = {};
     roomData.participants.forEach((uid: string) => {
-      if (uid !== message.senderId) {
+      if (uid !== actorUid) {
         unreadUpdate[`unreadCounts.${uid}`] = admin.firestore.FieldValue.increment(1);
       }
     });
@@ -116,24 +125,11 @@ export async function sendMessage(roomId: string, message: {
       updatedAt: timestamp,
       lastMessage: {
         content: message.content,
-        senderId: message.senderId,
+        senderId: actorUid,
         senderName: message.senderName,
         timestamp
       }
     });
-
-    // Timeline Link: Only log high-priority event activity, not every message
-    if (message.type === 'file' && roomData.projectId) {
-      await logAuditEvent({
-        actorUid: message.senderId,
-        actorEmail: message.senderName,
-        action: 'TECHNICAL_ARTIFACT_SHARED',
-        resource: 'projects',
-        resourceId: roomData.projectId,
-        status: 'success',
-        metadata: { roomId, fileName: message.fileName }
-      });
-    }
 
     return { success: true, messageId: msgRef.id };
   } catch (error: any) {
@@ -141,10 +137,13 @@ export async function sendMessage(roomId: string, message: {
   }
 }
 
-export async function markRoomAsRead(roomId: string, userId: string) {
+export async function markRoomAsRead(roomId: string) {
   try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) return { success: false };
+
     await adminDb.collection('chatRooms').doc(roomId).update({
-      [`unreadCounts.${userId}`]: 0
+      [`unreadCounts.${actorUid}`]: 0
     });
     return { success: true };
   } catch (error: any) {
@@ -152,10 +151,13 @@ export async function markRoomAsRead(roomId: string, userId: string) {
   }
 }
 
-export async function setTypingStatus(roomId: string, userId: string, isTyping: boolean) {
+export async function setTypingStatus(roomId: string, isTyping: boolean) {
   try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) return { success: false };
+
     await adminDb.collection('chatRooms').doc(roomId).update({
-      [`typing.${userId}`]: isTyping
+      [`typing.${actorUid}`]: isTyping
     });
     return { success: true };
   } catch (error: any) {
@@ -163,20 +165,11 @@ export async function setTypingStatus(roomId: string, userId: string, isTyping: 
   }
 }
 
-export async function togglePinMessage(roomId: string, messageId: string, pin: boolean) {
+export async function addReaction(roomId: string, messageId: string, emoji: string) {
   try {
-    await adminDb.collection('chatRooms').doc(roomId).collection('messages').doc(messageId).update({
-      isPinned: pin,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
 
-export async function addReaction(roomId: string, messageId: string, userId: string, emoji: string) {
-  try {
     const msgRef = adminDb.collection('chatRooms').doc(roomId).collection('messages').doc(messageId);
     const msgDoc = await msgRef.get();
     
@@ -186,10 +179,10 @@ export async function addReaction(roomId: string, messageId: string, userId: str
     const uids = reactions[emoji] || [];
     
     let newUids;
-    if (uids.includes(userId)) {
-      newUids = uids.filter((id: string) => id !== userId);
+    if (uids.includes(actorUid)) {
+      newUids = uids.filter((id: string) => id !== actorUid);
     } else {
-      newUids = [...uids, userId];
+      newUids = [...uids, actorUid];
     }
     
     await msgRef.update({
