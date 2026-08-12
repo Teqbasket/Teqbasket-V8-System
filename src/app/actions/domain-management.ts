@@ -7,14 +7,18 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 import { addYears } from 'date-fns';
+import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
  * APN DevOps Domain Management Kernel
  * Orchestrates clinical stabilization of digital assets.
  */
 
-export async function stabilizeDomainNode(adminUid: string, data: any) {
+export async function stabilizeDomainNode(data: any) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for infrastructure modification.');
 
@@ -123,12 +127,15 @@ export async function recordScanTelemetry(domainId: string, telemetry: any) {
   }
 }
 
-export async function purgeDomainNode(adminUid: string, id: string) {
+export async function purgeDomainNode(domainId: string) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    await adminDb.collection('domains').doc(id).update({
+    await adminDb.collection('domains').doc(domainId).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
@@ -138,7 +145,7 @@ export async function purgeDomainNode(adminUid: string, id: string) {
       actorEmail: 'devops-kernel',
       action: 'DOMAIN_PURGE',
       resource: 'domains',
-      resourceId: id,
+      resourceId: domainId,
       status: 'success'
     });
 

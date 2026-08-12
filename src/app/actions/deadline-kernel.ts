@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -62,6 +61,18 @@ export async function synchronizeDeadlineMesh(adminUid: string) {
           if (!(await adminDb.collection('deadlineAlerts').doc(alertId).get()).exists) {
             await propagateRenewalAlert('DOMAIN_RENEWAL_ALERT', domainDoc.id, domain, milestone as number, coreInternalRecipients);
             await adminDb.collection('deadlineAlerts').doc(alertId).set({ domainId: domainDoc.id, type: 'DOMAIN_REGISTRY', milestone, createdAt: timestamp });
+            notificationCount++;
+          }
+        }
+      }
+
+      if (domain.hostingExpiry) {
+        const milestone = getDeadlineMilestone(domain.hostingExpiry.toDate(), now, DEADLINE_SCHEDULE);
+        if (milestone !== null && milestone !== 'OVERDUE') {
+          const alertId = `DOM_HOST_${domainDoc.id}_${milestone}`;
+          if (!(await adminDb.collection('deadlineAlerts').doc(alertId).get()).exists) {
+            await propagateRenewalAlert('HOSTING_RENEWAL_ALERT', domainDoc.id, domain, milestone as number, coreInternalRecipients);
+            await adminDb.collection('deadlineAlerts').doc(alertId).set({ domainId: domainDoc.id, type: 'DOMAIN_HOSTING', milestone, createdAt: timestamp });
             notificationCount++;
           }
         }

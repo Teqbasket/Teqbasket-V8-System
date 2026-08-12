@@ -117,7 +117,7 @@ export async function createInvoiceNode(data: any) {
   }
 }
 
-export async function initializeRenewalInvoice(adminUid: string, data: {
+export async function initializeRenewalInvoice(data: {
   domainId: string;
   clientId: string;
   type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
@@ -125,6 +125,9 @@ export async function initializeRenewalInvoice(adminUid: string, data: {
   description: string;
 }) {
   try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 

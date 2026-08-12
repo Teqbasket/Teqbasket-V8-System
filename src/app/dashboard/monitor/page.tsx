@@ -26,7 +26,9 @@ import {
   X,
   ChevronRight,
   CreditCard,
-  FilePlus2
+  FilePlus2,
+  MoreVertical,
+  Send
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -166,7 +168,7 @@ export default function WebsiteMonitorHub() {
     if (!user || !selectedDomain) return;
     setIsProcessing('renewal');
     try {
-      const result = await initializeRenewalInvoice(user.uid, {
+      const result = await initializeRenewalInvoice({
         domainId: selectedDomain.id,
         clientId: selectedDomain.clientId,
         type: renewalForm.type,
@@ -186,10 +188,9 @@ export default function WebsiteMonitorHub() {
   };
 
   const handleSave = async () => {
-    if (!user) return;
     setIsProcessing('save');
     try {
-      const result = await stabilizeDomainNode(user.uid, {
+      const result = await stabilizeDomainNode({
         ...form,
         id: selectedDomain?.id
       });
@@ -224,11 +225,10 @@ export default function WebsiteMonitorHub() {
   };
 
   const handlePurge = async (id: string) => {
-    if (!user) return;
     if (!confirm('Executive purge request. Permanent asset removal?')) return;
     setIsProcessing(id);
     try {
-      const result = await purgeDomainNode(user.uid, id);
+      const result = await purgeDomainNode(id);
       if (result.success) {
         toast({ title: "Asset Purged", description: "The domain node has been removed from the registry." });
       }
