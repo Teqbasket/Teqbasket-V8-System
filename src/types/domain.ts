@@ -314,11 +314,18 @@ export interface FinancialEntry extends BaseEntity {
   amount: number;
   taxAmount: number;
   category: string;
+  purpose?: string;
+  vendor?: string;
+  date: string;
+  paymentMethod?: string;
+  attachments?: { name: string; url: string }[];
   type: 'INCOME' | 'EXPENSE';
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   clientId?: string;
   projectId?: string;
   invoiceId?: string;
+  notes?: string;
+  createdBy: string;
 }
 
 // =========================================================================

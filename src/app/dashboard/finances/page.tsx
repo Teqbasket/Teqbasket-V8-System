@@ -43,7 +43,9 @@ import {
   FileSearch,
   History,
   Send,
-  Tags
+  Tags,
+  Building2,
+  Info
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -100,8 +102,19 @@ function ExecutiveFinanceHub({
   const { toast } = useToast();
 
   const [form, setForm] = useState({
-    amount: '', type: 'INCOME' as 'INCOME' | 'EXPENSE', category: '', date: format(new Date(), 'yyyy-MM-dd'),
-    description: '', paymentMethod: 'Bank Transfer', projectId: '', taxRate: '0', notes: '', attachments: [] as string[]
+    amount: '', 
+    type: 'INCOME' as 'INCOME' | 'EXPENSE', 
+    category: '', 
+    date: format(new Date(), 'yyyy-MM-dd'),
+    description: '', 
+    purpose: '',
+    vendor: '',
+    paymentMethod: 'Bank Transfer', 
+    projectId: '', 
+    clientId: '',
+    taxRate: '0', 
+    notes: '', 
+    attachments: [] as { name: string; url: string }[]
   });
 
   const [invoiceForm, setInvoiceForm] = useState({
@@ -118,25 +131,26 @@ function ExecutiveFinanceHub({
     return projects.filter((p: any) => p.clientId === invoiceForm.clientId);
   }, [projects, invoiceForm.clientId]);
 
-  const handleProjectSelect = (projId: string) => {
+  const handleProjectSelect = (projId: string, isInvoice = true) => {
     const proj = projects.find((p: any) => p.id === projId);
     if (proj && projId !== 'NONE') {
-      setInvoiceForm(prev => ({ 
-        ...prev, 
-        projectId: projId, 
-        clientId: proj.clientId 
-      }));
+      if (isInvoice) {
+        setInvoiceForm(prev => ({ ...prev, projectId: projId, clientId: proj.clientId }));
+      } else {
+        setForm(prev => ({ ...prev, projectId: projId, clientId: proj.clientId }));
+      }
     } else {
-      setInvoiceForm(prev => ({ ...prev, projectId: '' }));
+      if (isInvoice) setInvoiceForm(prev => ({ ...prev, projectId: '' }));
+      else setForm(prev => ({ ...prev, projectId: '' }));
     }
   };
 
-  const handleClientSelect = (clientId: string) => {
-    setInvoiceForm(prev => ({ 
-      ...prev, 
-      clientId, 
-      projectId: '' 
-    }));
+  const handleClientSelect = (clientId: string, isInvoice = true) => {
+    if (isInvoice) {
+      setInvoiceForm(prev => ({ ...prev, clientId, projectId: '' }));
+    } else {
+      setForm(prev => ({ ...prev, clientId, projectId: '' }));
+    }
   };
 
   const handleSaveEntry = async () => {
@@ -263,6 +277,20 @@ function ExecutiveFinanceHub({
     });
   }, [invoices, clients, projects, searchQuery, statusFilter, clientFilter]);
 
+  const filteredEntries = useMemo(() => {
+    const list = activeTab === 'income' ? income : expenses;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return list.filter(item => 
+        item.category?.toLowerCase().includes(q) || 
+        item.displayId?.toLowerCase().includes(q) ||
+        item.vendor?.toLowerCase().includes(q) ||
+        item.purpose?.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [income, expenses, activeTab, searchQuery]);
+
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -307,6 +335,7 @@ function ExecutiveFinanceHub({
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
             <TabsTrigger value="income" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Revenue Ledger</TabsTrigger>
+            <TabsTrigger value="expenses" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Expenditure</TabsTrigger>
             <TabsTrigger value="invoices" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Invoices</TabsTrigger>
           </TabsList>
           
@@ -342,7 +371,7 @@ function ExecutiveFinanceHub({
                    </tr>
                  </thead>
                  <tbody className="divide-y divide-border/10">
-                   {income.map((item: any) => (
+                   {filteredEntries.map((item: any) => (
                      <tr key={item.id} className="group hover:bg-secondary/5 transition-all">
                        <td className="p-6">
                          <p className="font-bold text-sm">{item.category}</p>
@@ -350,6 +379,54 @@ function ExecutiveFinanceHub({
                        </td>
                        <td className="p-6 font-black text-lg">${item.amount?.toLocaleString()}</td>
                        <td className="p-6"><StatusIndicator status={item.status === 'APPROVED' ? 'success' : 'pending'} label={item.status} /></td>
+                       <td className="p-6 text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></td>
+                     </tr>
+                   ))}
+                 </tbody>
+               </table>
+             </div>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="expenses" className="animate-fade-in-up">
+           <Card className="border-none glass-card overflow-hidden">
+             <div className="overflow-x-auto custom-scrollbar">
+               <table className="w-full text-left border-collapse min-w-[1000px]">
+                 <thead className="bg-secondary/5 border-b border-border/10">
+                   <tr>
+                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Expense / Vendor</th>
+                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Mission Link</th>
+                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Amount + Tax</th>
+                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
+                     <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
+                   </tr>
+                 </thead>
+                 <tbody className="divide-y divide-border/10">
+                   {filteredEntries.map((item: any) => (
+                     <tr key={item.id} className="group hover:bg-secondary/5 transition-all">
+                       <td className="p-6">
+                         <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center border border-destructive/20">
+                               <TrendingDown className="w-5 h-5 text-destructive" />
+                            </div>
+                            <div>
+                               <p className="font-bold text-sm">{item.vendor || item.category}</p>
+                               <p className="text-[9px] font-mono text-muted-foreground uppercase">{item.displayId}</p>
+                            </div>
+                         </div>
+                       </td>
+                       <td className="p-6">
+                          {item.projectId ? (
+                            <Badge variant="outline" className="text-[8px] bg-secondary/10 uppercase">{projects.find(p => p.id === item.projectId)?.title || 'RESOLVING'}</Badge>
+                          ) : (
+                            <span className="text-[10px] opacity-40">GENERAL</span>
+                          )}
+                       </td>
+                       <td className="p-6">
+                          <p className="font-black text-sm text-destructive">${item.amount?.toLocaleString()}</p>
+                          <p className="text-[9px] font-bold opacity-60">Tax: ${item.taxAmount?.toLocaleString()}</p>
+                       </td>
+                       <td className="p-6"><StatusIndicator status={item.status === 'APPROVED' ? 'success' : item.status === 'REJECTED' ? 'error' : 'pending'} label={item.status} /></td>
                        <td className="p-6 text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></td>
                      </tr>
                    ))}
@@ -387,7 +464,7 @@ function ExecutiveFinanceHub({
                                 <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
                                    <User className="w-5 h-5 text-primary" />
                                 </div>
-                                <div>
+                               <div>
                                    <p className="font-bold text-sm group-hover:text-primary transition-colors">{clientNode?.company || 'Standalone Entity'}</p>
                                    <p className="text-[9px] font-mono text-muted-foreground uppercase">{inv.displayId}</p>
                                 </div>
@@ -431,7 +508,7 @@ function ExecutiveFinanceHub({
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2rem] border border-primary/10">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
-                   <Select value={invoiceForm.projectId} onValueChange={handleProjectSelect}>
+                   <Select value={invoiceForm.projectId} onValueChange={v => handleProjectSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
                         <SelectValue placeholder="Select Project (Optional)" />
                       </SelectTrigger>
@@ -443,7 +520,7 @@ function ExecutiveFinanceHub({
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
-                   <Select value={invoiceForm.clientId} onValueChange={handleClientSelect}>
+                   <Select value={invoiceForm.clientId} onValueChange={v => handleClientSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
                         <SelectValue placeholder="Select Client" />
                       </SelectTrigger>
@@ -568,34 +645,107 @@ function ExecutiveFinanceHub({
         </DialogContent>
       </Dialog>
 
-      {/* Basic Entry Dialog */}
+      {/* Manual Stabilization Dialog (Unified Entry) */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black tracking-tight">Manual Stabilization</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Record a manual capital entry into the ecosystem ledger.</DialogDescription>
+        <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4 text-center">
+             <div className={cn("w-20 h-20 rounded-2xl flex items-center justify-center border mx-auto", form.type === 'INCOME' ? "bg-primary/10 border-primary/20" : "bg-destructive/10 border-destructive/20")}>
+                {form.type === 'INCOME' ? <TrendingUp className="w-10 h-10 text-primary" /> : <TrendingDown className="w-10 h-10 text-destructive" />}
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Registry Entry</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Record a clinical financial node into the global ecosystem ledger.</DialogDescription>
           </DialogHeader>
-          <div className="py-6 space-y-6">
-             <div className="grid grid-cols-2 gap-6">
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Entry Type</Label>
-                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}><SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="INCOME">Gross Revenue</SelectItem><SelectItem value="EXPENSE">Operational Spend</SelectItem></SelectContent></Select>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Logic (Type)</Label>
+                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, category: ''})}>
+                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="INCOME">Gross Revenue Inbound</SelectItem>
+                         <SelectItem value="EXPENSE">Operational Expenditure</SelectItem>
+                      </SelectContent>
+                   </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Amount</Label>
-                   <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl text-lg font-black" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Value (Amount)</Label>
+                   <div className="relative">
+                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl pl-12 text-lg font-black" />
+                   </div>
                 </div>
              </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category</Label>
-                <Input placeholder="e.g. Infrastructure, Client Service" value={form.category} onChange={e => setForm({...form, category: e.target.value})} />
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
+                      <SelectTrigger className="h-12 rounded-2xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="NONE">Standalone Entry</SelectItem>
+                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
+                   <Input placeholder="e.g. Infrastructure, Legal, SaaS" value={form.category} onChange={e => setForm({...form, category: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
              </div>
+
+             {form.type === 'EXPENSE' && (
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-fade-in-up">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Vendor</Label>
+                     <div className="relative">
+                        <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input placeholder="e.g. AWS, Vercel" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Protocol</Label>
+                     <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
+                        <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                           <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                           <SelectItem value="Corporate Card">Corporate Card</SelectItem>
+                           <SelectItem value="Direct Debit">Direct Debit</SelectItem>
+                           <SelectItem value="Stripe Protocol">Stripe Protocol</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
+               </div>
+             )}
+
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Narrative Description</Label>
-                <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="rounded-2xl" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Objective (Purpose)</Label>
+                <Textarea 
+                  placeholder="Describe the technical justification for this entry..." 
+                  value={form.purpose} 
+                  onChange={e => setForm({...form, purpose: e.target.value})} 
+                  className="rounded-2xl min-h-[100px]" 
+                />
+             </div>
+
+             <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 space-y-4">
+                <div className="flex items-center gap-3">
+                   <ShieldAlert className="w-5 h-5 text-primary" />
+                   <p className="text-[10px] font-black uppercase tracking-widest">Audit Protocol Node</p>
+                </div>
+                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                   Every manual stabilization is forensicially logged with creator ID and timestamp. Approval mesh is required for final ledger inclusion.
+                </p>
              </div>
           </div>
-          <DialogFooter><Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button><Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount} className="px-12 shadow-2xl">{isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Entry"}</Button></DialogFooter>
+
+          <DialogFooter className="pt-8 border-t border-border/30">
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+            <Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount} className={cn("px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest", form.type === 'INCOME' ? "bg-primary" : "bg-destructive text-destructive-foreground")}>
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+              Stabilize Entry
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
