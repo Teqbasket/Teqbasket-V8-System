@@ -54,7 +54,7 @@ export function useQueryMesh<T>(
       firestoreLimit(dataLimit)
     );
 
-    // Query Equality Guard
+    // Query Equality Guard - prevents listener storms (ID: ca9)
     if (activeQueryRef.current && queryEqual(activeQueryRef.current, currentQuery)) {
       setLoading(false);
       return;

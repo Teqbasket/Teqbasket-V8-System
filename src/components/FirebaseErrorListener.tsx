@@ -14,7 +14,7 @@ export function FirebaseErrorListener() {
       // to trigger the high-fidelity Next.js error overlay.
       if (process.env.NODE_ENV === 'development') {
         setTimeout(() => {
-          console.error('[SECURITY MESH] Node Access Denied:', error.context);
+          console.error('[SECURITY MESH] Node Access Denied:', JSON.stringify(error.context, null, 2));
           throw error;
         }, 0);
       }
