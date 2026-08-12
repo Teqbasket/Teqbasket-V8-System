@@ -86,6 +86,27 @@ const CURRENCIES = [
 
 const INVOICE_STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'VOID', 'REFUNDED'];
 
+const EXPENSE_CATEGORIES = [
+  'Domain',
+  'Hosting',
+  'SSL',
+  'Software',
+  'Contractor',
+  'Design Asset',
+  'API',
+  'Marketing',
+  'Travel',
+  'Other'
+];
+
+const INCOME_CATEGORIES = [
+  'Service Revenue',
+  'Product Sale',
+  'Consulting',
+  'Subscription',
+  'Other'
+];
+
 function ExecutiveFinanceHub({ 
   income, expenses, invoices, projects, clients, services, packages, user, hasPermission 
 }: { 
@@ -690,7 +711,18 @@ function ExecutiveFinanceHub({
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
-                   <Input placeholder="e.g. Infrastructure, Legal, SaaS" value={form.category} onChange={e => setForm({...form, category: e.target.value})} className="h-12 rounded-2xl" />
+                   <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
+                      <SelectTrigger className="h-12 rounded-2xl">
+                         <SelectValue placeholder="Select Category" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         {form.type === 'EXPENSE' ? (
+                           EXPENSE_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)
+                         ) : (
+                           INCOME_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)
+                         )}
+                      </SelectContent>
+                   </Select>
                 </div>
              </div>
 
@@ -741,7 +773,7 @@ function ExecutiveFinanceHub({
 
           <DialogFooter className="pt-8 border-t border-border/30">
             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
-            <Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount} className={cn("px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest", form.type === 'INCOME' ? "bg-primary" : "bg-destructive text-destructive-foreground")}>
+            <Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount || !form.category} className={cn("px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest", form.type === 'INCOME' ? "bg-primary" : "bg-destructive text-destructive-foreground")}>
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
               Stabilize Entry
             </Button>
