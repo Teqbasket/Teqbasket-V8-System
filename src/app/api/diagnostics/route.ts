@@ -12,13 +12,37 @@ export async function GET() {
   const checks: Record<string, any> = {};
 
   try {
+    if (!adminDb) {
+      throw new Error('Registry Gateway Offline: adminDb is not initialized.');
+    }
+
     // 1. Registry Handshake (Firestore)
+    // We attempt a simple read to verify the database exists
     const dbStart = Date.now();
-    await adminDb.collection('auditLogs').limit(1).get();
+    let dbStatus = 'UNKNOWN';
+    let dbError = null;
+
+    try {
+      // Query a non-existent document in a standard collection
+      // Code 5 NOT_FOUND here means the database instance itself is missing
+      await adminDb.collection('_health_check').doc('ping').get();
+      dbStatus = 'STABILIZED';
+    } catch (e: any) {
+      dbStatus = 'ERROR';
+      dbError = {
+        code: e.code,
+        message: e.message,
+        details: e.details || 'No gRPC details provided'
+      };
+      console.error('[DIAGNOSTICS] Firestore Handshake Failed:', dbError);
+    }
+
     checks.registry = {
-      status: 'STABILIZED',
+      status: dbStatus,
       latency: `${Date.now() - dbStart}ms`,
-      node: 'FIRESTORE_PRIMARY'
+      node: 'FIRESTORE_PRIMARY',
+      error: dbError,
+      targetProject: env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
     };
 
     // 2. Secret Registry Audit (Environment Kernel)
@@ -26,7 +50,8 @@ export async function GET() {
       encryption: !!env.ENCRYPTION_SECRET,
       stripe: !!env.STRIPE_SECRET_KEY,
       mail: !!env.SMTP_PASS,
-      admin: !!env.FIREBASE_ADMIN_PRIVATE_KEY
+      admin: !!env.FIREBASE_ADMIN_PRIVATE_KEY,
+      clientEmail: !!env.FIREBASE_ADMIN_CLIENT_EMAIL
     };
 
     // 3. Infrastructure Mesh
@@ -40,17 +65,17 @@ export async function GET() {
     const totalLatency = Date.now() - startTime;
 
     return NextResponse.json({
-      status: 'healthy',
+      status: dbStatus === 'STABILIZED' ? 'healthy' : 'degraded',
       latency: `${totalLatency}ms`,
       checks
-    }, { status: 200 });
+    }, { status: dbStatus === 'STABILIZED' ? 200 : 503 });
 
   } catch (error: any) {
     console.error('[DIAGNOSTICS] Critical Mesh Failure:', error);
     return NextResponse.json({
-      status: 'degraded',
+      status: 'critical',
       error: error.message,
       checks
-    }, { status: 503 });
+    }, { status: 500 });
   }
 }
