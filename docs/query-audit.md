@@ -15,16 +15,14 @@ The following index nodes must be stabilized in the Firebase console to support 
 | :--- | :--- | :--- | :--- |
 | `auditLogs` | `isDeleted` + `createdAt` | DESC | Global forensic ledger pagination. |
 | `projects` | `isDeleted` + `createdAt` | DESC | Dashboard project mesh. |
+| `projects` | `clientId` + `isDeleted` + `createdAt` | DESC | Client-specific mission tracking. |
+| `projects` | `clientId` + `status` + `isDeleted` + `createdAt` | DESC | Client portal isolation mesh. |
 | `invoices` | `isDeleted` + `createdAt` | DESC | Financial ledger status. |
-| `tasks` | `isDeleted` + `createdAt` | DESC | Mission task orchestration. |
+| `invoices` | `clientId` + `isDeleted` + `createdAt` | DESC | Client-specific billing mesh. |
+| `tasks` | `projectId` + `isDeleted` + `createdAt` | DESC | Mission-critical task coordination. |
+| `tasks` | `assignees` (ARRAY) + `isDeleted` + `createdAt` | DESC | Personnel-specific mission hub. |
 | `income` | `isDeleted` + `createdAt` | DESC | Revenue telemetry. |
 | `expenses` | `isDeleted` + `createdAt` | DESC | Expenditure telemetry. |
-| `projects` | `clientId` + `isDeleted` + `createdAt` | DESC | Client-specific mission tracking. |
-| `tasks` | `projectId` + `isDeleted` + `createdAt` | DESC | Mission-critical task coordination. |
-| `emails` | `projectId` + `isDeleted` + `timestamp` | DESC | Project-linked communication threads. |
-| `emails` | `clientId` + `isDeleted` + `timestamp` | DESC | Client identity relationship mesh. |
-| `invoices` | `status` + `isDeleted` + `createdAt` | DESC | Financial status filtering. |
-| `automationLogs` | `isDeleted` + `createdAt` | DESC | Logic execution forensics. |
 
 ## 4. High-Intensity Telemetry Nodes (Cost Oversight)
 | Node Mesh | Intensity | Logic | Stabilization Strategy |
@@ -35,4 +33,4 @@ The following index nodes must be stabilized in the Firebase console to support 
 | **Security Events** | Low | Critical anomalies. | Immediate administrative dispatch. |
 
 ---
-*Authorized by APN Intelligence Kernel • Revision 1.1.0*
+*Authorized by APN Intelligence Kernel • Revision 1.2.0*
