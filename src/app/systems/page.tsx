@@ -58,7 +58,7 @@ export default function SystemsDirectory() {
           </div>
 
           <div className="flex items-center gap-6">
-            <Link href="/dashboard"">
+            <Link href="/dashboard">
               <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary text-xs">
                 Launch Hub
                 <ChevronRight className="w-4 h-4 ml-2" />

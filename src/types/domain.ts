@@ -168,6 +168,18 @@ export type ProjectStatus =
 
 export type ProjectHealth = 'GREEN' | 'YELLOW' | 'RED';
 
+export interface ProjectShowcaseMetadata {
+  tagline?: string;
+  technologies?: string[];
+  clientLogo?: string;
+  publicDisplayName?: string;
+  portfolioLink?: string;
+  isEnabled: boolean;
+  isApproved: boolean;
+  displayOrder: number;
+  showcaseProjectId?: string;
+}
+
 export interface Project extends BaseEntity {
   clientId: string;
   clientName?: string;
@@ -193,10 +205,7 @@ export interface Project extends BaseEntity {
     overdue: number;
     blocked: number;
   };
-  showcaseMetadata?: {
-    tagline?: string;
-    technologies?: string[];
-  };
+  showcaseMetadata?: ProjectShowcaseMetadata;
 }
 
 export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';

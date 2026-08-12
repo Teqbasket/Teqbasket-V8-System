@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
@@ -60,14 +61,18 @@ export default function Home() {
   );
 
   // Synchronize PUBLISHED projects for the Partner Showcase
-  const { data: portfolio, loading: loadingPortfolio } = useQueryMesh<Project>(
+  // Forensic Filtering: Status must be PUBLISHED and Approval node must be Stabilized
+  const { data: allProjects, loading: loadingPortfolio } = useQueryMesh<Project>(
     'projects',
-    [
-      where('status', '==', 'PUBLISHED'),
-      orderBy('createdAt', 'desc')
-    ],
-    6
+    [where('isDeleted', '==', false)]
   );
+
+  const portfolio = useMemo(() => {
+    return allProjects
+      .filter(p => p.status === 'PUBLISHED' && p.showcaseMetadata?.isEnabled && p.showcaseMetadata?.isApproved)
+      .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0))
+      .slice(0, 6);
+  }, [allProjects]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
@@ -151,7 +156,7 @@ export default function Home() {
                 alt="APN OS Hub Preview" 
                 width={1200} 
                 height={800}
-                className="w-full h-auto object-cover rounded-[2rem] scale-[1.01] group-hover:scale-[1.02] transition-transform duration-1000"
+                className="w-full h-auto object-cover rounded-[2rem] scale-[1.01] group-hover:scale-110 transition-transform duration-1000"
                 data-ai-hint="business analytics dashboard"
               />
             </GlassSurface>
@@ -233,16 +238,23 @@ export default function Home() {
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
+                    <div className="absolute top-6 left-8 flex items-center gap-3">
+                       {prj.showcaseMetadata?.clientLogo && (
+                         <div className="w-12 h-12 bg-white rounded-xl p-1.5 shadow-xl border border-white/20 overflow-hidden">
+                           <Image src={prj.showcaseMetadata.clientLogo} alt="" width={40} height={40} className="object-contain w-full h-full" />
+                         </div>
+                       )}
+                    </div>
                     <div className="absolute bottom-6 left-8">
                        <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest px-3">
-                          Node Stabilized
+                          Node Stabilized: {prj.displayId}
                        </Badge>
                     </div>
                   </div>
                   
                   <div className="p-10 space-y-4">
                     <div className="space-y-1">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">{prj.clientName || 'Enterprise Partner'}</p>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">{prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Enterprise Partner'}</p>
                       <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{prj.title}</h3>
                     </div>
                     
@@ -256,8 +268,8 @@ export default function Home() {
                             <Badge key={i} variant="secondary" className="text-[7px] font-black uppercase px-2">{tech}</Badge>
                           ))}
                        </div>
-                       {prj.productionUrl && (
-                         <Link href={prj.productionUrl} target="_blank" className="p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all">
+                       {(prj.showcaseMetadata?.portfolioLink || prj.productionUrl) && (
+                         <Link href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} target="_blank" className="p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all">
                             <ExternalLink className="w-4 h-4" />
                          </Link>
                        )}

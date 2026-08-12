@@ -9,6 +9,7 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
+import type { ProjectShowcaseMetadata } from '@/types/domain';
 
 /**
  * APN Project Management Kernel
@@ -36,6 +37,12 @@ export async function createProjectNode(data: any) {
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
+      showcaseMetadata: {
+        isEnabled: false,
+        isApproved: false,
+        displayOrder: 0,
+        ...data.showcaseMetadata
+      }
     };
 
     const docRef = await adminDb.collection('projects').add(payload);
@@ -51,6 +58,37 @@ export async function createProjectNode(data: any) {
     });
 
     return { success: true, id: docRef.id, displayId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectShowcase(projectId: string, metadata: Partial<ProjectShowcaseMetadata>) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    await adminDb.collection('projects').doc(projectId).update({
+      'showcaseMetadata': metadata,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_SHOWCASE_UPDATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { isApproved: metadata.isApproved, isEnabled: metadata.isEnabled }
+    });
+
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

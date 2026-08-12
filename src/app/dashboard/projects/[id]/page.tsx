@@ -62,7 +62,10 @@ import {
   TriangleAlert,
   BarChart3,
   FileSearch,
-  ExternalLink
+  ExternalLink,
+  ImageIcon,
+  Link as LinkIcon,
+  BadgeCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -95,7 +98,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAudio } from '@/hooks/use-audio';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { completeProjectNode } from '@/app/actions/project-management';
+import { completeProjectNode, updateProjectShowcase } from '@/app/actions/project-management';
 import { 
   createTaskNode, 
   submitTaskForReview, 
@@ -106,7 +109,7 @@ import {
 } from '@/app/actions/task-management';
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Link from 'link';
+import Image from 'next/image';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -154,6 +157,17 @@ export default function ProjectDetailNode() {
   const [submissionReport, setSubmissionReport] = useState('');
   const [reviewFeedback, setReviewFeedback] = useState('');
 
+  // Showcase Form State
+  const [showcaseForm, setShowcaseForm] = useState({
+    publicDisplayName: '',
+    clientLogo: '',
+    tagline: '',
+    portfolioLink: '',
+    isEnabled: false,
+    isApproved: false,
+    displayOrder: 0
+  });
+
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
     description: '', 
@@ -179,6 +193,21 @@ export default function ProjectDetailNode() {
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
   ]);
+
+  // Synchronize showcase form with project data
+  useEffect(() => {
+    if (project?.showcaseMetadata) {
+      setShowcaseForm({
+        publicDisplayName: project.showcaseMetadata.publicDisplayName || '',
+        clientLogo: project.showcaseMetadata.clientLogo || '',
+        tagline: project.showcaseMetadata.tagline || '',
+        portfolioLink: project.showcaseMetadata.portfolioLink || '',
+        isEnabled: project.showcaseMetadata.isEnabled || false,
+        isApproved: project.showcaseMetadata.isApproved || false,
+        displayOrder: project.showcaseMetadata.displayOrder || 0
+      });
+    }
+  }, [project]);
 
   // --- FINANCIAL MESH SYNCHRONIZATION ---
   const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
@@ -221,7 +250,6 @@ export default function ProjectDetailNode() {
     return index === -1 ? 0 : index;
   }, [project]);
 
-  // --- FINANCIAL & BUDGET TELEMETRY CALCULATIONS ---
   const financeMetrics = useMemo(() => {
     const totalIncome = projectIncome.reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     const totalExpenses = projectExpenses.reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
@@ -232,7 +260,6 @@ export default function ProjectDetailNode() {
     const totalBudget = project?.budget || 0;
     const threshold = project?.budgetWarningThreshold || 0.8;
 
-    // Category Level Actual vs Budget
     const catBudgets = project?.categoryBudgets || {};
     const categoryActuals: Record<string, number> = {};
     projectExpenses.forEach(exp => {
@@ -260,11 +287,8 @@ export default function ProjectDetailNode() {
     };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
-  // --- ARTIFACT MESH AGGREGATION ---
   const financialArtifacts = useMemo(() => {
     const list: any[] = [];
-    
-    // Invoices
     projectInvoices.forEach(inv => {
       list.push({
         id: inv.id,
@@ -275,8 +299,6 @@ export default function ProjectDetailNode() {
         status: inv.status
       });
     });
-    
-    // Expense Attachments
     projectExpenses.forEach(exp => {
       if (exp.attachments && exp.attachments.length > 0) {
         exp.attachments.forEach((att: any, idx: number) => {
@@ -292,7 +314,6 @@ export default function ProjectDetailNode() {
         });
       }
     });
-    
     return list.sort((a, b) => b.date - a.date);
   }, [projectInvoices, projectExpenses]);
 
@@ -329,6 +350,21 @@ export default function ProjectDetailNode() {
       if (isRunning) { await pauseTimer(user.uid, task.id); triggerSound('RECEIVED'); }
       else { await startTimer(user.uid, task.id, id as string); triggerSound('SENT'); }
     } finally { setTimerLoading(false); }
+  };
+
+  const handleUpdateShowcase = async () => {
+    if (!project) return;
+    setIsProcessing(true);
+    try {
+      const result = await updateProjectShowcase(project.id, showcaseForm);
+      if (result.success) {
+        toast({ title: "Reputation Mesh Stabilized", description: "Public attributes synchronized." });
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
@@ -391,7 +427,7 @@ export default function ProjectDetailNode() {
                        <Badge variant="outline" className="mt-1 w-full justify-center py-1.5 bg-background font-black border-primary/20 text-primary">{project.status}</Badge>
                     </div>
                     <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                       <p className="text-[9px] font-black uppercase text-muted-foreground">Target Terminus</p>
+                       <p className="text-[9px] font-black uppercase text-muted-foreground">Target Date</p>
                        <p className="text-sm font-bold mt-1">{project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Target'}</p>
                     </div>
                  </div>
@@ -434,11 +470,6 @@ export default function ProjectDetailNode() {
                       <span className={cn("text-xl font-black", financeMetrics.isAtThreshold ? "text-orange-600" : "")}>{financeMetrics.budgetStatus.toFixed(1)}%</span>
                    </div>
                    <Progress value={financeMetrics.budgetStatus} className={cn("h-1.5", financeMetrics.isOverBudget ? "[&>div]:bg-destructive" : financeMetrics.isAtThreshold ? "[&>div]:bg-orange-500" : "")} />
-                   {financeMetrics.isAtThreshold && (
-                     <div className="flex items-center gap-2 pt-2 text-[8px] font-black text-orange-600 uppercase tracking-widest">
-                        <TriangleAlert className="w-3 h-3" /> Warning: Threshold Reached
-                     </div>
-                   )}
                 </div>
              </Card>
            )}
@@ -452,6 +483,9 @@ export default function ProjectDetailNode() {
               {isStaffMember && canSeeFinance && (
                 <TabsTrigger value="finance" className="px-8 py-3 rounded-[1.5rem] font-bold gap-2"><TrendingUp className="w-4 h-4" /> Project Finance</TabsTrigger>
               )}
+              {isStaffMember && (
+                <TabsTrigger value="showcase" className="px-8 py-3 rounded-[1.5rem] font-bold gap-2"><Globe className="w-4 h-4" /> Showcase Architecture</TabsTrigger>
+              )}
               <TabsTrigger value="docs" className="px-8 py-3 rounded-[1.5rem] font-bold gap-2"><FileText className="w-4 h-4" /> Artifacts</TabsTrigger>
             </TabsList>
             
@@ -460,6 +494,103 @@ export default function ProjectDetailNode() {
                   <div className="space-y-6">
                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Rocket className="w-6 h-6 text-primary" /> Mission Narrative</h3>
                     <p className="text-lg font-medium text-muted-foreground leading-relaxed">{project.description || 'No narrative established.'}</p>
+                  </div>
+               </Card>
+            </TabsContent>
+
+            <TabsContent value="showcase" className="animate-fade-in-up space-y-8">
+               <Card className="border-none glass-card p-12 space-y-10">
+                  <div className="flex justify-between items-start">
+                     <div className="space-y-2">
+                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                           <Globe className="w-6 h-6 text-primary" /> Reputation Propagation
+                        </h3>
+                        <p className="text-sm font-medium text-muted-foreground">Configure the technical snapshot for the public Home page showcase.</p>
+                     </div>
+                     <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
+                        <Label htmlFor="showcase-enabled" className="text-[10px] font-black uppercase tracking-widest">Public Visibility</Label>
+                        <Switch 
+                          id="showcase-enabled" 
+                          checked={showcaseForm.isEnabled} 
+                          onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isEnabled: c})} 
+                        />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                     <div className="space-y-6">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Display Name</Label>
+                           <Input 
+                            placeholder="Overwrite client name if required..." 
+                            value={showcaseForm.publicDisplayName}
+                            onChange={e => setShowcaseForm({...showcaseForm, publicDisplayName: e.target.value})}
+                           />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Showcase Tagline</Label>
+                           <Input 
+                            placeholder="Short, high-impact mission summary..." 
+                            value={showcaseForm.tagline}
+                            onChange={e => setShowcaseForm({...showcaseForm, tagline: e.target.value})}
+                           />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Portfolio Endpoint (Link)</Label>
+                           <Input 
+                            placeholder="https://..." 
+                            value={showcaseForm.portfolioLink}
+                            onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})}
+                           />
+                        </div>
+                     </div>
+
+                     <div className="space-y-6">
+                        <div className="grid grid-cols-2 gap-6">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label>
+                              <Input 
+                                type="number" 
+                                value={showcaseForm.displayOrder}
+                                onChange={e => setShowcaseForm({...showcaseForm, displayOrder: parseInt(e.target.value) || 0})}
+                              />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Staff Approval</Label>
+                              <div className="h-11 flex items-center gap-3 px-4 bg-secondary/10 rounded-xl border border-border/50">
+                                 <Checkbox 
+                                  id="publication-approval" 
+                                  checked={showcaseForm.isApproved} 
+                                  onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isApproved: c === true})} 
+                                 />
+                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Approved for Live</Label>
+                              </div>
+                           </div>
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Identity Node (Logo URL)</Label>
+                           <div className="relative">
+                              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                              <Input 
+                                placeholder="https://..." 
+                                className="pl-12"
+                                value={showcaseForm.clientLogo}
+                                onChange={e => setShowcaseForm({...showcaseForm, clientLogo: e.target.value})}
+                              />
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="pt-8 border-t border-border/20 flex justify-end">
+                     <Button 
+                      onClick={handleUpdateShowcase} 
+                      disabled={isProcessing}
+                      className="px-10 h-14 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest"
+                     >
+                        {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <BadgeCheck className="w-5 h-5" />}
+                        Synchronize Reputation Node
+                     </Button>
                   </div>
                </Card>
             </TabsContent>
@@ -516,126 +647,6 @@ export default function ProjectDetailNode() {
                      <p className="text-4xl font-black tracking-tighter">{financeMetrics.margin.toFixed(1)}%</p>
                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Profit Margin</p>
                   </Card>
-               </div>
-
-               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  <div className="lg:col-span-2 space-y-8">
-                     {/* Category Budget Mesh */}
-                     <Card className="border-none glass-card overflow-hidden">
-                        <CardHeader className="p-8 border-b border-border/30">
-                           <CardTitle className="text-xl font-black flex items-center gap-3"><BarChart3 className="w-6 h-6 text-primary" /> Budget Utilization Mesh</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-8 space-y-8">
-                           {Object.keys(financeMetrics.catBudgets).length === 0 ? (
-                             <p className="text-xs font-bold text-muted-foreground italic">No category allocations established for this mission.</p>
-                           ) : (
-                             Object.entries(financeMetrics.catBudgets).map(([cat, budget]) => {
-                               const actual = financeMetrics.categoryActuals[cat] || 0;
-                               const perc = budget > 0 ? (actual / (budget as number) * 100) : 0;
-                               const isOver = actual > (budget as number);
-                               
-                               return (
-                                 <div key={cat} className="space-y-3">
-                                    <div className="flex justify-between items-end">
-                                       <div>
-                                          <p className="text-sm font-black">{cat}</p>
-                                          <p className="text-[9px] font-bold text-muted-foreground uppercase">Actual: ${actual.toLocaleString()} / Limit: ${(budget as number).toLocaleString()}</p>
-                                       </div>
-                                       <span className={cn("text-sm font-black", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
-                                    </div>
-                                    <Progress value={Math.min(100, perc)} className={cn("h-1.5", isOver ? "[&>div]:bg-destructive" : perc > 80 ? "[&>div]:bg-orange-500" : "")} />
-                                 </div>
-                               );
-                             })
-                           )}
-                        </CardContent>
-                     </Card>
-
-                     <Card className="border-none glass-card overflow-hidden">
-                        <CardHeader className="p-8 border-b border-border/30">
-                           <CardTitle className="text-xl font-black flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Financial Registry</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                           <div className="overflow-x-auto">
-                              <table className="w-full text-left">
-                                 <thead className="bg-secondary/5 border-b border-border/10">
-                                    <tr>
-                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Transaction Node</th>
-                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Value</th>
-                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                                    </tr>
-                                 </thead>
-                                 <tbody className="divide-y divide-border/10">
-                                    {[...projectIncome, ...projectExpenses].sort((a, b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0)).map((entry) => (
-                                    <tr key={entry.id} className="hover:bg-secondary/5 transition-all">
-                                       <td className="p-6">
-                                          <p className="font-bold text-sm">{entry.category}</p>
-                                          <p className="text-[9px] font-mono opacity-60 uppercase">{entry.displayId} • {entry.type}</p>
-                                       </td>
-                                       <td className={cn("p-6 font-black", entry.type === 'INCOME' ? "text-primary" : "text-destructive")}>
-                                          {entry.type === 'INCOME' ? '+' : '-'}${entry.amount?.toLocaleString()}
-                                       </td>
-                                       <td className="p-6"><StatusIndicator status={entry.status === 'APPROVED' ? 'success' : 'pending'} label={entry.status} /></td>
-                                    </tr>
-                                    ))}
-                                 </tbody>
-                              </table>
-                           </div>
-                        </CardContent>
-                     </Card>
-                  </div>
-
-                  <div className="space-y-8">
-                     <Card className="border-none glass-card p-8 bg-destructive/5 border border-destructive/20 shadow-2xl shadow-destructive/10">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive mb-6 flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> Receivable Risk</h4>
-                        <div className="space-y-6">
-                           <div>
-                              <p className="text-3xl font-black text-destructive">${financeMetrics.outstanding.toLocaleString()}</p>
-                              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Outstanding Capital Node</p>
-                           </div>
-                           <div className="space-y-3">
-                              {projectInvoices.filter(i => i.status !== 'PAID').slice(0, 3).map(inv => (
-                                <Link key={inv.id} href={`/dashboard/finances/invoices/${inv.id}`}>
-                                   <div className="flex justify-between items-center p-3 bg-background/50 rounded-xl border border-destructive/10 hover:border-destructive/30 transition-all">
-                                      <span className="text-[10px] font-black font-mono">{inv.displayId}</span>
-                                      <span className="text-xs font-bold text-destructive">${inv.balance?.toLocaleString()}</span>
-                                   </div>
-                                </Link>
-                              ))}
-                           </div>
-                        </div>
-                     </Card>
-
-                     <Card className="border-none glass-card overflow-hidden">
-                        <CardHeader className="p-8 border-b border-border/30">
-                           <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><FileSearch className="w-4 h-4 text-primary" /> Artifact Mesh</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-4 space-y-2">
-                           {financialArtifacts.length === 0 ? (
-                             <p className="text-[10px] font-bold text-muted-foreground italic text-center py-8">No linked artifacts resolved.</p>
-                           ) : (
-                             financialArtifacts.map((art) => (
-                               <div 
-                                key={art.id} 
-                                onClick={() => art.type === 'INVOICE' ? router.push(art.url) : window.open(art.url, '_blank')}
-                                className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-primary/20 transition-all cursor-pointer group"
-                               >
-                                  <div className="flex items-center gap-3">
-                                     <div className={cn("p-2 rounded-lg", art.type === 'INVOICE' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent")}>
-                                        {art.type === 'INVOICE' ? <Receipt className="w-3.5 h-3.5" /> : <Paperclip className="w-3.5 h-3.5" />}
-                                     </div>
-                                     <div className="min-w-0">
-                                        <p className="text-[10px] font-bold truncate group-hover:text-primary transition-colors">{art.title}</p>
-                                        <p className="text-[8px] font-black uppercase opacity-40">{art.date ? format(art.date, 'MMM dd, yyyy') : 'N/A'}</p>
-                                     </div>
-                                  </div>
-                                  <ChevronRight className="w-3 h-3 opacity-20 group-hover:opacity-100 transition-all" />
-                               </div>
-                             ))
-                           )}
-                        </CardContent>
-                     </Card>
-                  </div>
                </div>
             </TabsContent>
 
@@ -755,4 +766,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
