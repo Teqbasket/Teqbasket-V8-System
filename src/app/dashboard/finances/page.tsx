@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -136,11 +137,19 @@ function ExecutiveFinanceHub({
     }
   };
 
-  const totals = {
-    revenue: income.reduce((acc, curr) => acc + (curr.amount || 0), 0),
-    expenses: expenses.reduce((acc, curr) => acc + (curr.amount || 0), 0),
-    invoices: invoices.filter(i => i.status === 'PAID').reduce((acc, curr) => acc + (curr.total || 0), 0),
-  };
+  // Strategic Deduplication: Sum income that IS NOT linked to an invoice (direct sales) 
+  // + all paid invoices (automatic settlement)
+  const totals = useMemo(() => {
+    const directIncome = income.filter(i => !i.invoiceId && i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const settledInvoices = invoices.filter(i => i.status === 'PAID').reduce((acc, curr) => acc + (curr.total || 0), 0);
+    const operationalSpend = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    
+    return {
+      revenue: directIncome + settledInvoices,
+      expenses: operationalSpend,
+      net: (directIncome + settledInvoices) - operationalSpend
+    };
+  }, [income, expenses, invoices]);
 
   return (
     <div className="space-y-8 md:space-y-12">
@@ -157,7 +166,7 @@ function ExecutiveFinanceHub({
           <Button 
             variant="outline"
             onClick={() => setIsInvoiceDialogOpen(true)}
-            className="flex-1 md:flex-none rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary"
+            className="flex-1 md:flex-none rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl"
           >
             <FilePlus2 className="w-4 h-4" /> Create Invoice
           </Button>
@@ -173,7 +182,7 @@ function ExecutiveFinanceHub({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         <Card className="border-none glass-card bg-primary text-primary-foreground shadow-2xl p-6 md:p-8">
           <TrendingUp className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 opacity-80" />
-          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${(totals.revenue + totals.invoices).toLocaleString()}</p>
+          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${totals.revenue.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Gross Revenue</p>
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
@@ -183,7 +192,7 @@ function ExecutiveFinanceHub({
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
           <PieChart className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-primary" />
-          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${(totals.revenue + totals.invoices - totals.expenses).toLocaleString()}</p>
+          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${totals.net.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Net Stabilization</p>
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
@@ -308,17 +317,17 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        <Card className="border-none glass-card p-6 md:p-8 bg-destructive/5 border-destructive/10">
+        <Card className="border-none glass-card p-6 md:p-8 bg-destructive/5 border-destructive/10 shadow-2xl">
           <AlertCircle className="w-8 h-8 mb-4 md:mb-6 text-destructive" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-destructive leading-none">${stats.totalPending.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Outstanding Balance</p>
         </Card>
-        <Card className="border-none glass-card p-6 md:p-8 bg-green-500/5 border-green-500/10">
+        <Card className="border-none glass-card p-6 md:p-8 bg-green-500/5 border-green-500/10 shadow-2xl">
           <ShieldCheck className="w-8 h-8 mb-4 md:mb-6 text-green-500" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-green-600 leading-none">${stats.totalPaid.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Capital Stabilized</p>
         </Card>
-        <Card className="border-none glass-card p-6 md:p-8">
+        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl">
           <Clock className="w-8 h-8 mb-4 md:mb-6 text-primary" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.count}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Registry Nodes</p>
@@ -332,7 +341,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
           <TabsTrigger value="all" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs">History</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="animate-fade-in-up">
+        <TabsContent value="pending" className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? (
              <EmptyState icon={Receipt} title="Registry Quiescent" description="No billing records found for current parameters." />
            ) : (
@@ -362,7 +371,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                          <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : 'warning'} label={inv.status} /></td>
                          <td className="p-6 text-right flex justify-end gap-2">
                            <Link href={`/dashboard/finances/invoices/${inv.id}`}>
-                             <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-lg">
+                             <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl">
                                {inv.status === 'PAID' ? <FileText className="w-3.5 h-3.5" /> : <CreditCard className="w-3.5 h-3.5" />}
                                {inv.status === 'PAID' ? 'View' : 'Pay'}
                              </Button>

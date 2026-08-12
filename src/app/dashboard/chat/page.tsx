@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -115,15 +116,24 @@ export default function ChatHub() {
     return () => unsubscribe();
   }, [activeRoomId, user?.uid]);
 
+  // Strategic Handshake Throttling
+  const lastTypingUpdate = useRef<number>(0);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
   const handleTyping = () => {
     if (!activeRoomId || !user) return;
-    setTypingStatus(activeRoomId, user.uid, true);
+    
+    const now = Date.now();
+    if (now - lastTypingUpdate.current > 3000) {
+      setTypingStatus(activeRoomId, user.uid, true);
+      lastTypingUpdate.current = now;
+    }
     
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
       setTypingStatus(activeRoomId, user.uid, false);
-    }, 2000);
+      lastTypingUpdate.current = 0;
+    }, 4000);
   };
 
   const handleSend = async (e?: React.FormEvent) => {
@@ -145,6 +155,7 @@ export default function ChatHub() {
       });
       triggerSound('SENT');
       setTypingStatus(activeRoomId, user.uid, false);
+      lastTypingUpdate.current = 0;
     } catch (e) {
       toast({ variant: 'destructive', title: 'Propagation Failed' });
     } finally {
@@ -435,7 +446,7 @@ export default function ChatHub() {
               )}
 
               <form onSubmit={handleSend} className="flex gap-2 md:gap-4">
-                <Button type="button" variant="ghost" size="icon" className="rounded-xl md:rounded-2xl border border-border/50 bg-background/50 h-12 w-12 md:h-14 md:w-14 shrink-0">
+                <Button type="button" variant="ghost" size="icon" className="rounded-xl md:rounded-2xl border border-border/50 bg-background/50 h-12 w-12 md:h-14 md:w-14 shrink-0 shadow-2xl">
                   <Paperclip className="w-5 h-5 md:w-6 md:h-6 text-muted-foreground" />
                 </Button>
                 <div className="flex-1 relative">

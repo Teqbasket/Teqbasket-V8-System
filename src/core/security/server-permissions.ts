@@ -7,7 +7,9 @@ import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
  * APN Business OS - Server-Side Permission Kernel
  * Clinically verifies identity rights before executing privileged operations.
  */
-export async function verifyPermission(uid: string, permission: ApnPermission): Promise<boolean> {
+export async function verifyPermission(uid: string | undefined, permission: ApnPermission): Promise<boolean> {
+  if (!uid) return false;
+
   try {
     const userDoc = await adminDb.collection('users').doc(uid).get();
     if (!userDoc.exists) return false;
@@ -40,7 +42,9 @@ export async function verifyPermission(uid: string, permission: ApnPermission): 
 /**
  * Verifies if a user has at least one of the required roles.
  */
-export async function verifyRole(uid: string, requiredRoles: string[]): Promise<boolean> {
+export async function verifyRole(uid: string | undefined, requiredRoles: string[]): Promise<boolean> {
+  if (!uid) return false;
+  
   try {
     const userDoc = await adminDb.collection('users').doc(uid).get();
     if (!userDoc.exists) return false;

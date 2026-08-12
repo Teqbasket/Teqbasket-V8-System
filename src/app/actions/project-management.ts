@@ -10,7 +10,6 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { initializeChatRoom } from '@/app/actions/chat-ops';
 import { processAutomationTrigger } from '@/app/actions/automation-kernel';
 import * as admin from 'firebase-admin';
-import crypto from 'crypto';
 
 /**
  * APN Project Management Kernel
@@ -184,10 +183,68 @@ export async function completeProjectNode(adminUid: string, projectId: string, p
       updatedAt: timestamp
     });
 
-    // ... (rest of the existing logic for completions)
+    // 3. Initialize Domain Monitoring Node
+    await adminDb.collection('domains').add({
+      domain: new URL(productionUrl).hostname,
+      productionUrl,
+      clientId: projectData.clientId,
+      projectId,
+      monitoringStatus: 'ACTIVE',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 4. Dispatch Completion Handshakes
+    if (projectData.clientId) {
+      await dispatchNotification('PROJECT_STABILIZED', projectData.clientId, {
+        title: projectData.title,
+        displayId: projectData.displayId,
+        resource: 'projects',
+        resourceId: projectId,
+        severity: 'success'
+      });
+    }
+
+    // 5. High-Fidelity Audit
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_COMPLETE_STABILIZED',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { productionUrl }
+    });
+
     return { success: true };
   } catch (error: any) {
     console.error('[PROJECT KERNEL] Completion Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectTeam(adminUid: string, projectId: string, team: string[]) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await adminDb.collection('projects').doc(projectId).update({
+      team,
+      updatedAt: timestamp
+    });
+
+    // Notify new members
+    for (const uid of team) {
+      await dispatchNotification('PROJECT_ASSIGNMENT', uid, {
+        resource: 'projects',
+        resourceId: projectId
+      });
+    }
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

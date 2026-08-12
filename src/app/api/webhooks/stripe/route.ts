@@ -104,6 +104,8 @@ export async function POST(request: Request) {
             }
           } catch (e) {
             console.error('[WEBHOOK] Invoice Finalization Failed:', e);
+            // Return 500 to allow Stripe to retry the handshake
+            return NextResponse.json({ error: 'Registry Synchronization Failure' }, { status: 500 });
           }
         }
       }
