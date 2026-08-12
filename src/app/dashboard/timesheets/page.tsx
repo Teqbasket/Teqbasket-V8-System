@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Clock, 
   Calendar, 
@@ -17,7 +16,11 @@ import {
   Filter,
   Loader2,
   CheckCircle2,
-  Timer
+  Timer,
+  BadgeAlert,
+  ArrowUpRight,
+  TrendingUp,
+  HeartPulse
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -38,8 +41,10 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { updateTimeManual } from '@/app/actions/time-tracking';
 import { useToast } from '@/hooks/use-toast';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { StatusIndicator } from '@/components/shared/status-indicator';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function TimesheetHub() {
   const { profile, hasPermission } = usePermissions();
@@ -60,8 +65,13 @@ export default function TimesheetHub() {
   const { data: tasks } = useQueryMesh<any>('tasks');
   const { data: projects } = useQueryMesh<any>('projects');
   const { data: staff } = useQueryMesh<any>('staff_members');
+  const { data: leaves } = useQueryMesh<any>('leave_requests', [where('status', '==', 'APPROVED')]);
 
   const handleEditTime = (entry: any) => {
+    if (!hasPermission(APN_PERMISSIONS.TASKS_TIME_MANUAL_CORRECTION)) {
+       toast({ variant: "destructive", title: "Access Denied", description: "Privileged time correction required." });
+       return;
+    }
     setSelectedEntry(entry);
     setCorrection({ hours: (entry.totalSeconds / 3600).toFixed(2), reason: '' });
     setIsEditOpen(true);
@@ -95,60 +105,71 @@ export default function TimesheetHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Executive Timesheets
+            Personnel Throughput
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Operational throughput mesh and personnel time registry.
+            Integrated ecosystem for operational distribution and workforce telemetry.
           </p>
         </div>
         <div className="flex gap-4">
-           <div className="flex items-center bg-secondary/30 rounded-2xl border border-border/50 p-1">
+           <div className="flex items-center bg-secondary/30 rounded-2xl border border-border/50 p-1 backdrop-blur-sm">
              <Button variant="ghost" size="icon" onClick={() => setSelectedWeek(d => new Date(d.getTime() - 7 * 86400000))}><ChevronLeft className="w-4 h-4" /></Button>
-             <span className="px-4 text-xs font-black uppercase tracking-widest">
+             <span className="px-4 text-[10px] font-black uppercase tracking-widest min-w-[180px] text-center">
                {format(weekStart, 'MMM dd')} - {format(weekEnd, 'MMM dd, yyyy')}
              </span>
              <Button variant="ghost" size="icon" onClick={() => setSelectedWeek(d => new Date(d.getTime() + 7 * 86400000))}><ChevronRight className="w-4 h-4" /></Button>
            </div>
-           <Button variant="outline" className="rounded-2xl gap-2 h-12">
-             <Download className="w-4 h-4" /> Export Node
+           <Button variant="outline" className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
+             <Download className="w-4 h-4" /> Export Ledger
            </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-8">
-        <Card className="border-none glass-card overflow-hidden">
+        <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <CardHeader className="p-8 pb-0">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center">
-                <Clock className="w-6 h-6 text-primary" />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                  <Clock className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-2xl font-black tracking-tight">Throughput Distribution</CardTitle>
+                  <CardDescription className="font-medium">Personnel presence and mission-linked intensity.</CardDescription>
+                </div>
               </div>
-              <div>
-                <CardTitle className="text-2xl font-black tracking-tight">Ecosystem Throughput</CardTitle>
-                <CardDescription className="font-medium">Daily operational distribution for the selected week.</CardDescription>
+              <div className="flex gap-4">
+                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-500/10 border border-green-500/20">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                    <span className="text-[10px] font-black uppercase text-green-600">Active Mesh</span>
+                 </div>
+                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/20">
+                    <TrendingUp className="w-3.5 h-3.5 text-orange-500" />
+                    <span className="text-[10px] font-black uppercase text-orange-600">Overtime Detection</span>
+                 </div>
               </div>
             </div>
           </CardHeader>
           <CardContent className="p-8">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse min-w-[1000px]">
                 <thead>
                   <tr className="border-b border-border/50 bg-secondary/5">
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Personnel / Task</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground sticky left-0 bg-background/80 backdrop-blur-md z-10">Agent / Mission Node</th>
                     {days.map(day => (
                       <th key={day.toISOString()} className="p-6 text-center text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                         {format(day, 'EEE')}<br/>{format(day, 'dd')}
                       </th>
                     ))}
-                    <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-primary">Total</th>
+                    <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-primary">Throughput</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/20">
                   {loading ? (
                     <tr><td colSpan={9} className="p-12 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
-                  ) : entries.length === 0 ? (
-                    <tr><td colSpan={9} className="p-12 text-center text-xs font-black uppercase tracking-widest text-muted-foreground italic">No time nodes stabilized for this period.</td></tr>
+                  ) : Object.keys(entries).length === 0 ? (
+                    <tr><td colSpan={9} className="p-12 text-center text-xs font-black uppercase text-muted-foreground italic">No operational nodes stabilized for this interval.</td></tr>
                   ) : (
-                    // Group entries by user and task for the grid
                     Object.entries(entries.reduce((acc: any, entry: any) => {
                       const key = `${entry.userId}_${entry.taskId}`;
                       if (!acc[key]) acc[key] = [];
@@ -163,47 +184,65 @@ export default function TimesheetHub() {
                       let rowTotal = 0;
 
                       return (
-                        <tr key={key} className="group hover:bg-secondary/10 transition-all">
-                          <td className="p-6">
+                        <tr key={key} className="group hover:bg-secondary/5 transition-all">
+                          <td className="p-6 sticky left-0 bg-background/80 backdrop-blur-md z-10 border-r border-border/20">
                             <div className="flex items-center gap-4">
-                              <Avatar className="h-10 w-10 border-2 border-background">
-                                <AvatarFallback className="text-[10px] font-bold">{member?.name?.charAt(0)}</AvatarFallback>
+                              <Avatar className="h-10 w-10 border-2 border-primary/10">
+                                <AvatarFallback className="text-[10px] font-bold bg-primary/5 text-primary">{member?.name?.charAt(0)}</AvatarFallback>
                               </Avatar>
-                              <div>
-                                <p className="text-sm font-bold leading-tight">{task?.title || 'Unknown Mission'}</p>
-                                <p className="text-[9px] font-black uppercase text-primary tracking-widest mt-1">
-                                  {project?.title} • {member?.name}
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold leading-tight truncate">{task?.title || 'Standalone Node'}</p>
+                                <p className="text-[9px] font-black uppercase text-primary/70 tracking-widest mt-1 truncate">
+                                  {project?.title || 'GENERAL'} • {member?.name}
                                 </p>
                               </div>
                             </div>
                           </td>
                           {days.map(day => {
-                            const entry = taskEntries.find((e: any) => e.date === format(day, 'yyyy-MM-dd'));
+                            const dateStr = format(day, 'yyyy-MM-dd');
+                            const entry = taskEntries.find((e: any) => e.date === dateStr);
+                            const onLeave = leaves.find((l: any) => l.employeeId === uid && isSameDay(day, l.startDate.toDate()));
+                            
                             if (entry) rowTotal += entry.totalSeconds;
                             
                             return (
-                              <td key={day.toISOString()} className="p-6 text-center">
-                                {entry ? (
+                              <td key={day.toISOString()} className={cn("p-6 text-center", isWeekend(day) && "bg-secondary/[0.03]")}>
+                                {onLeave ? (
+                                   <div className="flex flex-col items-center gap-1 opacity-60">
+                                      <HeartPulse className="w-3.5 h-3.5 text-info" />
+                                      <span className="text-[8px] font-black uppercase text-info">ON LEAVE</span>
+                                   </div>
+                                ) : entry ? (
                                   <div 
                                     onClick={() => handleEditTime(entry)}
                                     className={cn(
-                                      "cursor-pointer p-2 rounded-xl border border-transparent transition-all",
-                                      entry.status === 'RUNNING' ? "bg-primary/10 border-primary animate-pulse" : "hover:border-primary/30"
+                                      "cursor-pointer p-2.5 rounded-xl border-2 transition-all group/cell relative",
+                                      entry.status === 'RUNNING' ? "bg-primary/10 border-primary shadow-lg shadow-primary/10" : "bg-background/50 border-transparent hover:border-primary/30"
                                     )}
                                   >
                                     <p className={cn("text-xs font-black", entry.isOvertime ? "text-orange-500" : "text-foreground")}>
-                                      {formatSeconds(entry.totalSeconds)}
+                                      {(entry.totalSeconds / 3600).toFixed(2)}h
                                     </p>
-                                    {entry.isManual && <div className="w-1 h-1 bg-accent rounded-full mx-auto mt-1" title="Manual Correction" />}
+                                    <div className="flex items-center justify-center gap-1 mt-1">
+                                       {entry.isManual && <Edit3 className="w-2.5 h-2.5 text-accent" />}
+                                       {entry.status === 'RUNNING' && <div className="w-1 h-1 bg-primary rounded-full animate-ping" />}
+                                    </div>
+                                    {entry.isOvertime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-orange-500 rounded-full shadow-lg" />}
                                   </div>
                                 ) : (
-                                  <span className="text-[10px] font-black text-muted-foreground opacity-20">-</span>
+                                  !isWeekend(day) ? (
+                                     <div className="w-1 h-1 bg-destructive/20 rounded-full mx-auto" />
+                                  ) : (
+                                     <span className="text-[8px] font-black text-muted-foreground opacity-20">WKD</span>
+                                  )
                                 )}
                               </td>
                             );
                           })}
                           <td className="p-6 text-right">
-                             <span className="text-sm font-black text-primary">{formatSeconds(rowTotal)}</span>
+                             <span className="text-sm font-black text-primary bg-primary/5 px-3 py-1 rounded-lg border border-primary/10">
+                               {(rowTotal / 3600).toFixed(2)}h
+                             </span>
                           </td>
                         </tr>
                       );
@@ -217,52 +256,56 @@ export default function TimesheetHub() {
 
         {/* Audit Log Mesh */}
         <Card className="border-none glass-card">
-          <CardHeader className="p-8 pb-4">
+          <CardHeader className="p-8 border-b border-border/30">
             <CardTitle className="text-xl font-black flex items-center gap-3">
               <History className="w-6 h-6 text-accent" />
-              Correction Ledger
+              Temporal Integrity Audit
             </CardTitle>
-            <CardDescription className="font-medium">Forensic audit history of manual time overrides.</CardDescription>
+            <CardDescription className="font-medium">Forensic history of all manual registry overrides within the ecosystem.</CardDescription>
           </CardHeader>
-          <CardContent className="px-8 pb-8">
-            <div className="space-y-4">
-              {entries.filter((e: any) => e.isManual).map((entry: any) => (
-                <div key={entry.id} className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                  <div className="flex justify-between items-start">
-                     <div className="space-y-2">
-                        <div className="flex items-center gap-3">
-                           <Badge variant="outline" className="border-accent text-accent">Correction Node</Badge>
-                           <p className="text-[10px] font-mono text-muted-foreground">{entry.displayId}</p>
+          <CardContent className="p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {entries.filter((e: any) => e.isManual).slice(0, 6).map((entry: any) => (
+                <div key={entry.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 group hover:border-accent/30 transition-all">
+                  <div className="flex justify-between items-start mb-6">
+                     <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center shrink-0 border border-accent/20 text-accent group-hover:scale-110 transition-all">
+                           <FileEdit className="w-6 h-6" />
                         </div>
-                        <p className="font-bold">{tasks.find((t: any) => t.id === entry.taskId)?.title}</p>
+                        <div>
+                           <p className="font-black text-sm uppercase tracking-tight">{tasks.find((t: any) => t.id === entry.taskId)?.title || 'Registry Node'}</p>
+                           <p className="text-[9px] font-mono text-muted-foreground uppercase mt-1">{entry.displayId}</p>
+                        </div>
                      </div>
-                     <div className="text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                        {entry.date}
-                     </div>
+                     <Badge variant="outline" className="text-[8px]">{entry.date}</Badge>
                   </div>
-                  <div className="mt-6 space-y-3">
-                    {entry.editHistory?.map((log: any, i: number) => (
-                      <div key={i} className="flex gap-4 p-4 bg-background/50 rounded-2xl border border-border/30">
-                         <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center shrink-0">
-                            <Edit3 className="w-5 h-5 text-accent" />
+                  <div className="space-y-4">
+                    {entry.editHistory?.slice(-1).map((log: any, i: number) => (
+                      <div key={i} className="space-y-3">
+                         <div className="flex justify-between items-end border-b border-border/30 pb-3">
+                            <div className="space-y-1">
+                               <p className="text-[9px] font-black uppercase text-muted-foreground">Adjudicator</p>
+                               <p className="text-xs font-bold">{staff.find((s: any) => s.uid === log.actorUid)?.name || 'System Agent'}</p>
+                            </div>
+                            <div className="text-right space-y-1">
+                               <p className="text-[9px] font-black uppercase text-muted-foreground">Adjustment Delta</p>
+                               <p className="text-xs font-black text-accent">{formatSeconds(log.newSeconds)}</p>
+                            </div>
                          </div>
-                         <div>
-                            <p className="text-xs font-bold leading-relaxed">
-                               Adjustment: <span className="text-muted-foreground line-through">{formatSeconds(log.oldSeconds)}</span> <span className="text-accent">→ {formatSeconds(log.newSeconds)}</span>
-                            </p>
-                            <p className="text-[10px] font-medium text-muted-foreground mt-1">Reason: {log.reason}</p>
-                            <p className="text-[9px] font-black uppercase tracking-widest text-primary/60 mt-2">Actor: {staff.find((s: any) => s.uid === log.actorUid)?.name || 'System'}</p>
-                         </div>
+                         <p className="text-[10px] font-medium text-muted-foreground italic leading-relaxed">"{log.reason}"</p>
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
               {entries.filter((e: any) => e.isManual).length === 0 && (
-                <div className="text-center p-12 text-xs font-black uppercase tracking-widest text-muted-foreground opacity-40">
-                   No manual overrides recorded in the current mesh.
+                <div className="col-span-full py-12 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">
+                   No manual overrides recorded in current mesh cycle.
                 </div>
               )}
+            </div>
+            <div className="mt-8 flex justify-center">
+               <Button variant="ghost" className="text-[10px] font-black uppercase tracking-widest gap-2">View Full Integrity Ledger <ArrowUpRight className="w-3.5 h-3.5" /></Button>
             </div>
           </CardContent>
         </Card>
@@ -275,14 +318,14 @@ export default function TimesheetHub() {
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20">
                 <Edit3 className="w-8 h-8 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight">Time Correction</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Record a clinical manual override for entry {selectedEntry?.displayId}.</DialogDescription>
+             <DialogTitle className="text-3xl font-black tracking-tight">Registry Override</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Record a clinical manual correction for node {selectedEntry?.displayId}.</DialogDescription>
           </DialogHeader>
 
           <div className="py-8 space-y-8">
              <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Daily Total (Decimal Hours)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Operational Intensity (Hours)</Label>
                    <Input 
                     type="number" 
                     step="0.01" 
@@ -293,9 +336,9 @@ export default function TimesheetHub() {
                    />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Justification Narrative</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Clinical Justification Narrative</Label>
                    <Textarea 
-                    placeholder="Provide mandatory clinical reason for override..." 
+                    placeholder="Provide mandatory clinical reason for this registry correction..." 
                     value={correction.reason}
                     onChange={e => setCorrection({...correction, reason: e.target.value})}
                     className="min-h-[120px] rounded-3xl"
@@ -306,20 +349,20 @@ export default function TimesheetHub() {
              <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4">
                 <AlertTriangle className="w-6 h-6 text-orange-500 shrink-0" />
                 <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
-                  This action triggers an immutable entry in the forensic audit mesh. All parameters are forensicially logged.
+                  This action triggers an immutable entry in the forensic integrity ledger. All parameters, including actor ID and timestamp, are forensicially recorded.
                 </p>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsEditOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button variant="ghost" onClick={() => setIsEditOpen(false)} disabled={isProcessing} className="flex-1">Abort</Button>
             <Button 
               onClick={handleSaveCorrection} 
               disabled={isProcessing || !correction.hours || !correction.reason}
-              className="px-12 shadow-2xl"
+              className="flex-1 shadow-2xl"
             >
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-              Synchronize Ledger
+              Stabilize Ledger
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -328,3 +371,5 @@ export default function TimesheetHub() {
   );
 }
 
+import { where } from 'firebase/firestore';
+import { FileEdit } from 'lucide-react';
