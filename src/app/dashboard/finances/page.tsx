@@ -142,7 +142,7 @@ function ExecutiveFinanceHub({
     projectId: '', 
     clientId: '',
     notes: '', 
-    attachments: [] as { name: string; url: string; size: number; mimeType: string }[]
+    attachments: [] as { name: string; url: string; size: number; mimeType: string; uploadedAt: any }[]
   });
 
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
@@ -194,6 +194,13 @@ function ExecutiveFinanceHub({
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      
+      // Validation Check
+      if (file.size > 10 * 1024 * 1024) {
+        toast({ variant: "destructive", title: "Scale Violation", description: "Artifact exceeds 10MB clinical limit." });
+        continue;
+      }
+
       const timestamp = Date.now();
       const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       const storagePath = `finance/${user.uid}/${timestamp}_${safeName}`;
@@ -207,7 +214,7 @@ function ExecutiveFinanceHub({
           setUploadProgress(prev => ({ ...prev, [file.name]: progress }));
         },
         (error) => {
-          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+          toast({ variant: "destructive", title: "Propagation Failure", description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
@@ -217,7 +224,8 @@ function ExecutiveFinanceHub({
               name: file.name, 
               url, 
               size: file.size, 
-              mimeType: file.type 
+              mimeType: file.type,
+              uploadedAt: new Date()
             }]
           }));
           setUploadProgress(prev => {

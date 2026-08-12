@@ -310,6 +310,14 @@ export interface Invoice extends BaseEntity {
   paymentIntentId?: string;
 }
 
+export interface FinancialAttachment {
+  name: string;
+  url: string;
+  size: number;
+  mimeType: string;
+  uploadedAt: any;
+}
+
 export interface FinancialEntry extends BaseEntity {
   amount: number;
   taxAmount: number;
@@ -318,7 +326,7 @@ export interface FinancialEntry extends BaseEntity {
   vendor?: string;
   date: string;
   paymentMethod?: string;
-  attachments?: { name: string; url: string }[];
+  attachments?: FinancialAttachment[];
   type: 'INCOME' | 'EXPENSE';
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   clientId?: string;
