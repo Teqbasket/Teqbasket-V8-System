@@ -106,7 +106,9 @@ service cloud.firestore {
 
     match /bookings/{id=**} {
       allow read: if isStaff();
-      allow create: if true; // Public intake node
+      // CRITICAL FIX: Prohibit direct client-side creation. 
+      // All bookings must propagate through the rate-limited stabilizeBooking Server Action.
+      allow create: if false; 
       allow update: if isStaff();
     }
 
@@ -134,7 +136,9 @@ service cloud.firestore {
 
     match /reviews/{id=**} {
       allow read: if true; // Public feedback
-      allow write: if true; // Public submission (guarded by token in app logic)
+      // CRITICAL FIX: Prohibit direct client-side writes.
+      // Feedback must propagate through the submitPublicReview Server Action for moderation sync.
+      allow write: if false; 
     }
 
     // --- COMMUNICATION & TEMPLATE MESH ---
@@ -166,6 +170,7 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    // Suppression mesh is strictly internal
     match /newsletter_suppressions/{id=**} {
       allow read, write: if isStaff();
     }
