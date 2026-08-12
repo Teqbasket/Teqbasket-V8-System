@@ -18,15 +18,22 @@ export function useUser() {
       setUser(currentUser);
       setLoading(false);
       
-      // If client session exists but cookie might be missing (e.g. fresh login)
-      // we ensure the session is synced.
-      if (currentUser && !document.cookie.includes('__session')) {
-        const idToken = await currentUser.getIdToken();
-        await fetch('/api/auth/session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        });
+      /**
+       * WORKSTATION STABILIZATION:
+       * We check for a JS-readable 'active' flag to prevent an infinite fetch loop.
+       * The primary '__session' cookie is httpOnly and invisible to document.cookie.
+       */
+      if (currentUser && !document.cookie.includes('__apn_session_active=true')) {
+        try {
+          const idToken = await currentUser.getIdToken();
+          await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
+          });
+        } catch (e) {
+          console.warn('[AUTH MESH] Background session sync failed', e);
+        }
       }
     });
 
@@ -38,6 +45,8 @@ export function useUser() {
     try {
       await auth.signOut();
       await fetch('/api/auth/session', { method: 'DELETE' });
+      // Clear the active flag
+      document.cookie = '__apn_session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
       window.location.href = '/auth/login';
     } catch (error) {
       console.error('[AUTH MESH] Logout Error:', error);

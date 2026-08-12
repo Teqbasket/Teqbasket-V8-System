@@ -1,3 +1,4 @@
+
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';
@@ -34,6 +35,15 @@ export async function POST(request: Request) {
         maxAge: expiresIn,
         httpOnly: true,
         secure: true, // Always true for HTTPS workstation origins
+        path: '/',
+        sameSite: 'none',
+      });
+
+      // Set a JS-readable cookie to prevent infinite sync loops in the client hook
+      cookieStore.set('__apn_session_active', 'true', {
+        maxAge: expiresIn,
+        httpOnly: false, // Must be readable by use-user.ts
+        secure: true,
         path: '/',
         sameSite: 'none',
       });
@@ -96,6 +106,7 @@ export async function DELETE() {
 
   cookieStore.delete('__session');
   cookieStore.delete('__apn_session_id');
+  cookieStore.delete('__apn_session_active');
   cookieStore.delete('__apn_mfa_verified');
   
   return NextResponse.json({ status: 'success' });
