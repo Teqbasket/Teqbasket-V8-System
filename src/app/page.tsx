@@ -17,7 +17,8 @@ import {
   Loader2,
   CheckCircle2,
   Star,
-  Quote
+  Quote,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
@@ -73,15 +74,10 @@ export default function Home() {
           </div>
           
           <div className="hidden lg:flex items-center gap-10">
-            {['Solutions', 'Infrastructure', 'Team', 'Pricing', 'Reviews'].map((item) => (
-              <Link 
-                key={item} 
-                href={item === 'Team' ? '/team' : item === 'Pricing' ? '/pricing' : `#${item.toLowerCase()}`} 
-                className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
-              >
-                {item}
-              </Link>
-            ))}
+            <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
+            <Link href="/systems" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Systems</Link>
+            <Link href="/pricing" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
+            <Link href="/team" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Team</Link>
           </div>
 
           <div className="flex items-center gap-4">
@@ -187,7 +183,7 @@ export default function Home() {
                     ))}
                   </ul>
                   <div className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">
-                    Deep Dive Node <ArrowRight className="w-3 h-3" />
+                    Deep Dive Node <ArrowRight className="w-3" />
                   </div>
                 </GlassCard>
               ))}

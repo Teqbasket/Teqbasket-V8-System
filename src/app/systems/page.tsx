@@ -23,6 +23,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { GlassCard, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
 import type { ManagedContentNode } from '@/types/domain';
+import { Badge } from '@/components/ui/badge';
 
 export default function SystemsDirectory() {
   const { data: systems, loading } = useQueryMesh<ManagedContentNode>(
@@ -36,10 +37,8 @@ export default function SystemsDirectory() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background relative selection:bg-primary selection:text-primary-foreground">
-      {/* Atmospheric Propagation */}
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
 
-      {/* Navigation Handshake */}
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
@@ -52,11 +51,14 @@ export default function SystemsDirectory() {
             </div>
           </Link>
           
+          <div className="hidden lg:flex items-center gap-10">
+            <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
+            <Link href="/pricing" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
+            <Link href="/team" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Team</Link>
+          </div>
+
           <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden sm:block">
-              Portal Access
-            </Link>
-            <Link href="/dashboard">
+            <Link href="/dashboard"">
               <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary text-xs">
                 Launch Hub
                 <ChevronRight className="w-4 h-4 ml-2" />
@@ -67,7 +69,6 @@ export default function SystemsDirectory() {
       </GlassNav>
 
       <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
-        {/* Header Mesh */}
         <section className="text-center space-y-10 animate-fade-in-up">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
             Planetary Enterprise Infrastructure
@@ -132,22 +133,6 @@ export default function SystemsDirectory() {
             ))}
           </div>
         )}
-
-        {/* Global Capabilities Mesh */}
-        <section className="py-24 border-t border-border/30 grid grid-cols-1 md:grid-cols-4 gap-12">
-          {[
-            { icon: Zap, label: 'ERP Mesh', desc: 'Resource orchestration.' },
-            { icon: Users, label: 'CRM Mesh', desc: 'Identity relationship hub.' },
-            { icon: Database, label: 'Inventory', desc: 'Asset registry nodes.' },
-            { icon: CreditCard, label: 'POS/Payment', desc: 'Capital stabilization.' }
-          ].map((cap, i) => (
-            <div key={i} className="space-y-4">
-              <cap.icon className="w-6 h-6 text-primary" />
-              <h4 className="text-lg font-black tracking-tight">{cap.label}</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">{cap.desc}</p>
-            </div>
-          ))}
-        </section>
       </main>
 
       <footer className="py-20 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
@@ -166,5 +151,3 @@ export default function SystemsDirectory() {
     </div>
   );
 }
-
-import { Users, CreditCard } from 'lucide-react';

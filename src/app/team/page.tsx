@@ -9,7 +9,8 @@ import {
   Github, 
   ChevronRight,
   Mail,
-  Loader2
+  Loader2,
+  ArrowRight
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -33,10 +34,8 @@ export default function PublicTeamPage() {
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
-      {/* Background Mesh Propagation */}
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
 
-      {/* Liquid Navigation */}
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
@@ -49,9 +48,15 @@ export default function PublicTeamPage() {
             </div>
           </Link>
           
+          <div className="hidden lg:flex items-center gap-10">
+            <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
+            <Link href="/systems" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Systems</Link>
+            <Link href="/pricing" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
+          </div>
+
           <div className="flex items-center gap-4">
             <Link href="/dashboard">
-              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary text-xs">
+              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-xs">
                 Command Center
                 <ChevronRight className="w-4 h-4 ml-2" />
               </GlassButton>
@@ -61,7 +66,6 @@ export default function PublicTeamPage() {
       </GlassNav>
 
       <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
-        {/* Hero Section */}
         <section className="text-center space-y-10 animate-fade-in-up">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
             The Neural Collective
@@ -171,5 +175,3 @@ export default function PublicTeamPage() {
     </div>
   );
 }
-
-import { ArrowRight } from 'lucide-react';

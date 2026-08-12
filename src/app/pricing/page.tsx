@@ -43,6 +43,12 @@ export default function PricingPage() {
             </div>
           </Link>
           
+          <div className="hidden lg:flex items-center gap-10">
+            <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
+            <Link href="/systems" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Systems</Link>
+            <Link href="/team" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Team</Link>
+          </div>
+
           <div className="flex items-center gap-4">
             <Link href="/dashboard">
               <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-xs">
@@ -134,7 +140,6 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* Comparison Section */}
         <section className="py-24 text-center space-y-20 border-t border-border/30">
           <div className="space-y-6">
             <h2 className="text-4xl font-black tracking-tighter">Ecosystem Assurance</h2>
