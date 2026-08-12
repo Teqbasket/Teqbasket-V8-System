@@ -182,9 +182,9 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                  <div className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">
+                  <Link href={`/services/${service.slug}`} className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">
                     Deep Dive Node <ArrowRight className="w-3" />
-                  </div>
+                  </Link>
                 </GlassCard>
               ))}
             </div>
@@ -248,9 +248,9 @@ export default function Home() {
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">&copy; {new Date().getFullYear()} APN GLOBAL • FORENSIC BUSINESS OS</p>
           
           <div className="flex gap-10 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-            {['Privacy', 'Terms', 'Security', 'Registry'].map(link => (
-              <Link key={link} href={`/${link.toLowerCase()}`} className="hover:text-primary transition-colors">{link}</Link>
-            ))}
+            <Link href="/legal/privacy-policy" className="hover:text-primary transition-colors">Privacy</Link>
+            <Link href="/legal/terms-and-conditions" className="hover:text-primary transition-colors">Terms</Link>
+            <Link href="/dashboard/security" className="hover:text-primary transition-colors">Security</Link>
           </div>
         </div>
       </footer>
