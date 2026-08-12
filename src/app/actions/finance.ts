@@ -203,7 +203,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
     
-    // Idempotency check: Ensure we don't process a payment twice
+    // ATOMIC TRANSACTION: Ensure invoice status update and income creation are synchronized
     const result = await adminDb.runTransaction(async (transaction) => {
       const invoiceDoc = await transaction.get(invoiceRef);
       if (!invoiceDoc.exists) throw new Error('Invoice not found');
@@ -211,6 +211,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       const invoice = invoiceDoc.data()!;
       if (invoice.status === 'PAID') return { alreadyPaid: true };
 
+      // 1. Update Invoice Node
       transaction.update(invoiceRef, {
         status: 'PAID',
         amountPaid: invoice.total,
@@ -218,6 +219,27 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
         stripeSessionId,
         paymentIntentId,
         updatedAt: timestamp
+      });
+
+      // 2. Create Income Node (Inside same transaction)
+      const incomeSerial = Math.floor(Math.random() * 1000000);
+      const incomeId = generateAPNId('INC', incomeSerial);
+      const incomeRef = adminDb.collection('income').doc();
+
+      transaction.set(incomeRef, {
+        displayId: incomeId,
+        invoiceId,
+        projectId: invoice.projectId || null,
+        amount: invoice.amount,
+        taxAmount: invoice.tax,
+        status: 'APPROVED',
+        category: invoice.category === 'RENEWAL' ? 'Recurring Revenue' : 'Invoiced Revenue',
+        description: `Payment for Invoice ${invoice.displayId}`,
+        paymentMethod: 'Stripe',
+        createdBy: 'stripe-webhook',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
       });
 
       return { alreadyPaid: false, invoice };
@@ -230,28 +252,10 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
 
     const invoice = result.invoice!;
 
+    // Post-Transaction Infrastructure Updates
     if (invoice.metadata?.nodeType === 'RENEWAL_INVOICE' && invoice.metadata?.renewalTargetId) {
       await extendDomainTerminus('system-automation', invoice.metadata.renewalTargetId, invoice.metadata.renewalType);
     }
-
-    const incomeSerial = Math.floor(Math.random() * 1000000);
-    const incomeId = generateAPNId('INC', incomeSerial);
-
-    await adminDb.collection('income').add({
-      displayId: incomeId,
-      invoiceId,
-      projectId: invoice.projectId || null,
-      amount: invoice.amount,
-      taxAmount: invoice.tax,
-      status: 'APPROVED',
-      category: invoice.category === 'RENEWAL' ? 'Recurring Revenue' : 'Invoiced Revenue',
-      description: `Payment for Invoice ${invoice.displayId}`,
-      paymentMethod: 'Stripe',
-      createdBy: 'stripe-webhook',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    });
 
     const adminEmail = 'teqbasketcanada@gmail.com';
     const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();

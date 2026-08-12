@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -43,7 +42,7 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
   const startTime = admin.firestore.Timestamp.now();
   const logId = adminDb.collection('automationLogs').doc().id;
   const actionsPerformed: any[] = [];
-  let status: AutomationLogStatus = 'SUCCESS';
+  let executionStatus: AutomationLogStatus = 'SUCCESS';
   let errorSummary = '';
 
   const actions = rule.actions || [];
@@ -108,13 +107,16 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
       actionsPerformed.push({ type: action.type, status: 'SUCCESS' });
     } catch (e: any) {
       console.warn(`[AUTOMATION] Action ${action.type} failed in rule ${rule.displayId}`, e);
-      status = 'PARTIAL';
+      executionStatus = 'PARTIAL';
       errorSummary += `Action ${action.type} failed: ${e.message}. `;
       actionsPerformed.push({ type: action.type, status: 'FAILURE', error: e.message });
     }
   }
 
-  // 1. Stabilize Forensic Log
+  // 1. Final Status Resolution
+  const finalStatus = errorSummary ? (actionsPerformed.every(a => a.status === 'FAILURE') ? 'FAILURE' : 'PARTIAL') : 'SUCCESS';
+
+  // 2. Stabilize Forensic Log
   const endTime = admin.firestore.Timestamp.now();
   const serial = Math.floor(Math.random() * 1000000);
   const displayId = generateAPNId('DOC', serial);
@@ -129,7 +131,7 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
     resourceId,
     startTime,
     endTime,
-    status: errorSummary && status === 'SUCCESS' ? 'FAILURE' : status,
+    status: finalStatus,
     errorSummary: errorSummary || null,
     actionsPerformed,
     retryCount: 0,
@@ -138,14 +140,14 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
     isDeleted: false
   });
 
-  // 2. Forensic Audit
+  // 3. Forensic Audit
   await logAuditEvent({
     actorUid: 'system-automation',
     actorEmail: 'kernel@apn.com',
     action: 'AUTOMATION_RULE_EXECUTED',
     resource: 'automationRules',
     resourceId: rule.id,
-    status: status === 'SUCCESS' ? 'success' : 'failure',
+    status: finalStatus === 'SUCCESS' ? 'success' : 'failure',
     metadata: { trigger: rule.trigger, targetResource: resource, targetId: resourceId, logId }
   });
 }

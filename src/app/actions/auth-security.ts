@@ -55,11 +55,12 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) {
-      // Record generic failure for audit
+      // PROACTIVE BRUTE FORCE DETECTION: Record failure for non-existent identity node
       await adminDb.collection('securityEvents').add({
-        type: 'AUTH_FAILURE_UNKNOWN',
+        type: 'AUTH_FAILURE_UNKNOWN_USER',
         email,
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        reason: 'Attempt to authenticate on non-existent identity node',
         ...metadata
       });
       return;
