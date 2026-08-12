@@ -8,13 +8,13 @@ import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
-import type { TaskStatus } from '@/types/domain';
+import type { TaskStatus, Task, ChecklistItem } from '@/types/domain';
 
 /**
  * APN Task Management Kernel
  */
 
-export async function createTaskNode(data: any) {
+export async function createTaskNode(data: Partial<Task>) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
@@ -30,23 +30,41 @@ export async function createTaskNode(data: any) {
       ...data,
       displayId,
       creatorId: actorUid,
+      status: 'TODO',
       reviewState: 'PENDING',
+      progress: 0,
+      trackedHours: 0,
+      estimatedHours: data.estimatedHours || 0,
+      checklist: data.checklist || [],
+      attachments: [],
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     });
 
-    if (data.assignees?.length > 0) {
+    if (data.assignees && data.assignees.length > 0) {
       for (const uid of data.assignees) {
         await dispatchNotification('TASK_ASSIGNMENT', uid, {
           title: data.title,
           displayId,
           priority: data.priority,
           resource: 'tasks',
-          resourceId: docRef.id
+          resourceId: docRef.id,
+          projectId: data.projectId,
+          projectTitle: data.projectTitle
         });
       }
     }
+
+    await logAuditEvent({
+      actorUid: actorUid,
+      actorEmail: 'system-admin',
+      action: 'TASK_CREATE',
+      resource: 'tasks',
+      resourceId: docRef.id,
+      status: 'success',
+      metadata: { displayId, title: data.title, projectId: data.projectId }
+    });
 
     return { success: true, id: docRef.id };
   } catch (error: any) {
@@ -54,18 +72,15 @@ export async function createTaskNode(data: any) {
   }
 }
 
-export async function submitTaskForReview(taskId: string) {
+export async function updateTaskNode(taskId: string, data: Partial<Task>) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    const taskRef = adminDb.collection('tasks').doc(taskId);
-    const taskDoc = await taskRef.get();
-    if (!taskDoc.exists) throw new Error('Task not found');
-
-    await taskRef.update({
-      status: 'SUBMITTED',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await adminDb.collection('tasks').doc(taskId).update({
+      ...data,
+      updatedAt: timestamp
     });
 
     return { success: true };
@@ -74,7 +89,48 @@ export async function submitTaskForReview(taskId: string) {
   }
 }
 
-export async function reviewTask(taskId: string, decision: 'approve' | 'request_changes', feedback: string) {
+export async function submitTaskForReview(taskId: string, report: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const taskDoc = await taskRef.get();
+    if (!taskDoc.exists) throw new Error('Task not found');
+
+    const taskData = taskDoc.data()!;
+
+    await taskRef.update({
+      status: 'SUBMITTED',
+      submissionReport: report,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Notify Project Team / Admins
+    // We target the project lead or admins who can review tasks
+    const adminsSnap = await adminDb.collection('users')
+      .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO'])
+      .limit(5)
+      .get();
+
+    for (const adminDoc of adminsSnap.docs) {
+      await dispatchNotification('TASK_REVIEW_DECISION', adminDoc.id, {
+        displayId: taskData.displayId,
+        title: taskData.title,
+        decision: 'pending_review',
+        resource: 'tasks',
+        resourceId: taskId,
+        severity: 'info'
+      });
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function reviewTaskDecision(taskId: string, decision: 'approve' | 'request_changes', feedback: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -83,12 +139,103 @@ export async function reviewTask(taskId: string, decision: 'approve' | 'request_
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const status: TaskStatus = decision === 'approve' ? 'APPROVED' : 'CHANGES_REQUESTED';
-    
-    await adminDb.collection('tasks').doc(taskId).update({
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const taskDoc = await taskRef.get();
+    if (!taskDoc.exists) throw new Error('Task node not resolved.');
+    const taskData = taskDoc.data()!;
+
+    await taskRef.update({
       status,
       reviewState: decision === 'approve' ? 'APPROVED' : 'CHANGES_REQUESTED',
       reviewFeedback: feedback,
       reviewedBy: adminUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    // Log Activity
+    await adminDb.collection('tasks').doc(taskId).collection('activity').add({
+      type: 'REVIEW_DECISION',
+      content: `Task ${decision}d. Feedback: ${feedback}`,
+      actorUid: adminUid,
+      createdAt: timestamp
+    });
+
+    // Notify Assignees
+    if (taskData.assignees) {
+      for (const uid of taskData.assignees) {
+        await dispatchNotification('TASK_REVIEW_DECISION', uid, {
+          displayId: taskData.displayId,
+          title: taskData.title,
+          decision,
+          feedback,
+          resource: 'tasks',
+          resourceId: taskId,
+          severity: decision === 'approve' ? 'success' : 'warning'
+        });
+      }
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function addTaskComment(taskId: string, content: string, isInternal: boolean = false) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const userDoc = await adminDb.collection('users').doc(actorUid).get();
+    const authorName = userDoc.data()?.displayName || 'Unknown Officer';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    await adminDb.collection('tasks').doc(taskId).collection('comments').add({
+      authorUid: actorUid,
+      authorName,
+      content,
+      isInternal,
+      createdAt: timestamp
+    });
+
+    await adminDb.collection('tasks').doc(taskId).update({
+      updatedAt: timestamp
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function toggleChecklistItem(taskId: string, itemId: string, completed: boolean) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const taskDoc = await taskRef.get();
+    if (!taskDoc.exists) throw new Error('Task not found');
+
+    const checklist: ChecklistItem[] = taskDoc.data()?.checklist || [];
+    const updatedChecklist = checklist.map(item => {
+      if (item.id === itemId) {
+        return {
+          ...item,
+          completed,
+          completedBy: completed ? actorUid : null,
+          completedAt: completed ? admin.firestore.FieldValue.serverTimestamp() : null
+        };
+      }
+      return item;
+    });
+
+    await taskRef.update({
+      checklist: updatedChecklist,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 

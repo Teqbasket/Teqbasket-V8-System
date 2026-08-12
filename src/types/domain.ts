@@ -168,8 +168,48 @@ export interface Project extends BaseEntity {
 export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';
 export type TaskReviewState = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
 
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  completed: boolean;
+  completedBy?: string;
+  completedAt?: any;
+}
+
+export interface TaskAttachment {
+  id: string;
+  fileName: string;
+  url: string;
+  size: number;
+  mimeType: string;
+  uploadedBy: string;
+  uploadedAt: any;
+}
+
+export interface TaskComment {
+  id: string;
+  authorUid: string;
+  authorName: string;
+  content: string;
+  createdAt: any;
+  isInternal: boolean;
+}
+
+export interface TaskActivity {
+  id: string;
+  type: string;
+  content: string;
+  actorUid: string;
+  actorName: string;
+  createdAt: any;
+}
+
 export interface Task extends BaseEntity {
   projectId: string;
+  projectTitle?: string;
+  clientId: string;
+  clientName?: string;
+  systemId?: string; // Links to project area/portal
   title: string;
   description: string;
   assignees: string[]; 
@@ -177,7 +217,16 @@ export interface Task extends BaseEntity {
   status: TaskStatus;
   reviewState: TaskReviewState;
   reviewFeedback?: string;
-  trackedHours?: number;
+  startDate?: any;
+  dueDate?: any;
+  estimatedHours: number;
+  trackedHours: number;
+  checklist: ChecklistItem[];
+  attachments: TaskAttachment[];
+  internalNotes?: string;
+  submissionReport?: string;
+  reviewedBy?: string;
+  reviewedAt?: any;
 }
 
 // =========================================================================
