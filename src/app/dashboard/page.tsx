@@ -25,7 +25,8 @@ import {
   ShieldAlert,
   Activity,
   ArrowRight,
-  Sparkles
+  Sparkles,
+  Bell
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -263,7 +264,7 @@ function PersonnelHub({
             <CardContent className="p-8 pt-0 space-y-6">
                {activity.slice(0, 5).map((log, i) => (
                  <div key={i} className="flex gap-4 group">
-                    <div className="w-1.5 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-primary border-2 border-background" /></div>
+                    <div className="w-1.5 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary border-2 border-background" /></div>
                     <div className="pb-6 space-y-1.5">
                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
                        <p className="text-xs font-bold text-muted-foreground leading-tight">Synchronized: {log.resource}</p>
@@ -428,6 +429,9 @@ function ExecutiveHub({
   );
 }
 
+// Stable static constraints to prevent listener storms
+const STATIC_CONSTRAINTS = [where('isDeleted', '==', false)];
+
 export default function DashboardHub() {
   const { hasPermission, profile } = usePermissions();
   const { user } = useUser();
@@ -438,7 +442,6 @@ export default function DashboardHub() {
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
   // 1. Data Synchronization Mesh
-  // For clients: strictly isolate projects where status != PLANNING
   const projectConstraints = useMemo(() => {
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
@@ -448,22 +451,29 @@ export default function DashboardHub() {
     return base;
   }, [isClient, user?.uid]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', [where('isDeleted', '==', false)]);
-  const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)]);
-  const { data: staff } = useQueryMesh<any>('staff_members');
-  const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
-  const { data: activity } = useQueryMesh<any>('auditLogs', [], 10);
-  const { data: security } = useQueryMesh<any>('securityEvents', [], 5);
-  
-  const { data: income } = useQueryMesh<any>('income');
-  const { data: expenses } = useQueryMesh<any>('expenses');
-  const { data: invoices } = useQueryMesh<any>('invoices');
+  const notificationConstraints = useMemo(() => [
+    where('recipientUid', '==', user?.uid || ''), 
+    where('status', '==', 'unread')
+  ], [user?.uid]);
 
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
+  const timeEntryConstraints = useMemo(() => [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
-  ]);
+  ], [user?.uid]);
+
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
+  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
+  const { data: clients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
+  const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS);
+  const { data: notifications } = useQueryMesh<any>('notifications', notificationConstraints, 10);
+  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
+  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
+  
+  const { data: income } = useQueryMesh<any>('income', STATIC_CONSTRAINTS);
+  const { data: expenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS);
+  const { data: invoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
+
+  const { data: timeEntries } = useQueryMesh<any>('timeEntries', timeEntryConstraints);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
