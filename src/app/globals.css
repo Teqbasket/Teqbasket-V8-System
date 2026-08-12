@@ -1,88 +1,85 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* APN WebWorks Brand Tokens - Light Node */
+    /* APN BRAND NODES - RAW COORDINATES */
+    --apn-navy: 212 82% 18%;   /* #082A52 */
+    --apn-cyan: 185 87% 40%;   /* #0DAFBE */
+    --apn-lime: 75 74% 48%;    /* #A6D420 */
+
+    /* SEMANTIC MAPPING - LIGHT NODE */
     --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --foreground: 212 82% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 212 82% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 212 82% 10%;
 
-    /* Brand Colors */
-    --primary: 221 83% 53%; /* Tech Blue */
+    /* Brand Tokens */
+    --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 215 20% 65%; /* Professional Slate */
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 215 25% 90%;
+    --secondary-foreground: var(--apn-navy);
 
-    --accent: 199 89% 48%; /* Bright Cyan */
-    --accent-foreground: 222 47% 11%;
+    --accent: var(--apn-cyan);
+    --accent-foreground: 210 40% 98%;
 
-    /* Semantic Feedback Nodes */
-    --success: 142 71% 45%;
-    --success-foreground: 210 40% 98%;
-    
+    --success: var(--apn-lime);
+    --success-foreground: 212 82% 10%;
+
+    --info: var(--apn-cyan);
+    --info-foreground: 210 40% 98%;
+
     --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 11%;
+    --warning-foreground: 212 82% 10%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --info: 221 83% 53%;
-    --info-foreground: 210 40% 98%;
+    --muted: 214 20% 92%;
+    --muted-foreground: 212 20% 45%;
 
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
-
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --border: 212 30% 90%;
+    --input: 212 30% 90%;
+    --ring: var(--apn-navy);
 
     --radius: 1.25rem;
   }
 
   .dark {
-    /* APN WebWorks Brand Tokens - Dark Node */
-    --background: 222 47% 2%;
+    /* SEMANTIC MAPPING - DARK NODE */
+    --background: 212 82% 3%;
     --foreground: 210 40% 98%;
 
-    --card: 222 47% 4%;
+    --card: 212 82% 5%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 222 47% 4%;
+    --popover: 212 82% 5%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 212 82% 65%; /* Lightened Navy for visibility */
+    --primary-foreground: 212 82% 10%;
 
-    --secondary: 217 33% 18%;
+    --secondary: 212 40% 15%;
     --secondary-foreground: 210 40% 98%;
 
-    --accent: 199 89% 48%;
-    --accent-foreground: 210 40% 98%;
+    --accent: var(--apn-cyan);
+    --accent-foreground: 212 82% 10%;
 
-    --success: 142 71% 45%;
-    --success-foreground: 210 40% 98%;
+    --success: var(--apn-lime);
+    --success-foreground: 212 82% 10%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 11%;
+    --muted: 212 40% 15%;
+    --muted-foreground: 212 20% 65%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-
-    --muted: 217 33% 18%;
-    --muted-foreground: 215 20% 65%;
-
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 224 76% 48%;
+    --border: 212 40% 18%;
+    --input: 212 40% 18%;
+    --ring: var(--apn-cyan);
   }
 }
 
@@ -94,19 +91,14 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  /* High-Contrast Global Focus Node */
   :focus-visible {
     @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 }
 
 @layer utilities {
-  .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-primary focus:text-primary-foreground focus:px-6 focus:py-3 focus:rounded-2xl focus:shadow-2xl focus:font-black focus:uppercase focus:text-xs focus:tracking-widest;
-  }
-
   .glass-card {
-    @apply bg-card/75 backdrop-blur-xl border border-white/20 dark:border-white/5 shadow-2xl;
+    @apply bg-card/75 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-2xl;
   }
   
   .glass-nav {
@@ -115,34 +107,14 @@
 
   .liquid-mesh {
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--primary), 0.15) 0, transparent 50%),
-      radial-gradient(at 50% 0%, hsla(var(--accent), 0.1) 0, transparent 50%),
-      radial-gradient(at 100% 0%, hsla(var(--primary), 0.15) 0, transparent 50%);
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.1) 0, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.1) 0, transparent 50%);
     @apply animate-liquid;
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary animate-gradient-text;
-  }
-
-  .animate-urgent-glow {
-    animation: urgent-glow 2s ease-in-out infinite;
-  }
-}
-
-/* Reduced Motion Protocol */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-delay: -1ms !important;
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    background-attachment: initial !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0s !important;
-    transition-delay: 0s !important;
-  }
-  .animate-liquid, .animate-gradient-text, .animate-fade-in-up {
-    animation: none !important;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-success animate-gradient-text;
   }
 }
 
@@ -159,11 +131,6 @@
   100% { transform: scale(1) translate(0px, 0px); }
 }
 
-@keyframes urgent-glow {
-  0%, 100% { box-shadow: 0 0 0px hsla(var(--destructive), 0.2); border-color: hsla(var(--destructive), 0.1); }
-  50% { box-shadow: 0 0 15px hsla(var(--destructive), 0.4); border-color: hsla(var(--destructive), 0.6); }
-}
-
 .animate-gradient-text {
   background-size: 200% auto;
   animation: gradient-text 8s linear infinite;
@@ -171,30 +138,4 @@
 
 .animate-liquid {
   animation: liquid 20s ease-in-out infinite;
-}
-
-/* Document / Print Optimization */
-@media print {
-  @page {
-    size: A4;
-    margin: 0;
-  }
-  body {
-    background-color: white !important;
-    color: black !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-  .print-hidden, .print\:hidden {
-    display: none !important;
-  }
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  .glass-card {
-    background-color: white !important;
-    backdrop-filter: none !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
 }

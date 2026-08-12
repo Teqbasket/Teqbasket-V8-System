@@ -17,6 +17,10 @@ export default {
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        /* APN RAW BRAND COLORS */
+        'apn-navy': 'hsl(var(--apn-navy))',
+        'apn-cyan': 'hsl(var(--apn-cyan))',
+        'apn-lime': 'hsl(var(--apn-lime))',
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
@@ -63,11 +67,6 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
         xl: 'calc(var(--radius) + 0.5rem)',
         '2xl': 'calc(var(--radius) + 1rem)',
-      },
-      transitionDuration: {
-        fast: 'var(--duration-fast)',
-        normal: 'var(--duration-normal)',
-        slow: 'var(--duration-slow)',
       },
       keyframes: {
         'fade-in-up': {
