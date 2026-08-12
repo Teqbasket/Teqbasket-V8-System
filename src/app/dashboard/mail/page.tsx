@@ -412,7 +412,10 @@ export default function MailCenter() {
                   <span className="hidden sm:inline">Propagate Dispatch</span>
                   <span className="sm:hidden">Send</span>
                 </Button>
-                <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12"><Paperclip className="w-5 h-5" /></Button>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12"><RotateCcw className="w-5 h-5" /></Button>
+                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12"><Paperclip className="w-5 h-5" /></Button>
+                </div>
               </footer>
             </CardContent>
           </Card>

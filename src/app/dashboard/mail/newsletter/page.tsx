@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -13,17 +12,18 @@ import {
   Loader2, 
   Download, 
   Plus, 
-  MoreVertical,
-  XCircle,
-  CheckCircle2,
-  FileSearch,
-  ChevronRight,
-  Target,
-  Layers,
-  Inbox,
-  Send,
-  Zap,
-  Tag
+  MoreVertical, 
+  XCircle, 
+  CheckCircle2, 
+  FileSearch, 
+  ChevronRight, 
+  Target, 
+  Layers, 
+  Inbox, 
+  Send, 
+  Zap, 
+  Tag, 
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -323,5 +323,3 @@ export default function NewsletterHub() {
     </div>
   );
 }
-
-import { RotateCcw } from 'lucide-react';

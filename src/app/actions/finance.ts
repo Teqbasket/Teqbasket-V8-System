@@ -64,6 +64,39 @@ export async function createFinancialEntry(data: any) {
   }
 }
 
+export async function adjudicateFinancialEntry(id: string, type: 'INCOME' | 'EXPENSE', status: 'APPROVED' | 'REJECTED') {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_APPROVE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const collection = type === 'INCOME' ? 'income' : 'expenses';
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await adminDb.collection(collection).doc(id).update({
+      status,
+      adjudicatedBy: actorUid,
+      adjudicatedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'finance-admin',
+      action: `${type}_ADJUDICATE_${status}`,
+      resource: collection,
+      resourceId: id,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function createInvoiceNode(data: any) {
   try {
     const adminUid = await getVerifiedUid();
