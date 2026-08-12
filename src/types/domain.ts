@@ -117,6 +117,32 @@ export interface LeaveRequest extends BaseEntity {
 }
 
 // =========================================================================
+// TIME & ATTENDANCE MESH
+// =========================================================================
+
+export type TimerStatus = 'RUNNING' | 'IDLE' | 'COMPLETED';
+
+export interface TimeSegment {
+  startTime: any;
+  endTime?: any;
+  durationSeconds?: number;
+}
+
+export interface TimeEntry extends BaseEntity {
+  userId: string;
+  taskId: string;
+  projectId: string;
+  date: string; // yyyy-MM-dd
+  totalSeconds: number;
+  status: TimerStatus;
+  activeStartTime?: any;
+  isManual: boolean;
+  isOvertime: boolean;
+  segments: TimeSegment[];
+  editHistory: any[];
+}
+
+// =========================================================================
 // PROJECT & MISSION MESH
 // =========================================================================
 

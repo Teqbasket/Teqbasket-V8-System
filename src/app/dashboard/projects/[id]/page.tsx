@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -39,7 +40,10 @@ import {
   SendHorizontal,
   Layers,
   Search,
-  Filter
+  Filter,
+  Play,
+  Pause,
+  StopCircle
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
@@ -69,6 +73,7 @@ import { format } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useAudio } from '@/hooks/use-audio';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { completeProjectNode } from '@/app/actions/project-management';
 import { 
@@ -79,6 +84,7 @@ import {
   addTaskComment,
   updateTaskNode 
 } from '@/app/actions/task-management';
+import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 
@@ -104,6 +110,7 @@ export default function ProjectDetailNode() {
   const router = useRouter();
   const { user } = useUser();
   const { toast } = useToast();
+  const { triggerSound } = useAudio();
   const { profile, hasPermission } = usePermissions();
   
   const [activeTab, setActiveTab] = useState('overview');
@@ -111,6 +118,7 @@ export default function ProjectDetailNode() {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [timerLoading, setTimerLoading] = useState(false);
   
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -138,6 +146,12 @@ export default function ProjectDetailNode() {
   const { data: allProjects } = useQueryMesh<any>('projects');
   const { data: allClients } = useQueryMesh<any>('clients');
   const { data: systems } = useQueryMesh<any>('managed_content', [where('category', '==', 'SYSTEM')]);
+  
+  // Real-time daily time entry for the user
+  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
+    where('userId', '==', user?.uid || ''),
+    where('date', '==', format(new Date(), 'yyyy-MM-dd'))
+  ]);
 
   // Sync Task Form Project Context
   useEffect(() => {
@@ -181,7 +195,6 @@ export default function ProjectDetailNode() {
     if (result.success) {
       toast({ title: "Task Initialized", description: `Node ${result.displayId} propagated.` });
       setIsTaskDialogOpen(false);
-      // Reset to current project context
       setTaskForm({ 
         title: '', description: '', priority: 'NORMAL', assignees: [], 
         estimatedHours: 0, startDate: '', dueDate: '', systemId: '', 
@@ -203,7 +216,7 @@ export default function ProjectDetailNode() {
   };
 
   const handleClientChange = (clientId: string) => {
-    setTaskForm(prev => ({ ...prev, clientId, projectId: '' })); // Reset project when client changes to enforce filtering
+    setTaskForm(prev => ({ ...prev, clientId, projectId: '' })); 
   };
 
   const filteredProjectOptions = useMemo(() => {
@@ -233,6 +246,28 @@ export default function ProjectDetailNode() {
     setIsProcessing(false);
   };
 
+  const handleToggleTimer = async (task: any) => {
+    if (!user) return;
+    setTimerLoading(true);
+    
+    const activeEntry = timeEntries.find((e: any) => e.taskId === task.id);
+    const isRunning = activeEntry?.status === 'RUNNING';
+
+    try {
+      if (isRunning) {
+        await pauseTimer(user.uid, task.id);
+        triggerSound('RECEIVED');
+        toast({ title: "Timer Paused", description: "Audit segment stabilized." });
+      } else {
+        await startTimer(user.uid, task.id, id as string);
+        triggerSound('SENT');
+        toast({ title: "Timer Active", description: "High-precision segment initialized." });
+      }
+    } finally {
+      setTimerLoading(false);
+    }
+  };
+
   if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
@@ -254,7 +289,6 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* Lifecycle Progress Bar */}
       <Card className="border-none glass-card bg-secondary/5 border border-border/50 overflow-hidden hidden md:block">
          <CardContent className="p-10">
             <div className="relative flex justify-between items-center min-w-[1000px] overflow-x-auto pb-6">
@@ -405,49 +439,56 @@ export default function ProjectDetailNode() {
                  <EmptyState icon={ClipboardCheck} title="Ledger Quiescent" description="No technical tasks have been initialized for this production mesh." />
                ) : (
                  <div className="grid grid-cols-1 gap-4">
-                   {tasks.map((task: any) => (
-                     <Card 
-                      key={task.id} 
-                      onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }}
-                      className="border-none glass-card group cursor-pointer hover:bg-primary/[0.02] hover:scale-[1.01] transition-all duration-500 overflow-hidden"
-                     >
-                        <CardContent className="p-6 md:p-8 flex items-center justify-between">
-                           <div className="flex items-center gap-6 flex-1 min-w-0">
-                              <div className={cn(
-                                "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-500",
-                                task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : 
-                                task.priority === 'URGENT' || task.priority === 'CRITICAL' ? "bg-destructive/10 border-destructive/20 text-destructive" :
-                                "bg-primary/5 border-primary/20 text-primary group-hover:scale-110"
-                              )}>
-                                 {task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
-                              </div>
-                              <div className="min-w-0">
-                                 <div className="flex items-center gap-3">
-                                    <h4 className="text-lg font-black tracking-tight truncate group-hover:text-primary transition-colors">{task.title}</h4>
-                                    <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{task.displayId}</Badge>
-                                 </div>
-                                 <div className="flex items-center gap-4 mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                    <span className="flex items-center gap-1.5"><StatusIndicator status={task.status === 'APPROVED' ? 'success' : task.status === 'BLOCKED' ? 'error' : 'pending'} label={task.status} showDot={false} /></span>
-                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {task.dueDate ? format(new Date(task.dueDate), 'MMM dd') : 'No Due Date'}</span>
-                                    <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {task.assignees?.length || 0} Assignees</span>
-                                 </div>
-                              </div>
-                           </div>
-                           <div className="flex items-center gap-8 shrink-0">
-                              <div className="text-right hidden sm:block">
-                                 <p className="text-[9px] font-black uppercase opacity-60">Completion Mesh</p>
-                                 <div className="flex items-center gap-3 mt-1">
-                                    <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden">
-                                       <div className="h-full bg-primary" style={{ width: `${task.checklist?.length ? (task.checklist.filter((i: any) => i.completed).length / task.checklist.length) * 100 : 0}%` }} />
-                                    </div>
-                                    <span className="text-[10px] font-black text-primary">{task.checklist?.filter((i: any) => i.completed).length || 0}/{task.checklist?.length || 0}</span>
-                                 </div>
-                              </div>
-                              <ChevronRight className="w-5 h-5 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-                           </div>
-                        </CardContent>
-                     </Card>
-                   ))}
+                   {tasks.map((task: any) => {
+                     const isBeingTimed = timeEntries?.some((e: any) => e.taskId === task.id && e.status === 'RUNNING');
+                     return (
+                       <Card 
+                        key={task.id} 
+                        onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }}
+                        className={cn(
+                          "border-none glass-card group cursor-pointer hover:bg-primary/[0.02] hover:scale-[1.01] transition-all duration-500 overflow-hidden",
+                          isBeingTimed && "ring-2 ring-primary ring-offset-4"
+                        )}
+                       >
+                          <CardContent className="p-6 md:p-8 flex items-center justify-between">
+                             <div className="flex items-center gap-6 flex-1 min-w-0">
+                                <div className={cn(
+                                  "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-500",
+                                  task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : 
+                                  task.priority === 'URGENT' || task.priority === 'CRITICAL' ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                                  "bg-primary/5 border-primary/20 text-primary group-hover:scale-110",
+                                  isBeingTimed && "animate-pulse shadow-[0_0_20px_rgba(var(--primary),0.3)]"
+                                )}>
+                                   {isBeingTimed ? <Timer className="w-6 h-6 animate-spin-slow" /> : task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
+                                </div>
+                                <div className="min-w-0">
+                                   <div className="flex items-center gap-3">
+                                      <h4 className="text-lg font-black tracking-tight truncate group-hover:text-primary transition-colors">{task.title}</h4>
+                                      <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{task.displayId}</Badge>
+                                   </div>
+                                   <div className="flex items-center gap-4 mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                      <span className="flex items-center gap-1.5"><StatusIndicator status={task.status === 'APPROVED' ? 'success' : task.status === 'BLOCKED' ? 'error' : 'pending'} label={task.status} showDot={false} /></span>
+                                      <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {task.dueDate ? format(new Date(task.dueDate), 'MMM dd') : 'No Due Date'}</span>
+                                      <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {task.assignees?.length || 0} Assignees</span>
+                                   </div>
+                                </div>
+                             </div>
+                             <div className="flex items-center gap-8 shrink-0">
+                                <div className="text-right hidden sm:block">
+                                   <p className="text-[9px] font-black uppercase opacity-60">Completion Mesh</p>
+                                   <div className="flex items-center gap-3 mt-1">
+                                      <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden">
+                                         <div className="h-full bg-primary" style={{ width: `${task.checklist?.length ? (task.checklist.filter((i: any) => i.completed).length / task.checklist.length) * 100 : 0}%` }} />
+                                      </div>
+                                      <span className="text-[10px] font-black text-primary">{task.checklist?.filter((i: any) => i.completed).length || 0}/{task.checklist?.length || 0}</span>
+                                   </div>
+                                </div>
+                                <ChevronRight className="w-5 h-5 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                             </div>
+                          </CardContent>
+                       </Card>
+                     );
+                   })}
                  </div>
                )}
             </TabsContent>
@@ -459,7 +500,7 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* Task Initiation Dialog - ADVANCED */}
+      {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -467,7 +508,7 @@ export default function ProjectDetailNode() {
                 <Plus className="w-8 h-8 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black tracking-tight">Task Injection</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Orchestrate high-fidelity technical requirements with intelligent entity resolution.</DialogDescription>
+             <DialogDescription className="text-lg font-medium">Orchestrate high-fidelity technical requirements.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
@@ -498,280 +539,208 @@ export default function ProjectDetailNode() {
                          </Select>
                       </div>
                    </div>
-
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Area (System)</Label>
-                      <Select value={taskForm.systemId} onValueChange={v => setTaskForm({...taskForm, systemId: v})}>
-                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Project Area / System" /></SelectTrigger>
-                         <SelectContent className="rounded-2xl">
-                            {systems.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
-                            <SelectItem value="NONE">General Infrastructure</SelectItem>
-                         </SelectContent>
-                      </Select>
-                   </div>
                 </div>
 
                 <div className="space-y-6">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assignee Mesh</Label>
-                      <div className="flex flex-wrap gap-2 p-3 bg-secondary/10 rounded-2xl min-h-[50px] border border-border/50">
-                        {taskForm.assignees.map(uid => (
-                          <Badge key={uid} variant="secondary" className="gap-1.5 py-1 px-2 rounded-lg bg-background border-border/50">
-                            {staffMembers.find((s: any) => s.uid === uid)?.name}
-                            <X className="w-3 h-3 cursor-pointer" onClick={() => setTaskForm({...taskForm, assignees: taskForm.assignees.filter(id => id !== uid)})} />
-                          </Badge>
-                        ))}
-                        <Select onValueChange={v => !taskForm.assignees.includes(v) && setTaskForm({...taskForm, assignees: [...taskForm.assignees, v]})}>
-                           <SelectTrigger className="w-fit h-7 border-none bg-primary/10 text-[9px] font-black uppercase px-2"><Plus className="w-3 h-3 mr-1" /> Add Node</SelectTrigger>
-                           <SelectContent>
-                              {staffMembers.map((s: any) => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                      </div>
-                   </div>
-
                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
                          <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
                             <SelectTrigger className="rounded-2xl h-11"><SelectValue /></SelectTrigger>
                             <SelectContent className="rounded-xl">
-                               <SelectItem value="LOW">LOW (NOMINAL)</SelectItem>
-                               <SelectItem value="NORMAL">NORMAL (CORE)</SelectItem>
-                               <SelectItem value="HIGH">HIGH (ACTION)</SelectItem>
-                               <SelectItem value="CRITICAL">CRITICAL (URGENT)</SelectItem>
-                               <SelectItem value="URGENT">PLANETARY EMERGENCY</SelectItem>
+                               <SelectItem value="LOW">LOW</SelectItem>
+                               <SelectItem value="NORMAL">NORMAL</SelectItem>
+                               <SelectItem value="HIGH">HIGH</SelectItem>
+                               <SelectItem value="CRITICAL">CRITICAL</SelectItem>
                             </SelectContent>
                          </Select>
                       </div>
                       <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Intensity (Hours)</Label>
-                         <Input type="number" placeholder="8.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: parseFloat(e.target.value)})} className="h-11 rounded-2xl" />
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Intensity (Hours)</Label>
+                         <Input type="number" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: parseFloat(e.target.value)})} className="h-11 rounded-2xl" />
                       </div>
                    </div>
 
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
-                         <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-2xl" />
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                         <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-2xl" />
-                      </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
+                      <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-2xl" />
                    </div>
                 </div>
              </div>
 
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Objective</Label>
-                <Textarea placeholder="Define clinical requirements and technical parameters..." className="min-h-[120px] rounded-3xl" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} />
-             </div>
-
-             <div className="space-y-6 pt-4 border-t border-border/20">
-                <div className="flex justify-between items-center">
-                   <Label className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                      <CheckSquare className="w-4 h-4" /> Validation Mesh
-                   </Label>
-                   <Button variant="ghost" size="sm" onClick={() => setTaskForm({...taskForm, checklist: [...taskForm.checklist, { id: Math.random().toString(36).slice(2), label: '', completed: false }]})} className="text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/10 px-4 rounded-xl border border-border/50">
-                      <Plus className="w-3.5 h-3.5" /> Initialize Node
-                   </Button>
-                </div>
-                <div className="space-y-3">
-                   {taskForm.checklist.map((item, idx) => (
-                     <div key={item.id} className="flex gap-3 group animate-fade-in-up">
-                        <Input 
-                          placeholder="Verification node..." 
-                          className="flex-1 h-11 rounded-xl bg-secondary/10 border-border/50 focus:border-primary/40" 
-                          value={item.label}
-                          onChange={e => {
-                            const newCheck = [...taskForm.checklist];
-                            newCheck[idx].label = e.target.value;
-                            setTaskForm({...taskForm, checklist: newCheck});
-                          }}
-                        />
-                        <Button variant="ghost" size="icon" onClick={() => setForm({...taskForm, checklist: taskForm.checklist.filter((_, i) => i !== idx)})} className="h-11 w-11 text-destructive opacity-40 group-hover:opacity-100 transition-all hover:bg-destructive/10 rounded-xl">
-                          <X className="w-4 h-4" />
-                        </Button>
-                     </div>
-                   ))}
-                   {taskForm.checklist.length === 0 && <p className="text-[10px] font-bold text-muted-foreground italic text-center py-4 border-2 border-dashed border-border/30 rounded-2xl">No validation nodes establishing in this mesh.</p>}
-                </div>
-             </div>
-
-             <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-6">
-                <ShieldCheck className="w-8 h-8 text-primary shrink-0" />
-                <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Assurance Protocol</p>
-                   <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                      Tasks are restricted to the identity mesh of the selected production link. Assignees will receive immediate neural propagation via the notification kernel.
-                   </p>
-                </div>
+                <Textarea placeholder="Define requirements..." className="min-h-[120px] rounded-3xl" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} />
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort Propagation</Button>
+             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort</Button>
              <Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title || !taskForm.projectId} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
-                Propagate Task Node
+                Propagate Task
              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Task Detail Hub (Real-time Mesh) */}
+      {/* Task Detail Hub */}
       <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[85vh]">
           {selectedTask && (
             <>
-              <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex flex-col md:flex-row justify-between items-start gap-8">
-                 <div className="space-y-4 flex-1">
-                    <div className="flex items-center gap-3">
-                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-[0.2em]">{selectedTask.displayId}</Badge>
-                       <StatusIndicator status={selectedTask.status === 'APPROVED' ? 'success' : selectedTask.status === 'SUBMITTED' ? 'info' : 'pending'} label={selectedTask.status} />
-                    </div>
-                    <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedTask.title}</DialogTitle>
-                    <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                       <span className="flex items-center gap-2"><Target className="w-4 h-4 text-primary" /> {project.title}</span>
-                       <span className="flex items-center gap-2"><Briefcase className="w-4 h-4 text-accent" /> {client?.company}</span>
-                       <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-orange-500" /> Due: {selectedTask.dueDate || 'Unset'}</span>
-                    </div>
-                 </div>
-                 <div className="flex gap-3">
-                    <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl"><Edit3 className="w-5 h-5" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => setIsTaskDetailOpen(false)} className="h-12 w-12 rounded-2xl"><X className="w-6 h-6" /></Button>
-                 </div>
-              </header>
-
-              <div className="flex-1 flex flex-col xl:flex-row overflow-hidden">
-                 {/* Main Content Area */}
-                 <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/30">
-                    <div className="space-y-4">
-                       <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <Rocket className="w-4 h-4" /> Mission Objective
-                       </h3>
-                       <div className="text-base font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap bg-secondary/5 p-8 rounded-[2rem] border border-border/50">
-                          {selectedTask.description || 'No detailed narrative established for this mission node.'}
+              {(() => {
+                const currentTaskEntry = timeEntries?.find((e: any) => e.taskId === selectedTask.id);
+                const isRunning = currentTaskEntry?.status === 'RUNNING';
+                
+                return (
+                  <>
+                    <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex flex-col md:flex-row justify-between items-start gap-8">
+                       <div className="space-y-4 flex-1">
+                          <div className="flex items-center gap-3">
+                             <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-[0.2em]">{selectedTask.displayId}</Badge>
+                             <StatusIndicator status={selectedTask.status === 'APPROVED' ? 'success' : selectedTask.status === 'SUBMITTED' ? 'info' : 'pending'} label={selectedTask.status} />
+                             {isRunning && (
+                               <Badge className="bg-primary text-primary-foreground animate-pulse border-none px-3 py-1 flex items-center gap-2">
+                                  <Timer className="w-3 h-3 animate-spin-slow" />
+                                  Active Session
+                               </Badge>
+                             )}
+                          </div>
+                          <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedTask.title}</DialogTitle>
+                          <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                             <span className="flex items-center gap-2"><Target className="w-4 h-4 text-primary" /> {project.title}</span>
+                             <span className="flex items-center gap-2"><Briefcase className="w-4 h-4 text-accent" /> {client?.company}</span>
+                             <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-orange-500" /> Due: {selectedTask.dueDate || 'Unset'}</span>
+                          </div>
                        </div>
-                    </div>
-
-                    <div className="space-y-6">
-                       <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <CheckSquare className="w-4 h-4" /> Validation Checklist
-                       </h3>
-                       <div className="space-y-3">
-                          {selectedTask.checklist?.map((item: any) => (
-                            <div 
-                              key={item.id} 
-                              onClick={() => handleToggleCheck(selectedTask.id, item.id, !item.completed)}
-                              className={cn(
-                                "flex items-center gap-4 p-5 rounded-2xl border transition-all cursor-pointer group",
-                                item.completed ? "bg-green-500/5 border-green-500/20" : "bg-secondary/10 border-border/50 hover:border-primary/30"
-                              )}
-                            >
-                               {item.completed ? <CheckCircle2 className="w-6 h-6 text-green-500" /> : <Square className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-all" />}
-                               <span className={cn("text-sm font-bold", item.completed && "line-through opacity-40")}>{item.label}</span>
-                            </div>
-                          ))}
+                       <div className="flex gap-3">
+                          <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl"><Edit3 className="w-5 h-5" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => setIsTaskDetailOpen(false)} className="h-12 w-12 rounded-2xl"><X className="w-6 h-6" /></Button>
                        </div>
-                    </div>
-
-                    <div className="space-y-6">
-                       <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <Paperclip className="w-4 h-4" /> Technical Artifacts
-                       </h3>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {selectedTask.attachments?.map((file: any) => (
-                            <Card key={file.id} className="p-4 bg-secondary/5 border-border/50 group hover:bg-primary/5 transition-all cursor-pointer">
-                               <div className="flex items-center gap-4">
-                                  <FileText className="w-8 h-8 text-primary" />
-                                  <div className="min-w-0 flex-1">
-                                     <p className="text-xs font-bold truncate">{file.fileName}</p>
-                                     <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60">{Math.round(file.size / 1024)} KB</p>
-                                  </div>
-                               </div>
-                            </Card>
-                          ))}
-                          <button className="flex flex-col items-center justify-center p-8 rounded-[2rem] border-2 border-dashed border-border/50 hover:border-primary/40 hover:bg-primary/5 transition-all group opacity-60">
-                             <Plus className="w-6 h-6 mb-2 group-hover:scale-110 transition-all" />
-                             <span className="text-[10px] font-black uppercase tracking-widest">Inject Artifact</span>
-                          </button>
-                       </div>
-                    </div>
-                 </div>
-
-                 {/* Side Communication Pane */}
-                 <div className="w-full xl:w-96 bg-secondary/5 flex flex-col overflow-hidden">
-                    <header className="p-6 border-b border-border/30 bg-background/50 backdrop-blur-md flex items-center justify-between">
-                       <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                          <MessageSquare className="w-4 h-4 text-primary" /> Task Mesh Chat
-                       </h3>
-                       <Badge variant="outline" className="text-[8px] animate-pulse">Live Handshake</Badge>
                     </header>
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
-                       {taskComments.length === 0 ? (
-                         <div className="flex flex-col items-center justify-center h-full opacity-20 text-center space-y-4">
-                            <Inbox className="w-12 h-12" />
-                            <p className="text-[10px] font-black uppercase tracking-widest">Chat mesh quiescent</p>
-                         </div>
-                       ) : taskComments.map((comment) => (
-                         <div key={comment.id} className={cn("space-y-2", comment.authorUid === user?.uid ? "items-end" : "items-start")}>
-                            <div className="flex items-center gap-2">
-                               <span className="text-[9px] font-black uppercase text-primary/70">{comment.authorName}</span>
-                               <span className="text-[8px] font-bold text-muted-foreground opacity-60">{comment.createdAt ? format(comment.createdAt.toDate(), 'HH:mm') : 'Syncing'}</span>
-                            </div>
-                            <div className={cn(
-                              "p-4 rounded-2xl text-xs font-medium leading-relaxed",
-                              comment.authorUid === user?.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none shadow-sm"
-                            )}>
-                               {comment.content}
-                            </div>
-                         </div>
-                       ))}
-                    </div>
+                    <div className="flex-1 flex flex-col xl:flex-row overflow-hidden">
+                       <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/30">
+                          <div className="space-y-4">
+                             <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                                <Rocket className="w-4 h-4" /> Mission Objective
+                             </h3>
+                             <div className="text-base font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap bg-secondary/5 p-8 rounded-[2rem] border border-border/50">
+                                {selectedTask.description || 'No detailed narrative established.'}
+                             </div>
+                          </div>
 
-                    <footer className="p-6 border-t border-border/30 bg-background/50">
-                       <form onSubmit={handleAddComment} className="relative">
-                          <Input 
-                            placeholder="Initialize comment node..." 
-                            className="pr-12 h-12 rounded-2xl text-xs bg-background shadow-inner"
-                            value={newComment}
-                            onChange={e => setNewComment(e.target.value)}
-                          />
-                          <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-primary hover:scale-110 transition-all">
-                             <SendHorizontal className="w-5 h-5" />
-                          </button>
-                       </form>
-                    </footer>
-                 </div>
-              </div>
+                          <div className="space-y-6">
+                             <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                                <CheckSquare className="w-4 h-4" /> Validation Checklist
+                             </h3>
+                             <div className="space-y-3">
+                                {selectedTask.checklist?.map((item: any) => (
+                                  <div 
+                                    key={item.id} 
+                                    onClick={() => handleToggleCheck(selectedTask.id, item.id, !item.completed)}
+                                    className={cn(
+                                      "flex items-center gap-4 p-5 rounded-2xl border transition-all cursor-pointer group",
+                                      item.completed ? "bg-green-500/5 border-green-500/20" : "bg-secondary/10 border-border/50 hover:border-primary/30"
+                                    )}
+                                  >
+                                     {item.completed ? <CheckCircle2 className="w-6 h-6 text-green-500" /> : <Square className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-all" />}
+                                     <span className={cn("text-sm font-bold", item.completed && "line-through opacity-40")}>{item.label}</span>
+                                  </div>
+                                ))}
+                             </div>
+                          </div>
+                       </div>
 
-              <footer className="p-8 border-t border-border/30 bg-background flex flex-col sm:flex-row justify-between items-center gap-6">
-                 <div className="flex items-center gap-8">
-                    <div className="space-y-1">
-                       <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Technical Intensity</p>
-                       <div className="flex items-center gap-3">
-                          <Timer className="w-4 h-4 text-primary" />
-                          <span className="text-xl font-black">{selectedTask.trackedHours || 0}<span className="text-xs ml-1 opacity-40">/ {selectedTask.estimatedHours || 0}h</span></span>
+                       <div className="w-full xl:w-96 bg-secondary/5 flex flex-col overflow-hidden">
+                          <header className="p-6 border-b border-border/30 bg-background/50 backdrop-blur-md flex items-center justify-between">
+                             <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                                <MessageSquare className="w-4 h-4 text-primary" /> Task Mesh Chat
+                             </h3>
+                             <Badge variant="outline" className="text-[8px] animate-pulse">Live Handshake</Badge>
+                          </header>
+                          <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
+                             {taskComments.map((comment) => (
+                               <div key={comment.id} className={cn("space-y-2", comment.authorUid === user?.uid ? "items-end" : "items-start")}>
+                                  <div className="flex items-center gap-2">
+                                     <span className="text-[9px] font-black uppercase text-primary/70">{comment.authorName}</span>
+                                     <span className="text-[8px] font-bold text-muted-foreground opacity-60">{comment.createdAt ? format(comment.createdAt.toDate(), 'HH:mm') : 'Syncing'}</span>
+                                  </div>
+                                  <div className={cn(
+                                    "p-4 rounded-2xl text-xs font-medium leading-relaxed",
+                                    comment.authorUid === user?.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none shadow-sm"
+                                  )}>
+                                     {comment.content}
+                                  </div>
+                               </div>
+                             ))}
+                          </div>
+                          <footer className="p-6 border-t border-border/30 bg-background/50">
+                             <form onSubmit={handleAddComment} className="relative">
+                                <Input 
+                                  placeholder="Initialize comment node..." 
+                                  className="pr-12 h-12 rounded-2xl text-xs bg-background shadow-inner"
+                                  value={newComment}
+                                  onChange={e => setNewComment(e.target.value)}
+                                />
+                                <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-primary hover:scale-110 transition-all">
+                                   <SendHorizontal className="w-5 h-5" />
+                                </button>
+                             </form>
+                          </footer>
                        </div>
                     </div>
-                 </div>
-                 
-                 <div className="flex gap-4">
-                    {selectedTask.status !== 'APPROVED' && selectedTask.status !== 'SUBMITTED' && (
-                       <Button onClick={() => submitTaskForReview(selectedTask.id, 'Production requirements stabilized.')} className="px-10 h-14 rounded-[1.5rem] shadow-2xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs gap-3">
-                          <Rocket className="w-5 h-5" /> Dispatch for Review
-                       </Button>
-                    )}
-                    {selectedTask.status === 'SUBMITTED' && hasPermission(APN_PERMISSIONS.TASKS_REVIEW) && (
-                       <Button onClick={() => reviewTaskDecision(selectedTask.id, 'approve', 'Technical verification passed.')} className="px-10 h-14 rounded-[1.5rem] shadow-2xl bg-green-500 hover:bg-green-600 text-white font-black uppercase tracking-widest text-xs gap-3">
-                          <CheckCircle2 className="w-5 h-5" /> Approve Node
-                       </Button>
-                    )}
-                 </div>
-              </footer>
+
+                    <footer className="p-8 border-t border-border/30 bg-background flex flex-col sm:flex-row justify-between items-center gap-6">
+                       <div className="flex items-center gap-12">
+                          <div className="space-y-1">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Technical Intensity</p>
+                             <div className="flex items-center gap-3">
+                                <Timer className={cn("w-5 h-5", isRunning ? "text-primary animate-spin-slow" : "text-muted-foreground")} />
+                                <span className="text-2xl font-black">
+                                  {selectedTask.trackedHours?.toFixed(2) || '0.00'}<span className="text-xs ml-1 opacity-40">/ {selectedTask.estimatedHours || 0}h</span>
+                                </span>
+                             </div>
+                          </div>
+                          
+                          {/* Timer Controls Mesh */}
+                          <div className="flex gap-2">
+                             <Button 
+                              onClick={() => handleToggleTimer(selectedTask)} 
+                              disabled={timerLoading}
+                              className={cn(
+                                "h-14 px-10 rounded-[1.5rem] shadow-2xl font-black uppercase tracking-widest text-xs gap-3 transition-all",
+                                isRunning ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-primary text-primary-foreground"
+                              )}
+                             >
+                               {timerLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                               {isRunning ? "Pause Session" : "Start Session"}
+                             </Button>
+                             
+                             {isRunning && (
+                               <Button 
+                                variant="destructive" 
+                                onClick={() => handleToggleTimer(selectedTask)}
+                                className="h-14 w-14 rounded-[1.5rem] p-0"
+                               >
+                                  <StopCircle className="w-6 h-6" />
+                               </Button>
+                             )}
+                          </div>
+                       </div>
+                       
+                       <div className="flex gap-4">
+                          {selectedTask.status !== 'APPROVED' && selectedTask.status !== 'SUBMITTED' && (
+                             <Button onClick={() => submitTaskForReview(selectedTask.id, 'Stabilized.')} className="px-10 h-14 rounded-[1.5rem] shadow-2xl bg-secondary text-primary font-black uppercase tracking-widest text-xs gap-3">
+                                <Rocket className="w-5 h-5" /> Dispatch for Review
+                             </Button>
+                          )}
+                       </div>
+                    </footer>
+                  </>
+                );
+              })()}
             </>
           )}
         </DialogContent>
@@ -785,33 +754,23 @@ export default function ProjectDetailNode() {
                 <Rocket className="w-10 h-10 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black tracking-tight text-center">Mission Stabilization</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Record the final production endpoint to stabilize this mission node.</DialogDescription>
+             <DialogDescription className="text-lg font-medium text-center">Record the final production endpoint.</DialogDescription>
           </DialogHeader>
 
           <div className="py-8 space-y-6">
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live Production Endpoint (URL)</Label>
-                <div className="relative">
-                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                   <Input 
-                    placeholder="https://live-propagation.com" 
-                    className="pl-12 h-14 rounded-2xl font-bold"
-                    value={productionUrl}
-                    onChange={e => setProductionUrl(e.target.value)}
-                   />
-                </div>
-             </div>
-             
-             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                <ShieldCheck className="w-6 h-6 text-primary shrink-0" />
-                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                  Stabilizing a mission generates a clinical completion report artifact and initializes the review-token handshake for the client identity.
-                </p>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live Endpoint (URL)</Label>
+                <Input 
+                  placeholder="https://live-propagation.com" 
+                  className="h-14 rounded-2xl font-bold"
+                  value={productionUrl}
+                  onChange={e => setProductionUrl(e.target.value)}
+                />
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+             <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)}>Abort</Button>
              <Button onClick={handleCompleteMission} disabled={isProcessing || !productionUrl} className="px-12 h-14 rounded-2xl shadow-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
                 Finalize Stabilization
