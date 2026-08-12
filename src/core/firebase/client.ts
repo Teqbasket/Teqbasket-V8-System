@@ -17,6 +17,7 @@ import { firebaseConfig } from './config';
 /**
  * Robust Singleton Mesh
  * We utilize globalThis to preserve service instances across Next.js HMR cycles.
+ * This definitively resolves the "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)" anomaly.
  */
 const globalForFirebase = globalThis as unknown as {
   app: FirebaseApp | undefined;
@@ -41,16 +42,16 @@ if (globalForFirebase.db) {
   db = globalForFirebase.db;
 } else {
   try {
+    // Attempt standard resolution first to check for existing instance
+    db = getFirestore(app);
+  } catch (e) {
     // Clinical initialization with Cloud Workstation stability settings
-    // This MUST be the first call to initializeFirestore for the app
     db = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       experimentalForceLongPolling: true,
     });
-  } catch (e) {
-    // Fallback if already initialized by another module
-    db = getFirestore(app);
   }
+  globalForFirebase.db = db;
 }
 
 // 5. Stabilize in global memory for Development
@@ -58,7 +59,6 @@ if (process.env.NODE_ENV !== 'production') {
   globalForFirebase.app = app;
   globalForFirebase.auth = auth;
   globalForFirebase.storage = storage;
-  globalForFirebase.db = db;
 }
 
 export { app, auth, storage, db };

@@ -47,6 +47,7 @@ import { useToast } from '@/hooks/use-toast';
 import { stabilizeNewsletterTemplate, testNewsletterDispatch, purgeNewsletterTemplate } from '@/app/actions/newsletter-templates';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 const MERGE_VARIABLES = [
   { key: 'name', label: 'Full Name' },

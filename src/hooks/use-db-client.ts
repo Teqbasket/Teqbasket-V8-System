@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   collection, 
   query, 
@@ -18,11 +18,16 @@ import {
 import { db } from '@/core/firebase/client';
 
 /**
+ * APN Static Constraint Baseline
+ */
+const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
+
+/**
  * APN Business OS - One-time Fetch Mesh
  */
 export function useFetchMesh<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = [],
+  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
   dataLimit: number = 50
 ) {
   const [data, setData] = useState<T[]>([]);
@@ -53,7 +58,7 @@ export function useFetchMesh<T>(
     } finally {
       setLoading(false);
     }
-  }, [collectionName, constraints.length, dataLimit]);
+  }, [collectionName, constraints, dataLimit]);
 
   useEffect(() => {
     fetchData();
@@ -70,20 +75,19 @@ export function useFetchMesh<T>(
  */
 export function useQueryMesh<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = [],
+  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
   dataLimit: number = 50
 ) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // We use constraints.length as a primary proxy for stability.
-  // Note: Components should useMemo their constraints for optimal stability.
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
     
     try {
+      // Synthesize stable query node
       const q = query(
         collection(db, collectionName),
         where('isDeleted', '==', false),
@@ -121,7 +125,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints.length, dataLimit]);
+  }, [collectionName, constraints, dataLimit]);
 
   return { data, loading, error };
 }
@@ -176,7 +180,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
  */
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
-  constraints: QueryConstraint[] = [],
+  constraints: QueryConstraint[] = DEFAULT_CONSTRAINTS,
   pageSize: number = 20
 ) {
   const [data, setData] = useState<T[]>([]);
@@ -217,11 +221,11 @@ export function usePaginatedFetchMesh<T>(
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [collectionName, constraints.length, pageSize, lastDoc]);
+  }, [collectionName, constraints, pageSize, lastDoc]);
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, constraints.length, pageSize]);
+  }, [collectionName, constraints, pageSize]);
 
   return { 
     data, 
