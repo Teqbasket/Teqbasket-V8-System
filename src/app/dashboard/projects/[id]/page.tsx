@@ -35,7 +35,11 @@ import {
   UserPlus,
   Timer,
   AlertCircle,
-  X
+  X,
+  SendHorizontal,
+  Layers,
+  Search,
+  Filter
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
@@ -57,6 +61,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
@@ -74,6 +79,7 @@ import {
   addTaskComment,
   updateTaskNode 
 } from '@/app/actions/task-management';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 
 const lifecycleNodes = [
@@ -117,14 +123,28 @@ export default function ProjectDetailNode() {
     priority: 'NORMAL', 
     assignees: [] as string[],
     estimatedHours: 0,
+    startDate: '',
     dueDate: '',
-    checklist: [] as any[]
+    systemId: '',
+    checklist: [] as any[],
+    projectId: id as string,
+    clientId: ''
   });
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
   const { data: staffMembers } = useQueryMesh<any>('staff_members');
+  const { data: allProjects } = useQueryMesh<any>('projects');
+  const { data: allClients } = useQueryMesh<any>('clients');
+  const { data: systems } = useQueryMesh<any>('managed_content', [where('category', '==', 'SYSTEM')]);
+
+  // Sync Task Form Project Context
+  useEffect(() => {
+    if (project) {
+      setTaskForm(prev => ({ ...prev, projectId: project.id, clientId: project.clientId }));
+    }
+  }, [project]);
 
   // Real-time task comments listener
   useEffect(() => {
@@ -146,22 +166,50 @@ export default function ProjectDetailNode() {
   }, [project]);
 
   const handleCreateTask = async () => {
-    if (!user || !project) return;
+    if (!user || !taskForm.projectId) return;
     setIsProcessing(true);
+    
+    const targetProject = allProjects.find(p => p.id === taskForm.projectId);
+    const targetClient = allClients.find(c => c.id === taskForm.clientId);
+
     const result = await createTaskNode({ 
       ...taskForm, 
-      projectId: id as string, 
-      projectTitle: project.title,
-      clientId: project.clientId,
-      clientName: client?.company || 'Unknown'
+      projectTitle: targetProject?.title || 'Unknown',
+      clientName: targetClient?.company || 'Unknown'
     });
+
     if (result.success) {
-      toast({ title: "Task Initialized" });
+      toast({ title: "Task Initialized", description: `Node ${result.displayId} propagated.` });
       setIsTaskDialogOpen(false);
-      setTaskForm({ title: '', description: '', priority: 'NORMAL', assignees: [], estimatedHours: 0, dueDate: '', checklist: [] });
+      // Reset to current project context
+      setTaskForm({ 
+        title: '', description: '', priority: 'NORMAL', assignees: [], 
+        estimatedHours: 0, startDate: '', dueDate: '', systemId: '', 
+        checklist: [], projectId: id as string, clientId: project?.clientId || '' 
+      });
+    } else {
+      toast({ variant: "destructive", title: "Injection Failed", description: result.error });
     }
     setIsProcessing(false);
   };
+
+  const handleProjectChange = (projectId: string) => {
+    const selected = allProjects.find(p => p.id === projectId);
+    setTaskForm(prev => ({ 
+      ...prev, 
+      projectId, 
+      clientId: selected?.clientId || prev.clientId 
+    }));
+  };
+
+  const handleClientChange = (clientId: string) => {
+    setTaskForm(prev => ({ ...prev, clientId, projectId: '' })); // Reset project when client changes to enforce filtering
+  };
+
+  const filteredProjectOptions = useMemo(() => {
+    if (!taskForm.clientId) return allProjects;
+    return allProjects.filter(p => p.clientId === taskForm.clientId);
+  }, [allProjects, taskForm.clientId]);
 
   const handleToggleCheck = async (taskId: string, itemId: string, completed: boolean) => {
     await toggleChecklistItem(taskId, itemId, completed);
@@ -289,7 +337,7 @@ export default function ProjectDetailNode() {
 
         <div className="lg:col-span-3">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-            <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-md h-auto">
+            <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto">
               <TabsTrigger value="overview" className="px-10 py-3 rounded-[1.5rem] font-bold gap-2"><Layout className="w-4 h-4" /> Overview</TabsTrigger>
               <TabsTrigger value="tasks" className="px-10 py-3 rounded-[1.5rem] font-bold gap-2"><ClipboardCheck className="w-4 h-4" /> Mission Tasks</TabsTrigger>
               <TabsTrigger value="docs" className="px-10 py-3 rounded-[1.5rem] font-bold gap-2"><FileText className="w-4 h-4" /> Artifacts</TabsTrigger>
@@ -411,59 +459,130 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* Task Initiation Dialog */}
+      {/* Task Initiation Dialog - ADVANCED */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
                 <Plus className="w-8 h-8 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black tracking-tight">Task Injection</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Orchestrate a new technical requirement for Project: {project.title}.</DialogDescription>
+             <DialogDescription className="text-lg font-medium">Orchestrate high-fidelity technical requirements with intelligent entity resolution.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                <Input placeholder="e.g. Infrastructure Hardening Phase 1" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 text-lg font-bold" />
-             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label>
+                      <Input placeholder="e.g. Infrastructure Hardening Phase 1" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 text-lg font-bold" />
+                   </div>
+                   
+                   <div className="grid grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Node (Client)</Label>
+                         <Select value={taskForm.clientId} onValueChange={handleClientChange}>
+                            <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                            <SelectContent className="rounded-2xl">
+                               {allClients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                         <Select value={taskForm.projectId} onValueChange={handleProjectChange}>
+                            <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                            <SelectContent className="rounded-2xl">
+                               {filteredProjectOptions.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                   </div>
 
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative</Label>
-                <Textarea placeholder="Technical specifications..." className="min-h-[120px] rounded-3xl" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} />
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                   <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
-                      <SelectTrigger className="rounded-2xl h-11"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="LOW">LOW (NOMINAL)</SelectItem>
-                         <SelectItem value="NORMAL">NORMAL (CORE)</SelectItem>
-                         <SelectItem value="HIGH">HIGH (ACTION)</SelectItem>
-                         <SelectItem value="CRITICAL">CRITICAL (URGENT)</SelectItem>
-                         <SelectItem value="URGENT">PLANETARY EMERGENCY</SelectItem>
-                      </SelectContent>
-                   </Select>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Area (System)</Label>
+                      <Select value={taskForm.systemId} onValueChange={v => setTaskForm({...taskForm, systemId: v})}>
+                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Project Area / System" /></SelectTrigger>
+                         <SelectContent className="rounded-2xl">
+                            {systems.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
+                            <SelectItem value="NONE">General Infrastructure</SelectItem>
+                         </SelectContent>
+                      </Select>
+                   </div>
                 </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Terminus (Due Date)</Label>
-                   <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-2xl" />
+
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assignee Mesh</Label>
+                      <div className="flex flex-wrap gap-2 p-3 bg-secondary/10 rounded-2xl min-h-[50px] border border-border/50">
+                        {taskForm.assignees.map(uid => (
+                          <Badge key={uid} variant="secondary" className="gap-1.5 py-1 px-2 rounded-lg bg-background border-border/50">
+                            {staffMembers.find((s: any) => s.uid === uid)?.name}
+                            <X className="w-3 h-3 cursor-pointer" onClick={() => setTaskForm({...taskForm, assignees: taskForm.assignees.filter(id => id !== uid)})} />
+                          </Badge>
+                        ))}
+                        <Select onValueChange={v => !taskForm.assignees.includes(v) && setTaskForm({...taskForm, assignees: [...taskForm.assignees, v]})}>
+                           <SelectTrigger className="w-fit h-7 border-none bg-primary/10 text-[9px] font-black uppercase px-2"><Plus className="w-3 h-3 mr-1" /> Add Node</SelectTrigger>
+                           <SelectContent>
+                              {staffMembers.map((s: any) => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                      </div>
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
+                         <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
+                            <SelectTrigger className="rounded-2xl h-11"><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                               <SelectItem value="LOW">LOW (NOMINAL)</SelectItem>
+                               <SelectItem value="NORMAL">NORMAL (CORE)</SelectItem>
+                               <SelectItem value="HIGH">HIGH (ACTION)</SelectItem>
+                               <SelectItem value="CRITICAL">CRITICAL (URGENT)</SelectItem>
+                               <SelectItem value="URGENT">PLANETARY EMERGENCY</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Intensity (Hours)</Label>
+                         <Input type="number" placeholder="8.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: parseFloat(e.target.value)})} className="h-11 rounded-2xl" />
+                      </div>
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
+                         <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-2xl" />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
+                         <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-2xl" />
+                      </div>
+                   </div>
                 </div>
              </div>
 
              <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Objective</Label>
+                <Textarea placeholder="Define clinical requirements and technical parameters..." className="min-h-[120px] rounded-3xl" value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} />
+             </div>
+
+             <div className="space-y-6 pt-4 border-t border-border/20">
                 <div className="flex justify-between items-center">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Checklist Protocol</Label>
-                   <Button variant="ghost" size="sm" onClick={() => setTaskForm({...taskForm, checklist: [...taskForm.checklist, { id: Math.random().toString(36).slice(2), label: '', completed: false }]})} className="text-[9px] font-black uppercase tracking-widest gap-1"><Plus className="w-3 h-3" /> Add Item</Button>
+                   <Label className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                      <CheckSquare className="w-4 h-4" /> Validation Mesh
+                   </Label>
+                   <Button variant="ghost" size="sm" onClick={() => setTaskForm({...taskForm, checklist: [...taskForm.checklist, { id: Math.random().toString(36).slice(2), label: '', completed: false }]})} className="text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/10 px-4 rounded-xl border border-border/50">
+                      <Plus className="w-3.5 h-3.5" /> Initialize Node
+                   </Button>
                 </div>
                 <div className="space-y-3">
                    {taskForm.checklist.map((item, idx) => (
-                     <div key={item.id} className="flex gap-3">
+                     <div key={item.id} className="flex gap-3 group animate-fade-in-up">
                         <Input 
-                          placeholder="Validation node..." 
-                          className="flex-1 h-10 rounded-xl bg-secondary/10" 
+                          placeholder="Verification node..." 
+                          className="flex-1 h-11 rounded-xl bg-secondary/10 border-border/50 focus:border-primary/40" 
                           value={item.label}
                           onChange={e => {
                             const newCheck = [...taskForm.checklist];
@@ -471,18 +590,31 @@ export default function ProjectDetailNode() {
                             setTaskForm({...taskForm, checklist: newCheck});
                           }}
                         />
-                        <Button variant="ghost" size="icon" onClick={() => setTaskForm({...taskForm, checklist: taskForm.checklist.filter((_, i) => i !== idx)})} className="h-10 w-10 text-destructive"><X className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => setForm({...taskForm, checklist: taskForm.checklist.filter((_, i) => i !== idx)})} className="h-11 w-11 text-destructive opacity-40 group-hover:opacity-100 transition-all hover:bg-destructive/10 rounded-xl">
+                          <X className="w-4 h-4" />
+                        </Button>
                      </div>
                    ))}
+                   {taskForm.checklist.length === 0 && <p className="text-[10px] font-bold text-muted-foreground italic text-center py-4 border-2 border-dashed border-border/30 rounded-2xl">No validation nodes establishing in this mesh.</p>}
+                </div>
+             </div>
+
+             <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-6">
+                <ShieldCheck className="w-8 h-8 text-primary shrink-0" />
+                <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Assurance Protocol</p>
+                   <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                      Tasks are restricted to the identity mesh of the selected production link. Assignees will receive immediate neural propagation via the notification kernel.
+                   </p>
                 </div>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort Mission</Button>
-             <Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
+             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Abort Propagation</Button>
+             <Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title || !taskForm.projectId} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
-                Propagate Task
+                Propagate Task Node
              </Button>
           </DialogFooter>
         </DialogContent>
@@ -690,5 +822,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
-import { SendHorizontal } from 'lucide-react';

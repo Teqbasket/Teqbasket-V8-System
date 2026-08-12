@@ -12,6 +12,7 @@ import type { TaskStatus, Task, ChecklistItem } from '@/types/domain';
 
 /**
  * APN Task Management Kernel
+ * Orchestrates clinical task lifecycles with intelligent entity resolution and forensic logging.
  */
 
 export async function createTaskNode(data: Partial<Task>) {
@@ -20,7 +21,7 @@ export async function createTaskNode(data: Partial<Task>) {
     if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.TASKS_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for task injection.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
@@ -34,14 +35,18 @@ export async function createTaskNode(data: Partial<Task>) {
       reviewState: 'PENDING',
       progress: 0,
       trackedHours: 0,
-      estimatedHours: data.estimatedHours || 0,
+      estimatedHours: parseFloat(data.estimatedHours?.toString() || '0') || 0,
+      startDate: data.startDate || null,
+      dueDate: data.dueDate || null,
+      systemId: data.systemId || null,
       checklist: data.checklist || [],
-      attachments: [],
+      attachments: data.attachments || [],
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     });
 
+    // Multi-Channel Propagation for Assignees
     if (data.assignees && data.assignees.length > 0) {
       for (const uid of data.assignees) {
         await dispatchNotification('TASK_ASSIGNMENT', uid, {
@@ -58,16 +63,17 @@ export async function createTaskNode(data: Partial<Task>) {
 
     await logAuditEvent({
       actorUid: actorUid,
-      actorEmail: 'system-admin',
+      actorEmail: 'system-agent',
       action: 'TASK_CREATE',
       resource: 'tasks',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, title: data.title, projectId: data.projectId }
+      metadata: { displayId, title: data.title, projectId: data.projectId, clientId: data.clientId }
     });
 
-    return { success: true, id: docRef.id };
+    return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
+    console.error('[TASK KERNEL] Creation Failure:', error);
     return { success: false, error: error.message };
   }
 }
@@ -96,7 +102,7 @@ export async function submitTaskForReview(taskId: string, report: string) {
 
     const taskRef = adminDb.collection('tasks').doc(taskId);
     const taskDoc = await taskRef.get();
-    if (!taskDoc.exists) throw new Error('Task not found');
+    if (!taskDoc.exists) throw new Error('Task node not found');
 
     const taskData = taskDoc.data()!;
 
@@ -106,8 +112,7 @@ export async function submitTaskForReview(taskId: string, report: string) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // Notify Project Team / Admins
-    // We target the project lead or admins who can review tasks
+    // Target relevant executive mesh
     const adminsSnap = await adminDb.collection('users')
       .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO'])
       .limit(5)
@@ -155,7 +160,6 @@ export async function reviewTaskDecision(taskId: string, decision: 'approve' | '
       updatedAt: timestamp
     });
 
-    // Log Activity
     await adminDb.collection('tasks').doc(taskId).collection('activity').add({
       type: 'REVIEW_DECISION',
       content: `Task ${decision}d. Feedback: ${feedback}`,
@@ -163,7 +167,6 @@ export async function reviewTaskDecision(taskId: string, decision: 'approve' | '
       createdAt: timestamp
     });
 
-    // Notify Assignees
     if (taskData.assignees) {
       for (const uid of taskData.assignees) {
         await dispatchNotification('TASK_REVIEW_DECISION', uid, {
