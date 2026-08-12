@@ -32,7 +32,10 @@ import {
   Globe,
   Eye,
   EyeOff,
-  RefreshCcw
+  RefreshCcw as SyncIcon,
+  TriangleAlert,
+  ArrowRight,
+  ListTodo
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,12 +58,36 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { stabilizeReminderNode, completeReminderInstance, snoozeReminder, purgeReminderNode, processDueReminders } from '@/app/actions/reminder-management';
+import { 
+  stabilizeReminderNode, 
+  completeReminderInstance, 
+  snoozeReminder, 
+  purgeReminderNode, 
+  processDueReminders 
+} from '@/app/actions/reminder-management';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { format, isAfter, isBefore, addMinutes } from 'date-fns';
+import { 
+  format, 
+  isAfter, 
+  isBefore, 
+  addMinutes, 
+  isToday, 
+  addDays, 
+  startOfDay, 
+  endOfDay, 
+  isWithinInterval 
+} from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import type { Reminder, RecurrenceFrequency, NotificationChannel } from '@/types/domain';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
   { id: 'DAILY', label: 'Every Day' },
@@ -108,16 +135,27 @@ export default function ReminderControlCenter() {
     visibility: 'INTERNAL'
   });
 
-  const filteredReminders = useMemo(() => {
-    let list = reminders;
-    if (activeTab === 'pending') list = list.filter(r => r.status === 'PENDING' || r.status === 'SNOOZED');
-    else if (activeTab === 'completed') list = list.filter(r => r.status === 'COMPLETED');
-    
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(r => r.title.toLowerCase().includes(q));
-    }
-    return list;
+  const categorizedReminders = useMemo(() => {
+    const now = new Date();
+    const weekFromNow = endOfDay(addDays(now, 7));
+
+    const activeList = reminders.filter(r => 
+      (activeTab === 'pending' ? (r.status === 'PENDING' || r.status === 'SNOOZED') : r.status === 'COMPLETED') &&
+      (!searchQuery || r.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+
+    if (activeTab === 'completed') return { completed: activeList };
+
+    return {
+      overdue: activeList.filter(r => r.nextOccurrence && isBefore(r.nextOccurrence.toDate(), now)),
+      today: activeList.filter(r => r.nextOccurrence && isToday(r.nextOccurrence.toDate())),
+      next7Days: activeList.filter(r => 
+        r.nextOccurrence && 
+        isAfter(r.nextOccurrence.toDate(), endOfDay(now)) && 
+        isBefore(r.nextOccurrence.toDate(), weekFromNow)
+      ),
+      upcoming: activeList.filter(r => r.nextOccurrence && isAfter(r.nextOccurrence.toDate(), weekFromNow))
+    };
   }, [reminders, activeTab, searchQuery]);
 
   const handleSyncMesh = async () => {
@@ -178,6 +216,70 @@ export default function ReminderControlCenter() {
     setForm({ ...form, recurrence: { ...form.recurrence!, daysOfWeek: updated } });
   };
 
+  const ReminderItem = ({ rem }: { rem: Reminder }) => (
+    <Card key={rem.id} className={cn(
+      "border-none glass-card group hover:scale-[1.01] transition-all duration-500 overflow-hidden",
+      rem.status === 'SNOOZED' && "opacity-80 grayscale-[0.5]"
+    )}>
+       <CardHeader className="p-6 pb-4 flex flex-row items-start justify-between">
+          <div className="space-y-1.5 flex-1 min-w-0">
+             <div className="flex items-center gap-2 mb-1">
+                <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{rem.displayId}</p>
+                {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[7px] h-4"><RotateCcw className="w-2 h-2 mr-1" /> RECURRING</Badge>}
+             </div>
+             <CardTitle className="text-lg font-black tracking-tight group-hover:text-primary transition-colors truncate">{rem.title}</CardTitle>
+          </div>
+          <StatusIndicator status={rem.status === 'COMPLETED' ? 'success' : rem.status === 'SNOOZED' ? 'warning' : 'pending'} label={rem.status} />
+       </CardHeader>
+       <CardContent className="p-6 pt-0 space-y-6">
+          <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">{rem.description}</p>
+          
+          <div className="grid grid-cols-2 gap-4">
+             <div className="space-y-1">
+                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Scheduled Terminal</p>
+                <div className="flex items-center gap-2 font-bold text-[10px]">
+                   <Clock className="w-3 h-3 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate(), 'MMM dd, HH:mm') : 'N/A'}
+                </div>
+             </div>
+             <div className="space-y-1">
+                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Propagation Mesh</p>
+                <div className="flex items-center gap-2">
+                   {rem.channels?.includes('IN_APP') && <Bell className="w-3 h-3 text-primary" />}
+                   {rem.channels?.includes('EMAIL') && <Mail className="w-3 h-3 text-accent" />}
+                   {rem.channels?.includes('SMS') && <Smartphone className="w-3 h-3 text-orange-500" />}
+                </div>
+             </div>
+          </div>
+
+          <div className="pt-4 border-t border-border/20 flex items-center justify-between gap-4">
+             <div className="flex gap-1.5 flex-1">
+                <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 h-9 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest shadow-lg bg-primary">
+                   {isProcessing === rem.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                   Complete
+                </Button>
+                <DropdownMenu>
+                   <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-9 px-3 rounded-xl border-border/50"><Timer className="w-3 h-3" /></Button>
+                   </DropdownMenuTrigger>
+                   <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl">
+                      <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Snooze Protocol</DropdownMenuLabel>
+                      {[15, 60, 240, 1440].map(m => (
+                        <DropdownMenuItem key={m} onClick={() => handleSnooze(rem.id, m)} className="rounded-xl px-4 py-2 font-bold text-[10px]">
+                           {m >= 60 ? `${m/60} Hour${m > 60 ? 's' : ''}` : `${m} Minutes`}
+                        </DropdownMenuItem>
+                      ))}
+                   </DropdownMenuContent>
+                </DropdownMenu>
+             </div>
+             <div className="flex gap-1">
+                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl border border-border/50"><Edit3 className="w-3.5 h-3.5" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => purgeReminderNode(rem.id, 'SERIES')} className="h-9 w-9 rounded-xl border border-border/50 text-destructive"><Trash2 className="w-3.5 h-3.5" /></Button>
+             </div>
+          </div>
+       </CardContent>
+    </Card>
+  );
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -191,7 +293,7 @@ export default function ReminderControlCenter() {
         </div>
         <div className="flex gap-4">
           <Button variant="outline" onClick={handleSyncMesh} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-2xl border-primary/20 text-primary">
-            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <SyncIcon className="w-4 h-4" />}
             Sync Dispatch Mesh
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl shadow-primary/30">
@@ -212,77 +314,87 @@ export default function ReminderControlCenter() {
            </div>
         </div>
 
-        <TabsContent value="pending" className="animate-fade-in-up">
+        <TabsContent value="pending" className="animate-fade-in-up space-y-12">
            {loading ? (
              <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-           ) : filteredReminders.length === 0 ? (
-             <EmptyState icon={Bell} title="Registry Quiescent" description="No active reminder nodes resolved in the temporal mesh." />
            ) : (
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-               {filteredReminders.map((rem) => (
-                 <Card key={rem.id} className={cn(
-                   "border-none glass-card group hover:scale-[1.01] transition-all duration-500 overflow-hidden",
-                   rem.status === 'SNOOZED' && "opacity-80 grayscale-[0.5]"
-                 )}>
-                    <CardHeader className="p-10 pb-6 flex flex-row items-start justify-between">
-                       <div className="space-y-2 flex-1">
-                          <div className="flex items-center gap-3">
-                             <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">{rem.displayId}</p>
-                             {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[7px]"><RotateCcw className="w-2.5 h-2.5 mr-1" /> RECURRING</Badge>}
-                          </div>
-                          <CardTitle className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{rem.title}</CardTitle>
-                       </div>
-                       <StatusIndicator status={rem.status === 'COMPLETED' ? 'success' : rem.status === 'SNOOZED' ? 'warning' : 'pending'} label={rem.status} />
-                    </CardHeader>
-                    <CardContent className="p-10 pt-0 space-y-8">
-                       <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-2">{rem.description}</p>
-                       
-                       <div className="grid grid-cols-2 gap-8">
-                          <div className="space-y-1.5">
-                             <p className="text-[10px] font-black uppercase text-muted-foreground">Scheduled Terminal</p>
-                             <div className="flex items-center gap-2 font-bold text-sm">
-                                <Clock className="w-4 h-4 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate(), 'MMM dd, HH:mm') : 'N/A'}
-                             </div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[10px] font-black uppercase text-muted-foreground">Propagation Mesh</p>
-                             <div className="flex items-center gap-2">
-                                {rem.channels?.includes('IN_APP') && <Bell className="w-3.5 h-3.5 text-primary" />}
-                                {rem.channels?.includes('EMAIL') && <Mail className="w-3.5 h-3.5 text-accent" />}
-                                {rem.channels?.includes('SMS') && <Smartphone className="w-3.5 h-3.5 text-orange-500" />}
-                             </div>
-                          </div>
-                       </div>
+             <div className="space-y-12">
+               {/* OVERDUE SECTION */}
+               {categorizedReminders.overdue && categorizedReminders.overdue.length > 0 && (
+                 <div className="space-y-6">
+                    <div className="flex items-center gap-3">
+                       <TriangleAlert className="w-5 h-5 text-destructive animate-pulse" />
+                       <h3 className="text-xl font-black uppercase tracking-tighter text-destructive">Critical Adjacency (Overdue)</h3>
+                       <Badge variant="destructive" className="rounded-full h-5 px-2">{categorizedReminders.overdue.length}</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                       {categorizedReminders.overdue.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
+                    </div>
+                 </div>
+               )}
 
-                       <div className="pt-8 border-t border-border/20 flex flex-col sm:flex-row items-center justify-between gap-6">
-                          <div className="flex gap-2 w-full sm:w-auto">
-                             <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 sm:flex-none h-11 px-8 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest shadow-xl bg-primary">
-                                {isProcessing === rem.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                                Complete
-                             </Button>
-                             <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                   <Button variant="outline" className="h-11 px-4 rounded-xl border-border/50"><Timer className="w-4 h-4" /></Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl">
-                                   <DropdownMenuLabel className="text-[9px] font-black uppercase px-4 py-2">Snooze Protocol</DropdownMenuLabel>
-                                   {[15, 60, 240, 1440].map(m => (
-                                     <DropdownMenuItem key={m} onClick={() => handleSnooze(rem.id, m)} className="rounded-xl px-4 py-2 font-bold text-xs">
-                                        {m >= 60 ? `${m/60} Hour${m > 60 ? 's' : ''}` : `${m} Minutes`}
-                                     </DropdownMenuItem>
-                                   ))}
-                                </DropdownMenuContent>
-                             </DropdownMenu>
-                          </div>
-                          <div className="flex gap-2">
-                             <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl border border-border/50"><Edit3 className="w-4 h-4" /></Button>
-                             <Button variant="ghost" size="icon" onClick={() => purgeReminderNode(rem.id, 'SERIES')} className="h-11 w-11 rounded-xl border border-border/50 text-destructive"><Trash2 className="w-4 h-4" /></Button>
-                          </div>
-                       </div>
-                    </CardContent>
-                 </Card>
-               ))}
+               {/* TODAY SECTION */}
+               <div className="space-y-6">
+                  <div className="flex items-center gap-3">
+                     <Target className="w-5 h-5 text-primary" />
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Today's Mission</h3>
+                     <Badge variant="outline" className="rounded-full h-5 px-2">{categorizedReminders.today?.length || 0}</Badge>
+                  </div>
+                  {categorizedReminders.today && categorizedReminders.today.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                       {categorizedReminders.today.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
+                    </div>
+                  ) : (
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No immediate nodes for current cycle.</p>
+                  )}
+               </div>
+
+               {/* NEXT 7 DAYS SECTION */}
+               <div className="space-y-6">
+                  <div className="flex items-center gap-3">
+                     <Calendar className="w-5 h-5 text-accent" />
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Next 7 Cycles</h3>
+                     <Badge variant="outline" className="rounded-full h-5 px-2 font-mono">{categorizedReminders.next7Days?.length || 0}</Badge>
+                  </div>
+                  {categorizedReminders.next7Days && categorizedReminders.next7Days.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                       {categorizedReminders.next7Days.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
+                    </div>
+                  ) : (
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">Weekly horizon clear.</p>
+                  )}
+               </div>
+
+               {/* UPCOMING EVENTS SECTION */}
+               <div className="space-y-6">
+                  <div className="flex items-center gap-3">
+                     <Layers className="w-5 h-5 text-muted-foreground" />
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Strategic Upcoming</h3>
+                     <Badge variant="outline" className="rounded-full h-5 px-2 font-mono opacity-50">{categorizedReminders.upcoming?.length || 0}</Badge>
+                  </div>
+                  {categorizedReminders.upcoming && categorizedReminders.upcoming.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                       {categorizedReminders.upcoming.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
+                    </div>
+                  ) : (
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No long-term dispatches planned.</p>
+                  )}
+               </div>
+
+               {Object.values(categorizedReminders).every(arr => !arr || arr.length === 0) && (
+                 <EmptyState icon={Bell} title="Registry Quiescent" description="No active reminder nodes resolved in the temporal mesh." />
+               )}
              </div>
+           )}
+        </TabsContent>
+
+        <TabsContent value="completed" className="animate-fade-in-up">
+           {categorizedReminders.completed && categorizedReminders.completed.length > 0 ? (
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+               {categorizedReminders.completed.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
+             </div>
+           ) : (
+             <EmptyState icon={Archive} title="Archive Quiescent" description="No stabilized reminder nodes detected in the mission archive." />
            )}
         </TabsContent>
       </Tabs>
@@ -493,11 +605,3 @@ export default function ReminderControlCenter() {
   );
 }
 
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuLabel, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
