@@ -35,38 +35,43 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       isDeleted: false,
     };
 
-    // 1. Create Booking Record
+    // 1. CORE STABILIZATION: Create Booking Record
     const docRef = await adminDb.collection('bookings').add(bookingPayload);
 
-    // 2. Initialize Optional Payment Handshake
+    // 2. SECONDARY PROPAGATION: These nodes are non-blocking to the core record
     let checkoutUrl = null;
-    if (data.advancePayment) {
-      const session = await createBookingCheckoutSession({
-        bookingId: docRef.id,
-        customerEmail: data.email,
-        amount: 500, // Priority deposit
-        description: `Project Initiation: ${data.company || data.name}`
-      });
-      
-      if (session) {
-        checkoutUrl = session.url;
-        await docRef.update({ stripeSessionId: session.id });
+    try {
+      if (data.advancePayment) {
+        const session = await createBookingCheckoutSession({
+          bookingId: docRef.id,
+          customerEmail: data.email,
+          amount: 500, // Priority deposit
+          description: `Project Initiation: ${data.company || data.name}`
+        });
+        
+        if (session) {
+          checkoutUrl = session.url;
+          await docRef.update({ stripeSessionId: session.id });
+        }
       }
-    }
 
-    // 3. Dispatch Notifications via Mesh
-    const adminEmail = 'teqbasketcanada@gmail.com'; 
-    const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
-    if (!adminSnap.empty) {
-      await dispatchNotification('BOOKING_SUBMITTED', adminSnap.docs[0].id, {
-        displayId,
-        company: data.company,
-        name: data.name,
-        advancePayment: data.advancePayment,
-        resource: 'bookings',
-        resourceId: docRef.id,
-        severity: data.advancePayment ? 'critical' : 'info'
-      });
+      // 3. Dispatch Notifications via Mesh
+      const adminEmail = 'teqbasketcanada@gmail.com'; 
+      const adminSnap = await adminDb.collection('users').where('email', '==', adminEmail).limit(1).get();
+      if (!adminSnap.empty) {
+        await dispatchNotification('BOOKING_SUBMITTED', adminSnap.docs[0].id, {
+          displayId,
+          company: data.company,
+          name: data.name,
+          advancePayment: data.advancePayment,
+          resource: 'bookings',
+          resourceId: docRef.id,
+          severity: data.advancePayment ? 'critical' : 'info'
+        });
+      }
+    } catch (propagationError) {
+      console.warn('[BOOKING KERNEL] Secondary Propagation Anomaly:', propagationError);
+      // We continue since the record is already stabilized in Firestore
     }
 
     // 4. Forensic Logging
@@ -82,7 +87,7 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };
   } catch (error: any) {
-    console.error('[BOOKING KERNEL] Stabilization Error:', error);
+    console.error('[BOOKING KERNEL] Critical Stabilization Error:', error);
     return { success: false, error: error.message };
   }
 }

@@ -34,21 +34,21 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // We use a ref to track the active listener ID to prevent HMR race conditions (ID: ca9)
+  // Use a ref to track the active listener ID and the last query instance
   const activeListenerRef = useRef<string | null>(null);
+  const lastQueryRef = useRef<any>(null);
 
   useEffect(() => {
-    if (!db || !enabled) {
+    // Defensively verify db existence before collection initialization
+    if (!db || !enabled || typeof db.type !== 'string') {
       if (!enabled) setLoading(false);
       return;
     }
     
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
-    activeListenerRef.current = currentListenerId;
 
-    // Construct query parameters
-    // isDeleted == false is the baseline protocol for all operational queries
+    // 1. Synthesize Query Parameters
     const currentQuery = query(
       collection(db, collectionName),
       where('isDeleted', '==', false),
@@ -56,6 +56,15 @@ export function useQueryMesh<T>(
       orderBy('createdAt', 'desc'),
       firestoreLimit(dataLimit)
     );
+
+    // 2. Query Equality Handshake: Avoid redundant listener storms (ID: ca9)
+    if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
+      return;
+    }
+
+    // 3. Clinical Teardown of Previous Node
+    activeListenerRef.current = currentListenerId;
+    lastQueryRef.current = currentQuery;
 
     try {
       const unsubscribe = onSnapshot(currentQuery, 
@@ -91,9 +100,6 @@ export function useQueryMesh<T>(
       return () => {
         isMounted = false;
         unsubscribe(); // Forensic termination of watch stream
-        if (activeListenerRef.current === currentListenerId) {
-          activeListenerRef.current = null;
-        }
       };
     } catch (err) {
       if (isMounted) {
@@ -101,7 +107,6 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-    // We use a stringified dependency mesh for constraints to stabilize references
   }, [collectionName, JSON.stringify(constraints), dataLimit, enabled]);
 
   return { data, loading, error };
@@ -113,7 +118,8 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!db || !docId) {
+    // Defensively verify db existence
+    if (!db || !docId || typeof db.type !== 'string') {
       setLoading(false);
       return;
     }

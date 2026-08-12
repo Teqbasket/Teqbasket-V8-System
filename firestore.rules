@@ -117,6 +117,16 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    match /services/{id=**} {
+      allow read: if true; // Publicly needed for bookings
+      allow write: if isStaff();
+    }
+
+    match /packages/{id=**} {
+      allow read: if true; // Publicly needed for bookings
+      allow write: if isStaff();
+    }
+
     match /media/{id=**} {
       allow read: if true;
       allow write: if isStaff();
