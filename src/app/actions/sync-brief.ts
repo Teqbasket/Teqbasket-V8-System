@@ -1,9 +1,9 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 
 /**
@@ -36,7 +36,10 @@ export interface SyncHighlight {
 
 export async function getSyncHighlights(uid: string): Promise<{ success: boolean; highlights: SyncHighlight[]; error?: string }> {
   try {
-    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const verifiedUid = await getVerifiedUid();
+    if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthorized');
+
+    const userDoc = await adminDb.collection('users').doc(verifiedUid).get();
     if (!userDoc.exists) throw new Error('Identity not resolved');
 
     const userData = userDoc.data()!;
@@ -52,7 +55,7 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
 
     if (logsSnap.empty) return { success: true, highlights: [] };
 
-    // 2. Filter by permissions Mesh
+    // 2. Filter by permissions Mesh & Project Isolation
     const highlights: SyncHighlight[] = [];
     const isClient = userData.roles?.includes('CLIENT');
 
@@ -61,12 +64,15 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
       
       // Client-Side Constriction: Only show highlights linked to their own identity
       if (isClient) {
-        // Find if this resource is linked to the client
-        // For project events, check if project.clientId === uid
-        // For now, we strictly filter by resourceId match or internal knowledge
-        // Simple prototype logic: If client, skip unless they own it (Handled by checking common link)
-        const isResourceOwned = data.metadata?.clientId === uid || data.resourceId === uid;
-        if (!isResourceOwned) continue;
+        // Project Isolation: Do not show events for projects in PLANNING status
+        if (data.resource === 'projects') {
+          const prjDoc = await adminDb.collection('projects').doc(data.resourceId).get();
+          if (!prjDoc.exists || prjDoc.data()?.clientId !== verifiedUid || prjDoc.data()?.status === 'PLANNING') {
+            continue;
+          }
+        } else if (data.metadata?.clientId !== verifiedUid && data.resourceId !== verifiedUid) {
+          continue;
+        }
       }
 
       // Admin Constriction: Verify permission to read specific resource
@@ -80,7 +86,7 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
 
       const requiredPermission = permissionMap[data.resource];
       if (requiredPermission && !isClient) {
-        const hasAccess = await verifyPermission(uid, requiredPermission);
+        const hasAccess = await verifyPermission(verifiedUid, requiredPermission);
         if (!hasAccess) continue;
       }
 

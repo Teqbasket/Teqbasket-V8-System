@@ -1,21 +1,15 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   TrendingUp, 
   Users, 
-  ArrowUpRight, 
   Plus,
   Briefcase,
   AlertCircle,
   ShieldCheck,
-  CreditCard,
-  Target,
-  BarChart3,
-  Layers,
   Zap,
-  Globe,
+  Target,
   Clock,
   Calendar,
   RefreshCcw,
@@ -23,9 +17,7 @@ import {
   ChevronRight,
   Timer,
   MessageSquare,
-  AtSign,
   ClipboardCheck,
-  CheckCircle2,
   History,
   TriangleAlert,
   DollarSign,
@@ -33,8 +25,7 @@ import {
   ShieldAlert,
   Activity,
   ArrowRight,
-  Sparkles,
-  Search
+  Sparkles
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -53,6 +44,7 @@ import { Badge } from '@/components/ui/badge';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 
 /**
  * Sync Intelligence Component
@@ -295,7 +287,6 @@ function ExecutiveHub({
 }: { 
   projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any;
 }) {
-  // FIXED: Sum all approved income as the source of truth for revenue (prevents double counting paid invoices)
   const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const profit = revenue - totalExpenses;
@@ -438,16 +429,26 @@ function ExecutiveHub({
 }
 
 export default function DashboardHub() {
-  const { hasPermission, permissions } = usePermissions();
+  const { hasPermission, profile } = usePermissions();
   const { user } = useUser();
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Identity Switch: Is this an executive node?
+  const isClient = profile?.roles?.includes('CLIENT');
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // 1. Data Synchronization Mesh - Optimized with specific limits
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)]);
+  // 1. Data Synchronization Mesh
+  // For clients: strictly isolate projects where status != PLANNING
+  const projectConstraints = useMemo(() => {
+    const base = [where('isDeleted', '==', false)];
+    if (isClient) {
+      base.push(where('clientId', '==', user?.uid || ''));
+      base.push(where('status', '!=', 'PLANNING'));
+    }
+    return base;
+  }, [isClient, user?.uid]);
+
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', [where('isDeleted', '==', false)]);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)]);
   const { data: staff } = useQueryMesh<any>('staff_members');
@@ -455,12 +456,10 @@ export default function DashboardHub() {
   const { data: activity } = useQueryMesh<any>('auditLogs', [], 10);
   const { data: security } = useQueryMesh<any>('securityEvents', [], 5);
   
-  // Financial Mesh (Exec Only)
   const { data: income } = useQueryMesh<any>('income');
   const { data: expenses } = useQueryMesh<any>('expenses');
   const { data: invoices } = useQueryMesh<any>('invoices');
 
-  // Time Mesh (Personnel Only)
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
@@ -488,25 +487,27 @@ export default function DashboardHub() {
         <div className="space-y-2">
           <div className="flex items-center gap-2 mb-2">
             <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full border border-primary/20">
-              {isExecutive ? 'EXECUTIVE COMMAND' : 'MISSION HUB'}: {user?.displayName || 'Active Agent'}
+              {isExecutive ? 'EXECUTIVE COMMAND' : isClient ? 'ENTERPRISE PORTAL' : 'MISSION HUB'}: {user?.displayName || 'Active Agent'}
             </span>
             <span className="px-3 py-1 bg-secondary/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest rounded-full border border-border/50">
               {format(new Date(), 'EEEE, MMMM dd')}
             </span>
           </div>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            {isExecutive ? 'Operational Intelligence' : 'Personnel Hub'}
+            {isExecutive ? 'Operational Intelligence' : isClient ? 'My Production Hub' : 'Personnel Hub'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {isExecutive ? 'Planetary business telemetry and executive oversight mesh.' : 'Synchronized mission control for your operational throughput.'}
+            {isExecutive ? 'Planetary business telemetry and executive oversight mesh.' : isClient ? 'Synchronized access to your active production missions.' : 'Synchronized mission control for your operational throughput.'}
           </p>
         </div>
-        <div className="flex gap-4">
-          <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl gap-2 group">
-            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-500" />}
-            Sync Mesh
-          </button>
-        </div>
+        {!isClient && (
+          <div className="flex gap-4">
+            <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl gap-2 group">
+              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-500" />}
+              Sync Mesh
+            </button>
+          </div>
+        )}
       </div>
 
       {isExecutive ? (
