@@ -47,6 +47,14 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
         ? admin.firestore.Timestamp.fromDate(new Date(data.scheduledTime))
         : data.scheduledTime;
 
+    // --- IDENTITY MESH STABILIZATION ---
+    // Ensure the creator and client are always in the participants array for unified querying.
+    const participants = Array.from(new Set([
+      actorUid,
+      ...(data.participants || []),
+      ...(data.clientId && data.clientId !== 'NONE' ? [data.clientId] : [])
+    ]));
+
     const payload: any = {
       ...data,
       id: docId,
@@ -56,7 +64,7 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
       nextOccurrence: scheduledTime,
       updatedAt: timestamp,
       isDeleted: false,
-      participants: data.participants || [],
+      participants,
       clientId: data.clientId || null,
       projectId: data.projectId || null,
       visibility: data.visibility || 'INTERNAL',

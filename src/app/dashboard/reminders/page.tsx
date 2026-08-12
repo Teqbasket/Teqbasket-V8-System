@@ -57,6 +57,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
+import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { 
   stabilizeReminderNode, 
@@ -88,6 +89,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import { where } from 'firebase/firestore';
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
   { id: 'DAILY', label: 'Every Day' },
@@ -115,9 +117,27 @@ export default function ReminderControlCenter() {
   const [isSyncing, setIsSyncing] = useState(false);
   
   const { user } = useUser();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const { data: reminders, loading } = useQueryMesh<Reminder>('reminders');
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // --- IDENTITY-BOUND QUERY CONSTRAINTS ---
+  const reminderConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; // Safe block
+    if (isStaffMember) return []; // Staff can query all
+    
+    // Clients only see reminders where they are assigned participants
+    return [where('participants', 'array-contains', user.uid)];
+  }, [user, isStaffMember, permissionsLoaded]);
+
+  const { data: reminders, loading } = useQueryMesh<Reminder>(
+    'reminders', 
+    reminderConstraints, 
+    50, 
+    !!user && permissionsLoaded
+  );
+  
   const { data: staff } = useQueryMesh<any>('staff_members');
   const { data: clients } = useQueryMesh<any>('clients');
   const { data: projects } = useQueryMesh<any>('projects');
@@ -604,4 +624,3 @@ export default function ReminderControlCenter() {
     </div>
   );
 }
-

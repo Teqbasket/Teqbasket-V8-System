@@ -84,20 +84,28 @@ export default function BusinessCalendarHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [activeView, setActiveView] = useState<CalendarView>('month');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
-  const { profile, hasPermission } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
   const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // 1. High-Fidelity Data Sync Mesh with Identity Isolation
   const clientConstraints = useMemo(() => isClient ? [where('clientId', '==', profile?.uid || '')] : [], [isClient, profile?.uid]);
   
+  // --- REMINDER REGISTRY CONSTRAINTS ---
+  const reminderConstraints = useMemo(() => {
+    if (!profile?.uid || !permissionsLoaded) return [where('isDeleted', '==', true)]; // Safe block
+    if (isStaffMember) return [];
+    return [where('participants', 'array-contains', profile.uid)];
+  }, [profile?.uid, isStaffMember, permissionsLoaded]);
+
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', clientConstraints);
   const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', clientConstraints);
   const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', isClient ? [where('employeeId', '==', 'NEVER')] : [where('status', '==', 'APPROVED')]);
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints);
   const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains', clientConstraints);
-  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', isClient ? [where('isDeleted', '==', true), where('isDeleted', '==', false)] : []); // Clients see nothing
-  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', [where('userId', '==', profile?.uid || '')]);
+  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', isClient ? [where('isDeleted', '==', true), where('isDeleted', '==', false)] : []); 
+  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, !!profile?.uid && permissionsLoaded);
 
   // 2. Unified Event Synthesis Kernel
   const allEvents = useMemo(() => {
