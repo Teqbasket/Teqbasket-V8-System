@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Calendar, 
   Search, 
@@ -49,10 +49,14 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 
+/**
+ * APN Administrative Intake Registry
+ * High-fidelity command node for mission-critical service requests.
+ */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
@@ -64,7 +68,7 @@ export default function AdminBookingRegistry() {
   const { data: bookings, loading, error } = useQueryMesh<any>('bookings');
   const { data: services } = useQueryMesh<any>('services');
 
-  const stats = React.useMemo(() => {
+  const stats = useMemo(() => {
     return {
       total: bookings.length,
       pending: bookings.filter(b => b.status === 'SUBMITTED').length,
@@ -97,6 +101,7 @@ export default function AdminBookingRegistry() {
         </div>
       </div>
 
+      {/* Telemetry Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="border-none glass-card p-8 bg-primary/5 border border-primary/10">
            <Inbox className="w-8 h-8 text-primary mb-6" />
