@@ -16,6 +16,10 @@ import crypto from 'crypto';
  * Clinical orchestration of identity nodes and privilege escalation.
  */
 
+/**
+ * Programmatic Bootstrap Node
+ * Only accessible if zero administrators exist in the registry.
+ */
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
     // 1. Forensic Integrity Check: Only allow if no SUPER_ADMIN exists
@@ -36,7 +40,6 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
     const batch = adminDb.batch();
 
     // 3. Stabilize Identity Mesh
@@ -90,6 +93,49 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     return { success: true };
   } catch (error: any) {
     console.error('[BOOTSTRAP KERNEL] Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Clinical Promotion Utility
+ * Upgrades an existing user to SUPER_ADMIN.
+ */
+export async function promoteExistingUserToAdmin(adminUid: string, targetUid: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Role Escalation');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const batch = adminDb.batch();
+
+    const userRef = adminDb.collection('users').doc(targetUid);
+    const staffRef = adminDb.collection('staff_members').doc(targetUid);
+
+    batch.update(userRef, { 
+      roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
+      updatedAt: timestamp 
+    });
+
+    batch.update(staffRef, { 
+      roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
+      updatedAt: timestamp 
+    });
+
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'ADMIN_PROMOTION',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success',
+      metadata: { role: 'SUPER_ADMIN' }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
