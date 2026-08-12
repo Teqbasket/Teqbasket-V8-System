@@ -25,7 +25,8 @@ import {
   Code,
   Settings,
   Database,
-  Cpu
+  Cpu,
+  Lightbulb
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -54,6 +55,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
+  { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
@@ -158,8 +160,8 @@ export default function CMSArchitect() {
                              <Code className="w-4 h-4" />
                           </Button>
                        </Link>
-                       {activeTab === 'SYSTEM' && (
-                         <Link href={`/systems/${node.slug}`} target="_blank">
+                       {['SYSTEM', 'SERVICE', 'SOLUTION', 'INDUSTRY'].includes(activeTab) && (
+                         <Link href={`/${activeTab.toLowerCase()}s/${node.slug}`} target="_blank">
                            <Button variant="ghost" size="icon" className="rounded-xl text-muted-foreground hover:text-primary">
                              <Globe className="w-4 h-4" />
                            </Button>
