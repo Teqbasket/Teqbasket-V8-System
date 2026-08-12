@@ -4,7 +4,6 @@ import React, { useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
-  Download, 
   Printer, 
   Mail, 
   CreditCard, 
@@ -17,25 +16,22 @@ import {
   ChevronRight,
   AlertCircle,
   Briefcase,
-  History,
-  Inbox,
-  Send,
-  FileCheck,
   History as HistoryIcon,
   User,
-  Shield,
   FileEdit,
   X,
   PlusCircle,
   Save,
   Trash2,
-  RotateCcw,
-  BadgeAlert,
-  Banknote,
-  Percent,
-  FileSearch,
+  FileCheck,
+  Send,
   Mailbox,
-  SendHorizontal
+  SendHorizontal,
+  ShieldAlert,
+  Inbox,
+  FileSearch,
+  Zap,
+  Lock
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -60,7 +56,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { EmailMessage, Invoice, InvoiceLineItem, InvoiceStatus } from '@/types/domain';
+import type { EmailMessage, Invoice, InvoiceStatus } from '@/types/domain';
 
 const CURRENCIES = [
   { code: 'USD', symbol: '$' },
@@ -87,7 +83,6 @@ export default function InvoiceDocument() {
   const project = projects.find((p: any) => p.id === invoice?.projectId);
   const { data: emails } = useQueryMesh<EmailMessage>('emails', [where('invoiceId', '==', id)]);
 
-  // Edit State
   const [editForm, setEditForm] = useState<any>(null);
 
   const handlePrint = () => window.print();
@@ -208,6 +203,11 @@ export default function InvoiceDocument() {
               {isPaid ? 'Payment Receipt' : 'Invoice Node'}
             </h1>
             <Badge variant="outline" className="font-mono text-[10px] opacity-60 uppercase">{invoice.displayId}</Badge>
+            {isPaid && invoice.stripeSessionId && (
+              <Badge variant="success" className="gap-1.5 py-1 px-3">
+                 <ShieldCheck className="w-3 h-3" /> Verified Transaction
+              </Badge>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-4">
@@ -217,12 +217,12 @@ export default function InvoiceDocument() {
 
           {isStaff && (
             <>
-               <Button variant="outline" onClick={handleOpenEdit} disabled={isPaid} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
-                  <FileEdit className="w-4 h-4" /> Modify Node
+               <Button variant="outline" onClick={handleOpenEdit} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
+                  <FileEdit className="w-4 h-4" /> {isPaid ? 'Edit Metadata' : 'Modify Node'}
                </Button>
                <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
-                  {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : invoice.sendHistory && invoice.sendHistory.length > 0 ? <SendHorizontal className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-                  {invoice.sendHistory && invoice.sendHistory.length > 0 ? 'Resend to Client' : 'Propagate to Client'}
+                  {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : <Send className="w-4 h-4" />}
+                  {invoice.sendHistory && invoice.sendHistory.length > 0 ? 'Resend Dispatch' : 'Propagate to Client'}
                </Button>
             </>
           )}
@@ -309,7 +309,7 @@ export default function InvoiceDocument() {
                   {isPaid && (
                     <div className="flex items-center gap-3 p-4 bg-primary/5 border border-primary/20 rounded-2xl">
                        <ShieldCheck className="w-5 h-5 text-primary" />
-                       <p className="text-[10px] font-black uppercase tracking-widest text-primary">Stripe Verified Handshake</p>
+                       <p className="text-[10px] font-black uppercase tracking-widest text-primary">Zero-Trust Verified Handshake</p>
                     </div>
                   )}
                </div>
@@ -469,7 +469,7 @@ export default function InvoiceDocument() {
 
              <div className="space-y-6">
                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                  <HistoryIcon className="w-5 h-5 text-primary" /> Revision & Modification Ledger
+                  <HistoryIcon className="w-5 h-5 text-primary" /> Registry Modification Ledger
                 </h3>
                 <div className="space-y-3">
                    {!invoice.editHistory || invoice.editHistory.length === 0 ? (
@@ -505,13 +505,13 @@ export default function InvoiceDocument() {
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black tracking-tight">Invoice Override</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight">Registry Override</DialogTitle>
              <DialogDescription className="text-lg font-medium">Record clinical manual modifications for node {invoice.displayId}.</DialogDescription>
           </DialogHeader>
 
           {editForm && (
             <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-               <div className="grid grid-cols-3 gap-6">
+               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Date</Label>
                      <Input type="date" value={editForm.issueDate} onChange={e => setEditForm({...editForm, issueDate: e.target.value})} className="h-12 rounded-2xl" />
@@ -522,19 +522,23 @@ export default function InvoiceDocument() {
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
-                     <Select value={editForm.status} onValueChange={(v: any) => setEditForm({...editForm, status: v})}>
+                     <Select 
+                      disabled={isPaid}
+                      value={editForm.status} 
+                      onValueChange={(v: any) => setEditForm({...editForm, status: v})}
+                     >
                         <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            <SelectItem value="DRAFT">DRAFT</SelectItem>
                            <SelectItem value="SENT">SENT</SelectItem>
                            <SelectItem value="VIEWED">VIEWED</SelectItem>
                            <SelectItem value="PARTIALLY_PAID">PARTIALLY PAID</SelectItem>
-                           <SelectItem value="PAID">PAID</SelectItem>
                            <SelectItem value="OVERDUE">OVERDUE</SelectItem>
                            <SelectItem value="VOID">VOID</SelectItem>
                            <SelectItem value="REFUNDED">REFUNDED</SelectItem>
                         </SelectContent>
                      </Select>
+                     {isPaid && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest mt-1">PAID node status is locked.</p>}
                   </div>
                </div>
 
@@ -552,7 +556,7 @@ export default function InvoiceDocument() {
                <div className="grid grid-cols-3 gap-6">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Currency</Label>
-                     <Select value={editForm.currency} onValueChange={v => setEditForm({...editForm, currency: v})}>
+                     <Select disabled={isPaid} value={editForm.currency} onValueChange={v => setEditForm({...editForm, currency: v})}>
                         <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
@@ -561,42 +565,44 @@ export default function InvoiceDocument() {
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discount</Label>
-                     <Input type="number" value={editForm.discount} onChange={e => setEditForm({...editForm, discount: e.target.value})} className="h-12 rounded-2xl" />
+                     <Input disabled={isPaid} type="number" value={editForm.discount} onChange={e => setEditForm({...editForm, discount: e.target.value})} className="h-12 rounded-2xl" />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax (%)</Label>
-                     <Input type="number" value={editForm.taxRate} onChange={e => setEditForm({...editForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
+                     <Input disabled={isPaid} type="number" value={editForm.taxRate} onChange={e => setEditForm({...editForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
                   </div>
                </div>
 
                <div className="space-y-6">
                   <div className="flex justify-between items-center">
                      <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Mesh</h4>
-                     <Button variant="ghost" size="sm" onClick={() => setEditForm({...editForm, lineItems: [...editForm.lineItems, { description: '', quantity: 1, unitPrice: '' }]})} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                        <PlusCircle className="w-3.5 h-3.5" /> Add Node
-                     </Button>
+                     {!isPaid && (
+                       <Button variant="ghost" size="sm" onClick={() => setEditForm({...editForm, lineItems: [...editForm.lineItems, { description: '', quantity: 1, unitPrice: '' }]})} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                          <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                       </Button>
+                     )}
                   </div>
                   <div className="space-y-3">
                      {editForm.lineItems.map((item: any, idx: number) => (
                         <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-4 rounded-2xl border border-border/50">
-                           <div className="col-span-6">
-                              <Input placeholder="Description" value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-10 text-xs" />
+                           <div className="col-span-12 md:col-span-6">
+                              <Input disabled={isPaid} placeholder="Description" value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-10 text-xs" />
                            </div>
-                           <div className="col-span-2">
-                              <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-10 text-xs" />
+                           <div className="col-span-5 md:col-span-2">
+                              <Input disabled={isPaid} type="number" placeholder="Qty" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-10 text-xs" />
                            </div>
-                           <div className="col-span-3">
-                              <Input type="number" placeholder="Rate" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-10 text-xs" />
+                           <div className="col-span-5 md:col-span-3">
+                              <Input disabled={isPaid} type="number" placeholder="Rate" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-10 text-xs" />
                            </div>
-                           <div className="col-span-1 flex justify-end">
-                              <Button variant="ghost" size="icon" onClick={() => setEditForm({...editForm, lineItems: editForm.lineItems.filter((_: any, i: number) => i !== idx)})} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                           <div className="col-span-2 md:col-span-1 flex justify-end">
+                              <Button disabled={isPaid} variant="ghost" size="icon" onClick={() => setEditForm({...editForm, lineItems: editForm.lineItems.filter((_: any, i: number) => i !== idx)})} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
                            </div>
                         </div>
                      ))}
                   </div>
                </div>
 
-               <div className="grid grid-cols-2 gap-8">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
                      <Textarea placeholder="Modify narrative..." value={editForm.notes} onChange={e => setEditForm({...editForm, notes: e.target.value})} className="rounded-2xl" />
@@ -607,22 +613,20 @@ export default function InvoiceDocument() {
                   </div>
                </div>
 
-               {invoice.status !== 'DRAFT' && (
-                  <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4">
-                     <BadgeAlert className="w-6 h-6 text-orange-500 shrink-0" />
-                     <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
-                        This node is in an issued state. Saving these changes will record a forensic entry in the modification ledger.
-                     </p>
-                  </div>
-               )}
+               <div className="p-6 bg-orange-500/5 rounded-3xl border border-orange-500/20 flex gap-4">
+                  <ShieldAlert className="w-6 h-6 text-orange-500 shrink-0" />
+                  <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                     Zero-Trust Protocol Active. Manual status overrides and financial shifts are forensicially logged. The PAID state can only be triggered via verified settlement nodes.
+                  </p>
+               </div>
             </div>
           )}
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsEditing(false)}>Abort</Button>
-             <Button onClick={handleUpdate} disabled={isProcessing} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleUpdate} disabled={isProcessing} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Node
+                Stabilize Registry Node
              </Button>
           </DialogFooter>
         </DialogContent>

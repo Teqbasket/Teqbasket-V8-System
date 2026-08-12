@@ -7,17 +7,17 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createInvoiceCheckoutSession } from '@/services/billing';
-import { extendDomainTerminus } from '@/app/actions/domain-management';
 import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
-import type { Invoice, InvoiceStatus, InvoiceLineItem, InvoiceSendHistory, InvoiceEditHistory } from '@/types/domain';
+import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
 
 /**
  * APN Finance Intelligence Kernel
  * Orchestrates clinical capital stabilization and financial node management.
+ * Enforces Zero-Trust status verification: Never trust browser-only signals.
  */
 
 export async function createFinancialEntry(data: any) {
@@ -68,7 +68,6 @@ export async function createFinancialEntry(data: any) {
 
 /**
  * Initializes a new high-fidelity invoice node in the registry.
- * Generates unique Invoice Number server-side for registry integrity.
  */
 export async function createInvoiceNode(data: Partial<Invoice>) {
   try {
@@ -85,7 +84,6 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
-    // --- SERVER-SIDE UNIQUE ID GENERATION ---
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
 
@@ -93,7 +91,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
       ...data,
       displayId,
       issueDate: data.issueDate || format(new Date(), 'yyyy-MM-dd'),
-      amount: subtotal, // Net subtotal before discount/tax
+      amount: subtotal,
       discount,
       tax: totals.tax,
       total: totals.total,
@@ -127,6 +125,10 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
   }
 }
 
+/**
+ * Performs a controlled registry override.
+ * PAID status is strictly protected and can only be achieved via verified transaction handshakes.
+ */
 export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
   try {
     const adminUid = await getVerifiedUid();
@@ -143,7 +145,19 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     if (!invoiceDoc.exists) throw new Error('Invoice node not resolved.');
 
     const currentData = invoiceDoc.data() as Invoice;
-    if (currentData.status === 'PAID') throw new Error('Cannot modify stabilized (PAID) invoice node.');
+    
+    // SECURITY GUARD: Never trust manual requests to set PAID status
+    if (data.status === 'PAID' && currentData.status !== 'PAID') {
+      throw new Error('Manual transition to PAID state is clinically prohibited. Use verified settlement protocol.');
+    }
+
+    if (currentData.status === 'PAID') {
+      // Allow certain non-financial metadata updates even if paid, but never status/totals
+      const forbidden = ['status', 'amount', 'discount', 'taxRate', 'total', 'currency'];
+      if (Object.keys(data).some(k => forbidden.includes(k))) {
+        throw new Error('Cannot modify financial parameters of a stabilized (PAID) node.');
+      }
+    }
 
     const discount = parseFloat(data.discount?.toString() || currentData.discount?.toString() || '0') || 0;
     const subtotal = parseFloat(data.amount?.toString() || currentData.amount?.toString() || '0') || 0;
@@ -163,13 +177,18 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
       updatedAt: timestamp
     };
 
-    // --- AUDIT HISTORY LEGER FOR ISSUED INVOICES ---
+    // --- FORENSIC EDIT LEDGER ---
     if (currentData.status !== 'DRAFT') {
+      let changeNarrative = `Registry override. Fields shifted: ${Object.keys(data).join(', ')}.`;
+      if (data.status && data.status !== currentData.status) {
+        changeNarrative = `Status shifted from ${currentData.status} to ${data.status}. ${changeNarrative}`;
+      }
+
       const editEntry: InvoiceEditHistory = {
         timestamp,
         actorUid: adminUid,
         actorEmail,
-        summary: `Manual registry override for issued node ${currentData.displayId}. Components shifted: ${Object.keys(data).join(', ')}.`
+        summary: changeNarrative
       };
       updatePayload.editHistory = admin.firestore.FieldValue.arrayUnion(editEntry);
     }
@@ -183,7 +202,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
       resource: 'invoices',
       resourceId: id,
       status: 'success',
-      metadata: { status: currentData.status }
+      metadata: { before: currentData.status, after: data.status || currentData.status }
     });
 
     return { success: true };
@@ -191,6 +210,62 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     console.error('[FINANCE KERNEL] Update Failure:', error);
     return { success: false, error: error.message };
   }
+}
+
+/**
+ * Exclusive Source of Truth for PAID status.
+ * Clinically triggered by verified webhook handshakes.
+ */
+export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+  const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+  
+  await adminDb.runTransaction(async (transaction) => {
+    const invoiceDoc = await transaction.get(invoiceRef);
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
+    
+    const invoice = invoiceDoc.data() as Invoice;
+    if (invoice.status === 'PAID') return; // Idempotency check
+
+    transaction.update(invoiceRef, {
+      status: 'PAID',
+      amountPaid: invoice.total,
+      balance: 0,
+      stripeSessionId,
+      paymentIntentId,
+      updatedAt: timestamp
+    });
+
+    const incomeRef = adminDb.collection('income').doc();
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('INC', serial);
+
+    transaction.set(incomeRef, {
+      displayId,
+      invoiceId,
+      clientId: invoice.clientId,
+      amount: invoice.amount,
+      taxAmount: invoice.tax,
+      status: 'APPROVED',
+      category: 'Invoiced Revenue',
+      description: `Verified Payment for Invoice ${invoice.displayId}`,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+  });
+
+  await logAuditEvent({
+    actorUid: 'system-billing',
+    actorEmail: 'stripe-handshake',
+    action: 'INVOICE_SETTLED',
+    resource: 'invoices',
+    resourceId: invoiceId,
+    status: 'success',
+    metadata: { stripeSessionId, paymentIntentId }
+  });
+
+  return { success: true };
 }
 
 export async function sendInvoiceToClient(invoiceId: string) {
@@ -230,39 +305,21 @@ export async function sendInvoiceToClient(invoiceId: string) {
       : `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`;
 
     const body = isReceipt
-      ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been clinically verified.\n\nStatus: PAID\nRegistry Access Node: ${payLink}`
-      : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`;
+      ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been verified.\n\nRegistry Status: PAID\nAccess Node: ${payLink}`
+      : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`;
 
     await sendEmail(client.email, subject, body);
 
-    // Atomic update to history mesh
     const updateData: any = {
       sendHistory: admin.firestore.FieldValue.arrayUnion(sendRecord),
       updatedAt: timestamp
     };
 
-    // Update status to SENT if current status is DRAFT
     if (invoice.status === 'DRAFT') {
       updateData.status = 'SENT';
     }
 
     await invoiceRef.update(updateData);
-
-    // Forensic Communication Ingestion
-    await adminDb.collection('emails').add({
-      displayId: generateAPNId('DOC', Math.floor(Math.random() * 1000000)),
-      from: { email: senderEmail, name: 'APN Finance Mesh' },
-      to: [client.email],
-      subject,
-      body,
-      folder: 'SENT',
-      timestamp,
-      invoiceId,
-      clientId: invoice.clientId,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    });
 
     await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
       displayId: invoice.displayId,
@@ -273,65 +330,11 @@ export async function sendInvoiceToClient(invoiceId: string) {
       severity: isReceipt ? 'success' : 'critical'
     });
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: senderEmail,
-      action: isReceipt ? 'RECEIPT_PROPAGATED' : 'INVOICE_PROPAGATED',
-      resource: 'invoices',
-      resourceId: invoiceId,
-      status: 'success',
-      metadata: { recipient: client.email, mailbox: senderEmail }
-    });
-
     return { success: true };
   } catch (error: any) {
     console.error('[FINANCE KERNEL] Dispatch Failure:', error);
     return { success: false, error: error.message };
   }
-}
-
-export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
-  const timestamp = admin.firestore.FieldValue.serverTimestamp();
-  const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
-  
-  const result = await adminDb.runTransaction(async (transaction) => {
-    const invoiceDoc = await transaction.get(invoiceRef);
-    if (!invoiceDoc.exists) throw new Error('Invoice not found');
-    
-    const invoice = invoiceDoc.data()!;
-    if (invoice.status === 'PAID') return { alreadyPaid: true };
-
-    transaction.update(invoiceRef, {
-      status: 'PAID',
-      amountPaid: invoice.total,
-      balance: 0,
-      stripeSessionId,
-      paymentIntentId,
-      updatedAt: timestamp
-    });
-
-    const incomeRef = adminDb.collection('income').doc();
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('INC', serial);
-
-    transaction.set(incomeRef, {
-      displayId,
-      invoiceId,
-      clientId: invoice.clientId,
-      amount: invoice.amount,
-      taxAmount: invoice.tax,
-      status: 'APPROVED',
-      category: 'Invoiced Revenue',
-      description: `Payment for Invoice ${invoice.displayId}`,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    });
-
-    return { alreadyPaid: false, invoice };
-  });
-
-  return { success: true };
 }
 
 export async function initializeInvoicePayment(invoiceId: string) {
