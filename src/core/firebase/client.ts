@@ -2,36 +2,43 @@
 /**
  * APN Business OS - Firebase Client Node
  * Synchronizes browser-side SDK with the Google Identity Mesh.
- * Singleton pattern enforced to prevent duplicate initialization during Next.js HMR.
+ * Singleton pattern enforced via globalThis to prevent duplicate initialization during Next.js HMR.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import { initializeFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
-// Singleton initialization pattern for Next.js hot-reloading
+// Initialize Firebase App
 const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth: Auth = getAuth(app);
+
+// Use globalThis to persist the Firestore instance across HMR reloads in development
+// This is the definitive fix for "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)"
+const globalForFirebase = globalThis as unknown as {
+  db: Firestore | undefined;
+};
 
 /**
  * Robust Firestore Initialization
  * 
- * Enforces a strict singleton check to resolve: 
- * INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)
+ * Enforces a strict singleton to prevent multiple SDK instances from competing
+ * in the same browser context, which causes state corruption in the watch stream.
  */
-let db: Firestore;
-try {
-  // If Firestore is already initialized, use the existing instance
-  db = getFirestore(app);
-} catch (e) {
-  // Otherwise, initialize it with Workstation-optimized settings
-  db = initializeFirestore(app, {
+export const db = globalForFirebase.db ?? (() => {
+  const instance = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
     experimentalForceLongPolling: true, // Hardens connection mesh in proxy environments
   });
-}
+  
+  if (process.env.NODE_ENV !== 'production') {
+    globalForFirebase.db = instance;
+  }
+  
+  return instance;
+})();
 
 const storage: FirebaseStorage = getStorage(app);
 
-export { app, auth, db, storage };
+export { app, auth, storage };
