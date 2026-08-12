@@ -212,6 +212,40 @@ export interface FinancialEntry extends BaseEntity {
 }
 
 // =========================================================================
+// DYNAMIC CMS & CONTENT MESH
+// =========================================================================
+
+export type ManagedCategory = 'SERVICE' | 'INDUSTRY' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO';
+export type ManagedStatus = 'draft' | 'published' | 'archived';
+
+export interface SEOMetadata {
+  title: string;
+  description: string;
+  keywords: string[];
+}
+
+export interface ContentPayload {
+  html: string;
+  css: string;
+  jsConfig?: string; // Sanitized JSON config for component behavior
+}
+
+export interface ManagedContentNode extends BaseEntity {
+  title: string;
+  slug: string;
+  description: string;
+  category: ManagedCategory;
+  status: ManagedStatus;
+  displayOrder: number;
+  icon?: string;
+  image?: string;
+  seo: SEOMetadata;
+  body: ContentPayload;
+  version: number;
+  lastPublishedAt?: any;
+}
+
+// =========================================================================
 // INFRASTRUCTURE & DEVOPS MESH
 // =========================================================================
 
