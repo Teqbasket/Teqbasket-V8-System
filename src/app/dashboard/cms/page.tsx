@@ -22,7 +22,10 @@ import {
   FileCode,
   ChevronRight,
   SearchCode,
-  Code
+  Code,
+  Settings,
+  Database,
+  Cpu
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -49,6 +52,7 @@ import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types
 import { EmptyState } from '@/components/shared/empty-state';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
+  { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
@@ -58,7 +62,7 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
 ];
 
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory>('SERVICE');
+  const [activeTab, setActiveTab] = useState<ManagedCategory>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -67,8 +71,8 @@ export default function CMSArchitect() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
   const [form, setForm] = useState({
-    title: '', slug: '', description: '', category: 'SERVICE' as ManagedCategory,
-    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Zap', image: '',
+    title: '', slug: '', description: '', category: 'SYSTEM' as ManagedCategory,
+    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '',
     seo: { title: '', description: '', keywords: '' },
     body: { html: '', css: '' }
   });
@@ -84,13 +88,13 @@ export default function CMSArchitect() {
       setSelectedNode(node);
       setForm({
         title: node.title, slug: node.slug, description: node.description, category: node.category,
-        status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Zap', image: node.image || '',
+        status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
         seo: { title: node.seo?.title || '', description: node.seo?.description || '', keywords: node.seo?.keywords?.join(', ') || '' },
         body: node.body || { html: '', css: '' }
       });
     } else {
       setSelectedNode(null);
-      setForm({ title: '', slug: '', description: '', category: activeTab, status: 'draft', displayOrder: 0, icon: 'Zap', image: '', seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' } });
+      setForm({ title: '', slug: '', description: '', category: activeTab, status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' } });
     }
     setIsDialogOpen(true);
   };
@@ -123,12 +127,12 @@ export default function CMSArchitect() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives.</p>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and business systems.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
       </div>
 
-      <Tabs defaultValue="SERVICE" value={activeTab} onValueChange={(v) => setActiveTab(v as ManagedCategory)} className="space-y-8">
+      <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as ManagedCategory)} className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           {CMS_CATEGORIES.map(cat => (
             <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2"><cat.icon className="w-4 h-4" /> {cat.label}</TabsTrigger>
@@ -154,12 +158,24 @@ export default function CMSArchitect() {
                              <Code className="w-4 h-4" />
                           </Button>
                        </Link>
+                       {activeTab === 'SYSTEM' && (
+                         <Link href={`/systems/${node.slug}`} target="_blank">
+                           <Button variant="ghost" size="icon" className="rounded-xl text-muted-foreground hover:text-primary">
+                             <Globe className="w-4 h-4" />
+                           </Button>
+                         </Link>
+                       )}
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">{isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}</Button>
                   </div>
                 </CardContent>
               </Card>
             ))}
+            {filteredNodes.length === 0 && !loading && (
+              <div className="col-span-full">
+                <EmptyState icon={Database} title="Registry Quiescent" description={`No nodes initialized in the ${activeTab} category.`} actionLabel="Initialize First Node" onAction={() => handleOpenDialog()} />
+              </div>
+            )}
           </div>
         </TabsContent>
       </Tabs>
@@ -185,8 +201,10 @@ export default function CMSArchitect() {
              <Textarea placeholder="Mission Narrative..." className="min-h-[100px]" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><SearchCode className="w-4 h-4" /> SEO Intelligence</h4>
-                <Input placeholder="SEO Title" value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
-                <Input placeholder="Keywords (comma separated)" value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} />
+                <div className="space-y-4">
+                  <Input placeholder="SEO Title" value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
+                  <Input placeholder="Keywords (comma separated)" value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} />
+                </div>
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">

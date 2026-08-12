@@ -42,7 +42,8 @@ import {
   ShieldAlert,
   Database,
   ShieldEllipsis,
-  UserCheck
+  UserCheck,
+  Layers
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -112,17 +113,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       ]
     },
     {
-      label: "Content & Sales",
+      label: "Content & Systems",
       items: [
-        { icon: FileText, label: 'CMS Manager', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: Layers, label: 'Systems Manager', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: FileText, label: 'CMS Architect', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: ImageIcon, label: 'Media Mesh', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mailbox, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Radio, label: 'Newsletter Hub', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: SendHorizontal, label: 'Campaign Mesh', href: '/dashboard/mail/newsletter/campaigns', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: Code, label: 'Comm. Blueprints', href: '/dashboard/mail/newsletter/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: Zap, label: 'Mail Health Hub', href: '/dashboard/mail/health', permission: APN_PERMISSIONS.MAIL_READ },
-        { icon: Settings, label: 'Mail Settings', href: '/dashboard/mail/settings', permission: APN_PERMISSIONS.MAIL_SEND },
       ]
     },
     {
@@ -132,10 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Activity, label: 'Activity Ledger', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Database, label: 'Disaster Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: ShieldEllipsis, label: 'Ecosystem Diagnostics', href: '/dashboard/settings/diagnostics', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: Code, label: 'Event Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     }
   ];
