@@ -35,7 +35,9 @@ import {
   Library,
   Layers,
   Zap,
-  Package as PackageIcon
+  Package as PackageIcon,
+  Banknote,
+  ShieldAlert
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -65,6 +67,14 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Label } from '@/components/ui/label';
+import type { InvoiceStatus } from '@/types/domain';
+
+const CURRENCIES = [
+  { code: 'USD', label: 'US Dollar ($)' },
+  { code: 'CAD', label: 'CA Dollar ($)' },
+  { code: 'EUR', label: 'Euro (€)' },
+  { code: 'GBP', label: 'Pound (£)' },
+];
 
 function ExecutiveFinanceHub({ 
   income, expenses, invoices, projects, clients, services, packages, user, hasPermission 
@@ -85,8 +95,11 @@ function ExecutiveFinanceHub({
   });
 
   const [invoiceForm, setInvoiceForm] = useState({
-    clientId: '', projectId: '', dueDate: format(addDays(new Date(), 30), 'yyyy-MM-dd'),
-    taxRate: '13', notes: '', lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
+    clientId: '', projectId: '', issueDate: format(new Date(), 'yyyy-MM-dd'),
+    dueDate: format(addDays(new Date(), 30), 'yyyy-MM-dd'),
+    servicePeriodStart: '', servicePeriodEnd: '',
+    currency: 'USD', discount: '0', taxRate: '13', notes: '', terms: 'Standard APN Global Service Level Agreement applied.',
+    lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
 
   // Intelligent Dependency Resolution
@@ -101,7 +114,7 @@ function ExecutiveFinanceHub({
       setInvoiceForm(prev => ({ 
         ...prev, 
         projectId: projId, 
-        clientId: proj.clientId // Auto-resolve client
+        clientId: proj.clientId 
       }));
     } else {
       setInvoiceForm(prev => ({ ...prev, projectId: '' }));
@@ -112,7 +125,7 @@ function ExecutiveFinanceHub({
     setInvoiceForm(prev => ({ 
       ...prev, 
       clientId, 
-      projectId: '' // Reset project when client changes to ensure link integrity
+      projectId: '' 
     }));
   };
 
@@ -150,16 +163,18 @@ function ExecutiveFinanceHub({
       }));
 
       const subtotal = lineItems.reduce((acc, curr) => acc + curr.total, 0);
+      const discount = parseFloat(invoiceForm.discount) || 0;
       const taxRate = parseFloat(invoiceForm.taxRate) || 0;
-      const tax = subtotal * (taxRate / 100);
+      const tax = (subtotal - discount) * (taxRate / 100);
 
       const result = await createInvoiceNode({
         ...invoiceForm,
         lineItems,
         amount: subtotal,
+        discount,
         tax,
         taxRate
-      });
+      } as any);
 
       if (result.success) {
         toast({ title: "Invoice Generated" });
@@ -344,8 +359,8 @@ function ExecutiveFinanceHub({
                          <p className="text-[9px] font-mono text-primary/60 uppercase">{inv.displayId}</p>
                        </td>
                        <td className="p-6">
-                          <p className="font-black text-sm">${inv.total.toLocaleString()}</p>
-                          <p className="text-[9px] font-bold text-muted-foreground mt-0.5">Bal: ${inv.balance.toLocaleString()}</p>
+                          <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
+                          <p className="text-[9px] font-bold text-muted-foreground mt-0.5">Bal: {inv.currency} {inv.balance.toLocaleString()}</p>
                        </td>
                        <td className="p-6 font-medium text-xs uppercase">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
                        <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
@@ -402,19 +417,40 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 2. Temporal & Tax Mesh */}
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             {/* 2. Temporal, Currency & Tax Mesh */}
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Date</Label>
+                   <Input type="date" value={invoiceForm.issueDate} onChange={e => setInvoiceForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminus Window (Due Date)</Label>
                    <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
-                   <Input type="number" value={invoiceForm.taxRate} onChange={e => setInvoiceForm({...invoiceForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Currency Mesh</Label>
+                   <Select value={invoiceForm.currency} onValueChange={v => setInvoiceForm({...invoiceForm, currency: v})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                         {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
                 </div>
              </div>
 
-             {/* 3. Library Ingestion Mesh */}
+             {/* 3. Service Period Mesh */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Period Start</Label>
+                   <Input type="date" value={invoiceForm.servicePeriodStart} onChange={e => setInvoiceForm({...invoiceForm, servicePeriodStart: e.target.value})} className="h-11 rounded-xl" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Period End</Label>
+                   <Input type="date" value={invoiceForm.servicePeriodEnd} onChange={e => setInvoiceForm({...invoiceForm, servicePeriodEnd: e.target.value})} className="h-11 rounded-xl" />
+                </div>
+             </div>
+
+             {/* 4. Library Ingestion Mesh */}
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                    <Library className="w-4 h-4" /> Ingest from Registry
@@ -456,7 +492,7 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 4. Line Item Orchestration */}
+             {/* 5. Line Item Orchestration */}
              <div className="space-y-6">
                 <div className="flex justify-between items-center">
                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Orchestration</h4>
@@ -488,9 +524,27 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative (Notes)</Label>
-                <Textarea placeholder="Specific payment instructions or clinical narrative..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
+             {/* 6. Tax & Discount Mesh */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Applied Discount</Label>
+                   <Input type="number" value={invoiceForm.discount} onChange={e => setInvoiceForm({...invoiceForm, discount: e.target.value})} className="h-12 rounded-2xl" placeholder="0.00" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
+                   <Input type="number" value={invoiceForm.taxRate} onChange={e => setInvoiceForm({...invoiceForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative (Notes)</Label>
+                  <Textarea placeholder="Specific payment instructions..." value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm, notes: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Terms & Conditions</Label>
+                  <Textarea placeholder="Official terms..." value={invoiceForm.terms} onChange={e => setInvoiceForm({...invoiceForm, terms: e.target.value})} className="rounded-[1.5rem] min-h-[120px] bg-secondary/5" />
+                </div>
              </div>
           </div>
 
@@ -556,7 +610,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const stats = useMemo(() => {
-    const pending = invoices.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
+    const pending = invoices.filter(i => ['SENT', 'VIEWED', 'PARTIALLY_PAID', 'OVERDUE'].includes(i.status));
     const paid = invoices.filter(i => i.status === 'PAID');
     const totalPending = pending.reduce((acc, curr) => acc + curr.balance, 0);
     const totalPaid = paid.reduce((acc, curr) => acc + curr.total, 0);
@@ -566,7 +620,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
 
   const filteredInvoices = useMemo(() => {
     let list = invoices;
-    if (activeTab === 'pending') list = list.filter(i => i.status === 'SENT' || i.status === 'OVERDUE');
+    if (activeTab === 'pending') list = list.filter(i => ['SENT', 'VIEWED', 'PARTIALLY_PAID', 'OVERDUE'].includes(i.status));
     else if (activeTab === 'paid') list = list.filter(i => i.status === 'PAID');
     
     if (searchQuery) {
@@ -638,11 +692,11 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                        <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
                          <td className="p-6">
                            <p className="font-bold text-sm">Invoice Node</p>
-                           <p className="text-[10px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p>
+                           <p className="text-[9px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p>
                          </td>
                          <td className="p-6">
-                            <p className="font-black text-sm">${inv.total.toLocaleString()}</p>
-                            {inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Outstanding: ${inv.balance.toLocaleString()}</p>}
+                            <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
+                            {inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Outstanding: {inv.currency} {inv.balance.toLocaleString()}</p>}
                          </td>
                          <td className="p-6 text-xs uppercase font-medium">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
                          <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>

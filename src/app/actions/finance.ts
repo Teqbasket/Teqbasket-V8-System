@@ -107,7 +107,11 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    const totals = calculateInvoiceTotals(parseFloat(data.amount?.toString() || '0'), parseFloat(data.taxRate?.toString() || '0'));
+    const discount = parseFloat(data.discount?.toString() || '0') || 0;
+    const subtotal = parseFloat(data.amount?.toString() || '0') || 0;
+    const baseForTax = subtotal - discount;
+    const totals = calculateInvoiceTotals(baseForTax, parseFloat(data.taxRate?.toString() || '0'));
+    
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
@@ -115,12 +119,15 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const payload = {
       ...data,
       displayId,
-      amount: totals.amount,
+      issueDate: data.issueDate || format(new Date(), 'yyyy-MM-dd'),
+      amount: subtotal, // Subtotal before discount
+      discount,
       tax: totals.tax,
       total: totals.total,
       amountPaid: 0,
       balance: totals.total,
       status: 'DRAFT',
+      currency: data.currency || 'USD',
       sendHistory: [],
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -160,11 +167,16 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     const currentData = invoiceDoc.data()!;
     if (currentData.status === 'PAID') throw new Error('Cannot modify stabilized (PAID) invoice node.');
 
-    const totals = calculateInvoiceTotals(parseFloat(data.amount?.toString() || currentData.amount), parseFloat(data.taxRate?.toString() || currentData.taxRate));
+    const discount = parseFloat(data.discount?.toString() || currentData.discount || '0') || 0;
+    const subtotal = parseFloat(data.amount?.toString() || currentData.amount || '0') || 0;
+    const baseForTax = subtotal - discount;
+    
+    const totals = calculateInvoiceTotals(baseForTax, parseFloat(data.taxRate?.toString() || currentData.taxRate));
 
     await invoiceRef.update({
       ...data,
-      amount: totals.amount,
+      amount: subtotal,
+      discount,
       tax: totals.tax,
       total: totals.total,
       balance: totals.total - (currentData.amountPaid || 0),
@@ -222,7 +234,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
     await sendEmail(
       client.email,
       `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`,
-      `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: $${invoice.total.toLocaleString()} USD\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`
+      `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been generated for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`
     );
 
     // 2. Update Registry
@@ -235,7 +247,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
     // 3. Dispatch Notification
     await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
       displayId: invoice.displayId,
-      amount: `$${invoice.total.toLocaleString()}`,
+      amount: `${invoice.currency} ${invoice.total.toLocaleString()}`,
       due_date: format(new Date(invoice.dueDate), 'MMM dd, yyyy'),
       resource: 'invoices',
       resourceId: invoiceId,
@@ -281,12 +293,15 @@ export async function initializeRenewalInvoice(data: {
     const payload = {
       clientId: data.clientId,
       displayId,
+      issueDate: format(new Date(), 'yyyy-MM-dd'),
       amount: data.amount,
+      discount: 0,
       tax: 0,
       total: data.amount,
       amountPaid: 0,
       balance: data.amount,
       status: 'SENT',
+      currency: 'USD',
       dueDate: format(dueDate, 'yyyy-MM-dd'),
       lineItems: [{
         description: data.description,
@@ -308,7 +323,7 @@ export async function initializeRenewalInvoice(data: {
 
     await dispatchNotification('PAYMENT_REMINDER' as any, data.clientId, {
       displayId,
-      amount: `$${data.amount}`,
+      amount: `USD ${data.amount}`,
       due_date: format(dueDate, 'MMM dd, yyyy'),
       resource: 'invoices',
       resourceId: docRef.id,

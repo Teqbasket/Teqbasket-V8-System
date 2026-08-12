@@ -29,7 +29,10 @@ import {
   PlusCircle,
   Save,
   Trash2,
-  RotateCcw
+  RotateCcw,
+  BadgeAlert,
+  Banknote,
+  Percent
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -53,7 +56,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { EmailMessage, Invoice, InvoiceLineItem } from '@/types/domain';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { EmailMessage, Invoice, InvoiceLineItem, InvoiceStatus } from '@/types/domain';
+
+const CURRENCIES = [
+  { code: 'USD', symbol: '$' },
+  { code: 'CAD', symbol: '$' },
+  { code: 'EUR', symbol: '€' },
+  { code: 'GBP', symbol: '£' },
+];
 
 export default function InvoiceDocument() {
   const { id } = useParams();
@@ -107,9 +118,16 @@ export default function InvoiceDocument() {
   const handleOpenEdit = () => {
     if (!invoice) return;
     setEditForm({
+      issueDate: invoice.issueDate || format(new Date(), 'yyyy-MM-dd'),
       dueDate: invoice.dueDate,
-      notes: invoice.notes || '',
+      servicePeriodStart: invoice.servicePeriodStart || '',
+      servicePeriodEnd: invoice.servicePeriodEnd || '',
+      currency: invoice.currency || 'USD',
+      discount: invoice.discount?.toString() || '0',
       taxRate: invoice.taxRate?.toString() || '0',
+      status: invoice.status,
+      notes: invoice.notes || '',
+      terms: invoice.terms || '',
       lineItems: [...(invoice.lineItems || [])]
     });
     setIsEditing(true);
@@ -158,7 +176,18 @@ export default function InvoiceDocument() {
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isPaid = invoice.status === 'PAID';
-  const isDraft = invoice.status === 'DRAFT';
+  const currencySymbol = CURRENCIES.find(c => c.code === invoice.currency)?.symbol || '$';
+
+  const statusTypeMap: Record<InvoiceStatus, any> = {
+    DRAFT: 'pending',
+    SENT: 'info',
+    VIEWED: 'info',
+    PARTIALLY_PAID: 'warning',
+    PAID: 'success',
+    OVERDUE: 'error',
+    VOID: 'pending',
+    REFUNDED: 'warning'
+  };
 
   return (
     <div className="space-y-12 pb-32">
@@ -179,15 +208,17 @@ export default function InvoiceDocument() {
             <Printer className="w-4 h-4" /> Print Artifact
           </Button>
 
-          {isStaff && !isPaid && (
+          {isStaff && (
             <>
                <Button variant="outline" onClick={handleOpenEdit} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
                   <FileEdit className="w-4 h-4" /> Modify Node
                </Button>
-               <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
-                  {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : <Send className="w-4 h-4" />}
-                  Propagate to Client
-               </Button>
+               {!isPaid && (
+                 <Button onClick={handleDispatch} disabled={isSending} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-secondary text-primary">
+                    {isSending ? <Loader2 className="animate-spin w-4 h-4" /> : <Send className="w-4 h-4" />}
+                    Propagate to Client
+                 </Button>
+               )}
             </>
           )}
 
@@ -242,14 +273,32 @@ export default function InvoiceDocument() {
                     <p className="text-sm font-medium text-muted-foreground">Represented by: {client.name}</p>
                     <p className="text-sm font-medium text-muted-foreground">{client.email}</p>
                   </div>
+                  {invoice.servicePeriodStart && (
+                    <div className="pt-4 flex items-center gap-3">
+                       <Clock className="w-3.5 h-3.5 text-primary opacity-60" />
+                       <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                          Service Period: {format(new Date(invoice.servicePeriodStart), 'MMM dd')} - {format(new Date(invoice.servicePeriodEnd!), 'MMM dd, yyyy')}
+                       </span>
+                    </div>
+                  )}
                </div>
                <div className="space-y-6">
                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Financial Status</h4>
                   <div className="flex items-center justify-between bg-secondary/5 p-6 rounded-3xl border border-border/50">
-                    <StatusIndicator status={isPaid ? 'success' : invoice.status === 'OVERDUE' ? 'error' : 'warning'} label={invoice.status} />
+                    <StatusIndicator status={statusTypeMap[invoice.status]} label={invoice.status} />
                     <div className="text-right">
                        <p className="text-[9px] font-black uppercase opacity-40">Due Date</p>
                        <p className="font-bold text-sm">{format(new Date(invoice.dueDate), 'MMM dd, yyyy')}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 bg-secondary/10 rounded-xl">
+                       <p className="text-[8px] font-black uppercase opacity-40">Issue Date</p>
+                       <p className="text-[10px] font-bold">{format(new Date(invoice.issueDate || invoice.createdAt.toDate()), 'MMM dd, yyyy')}</p>
+                    </div>
+                    <div className="p-3 bg-secondary/10 rounded-xl text-right">
+                       <p className="text-[8px] font-black uppercase opacity-40">Currency</p>
+                       <p className="text-[10px] font-bold">{invoice.currency}</p>
                     </div>
                   </div>
                   {isPaid && (
@@ -275,33 +324,47 @@ export default function InvoiceDocument() {
                         {project && <p className="text-[9px] font-black uppercase text-primary/60 mt-1">Project: {project.title}</p>}
                       </div>
                       <div className="col-span-1 text-center font-bold text-xs opacity-60">{item.quantity}</div>
-                      <div className="col-span-3 text-right font-black text-sm">${item.total?.toLocaleString()}</div>
+                      <div className="col-span-3 text-right font-black text-sm">{currencySymbol}{item.total?.toLocaleString()}</div>
                    </div>
                  ))}
                </div>
             </div>
 
             <div className="flex flex-col md:flex-row justify-between gap-12 pt-12">
-               <div className="flex-1 space-y-4">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Registry Notes</h4>
-                  <p className="text-xs font-medium text-muted-foreground leading-relaxed max-w-md">
-                    {invoice.notes || "Standard APN WebWorks service terms applied. Capital stabilization required for production node maintenance."}
-                  </p>
+               <div className="flex-1 space-y-8">
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Strategic Terms</h4>
+                    <p className="text-xs font-medium text-muted-foreground leading-relaxed max-w-md">
+                      {invoice.terms || "Standard APN WebWorks service terms applied. Capital stabilization required for production node maintenance."}
+                    </p>
+                  </div>
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Registry Notes</h4>
+                    <p className="text-xs font-medium text-muted-foreground italic max-w-md">
+                      {invoice.notes || "None."}
+                    </p>
+                  </div>
                </div>
                <div className="w-full md:w-96 p-10 bg-secondary/10 rounded-[2.5rem] space-y-6 border border-border/50">
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-xs font-bold opacity-60 uppercase tracking-widest">
                        <span>Subtotal</span>
-                       <span>${invoice.amount?.toLocaleString()}</span>
+                       <span>{currencySymbol}{invoice.amount?.toLocaleString()}</span>
                     </div>
+                    {invoice.discount > 0 && (
+                      <div className="flex justify-between items-center text-xs font-bold text-destructive uppercase tracking-widest">
+                         <span>Discount</span>
+                         <span>-{currencySymbol}{invoice.discount?.toLocaleString()}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-center text-xs font-bold opacity-60 uppercase tracking-widest">
                        <span>Tax ({invoice.taxRate}%)</span>
-                       <span>${invoice.tax?.toLocaleString()}</span>
+                       <span>{currencySymbol}{invoice.tax?.toLocaleString()}</span>
                     </div>
                     <div className="h-[1px] w-full bg-border/50" />
                     <div className="flex justify-between items-end">
                        <span className="text-[11px] font-black uppercase tracking-widest text-primary">Net Total</span>
-                       <span className="text-4xl font-black tracking-tighter">${invoice.total?.toLocaleString()}</span>
+                       <span className="text-4xl font-black tracking-tighter">{currencySymbol}{invoice.total?.toLocaleString()}</span>
                     </div>
                   </div>
                   
@@ -311,9 +374,15 @@ export default function InvoiceDocument() {
                        <span className="text-[11px] font-black uppercase tracking-widest text-green-600">Balance Settled</span>
                     </div>
                   ) : (
-                    <div className="flex justify-between items-center pt-6 border-t border-border/20">
-                       <span className="text-[10px] font-black uppercase opacity-60">Outstanding</span>
-                       <span className="text-lg font-black text-destructive">${invoice.balance?.toLocaleString()}</span>
+                    <div className="space-y-4 pt-6 border-t border-border/20">
+                       <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-black uppercase opacity-60">Amount Paid</span>
+                          <span className="text-sm font-bold">{currencySymbol}{invoice.amountPaid?.toLocaleString()}</span>
+                       </div>
+                       <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-black uppercase opacity-60">Outstanding</span>
+                          <span className="text-lg font-black text-destructive">{currencySymbol}{invoice.balance?.toLocaleString()}</span>
+                       </div>
                     </div>
                   )}
                </div>
@@ -401,13 +470,60 @@ export default function InvoiceDocument() {
 
           {editForm && (
             <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-               <div className="grid grid-cols-2 gap-8">
+               <div className="grid grid-cols-3 gap-6">
                   <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">New Terminus (Due Date)</Label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Date</Label>
+                     <Input type="date" value={editForm.issueDate} onChange={e => setEditForm({...editForm, issueDate: e.target.value})} className="h-12 rounded-2xl" />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Date</Label>
                      <Input type="date" value={editForm.dueDate} onChange={e => setEditForm({...editForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
                   </div>
                   <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Protocol (%)</Label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
+                     <Select value={editForm.status} onValueChange={(v: any) => setEditForm({...editForm, status: v})}>
+                        <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                           <SelectItem value="DRAFT">DRAFT</SelectItem>
+                           <SelectItem value="SENT">SENT</SelectItem>
+                           <SelectItem value="VIEWED">VIEWED</SelectItem>
+                           <SelectItem value="PARTIALLY_PAID">PARTIALLY PAID</SelectItem>
+                           <SelectItem value="PAID">PAID</SelectItem>
+                           <SelectItem value="OVERDUE">OVERDUE</SelectItem>
+                           <SelectItem value="VOID">VOID</SelectItem>
+                           <SelectItem value="REFUNDED">REFUNDED</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
+               </div>
+
+               <div className="grid grid-cols-2 gap-6 p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Start</Label>
+                     <Input type="date" value={editForm.servicePeriodStart} onChange={e => setEditForm({...editForm, servicePeriodStart: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service End</Label>
+                     <Input type="date" value={editForm.servicePeriodEnd} onChange={e => setEditForm({...editForm, servicePeriodEnd: e.target.value})} />
+                  </div>
+               </div>
+
+               <div className="grid grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Currency</Label>
+                     <Select value={editForm.currency} onValueChange={v => setEditForm({...editForm, currency: v})}>
+                        <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                           {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                        </SelectContent>
+                     </Select>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discount</Label>
+                     <Input type="number" value={editForm.discount} onChange={e => setEditForm({...editForm, discount: e.target.value})} className="h-12 rounded-2xl" />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax (%)</Label>
                      <Input type="number" value={editForm.taxRate} onChange={e => setEditForm({...editForm, taxRate: e.target.value})} className="h-12 rounded-2xl" />
                   </div>
                </div>
@@ -439,9 +555,15 @@ export default function InvoiceDocument() {
                   </div>
                </div>
 
-               <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
-                  <Textarea placeholder="Modify narrative..." value={editForm.notes} onChange={e => setEditForm({...editForm, notes: e.target.value})} className="rounded-2xl" />
+               <div className="grid grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
+                     <Textarea placeholder="Modify narrative..." value={editForm.notes} onChange={e => setEditForm({...editForm, notes: e.target.value})} className="rounded-2xl" />
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Terms</Label>
+                     <Textarea placeholder="Modify terms..." value={editForm.terms} onChange={e => setEditForm({...editForm, terms: e.target.value})} className="rounded-2xl" />
+                  </div>
                </div>
             </div>
           )}

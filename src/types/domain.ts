@@ -262,7 +262,7 @@ export interface Task extends BaseEntity {
 // FINANCE & CAPITAL MESH
 // =========================================================================
 
-export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'VOID';
+export type InvoiceStatus = 'DRAFT' | 'SENT' | 'VIEWED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'VOID' | 'REFUNDED';
 
 export interface InvoiceLineItem {
   description: string;
@@ -281,16 +281,22 @@ export interface InvoiceSendHistory {
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
-  amount: number; 
+  issueDate: string;
+  servicePeriodStart?: string;
+  servicePeriodEnd?: string;
+  dueDate: string;
+  currency: string;
+  amount: number; // Subtotal
+  discount: number;
   tax: number;
   total: number; 
   amountPaid: number;
   balance: number;
-  dueDate: string;
   status: InvoiceStatus;
   lineItems: InvoiceLineItem[];
   taxRate: number;
   notes?: string;
+  terms?: string;
   sendHistory?: InvoiceSendHistory[];
   stripeSessionId?: string;
   paymentIntentId?: string;
