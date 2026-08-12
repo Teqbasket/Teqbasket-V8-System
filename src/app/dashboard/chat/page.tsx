@@ -22,7 +22,7 @@ import {
   Pin,
   Smile,
   Reply,
-  FileIcon,
+  File,
   Download,
   SearchCode,
   BellRing,
@@ -62,7 +62,6 @@ import {
   initializeChatRoom, 
   markRoomAsRead, 
   setTypingStatus, 
-  togglePinMessage, 
   addReaction 
 } from '@/app/actions/chat-ops';
 
@@ -89,7 +88,7 @@ export default function ChatHub() {
   useEffect(() => {
     if (!activeRoomId || !user) return;
 
-    markRoomAsRead(activeRoomId, user.uid);
+    markRoomAsRead(activeRoomId);
 
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
@@ -125,12 +124,12 @@ export default function ChatHub() {
     
     if (!isTypingRef.current) {
       isTypingRef.current = true;
-      setTypingStatus(activeRoomId, user.uid, true);
+      setTypingStatus(activeRoomId, true);
     }
     
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
-      setTypingStatus(activeRoomId, user.uid, false);
+      setTypingStatus(activeRoomId, false);
       isTypingRef.current = false;
     }, 4000);
   };
@@ -147,13 +146,12 @@ export default function ChatHub() {
 
     try {
       await sendMessage(activeRoomId, {
-        senderId: user.uid,
         senderName: user.displayName || 'System User',
         content,
         replyTo: currentReply?.id
       });
       triggerSound('SENT');
-      setTypingStatus(activeRoomId, user.uid, false);
+      setTypingStatus(activeRoomId, false);
       isTypingRef.current = false;
     } catch (e) {
       toast({ variant: 'destructive', title: 'Propagation Failed' });
@@ -164,13 +162,7 @@ export default function ChatHub() {
 
   const handleReaction = async (msgId: string, emoji: string) => {
     if (!activeRoomId || !user) return;
-    await addReaction(activeRoomId, msgId, user.uid, emoji);
-  };
-
-  const handlePin = async (msgId: string, currentPin: boolean) => {
-    if (!activeRoomId) return;
-    await togglePinMessage(activeRoomId, msgId, !currentPin);
-    toast({ title: !currentPin ? "Message Pinned" : "Message Unpinned" });
+    await addReaction(activeRoomId, msgId, emoji);
   };
 
   const activeRoom = rooms.find(r => r.id === activeRoomId);
@@ -358,7 +350,7 @@ export default function ChatHub() {
                         {msg.type === 'file' ? (
                           <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
                              <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                                <FileIcon className="w-5 h-5" />
+                                <File className="w-5 h-5" />
                              </div>
                              <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
@@ -377,7 +369,6 @@ export default function ChatHub() {
                         )}>
                           <Button variant="ghost" size="icon" onClick={() => handleReaction(msg.id, '👍')} className="h-7 w-7 rounded-full text-xs">👍</Button>
                           <Button variant="ghost" size="icon" onClick={() => setReplyTo(msg)} className="h-7 w-7 rounded-full"><Reply className="w-3.5 h-3.5" /></Button>
-                          <Button variant="ghost" size="icon" onClick={() => handlePin(msg.id, msg.isPinned)} className="h-7 w-7 rounded-full"><Pin className={cn("w-3.5 h-3.5", msg.isPinned && "fill-primary text-primary")} /></Button>
                         </div>
                       </div>
 

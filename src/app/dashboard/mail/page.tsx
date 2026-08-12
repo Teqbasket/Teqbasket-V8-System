@@ -23,7 +23,6 @@ import {
   Info,
   Clock,
   Loader2,
-  Paperplane,
   AtSign,
   Maximize2,
   Minimize2,
@@ -34,7 +33,8 @@ import {
   Layers,
   FileSearch,
   Zap,
-  CreditCard
+  CreditCard,
+  Menu
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -45,6 +45,8 @@ import {
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { 
@@ -281,7 +283,7 @@ export default function MailCenter() {
         {!selectedEmail ? (
           <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 p-12 text-center">
             <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center">
-              <Paperplane className="w-12 h-12 text-primary" />
+              <Send className="w-12 h-12 text-primary" />
             </div>
             <p className="text-sm font-black uppercase tracking-[0.2em]">Select an identity node to read</p>
           </div>

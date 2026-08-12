@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   Shield,
   FileCode,
-  Globe2,
   ChevronRight,
   SearchCode
 } from 'lucide-react';
@@ -147,7 +146,7 @@ export default function CMSArchitect() {
                   <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest mt-1">/{node.slug}</p>
                   <div className="flex items-center justify-between pt-6 mt-6 border-t border-border/10">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">{isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe2 className="w-4 h-4" />}</Button>
+                    <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">{isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}</Button>
                   </div>
                 </CardContent>
               </Card>

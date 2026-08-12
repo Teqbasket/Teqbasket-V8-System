@@ -11,7 +11,7 @@ import {
   Zap,
   Target,
   Rocket,
-  Globe2,
+  Globe,
   Hammer,
   Monitor,
   MessageSquare,
