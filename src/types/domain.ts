@@ -446,7 +446,8 @@ export type NotificationEvent =
   | 'EXECUTIVE_MONTHLY_REPORT'
   | 'LEAVE_REQUESTED'
   | 'LEAVE_APPROVED'
-  | 'LEAVE_REJECTED';
+  | 'LEAVE_REJECTED'
+  | 'REMINDER_ALERT';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
@@ -481,4 +482,39 @@ export interface SmsMessage {
   body: string;
   event: SmsEvent;
   metadata?: Record<string, any>;
+}
+
+// =========================================================================
+// REMINDERS & RECURRENCE MESH
+// =========================================================================
+
+export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'CUSTOM';
+export type ReminderStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'SNOOZED';
+
+export interface RecurrenceRule {
+  frequency: RecurrenceFrequency;
+  interval: number;
+  daysOfWeek?: number[]; // 0-6
+  dayOfMonth?: number;
+  monthOfYear?: number;
+  endDate?: any;
+  count?: number;
+}
+
+export interface Reminder extends BaseEntity {
+  userId: string;
+  title: string;
+  description: string;
+  scheduledTime: any;
+  status: ReminderStatus;
+  type: 'ONE_TIME' | 'RECURRING';
+  recurrence?: RecurrenceRule;
+  nextOccurrence?: any;
+  parentId?: string; // ID of the series master
+  isSeriesMaster: boolean;
+  channels: NotificationChannel[];
+  snoozedUntil?: any;
+  lastDispatchedAt?: any;
+  completedAt?: any;
+  instanceIndex?: number;
 }

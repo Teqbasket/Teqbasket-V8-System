@@ -27,7 +27,8 @@ import {
   Plus,
   ArrowUpRight,
   MoreVertical,
-  X
+  X,
+  Bell
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,8 @@ import {
   setHours,
   setMinutes,
   startOfDay,
-  endOfDay
+  endOfDay,
+  isAfter
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { GlassCard, GlassSurface } from '@/components/shared/glass';
@@ -87,6 +89,7 @@ export default function BusinessCalendarHub() {
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices');
   const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains');
   const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns');
+  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders');
 
   // 2. Unified Event Synthesis Kernel
   const allEvents = useMemo(() => {
@@ -139,8 +142,15 @@ export default function BusinessCalendarHub() {
       });
     });
 
+    reminders.forEach(r => {
+      if (r.nextOccurrence) events.push({
+        id: `rem-${r.id}`, type: 'REMINDER', title: r.title,
+        start: r.nextOccurrence.toDate(), color: 'bg-indigo-500', icon: Bell, resourceId: r.id
+      });
+    });
+
     return events;
-  }, [projects, tasks, leave, invoices, domains, campaigns]);
+  }, [projects, tasks, leave, invoices, domains, campaigns, reminders]);
 
   const filteredEvents = useMemo(() => {
     if (activeFilter === 'ALL') return allEvents;
@@ -160,7 +170,7 @@ export default function BusinessCalendarHub() {
     else setCurrentDate(subDays(currentDate, 1));
   };
 
-  if (loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns) {
+  if (loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns || loadingReminders) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -183,7 +193,7 @@ export default function BusinessCalendarHub() {
         </div>
         
         <div className="flex flex-wrap items-center gap-4">
-           <Tabs value={activeView} onValueChange={(v: any) => setActiveView(v)} className="bg-secondary/30 p-1 rounded-2xl border border-border/50">
+           <Tabs value={activeView} onValueChange={(v: any) => setActiveView(v)} className="bg-secondary/30 p-1 rounded-2xl border border-border/50 h-auto">
               <TabsList className="bg-transparent gap-1">
                  <TabsTrigger value="month" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Month</TabsTrigger>
                  <TabsTrigger value="week" className="rounded-xl px-4 py-2 font-black text-[10px] uppercase tracking-widest">Week</TabsTrigger>
@@ -236,6 +246,7 @@ export default function BusinessCalendarHub() {
                     { id: 'INVOICE', label: 'Capital Handshakes', icon: FileText },
                     { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe },
                     { id: 'CAMPAIGN', label: 'Newsletter Dispatches', icon: Radio },
+                    { id: 'REMINDER', label: 'Registry Alerts', icon: Bell },
                  ].map((source) => (
                    <button
                     key={source.id}
@@ -499,3 +510,4 @@ function AgendaView({ date, events }: { date: Date, events: CalendarEvent[] }) {
     </div>
   );
 }
+

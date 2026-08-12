@@ -43,7 +43,8 @@ import {
   Database,
   ShieldEllipsis,
   UserCheck,
-  Layers
+  Layers,
+  Timer
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -105,10 +106,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
+        { icon: Bell, label: 'Reminders & Alerts', href: '/dashboard/reminders', permission: null },
         { icon: UserCheck, label: 'HR Management', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Wallet, label: isClient ? 'Billing & Invoices' : 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Paperclip, label: 'Document Center', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
+        { icon: Calendar, label: 'Calendar Hub', href: '/dashboard/calendar', permission: null },
         { icon: Calendar, label: 'Bookings', href: '/dashboard/bookings', permission: null },
       ]
     },
