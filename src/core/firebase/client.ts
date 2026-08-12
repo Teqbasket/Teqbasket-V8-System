@@ -38,19 +38,21 @@ if (!globalForFirebase.auth) globalForFirebase.auth = auth;
 const storage: FirebaseStorage = globalForFirebase.storage || getStorage(app);
 if (!globalForFirebase.storage) globalForFirebase.storage = storage;
 
-// 4. Initialize Firestore (Harden Stream Aggregator)
+// 4. Initialize Firestore (Hardened Singleton Mesh)
 let db: Firestore;
 if (globalForFirebase.db) {
   db = globalForFirebase.db;
 } else {
   try {
-    // Attempt standard resolution to check for existing instance established by other modules
+    // Attempt standard resolution first to check for existing instance established by other modules
     db = getFirestore(app);
+    console.log('✅ APN Registry: Existing Firestore node resolved.');
   } catch (e) {
     // Clinical initialization with Cloud Workstation stability settings
+    console.log('⚡ APN Registry: Initializing new Firestore stabilization node.');
     db = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      experimentalForceLongPolling: true, // Resolves proxy/websocket instability
+      experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
     });
   }
   globalForFirebase.db = db;

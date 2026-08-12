@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   collection, 
   query, 
@@ -21,7 +21,7 @@ import { db } from '@/core/firebase/client';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Re-architected for terminal stability to prevent ID: ca9 assertion failures.
- * Uses strict cleanup and instance-guarded listeners.
+ * Uses strict cleanup, stable dependency keys, and instance-guarded listeners.
  */
 
 const DEFAULT_CONSTRAINTS: QueryConstraint[] = [];
@@ -39,8 +39,18 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // We use a ref to track the current active listener ID to ensure clinical cleanup
+  // Track the current active listener ID to ensure clinical cleanup during HMR
   const activeListenerRef = useRef<string | null>(null);
+
+  // Stabilize the dependency array by checking for meaningful parameter shifts
+  // constraints are often passed as new array literals which triggers infinite effects
+  const constraintKey = useMemo(() => {
+    try {
+      return `${collectionName}-${dataLimit}-${constraints.length}`;
+    } catch (e) {
+      return `${collectionName}-${dataLimit}`;
+    }
+  }, [collectionName, dataLimit, constraints.length]);
 
   useEffect(() => {
     if (!db) return;
@@ -65,7 +75,7 @@ export function useQueryMesh<T>(
       // 2. Initialize Real-time Subscription
       const unsubscribe = onSnapshot(q, 
         (snapshot) => {
-          // Race condition check: only update if this is still the active listener
+          // Race condition check: only update if this is still the active listener node
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;
           
           const items = snapshot.docs.map(doc => ({
@@ -100,9 +110,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-    // We omit 'constraints' from the dependency array as they are often passed as new array literals.
-    // In a high-fidelity implementation, useMemo should be used in the calling component.
-  }, [collectionName, dataLimit]); 
+  }, [constraintKey]); 
 
   return { data, loading, error };
 }
