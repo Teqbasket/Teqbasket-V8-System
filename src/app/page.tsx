@@ -18,13 +18,17 @@ import {
   CheckCircle2,
   Star,
   Quote,
-  Briefcase
+  Briefcase,
+  Building2,
+  ExternalLink
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { GlassCard, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { Badge } from '@/components/ui/badge';
+import type { Project } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
   Zap, Shield, PieChart, Layout, Globe, Smartphone, Code
@@ -55,6 +59,16 @@ export default function Home() {
     ]
   );
 
+  // Synchronize PUBLISHED projects for the Partner Showcase
+  const { data: portfolio, loading: loadingPortfolio } = useQueryMesh<Project>(
+    'projects',
+    [
+      where('status', '==', 'PUBLISHED'),
+      orderBy('createdAt', 'desc')
+    ],
+    6
+  );
+
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
       {/* Background Mesh Propagation */}
@@ -82,12 +96,12 @@ export default function Home() {
 
           <div className="flex items-center gap-4">
             <Link 
-              href="/dashboard" 
+              href="/auth/login" 
               className="hidden sm:inline-flex items-center justify-center rounded-2xl bg-secondary/50 backdrop-blur-xl border border-border/50 px-6 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-secondary/80 transition-all"
             >
               Portal Entry
             </Link>
-            <Link href="/dashboard">
+            <Link href="/bookings/new">
               <GlassButton className="px-6 py-2.5 gap-2 bg-primary text-primary-foreground border-primary shadow-primary/20">
                 Launch Hub
                 <ChevronRight className="w-4 h-4" />
@@ -191,6 +205,84 @@ export default function Home() {
           )}
         </div>
       </section>
+
+      {/* Dynamic Partner Showcase Mesh */}
+      {portfolio.length > 0 && (
+        <section className="py-32 bg-secondary/5 border-y border-border/30 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center space-y-6 mb-24">
+              <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Global Reputation Mesh</h2>
+              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Our Clients & Partners</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+              {portfolio.map((prj) => (
+                <GlassCard key={prj.id} className="group p-0 overflow-hidden border-border/40 hover:border-primary/20">
+                  <div className="relative h-64 bg-secondary/20 overflow-hidden">
+                    {prj.image ? (
+                      <Image 
+                        src={prj.image} 
+                        alt={prj.title} 
+                        fill 
+                        className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110" 
+                        data-ai-hint="project showcase"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center opacity-20">
+                         <Briefcase className="w-16 h-16" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
+                    <div className="absolute bottom-6 left-8">
+                       <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest px-3">
+                          Node Stabilized
+                       </Badge>
+                    </div>
+                  </div>
+                  
+                  <div className="p-10 space-y-4">
+                    <div className="space-y-1">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">{prj.clientName || 'Enterprise Partner'}</p>
+                      <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">{prj.title}</h3>
+                    </div>
+                    
+                    <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-2">
+                       {prj.showcaseMetadata?.tagline || prj.description}
+                    </p>
+
+                    <div className="pt-8 border-t border-border/10 flex items-center justify-between">
+                       <div className="flex gap-2">
+                          {prj.showcaseMetadata?.technologies?.slice(0, 2).map((tech, i) => (
+                            <Badge key={i} variant="secondary" className="text-[7px] font-black uppercase px-2">{tech}</Badge>
+                          ))}
+                       </div>
+                       {prj.productionUrl && (
+                         <Link href={prj.productionUrl} target="_blank" className="p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all">
+                            <ExternalLink className="w-4 h-4" />
+                         </Link>
+                       )}
+                    </div>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+
+            <div className="mt-20 text-center">
+               <div className="inline-flex items-center gap-8 py-6 px-12 bg-background/50 backdrop-blur-xl rounded-[2rem] border border-border/50">
+                  <div className="flex items-center gap-3">
+                     <Shield className="w-5 h-5 text-green-500" />
+                     <span className="text-[10px] font-black uppercase tracking-widest">Verified Implementations</span>
+                  </div>
+                  <div className="w-[1px] h-4 bg-border" />
+                  <div className="flex items-center gap-3">
+                     <Users className="w-5 h-5 text-primary" />
+                     <span className="text-[10px] font-black uppercase tracking-widest">Global Identity Mesh</span>
+                  </div>
+               </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Testimonials Reputation Mesh */}
       {reviews.length > 0 && (

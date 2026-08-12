@@ -170,8 +170,10 @@ export type ProjectHealth = 'GREEN' | 'YELLOW' | 'RED';
 
 export interface Project extends BaseEntity {
   clientId: string;
+  clientName?: string;
   title: string;
   description: string;
+  image?: string;
   cost: number;
   budget: number;
   categoryBudgets?: Record<string, number>;
@@ -190,6 +192,10 @@ export interface Project extends BaseEntity {
     completed: number;
     overdue: number;
     blocked: number;
+  };
+  showcaseMetadata?: {
+    tagline?: string;
+    technologies?: string[];
   };
 }
 
