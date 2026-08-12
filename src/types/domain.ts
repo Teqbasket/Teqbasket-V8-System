@@ -1,4 +1,3 @@
-
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
