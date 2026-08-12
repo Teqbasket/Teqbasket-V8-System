@@ -55,29 +55,35 @@ export async function logAuditEvent(params: LogAuditParams) {
       payload: params.payload,
     };
 
-    // Clean sensitive data from payload if any slipped in
-    if (auditEntry.payload) {
-      const sensitiveKeys = ['password', 'secret', 'token', 'otp', 'hash', 'recoveryCodes'];
-      const cleanData = (obj: any) => {
-        if (!obj || typeof obj !== 'object') return obj;
-        const newObj = { ...obj };
-        for (const key of Object.keys(newObj)) {
-          if (sensitiveKeys.some(s => key.toLowerCase().includes(s))) {
-            newObj[key] = '[REDACTED]';
-          } else if (typeof newObj[key] === 'object') {
-            newObj[key] = cleanData(newObj[key]);
-          }
+    // --- CLINICAL SECRET SCRUBBING MESH ---
+    const sensitiveKeys = ['password', 'secret', 'token', 'otp', 'hash', 'recoveryCodes', 'key', 'credential'];
+    
+    const cleanData = (obj: any): any => {
+      if (!obj || typeof obj !== 'object') return obj;
+      if (Array.isArray(obj)) return obj.map(item => cleanData(item));
+      
+      const newObj = { ...obj };
+      for (const key of Object.keys(newObj)) {
+        if (sensitiveKeys.some(s => key.toLowerCase().includes(s))) {
+          newObj[key] = '[REDACTED]';
+        } else if (typeof newObj[key] === 'object') {
+          newObj[key] = cleanData(newObj[key]);
         }
-        return newObj;
-      };
+      }
+      return newObj;
+    };
+
+    if (auditEntry.metadata) {
+      auditEntry.metadata = cleanData(auditEntry.metadata);
+    }
+    
+    if (auditEntry.payload) {
       auditEntry.payload.before = cleanData(auditEntry.payload.before);
       auditEntry.payload.after = cleanData(auditEntry.payload.after);
     }
 
     await adminDb.collection('auditLogs').add(auditEntry);
   } catch (error) {
-    // Fail silent on logging to prevent blocking main business logic, 
-    // but record to server console for monitoring.
     console.error('[AUDIT KERNEL] Critical Failure:', error);
   }
 }

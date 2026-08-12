@@ -1,19 +1,23 @@
-
+import 'server-only';
 /**
  * APN Business OS - Mail Dispatcher Service
  * Handles secure SMTP/IMAP handshakes via Server Environment.
+ * 
+ * Supports system-wide dispatches and account-specific propagation with 
+ * server-side credential decryption.
  */
 import { env } from '@/core/config/env';
 import nodemailer from 'nodemailer';
+import { decryptSecret } from '@/lib/encryption';
+import { adminDb } from '@/core/firebase/admin';
 
+/**
+ * Dispatches a standard corporate email using the system-configured SMTP node.
+ */
 export async function sendEmail(to: string, subject: string, body: string, html?: string) {
-  // Check if SMTP variables exist
   if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
-    console.warn('[MAIL SERVICE] Warning: SMTP configuration incomplete. Mocking email delivery.');
-    console.log(`[MOCK EMAIL] TO: ${to}`);
-    console.log(`[MOCK EMAIL] SUBJECT: ${subject}`);
-    console.log(`[MOCK EMAIL] BODY: ${body}`);
-    if (html) console.log(`[MOCK EMAIL] HTML: [Omitted Content]`);
+    console.warn('[MAIL SERVICE] Warning: SMTP configuration incomplete. Mocking delivery.');
+    console.log(`[MOCK EMAIL] TO: ${to} | SUB: ${subject}`);
     return;
   }
 
@@ -36,9 +40,56 @@ export async function sendEmail(to: string, subject: string, body: string, html?
       html: html || undefined
     });
 
-    console.log(`[MAIL SERVICE] Successfully dispatched email to ${to}`);
+    console.log(`[MAIL SERVICE] System dispatch successful to ${to}`);
   } catch (error) {
-    console.error('[MAIL SERVICE] Transmission Failure:', error);
-    throw new Error('Failed to dispatch security email.');
+    console.error('[MAIL SERVICE] System Transmission Failure:', error);
+    throw new Error('Failed to dispatch corporate email.');
+  }
+}
+
+/**
+ * Dispatches email using a specific mail_account registry node.
+ * Forensicially decrypts credentials strictly within the server runtime.
+ */
+export async function sendEmailFromAccount(
+  accountId: string, 
+  to: string, 
+  subject: string, 
+  body: string, 
+  html?: string
+) {
+  try {
+    const accountDoc = await adminDb.collection('mail_accounts').doc(accountId).get();
+    if (!accountDoc.exists) throw new Error('Target mailbox node not resolved.');
+
+    const data = accountDoc.data()!;
+    if (!data.smtpHost || !data.smtpPassword) throw new Error('Mailbox node configuration incomplete.');
+
+    // Clinical server-side decryption
+    const decryptedPassword = decryptSecret(data.smtpPassword);
+
+    const transporter = nodemailer.createTransport({
+      host: data.smtpHost,
+      port: data.smtpPort || 587,
+      secure: data.smtpPort === 465,
+      auth: {
+        user: data.smtpUsername || data.email,
+        pass: decryptedPassword,
+      },
+    });
+
+    await transporter.sendMail({
+      from: `"${data.displayName || 'APN Officer'}" <${data.email}>`,
+      to,
+      subject,
+      text: body,
+      html: html || undefined
+    });
+
+    console.log(`[MAIL SERVICE] Account-specific dispatch successful for ${data.email}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error(`[MAIL SERVICE] Account dispatch failure (${accountId}):`, error.message);
+    return { success: false, error: error.message };
   }
 }
