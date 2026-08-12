@@ -49,6 +49,11 @@
     --ring: var(--apn-navy);
 
     --radius: 1.25rem;
+
+    /* LIQUID GLASS CONSTANTS */
+    --glass-background: 210 40% 98% / 0.4;
+    --glass-border: 212 30% 90% / 0.5;
+    --glass-shadow: 212 82% 10% / 0.05;
   }
 
   .dark {
@@ -62,7 +67,7 @@
     --popover: 212 82% 5%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 212 82% 65%; /* Lightened Navy for visibility */
+    --primary: 212 82% 65%;
     --primary-foreground: 212 82% 10%;
 
     --secondary: 212 40% 15%;
@@ -80,6 +85,11 @@
     --border: 212 40% 18%;
     --input: 212 40% 18%;
     --ring: var(--apn-cyan);
+
+    /* LIQUID GLASS CONSTANTS DARK */
+    --glass-background: 212 82% 5% / 0.6;
+    --glass-border: 212 40% 25% / 0.3;
+    --glass-shadow: 0 0% 0% / 0.4;
   }
 }
 
@@ -98,11 +108,14 @@
 
 @layer utilities {
   .glass-card {
-    @apply bg-card/75 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-2xl;
+    background-color: hsl(var(--glass-background));
+    @apply backdrop-blur-xl border border-[hsl(var(--glass-border))] shadow-2xl;
+    box-shadow: 0 20px 40px -15px hsl(var(--glass-shadow));
   }
   
   .glass-nav {
-    @apply bg-background/80 backdrop-blur-xl border-b border-border/50 sticky top-0 z-[100];
+    background-color: hsl(var(--background) / 0.8);
+    @apply backdrop-blur-xl border-b border-border/50 sticky top-0 z-[100];
   }
 
   .liquid-mesh {
@@ -115,6 +128,14 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-success animate-gradient-text;
+  }
+
+  .glass-border-cyan {
+    @apply border-accent/30 shadow-[0_0_15px_rgba(var(--apn-cyan),0.1)];
+  }
+
+  .glass-border-lime {
+    @apply border-success/30 shadow-[0_0_15px_rgba(var(--apn-lime),0.1)];
   }
 }
 
@@ -138,4 +159,8 @@
 
 .animate-liquid {
   animation: liquid 20s ease-in-out infinite;
+}
+
+.motion-safe-blur {
+  @apply backdrop-blur-md motion-reduce:backdrop-blur-none;
 }
