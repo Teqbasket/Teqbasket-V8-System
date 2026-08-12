@@ -41,7 +41,8 @@ import {
   SendHorizontal,
   Activity,
   ShieldAlert,
-  Database
+  Database,
+  ShieldEllipsis
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -129,6 +130,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { icon: Activity, label: 'Activity Ledger', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Database, label: 'Disaster Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: ShieldEllipsis, label: 'Ecosystem Diagnostics', href: '/dashboard/settings/diagnostics', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Settings, label: 'System Admin', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Code, label: 'Event Blueprints', href: '/dashboard/settings/templates', permission: APN_PERMISSIONS.CMS_MANAGE },
