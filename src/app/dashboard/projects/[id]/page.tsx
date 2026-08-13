@@ -518,7 +518,7 @@ export default function ProjectDetailNode() {
                                     placeholder="https://..." 
                                     className="pl-12"
                                     value={showcaseForm.portfolioLink}
-                                    onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})}
+                                    onChange={e => showcaseForm.linkType === 'CUSTOM' ? setShowcaseForm({...showcaseForm, portfolioLink: e.target.value}) : null}
                                    />
                                 </div>
                              </div>
@@ -544,7 +544,7 @@ export default function ProjectDetailNode() {
                                   checked={showcaseForm.isApproved} 
                                   onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isApproved: c === true})} 
                                  />
-                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Permitted to Publish</Label>
+                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Permit Public Logo/Showcase Usage</Label>
                               </div>
                            </div>
                         </div>
