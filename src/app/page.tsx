@@ -88,15 +88,17 @@ export default function Home() {
     };
   }, [allProjects]);
 
-  // Technology Marquee Logic
+  // Technology Marquee Logic (Extended for loop continuity)
   const techMarquee = useMemo(() => {
     if (techStack.length === 0) return { tRow1: [], tRow2: [] };
     const midpoint = Math.ceil(techStack.length / 2);
-    const s1 = techStack.length < 6 ? techStack : techStack.slice(0, midpoint);
-    const s2 = techStack.length < 6 ? techStack : techStack.slice(midpoint);
+    const s1 = techStack.slice(0, midpoint);
+    const s2 = techStack.slice(midpoint);
+    
+    // Triple the arrays to ensure no gaps during long marquee cycles
     return {
-      tRow1: [...s1, ...s1, ...s1, ...s1],
-      tRow2: [...s2, ...s2, ...s2, ...s2]
+      tRow1: [...s1, ...s1, ...s1],
+      tRow2: [...s2, ...s2, ...s2]
     };
   }, [techStack]);
 
@@ -122,33 +124,39 @@ export default function Home() {
       )}
 
       {/* 2. Technology Stack Propagation Mesh */}
-      {techMarquee.tRow1.length > 0 && (
+      {techStack.length > 0 && (
         <section className="py-24 space-y-10 overflow-hidden relative">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary/60 mb-2">Technical Discovery Mesh</p>
-            <h2 className="text-3xl font-black tracking-tight">Our Core Tech Stack</h2>
+          <div className="absolute inset-0 -z-10 bg-primary/[0.02]" />
+          
+          <div className="max-w-7xl mx-auto px-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em] mb-4">
+               <Binary className="w-3 h-3" /> Technical Discovery Mesh
+            </div>
+            <h2 className="text-4xl font-black tracking-tighter">Engineered for Scale.</h2>
+            <p className="text-muted-foreground font-medium mt-2 max-w-xl">Our forensic technology selection is designed for planetary operational stability.</p>
           </div>
 
-          <div className="flex flex-col gap-6 relative">
-            <div className="flex relative overflow-hidden h-24">
-              <div className="flex animate-marquee whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
+          <div className="flex flex-col gap-8 relative">
+            {/* Top Row: Forward Propagation */}
+            <div className="flex relative overflow-hidden h-28 group">
+              <div className="flex animate-marquee whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow1.map((tech, idx) => (
                   <div key={`${tech.id}-t1-${idx}`} className="inline-block shrink-0">
                     <Link 
                       href={tech.websiteUrl || '#'} 
                       target="_blank"
-                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 transition-all duration-500 shadow-xl"
+                      className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5"
                     >
-                      <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
+                      <div className="w-10 h-10 relative grayscale group-hover/tech:grayscale-0 transition-all duration-700 p-1 flex items-center justify-center">
                         {tech.image ? (
-                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain" />
+                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain max-h-full" />
                         ) : (
                           <Binary className="w-full h-full text-primary/40" />
                         )}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs font-black uppercase tracking-widest">{tech.title}</span>
-                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
+                        <span className="text-xs font-black uppercase tracking-widest leading-none mb-1">{tech.title}</span>
+                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
                       </div>
                     </Link>
                   </div>
@@ -156,31 +164,36 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex relative overflow-hidden h-24">
-              <div className="flex animate-marquee-reverse whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
+            {/* Bottom Row: Reverse Propagation */}
+            <div className="flex relative overflow-hidden h-28 group">
+              <div className="flex animate-marquee-reverse whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow2.map((tech, idx) => (
                   <div key={`${tech.id}-t2-${idx}`} className="inline-block shrink-0">
                     <Link 
                       href={tech.websiteUrl || '#'} 
                       target="_blank"
-                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 transition-all duration-500 shadow-xl"
+                      className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5"
                     >
-                      <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
+                      <div className="w-10 h-10 relative grayscale group-hover/tech:grayscale-0 transition-all duration-700 p-1 flex items-center justify-center">
                         {tech.image ? (
-                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain" />
+                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain max-h-full" />
                         ) : (
                           <Binary className="w-full h-full text-primary/40" />
                         )}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs font-black uppercase tracking-widest">{tech.title}</span>
-                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
+                        <span className="text-xs font-black uppercase tracking-widest leading-none mb-1">{tech.title}</span>
+                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
                       </div>
                     </Link>
                   </div>
                 ))}
               </div>
             </div>
+            
+            {/* Visual Edge Fades */}
+            <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
+            <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
         </section>
       )}

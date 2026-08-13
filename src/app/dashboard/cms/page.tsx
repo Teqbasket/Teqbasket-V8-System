@@ -535,4 +535,3 @@ export default function CMSArchitect() {
     </div>
   );
 }
-
