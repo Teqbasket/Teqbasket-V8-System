@@ -65,13 +65,11 @@ import {
   ExternalLink,
   ImageIcon,
   Link as LinkIcon,
-  BadgeCheck,
-  Checkbox
+  BadgeCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where, collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
-import { db, storage } from '@/core/firebase/client';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -90,6 +88,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
@@ -137,7 +136,6 @@ export default function ProjectDetailNode() {
   const { triggerSound } = useAudio();
   const { profile, hasPermission } = usePermissions();
   const chatScrollRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -153,7 +151,6 @@ export default function ProjectDetailNode() {
   const [taskComments, setTaskComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isInternalComment, setIsInternalComment] = useState(true);
-  const [uploadingFile, setUploadingFile] = useState<{ name: string, progress: number } | null>(null);
   
   const [submissionReport, setSubmissionReport] = useState('');
   const [reviewFeedback, setReviewFeedback] = useState('');
@@ -164,6 +161,7 @@ export default function ProjectDetailNode() {
     clientLogo: '',
     tagline: '',
     portfolioLink: '',
+    linkType: 'PRODUCTION_URL' as any,
     isEnabled: false,
     isApproved: false,
     displayOrder: 0
@@ -203,6 +201,7 @@ export default function ProjectDetailNode() {
         clientLogo: project.showcaseMetadata.clientLogo || '',
         tagline: project.showcaseMetadata.tagline || '',
         portfolioLink: project.showcaseMetadata.portfolioLink || '',
+        linkType: project.showcaseMetadata.linkType || 'PRODUCTION_URL',
         isEnabled: project.showcaseMetadata.isEnabled || false,
         isApproved: project.showcaseMetadata.isApproved || false,
         displayOrder: project.showcaseMetadata.displayOrder || 0
@@ -261,13 +260,6 @@ export default function ProjectDetailNode() {
     const totalBudget = project?.budget || 0;
     const threshold = project?.budgetWarningThreshold || 0.8;
 
-    const catBudgets = project?.categoryBudgets || {};
-    const categoryActuals: Record<string, number> = {};
-    projectExpenses.forEach(exp => {
-      const cat = exp.category;
-      if (cat) categoryActuals[cat] = (categoryActuals[cat] || 0) + (exp.amount || 0);
-    });
-
     const budgetStatus = totalBudget > 0 ? (totalExpenses / totalBudget) : 0;
     const isAtThreshold = budgetStatus >= threshold;
     const isOverBudget = budgetStatus >= 1.0;
@@ -280,8 +272,6 @@ export default function ProjectDetailNode() {
       outstanding, 
       projectCost, 
       totalBudget, 
-      categoryActuals, 
-      catBudgets,
       budgetStatus: budgetStatus * 100,
       isAtThreshold,
       isOverBudget
@@ -303,12 +293,12 @@ export default function ProjectDetailNode() {
     setIsProcessing(false);
   };
 
-  const handleAddComment = async (e: React.FormEvent, file?: { url: string, name: string }) => {
-    e?.preventDefault();
-    if ((!newComment.trim() && !file) || !selectedTask) return;
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim() || !selectedTask) return;
     const content = newComment.trim();
     setNewComment('');
-    const res = await addTaskComment(selectedTask.id, content, isInternalComment, file);
+    const res = await addTaskComment(selectedTask.id, content, isInternalComment);
     if (res.success) triggerSound('SENT');
   };
 
@@ -443,22 +433,6 @@ export default function ProjectDetailNode() {
                  )}
               </div>
            </Card>
-
-           {isStaffMember && canSeeFinance && (
-             <Card className={cn(
-               "border-none glass-card p-8 border-l-4",
-               financeMetrics.isOverBudget ? "border-destructive bg-destructive/5" : financeMetrics.isAtThreshold ? "border-orange-500 bg-orange-500/5" : "border-primary"
-             )}>
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-primary mb-6">Budget Threshold</h3>
-                <div className="space-y-4">
-                   <div className="flex justify-between items-end mb-1">
-                      <span className="text-[10px] font-black uppercase opacity-60">Utilization</span>
-                      <span className={cn("text-xl font-black", financeMetrics.isAtThreshold ? "text-orange-600" : "")}>{financeMetrics.budgetStatus.toFixed(1)}%</span>
-                   </div>
-                   <Progress value={financeMetrics.budgetStatus} className={cn("h-1.5", financeMetrics.isOverBudget ? "[&>div]:bg-destructive" : financeMetrics.isAtThreshold ? "[&>div]:bg-orange-500" : "")} />
-                </div>
-             </Card>
-           )}
         </div>
 
         <div className="lg:col-span-3">
@@ -521,13 +495,34 @@ export default function ProjectDetailNode() {
                             onChange={e => setShowcaseForm({...showcaseForm, tagline: e.target.value})}
                            />
                         </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Portfolio Endpoint (Link)</Label>
-                           <Input 
-                            placeholder="https://..." 
-                            value={showcaseForm.portfolioLink}
-                            onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})}
-                           />
+                        <div className="space-y-6 pt-4 border-t border-border/20">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Destination Protocol</Label>
+                              <Select value={showcaseForm.linkType} onValueChange={(v: any) => setShowcaseForm({...showcaseForm, linkType: v})}>
+                                 <SelectTrigger className="rounded-xl h-11">
+                                    <SelectValue />
+                                 </SelectTrigger>
+                                 <SelectContent className="rounded-xl">
+                                    <SelectItem value="PRODUCTION_URL">Live Production Endpoint</SelectItem>
+                                    <SelectItem value="COMPLETION_REPORT">Registry Delivery Report</SelectItem>
+                                    <SelectItem value="CUSTOM">Custom External Link</SelectItem>
+                                 </SelectContent>
+                              </Select>
+                           </div>
+                           {showcaseForm.linkType === 'CUSTOM' && (
+                             <div className="space-y-2 animate-fade-in-up">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">External Case Study URL</Label>
+                                <div className="relative">
+                                   <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                                   <Input 
+                                    placeholder="https://..." 
+                                    className="pl-12"
+                                    value={showcaseForm.portfolioLink}
+                                    onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})}
+                                   />
+                                </div>
+                             </div>
+                           )}
                         </div>
                      </div>
 

@@ -205,7 +205,8 @@ export interface ProjectShowcaseMetadata {
   technologies?: string[];
   clientLogo?: string;
   publicDisplayName?: string;
-  portfolioLink?: string;
+  portfolioLink?: string; // Custom URL
+  linkType?: 'PRODUCTION_URL' | 'COMPLETION_REPORT' | 'CUSTOM';
   isEnabled: boolean;
   isApproved: boolean;
   displayOrder: number;
@@ -519,8 +520,6 @@ export interface ExecutiveInsight {
   category: 'CAPITAL' | 'GROWTH' | 'PRODUCTION' | 'OPERATIONS' | 'RISK';
 }
 
-export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
-
 export type NotificationEvent = 
   | 'PROJECT_CREATED'
   | 'PROJECT_ASSIGNMENT'
@@ -618,3 +617,5 @@ export interface Reminder extends BaseEntity {
   projectId?: string;
   visibility: 'INTERNAL' | 'PUBLIC';
 }
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';

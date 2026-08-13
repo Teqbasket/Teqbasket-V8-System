@@ -41,6 +41,7 @@ export async function createProjectNode(data: any) {
         isEnabled: false,
         isApproved: false,
         displayOrder: 0,
+        linkType: 'PRODUCTION_URL',
         ...data.showcaseMetadata
       }
     };
@@ -241,6 +242,22 @@ export async function publishProjectNode(projectId: string) {
       status: 'success'
     });
 
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectTeam(projectId: string, team: string[]) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+    await adminDb.collection('projects').doc(projectId).update({
+      team,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };

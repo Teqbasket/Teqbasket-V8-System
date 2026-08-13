@@ -42,17 +42,7 @@ export default function Home() {
     [orderBy('displayOrder', 'asc')]
   );
 
-  // Synchronize APPROVED Reviews for Testimonials Mesh
-  const { data: reviews, loading: loadingReviews } = useQueryMesh<any>(
-    'reviews',
-    [
-      where('status', '==', 'APPROVED'),
-      where('consentToPublish', '==', true)
-    ]
-  );
-
   // Synchronize PERMITTED projects for the Partner Showcase
-  // Forensic Filtering: Status must be PUBLISHED AND permission flags must be STABILIZED (true)
   const { data: allProjects, loading: loadingPortfolio } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
@@ -64,19 +54,26 @@ export default function Home() {
         p.status === 'PUBLISHED' && 
         p.showcaseMetadata?.isEnabled === true && 
         p.showcaseMetadata?.isApproved === true &&
-        !!p.showcaseMetadata?.clientLogo // STRICT: Only display if logo is present and permitted
+        !!p.showcaseMetadata?.clientLogo
       )
-      .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0))
-      .slice(0, 10); // Limit to top 10 permitted partners
+      .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0));
   }, [allProjects]);
 
+  const getPortfolioLink = (prj: Project) => {
+    if (!prj.showcaseMetadata) return prj.productionUrl || '#';
+    switch (prj.showcaseMetadata.linkType) {
+      case 'PRODUCTION_URL': return prj.productionUrl || '#';
+      case 'COMPLETION_REPORT': return `/dashboard/projects/${prj.id}/report`;
+      case 'CUSTOM': return prj.showcaseMetadata.portfolioLink || '#';
+      default: return prj.showcaseMetadata.portfolioLink || prj.productionUrl || '#';
+    }
+  };
+
   // Clone portfolio for seamless continuous marquee loop
-  // We repeat it if count is low to ensure the animation is smooth on wide screens
   const marqueeItems = useMemo(() => {
     if (portfolio.length === 0) return [];
     const baseItems = [...portfolio, ...portfolio];
-    // If we still have few items, duplicate more to ensure continuous flow
-    return portfolio.length < 5 ? [...baseItems, ...baseItems] : baseItems;
+    return portfolio.length < 5 ? [...baseItems, ...baseItems, ...baseItems] : baseItems;
   }, [portfolio]);
 
   return (
@@ -169,7 +166,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Partners Continuous Marquee: Only display logos with explicit permission */}
+      {/* Partners Continuous Marquee */}
       {portfolio.length > 0 && (
         <section className="py-20 bg-secondary/5 border-y border-border/30 overflow-hidden relative">
           <div className="max-w-7xl mx-auto px-6 mb-12 text-center">
@@ -183,8 +180,8 @@ export default function Home() {
               {marqueeItems.map((prj, idx) => (
                 <div key={`${prj.id}-${idx}`} className="inline-block shrink-0">
                   <Link 
-                    href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} 
-                    target="_blank"
+                    href={getPortfolioLink(prj)} 
+                    target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
                     className="group flex items-center gap-6 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
                   >
                     <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
