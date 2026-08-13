@@ -5,14 +5,16 @@ import { dispatchSms } from '@/services/sms/kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { NOTIFICATION_TEMPLATES } from './templates';
 import { parseTemplate } from '@/lib/template-parser';
-import { getAbsolutePortalUrl, getProjectLink, getInvoiceLink, getAgreementLink, getTaskLink } from '@/lib/portal-urls';
+import { getAbsolutePortalUrl } from '@/lib/portal-urls';
 import type { NotificationEvent, NotificationChannel, NotificationSeverity, SmsEvent } from '@/types/domain';
+import type { PortalType } from '@/core/config/portals';
 import * as admin from 'firebase-admin';
 
 /**
  * APN Business OS - Event-Driven Notification Kernel
  * 
  * Orchestrates clinical propagation of system alerts across multiple channels.
+ * Deep-links are synthesized to role-specific portal nodes (admin, cfo, coreteam, client).
  */
 
 export interface NotificationPayload extends Record<string, any> {
@@ -43,23 +45,48 @@ export async function dispatchNotification(
 
     const profile = userDoc.data()!;
     const prefs = profile.notificationPreferences || { email: true, inApp: true, sms: false };
-    const isClient = profile.roles?.includes('CLIENT');
+    const roles = (profile.roles || []) as string[];
+    const isClient = roles.includes('CLIENT');
 
-    // 3. Synthesize Secure Deep-Link if missing using the Portal URL builder
+    // 3. Synthesize Secure Deep-Link if missing
     if (!payload.secure_link && payload.resource && payload.resourceId) {
-      if (payload.resource === 'projects') {
-        payload.secure_link = getProjectLink(payload.resourceId, isClient);
-      } else if (payload.resource === 'invoices') {
-        payload.secure_link = getInvoiceLink(payload.resourceId, isClient);
-      } else if (payload.resource === 'agreements') {
-        payload.secure_link = getAgreementLink(payload.resourceId, isClient);
-      } else if (payload.resource === 'tasks' && payload.projectId) {
-        payload.secure_link = getTaskLink(payload.projectId, payload.resourceId, isClient);
-      } else if (payload.resource === 'bookings') {
-        payload.secure_link = getAbsolutePortalUrl(isClient ? 'CLIENT' : 'COO', '/dashboard/bookings');
+      let portalType: PortalType = 'ROOT';
+      
+      // A. Portal Selection Logic
+      if (isClient) {
+        portalType = 'CLIENT';
+      } else if (['invoices', 'income', 'expenses'].includes(payload.resource)) {
+        portalType = (roles.includes('CFO') || roles.includes('FINANCE') || roles.includes('OWNER') || roles.includes('SUPER_ADMIN')) ? 'CFO' : 'ADMIN';
+      } else if (['projects', 'tasks'].includes(payload.resource)) {
+        portalType = 'CORETEAM';
+      } else if (['securityEvents', 'auditLogs', 'global', 'sessions'].includes(payload.resource)) {
+        portalType = 'ADMIN';
+      } else if (['clients', 'bookings', 'leads'].includes(payload.resource)) {
+        portalType = 'COO';
+      } else if (['reports'].includes(payload.resource)) {
+        portalType = 'CEO';
+      } else if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) {
+        portalType = 'ADMIN';
       } else {
-        payload.secure_link = getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CORETEAM', '/dashboard');
+        portalType = 'CORETEAM'; // General staff fallback
       }
+
+      // B. Path Resolution Logic
+      let path = '/dashboard';
+      const r = payload.resource;
+      const rid = payload.resourceId;
+
+      if (r === 'projects') path = `/dashboard/projects/${rid}`;
+      else if (r === 'invoices') path = `/dashboard/finances/invoices/${rid}`;
+      else if (r === 'agreements') path = `/dashboard/agreements/${rid}`;
+      else if (r === 'tasks') path = `/dashboard/projects/${payload.projectId || ''}`;
+      else if (r === 'bookings') path = `/dashboard/bookings`;
+      else if (r === 'reports') path = `/dashboard/reports`;
+      else if (r === 'managed_content') path = `/dashboard/cms`;
+      else if (['staff_members', 'users', 'invitations'].includes(r)) path = `/dashboard/settings`;
+      else if (['securityEvents', 'auditLogs', 'sessions'].includes(r)) path = `/dashboard/security`;
+
+      payload.secure_link = getAbsolutePortalUrl(portalType, path);
     }
 
     // 4. Resolve Template (Dynamic DB Registry -> Static Fallback)
