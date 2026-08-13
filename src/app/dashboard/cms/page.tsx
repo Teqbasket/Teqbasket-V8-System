@@ -31,7 +31,10 @@ import {
   Wrench,
   Link as LinkIcon,
   Eye,
-  ImageIcon
+  ImageIcon,
+  Sparkles,
+  Save,
+  Rocket
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -50,13 +53,16 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode, publishManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
+import { HeroAnimation, type HeroAnimationPreset } from '@/components/sections/hero-animations';
+import { db } from '@/core/firebase/client';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
@@ -74,8 +80,21 @@ const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
+const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = [
+  { value: 'NEURAL_MESH', label: 'Neural Mesh' },
+  { value: 'LIQUID_BLOB', label: 'Liquid Blob' },
+  { value: 'CYBER_GRID', label: 'Cyber Grid' },
+  { value: 'ORBITAL_SYNCH', label: 'Orbital Synch' },
+  { value: 'DATA_ASCENT', label: 'Data Ascent' },
+  { value: 'V8_ENGINE', label: 'V8 Engine' },
+  { value: 'PRISM_SHIFT', label: 'Prism Shift' },
+  { value: 'RADAR_OVERSIGHT', label: 'Radar Oversight' },
+  { value: 'HEX_FLOW', label: 'Hex Flow' },
+  { value: 'COSMIC_DUST', label: 'Cosmic Dust' }
+];
+
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory>('SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -99,6 +118,34 @@ export default function CMSArchitect() {
     seo: { title: '', description: '', keywords: '' },
     body: { html: '', css: '' }
   });
+
+  // Hero Configuration State
+  const { data: heroDoc, loading: heroLoading } = useDocMesh<any>('managed_content', 'hero-configuration');
+  const [heroForm, setHeroForm] = useState({
+    title: "Accelerate Scale. \nCommand Success.",
+    subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
+    primaryCtaText: "Initialize Protocol",
+    primaryCtaLink: "/dashboard",
+    secondaryCtaText: "The Collective",
+    secondaryCtaLink: "/team",
+    animationPreset: "NEURAL_MESH" as HeroAnimationPreset,
+    isVisible: true
+  });
+
+  React.useEffect(() => {
+    if (heroDoc) {
+      setHeroForm({
+        title: heroDoc.title || '',
+        subtitle: heroDoc.subtitle || '',
+        primaryCtaText: heroDoc.primaryCtaText || '',
+        primaryCtaLink: heroDoc.primaryCtaLink || '',
+        secondaryCtaText: heroDoc.secondaryCtaText || '',
+        secondaryCtaLink: heroDoc.secondaryCtaLink || '',
+        animationPreset: heroDoc.animationPreset || 'NEURAL_MESH',
+        isVisible: heroDoc.isVisible ?? true
+      });
+    }
+  }, [heroDoc]);
 
   const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
 
@@ -137,7 +184,7 @@ export default function CMSArchitect() {
         title: '', 
         slug: '', 
         description: '', 
-        category: activeTab, 
+        category: activeTab === 'HERO' ? 'SYSTEM' : activeTab, 
         toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0, 
@@ -176,6 +223,20 @@ export default function CMSArchitect() {
     setIsProcessing(null);
   };
 
+  const handleSaveHero = async () => {
+    setIsProcessing('hero');
+    try {
+      await setDoc(doc(db, 'managed_content', 'hero-configuration'), {
+        ...heroForm,
+        category: 'SYSTEM',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      toast({ title: "Hero Mesh Stabilized", description: "Public origin updated successfully." });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -183,17 +244,149 @@ export default function CMSArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
         </div>
-        <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
+        {activeTab !== 'HERO' && (
+          <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
+        )}
       </div>
 
-      <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as ManagedCategory)} className="space-y-8">
+      <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
+          <TabsTrigger value="HERO" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
+            <Rocket className="w-4 h-4" /> Hero Orchestration
+          </TabsTrigger>
           {CMS_CATEGORIES.map(cat => (
             <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
               <cat.icon className="w-4 h-4" /> {cat.label}
             </TabsTrigger>
           ))}
         </TabsList>
+
+        <TabsContent value="HERO" className="animate-fade-in-up space-y-8">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+              {/* Configuration Pane */}
+              <Card className="border-none glass-card p-10 space-y-8">
+                 <div className="flex justify-between items-start">
+                    <div className="space-y-2">
+                       <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                          <Rocket className="w-6 h-6 text-primary" /> Origin Configuration
+                       </h3>
+                       <p className="text-sm font-medium text-muted-foreground">Manage the technical snapshot for the Home Hero.</p>
+                    </div>
+                    <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
+                        <Label htmlFor="hero-visibility" className="text-[10px] font-black uppercase tracking-widest">Public Visibility</Label>
+                        <Switch 
+                          id="hero-visibility" 
+                          checked={heroForm.isVisible} 
+                          onCheckedChange={(c) => setHeroForm({...heroForm, isVisible: c})} 
+                        />
+                     </div>
+                 </div>
+
+                 <div className="space-y-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative (Supports \n)</Label>
+                       <Textarea 
+                        placeholder="Accelerate Scale. Command Success." 
+                        value={heroForm.title}
+                        onChange={e => setHeroForm({...heroForm, title: e.target.value})}
+                        className="h-24 text-xl font-black rounded-2xl"
+                       />
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Supporting Copy (Subtitle)</Label>
+                       <Textarea 
+                        placeholder="The definitive integrated ecosystem..." 
+                        value={heroForm.subtitle}
+                        onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})}
+                        className="h-24 rounded-2xl"
+                       />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary CTA Label</Label>
+                          <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Link</Label>
+                          <Input value={heroForm.primaryCtaLink} onChange={e => setHeroForm({...heroForm, primaryCtaLink: e.target.value})} />
+                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Secondary CTA Label</Label>
+                          <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Secondary Link</Label>
+                          <Input value={heroForm.secondaryCtaLink} onChange={e => setHeroForm({...heroForm, secondaryCtaLink: e.target.value})} />
+                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Animation Preset Mesh</Label>
+                       <Select 
+                        value={heroForm.animationPreset} 
+                        onValueChange={(v: HeroAnimationPreset) => setHeroForm({...heroForm, animationPreset: v})}
+                       >
+                          <SelectTrigger className="h-12 rounded-2xl">
+                             <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-2xl">
+                             {HERO_ANIMATION_OPTIONS.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                 </div>
+
+                 <div className="pt-8 border-t border-border/20 flex justify-end">
+                    <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
+                       {isProcessing === 'hero' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                       Stabilize Hero Node
+                    </Button>
+                 </div>
+              </Card>
+
+              {/* Preview Pane */}
+              <div className="space-y-8">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4">
+                   <Eye className="w-4 h-4" /> Live Orchestration Preview
+                 </h4>
+                 
+                 <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12 overflow-hidden">
+                    <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
+                    <div className="grid grid-cols-1 gap-12 relative z-10">
+                       <div className="space-y-6">
+                          <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">
+                             {heroForm.title.split('\n').map((l, i) => <React.Fragment key={i}>{l}<br/></React.Fragment>)}
+                          </h1>
+                          <p className="text-sm font-medium text-muted-foreground line-clamp-3 max-w-md">{heroForm.subtitle}</p>
+                          <div className="flex gap-4">
+                             <Badge variant="default" className="h-10 px-6 rounded-xl">{heroForm.primaryCtaText}</Badge>
+                             <Badge variant="outline" className="h-10 px-6 rounded-xl border-border/50">{heroForm.secondaryCtaText}</Badge>
+                          </div>
+                       </div>
+                       <div className="h-[250px] relative">
+                          <HeroAnimation preset={heroForm.animationPreset} className="scale-75" />
+                       </div>
+                    </div>
+
+                    <div className="absolute bottom-6 right-8 flex items-center gap-2 opacity-40">
+                       <ShieldCheck className="w-4 h-4" />
+                       <span className="text-[8px] font-black uppercase tracking-widest">Coded Propagation Mesh</span>
+                    </div>
+                 </div>
+
+                 <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-4">
+                    <Info className="w-6 h-6 text-primary shrink-0" />
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+                       Preview utilizing container-bound scaling. Public origin will resolve with full-viewport responsive width. Animations are CSS/SVG optimized for zero-latency runtime.
+                    </p>
+                 </div>
+              </div>
+           </div>
+        </TabsContent>
 
         <TabsContent value={activeTab} className="animate-fade-in-up space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -245,7 +438,7 @@ export default function CMSArchitect() {
                 </CardContent>
               </Card>
             ))}
-            {filteredNodes.length === 0 && !loading && (
+            {filteredNodes.length === 0 && !loading && activeTab !== 'HERO' && (
               <div className="col-span-full">
                 <EmptyState icon={Database} title="Registry Quiescent" description={`No nodes initialized in the ${activeTab} category.`} actionLabel="Initialize First Node" onAction={() => handleOpenDialog()} />
               </div>
@@ -342,3 +535,4 @@ export default function CMSArchitect() {
     </div>
   );
 }
+

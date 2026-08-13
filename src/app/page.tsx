@@ -4,7 +4,6 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
-  ChevronRight, 
   Shield, 
   Globe, 
   Zap, 
@@ -20,15 +19,14 @@ import {
   Database,
   Cloud,
   Layers,
-  Wrench,
-  Sparkles
+  Wrench
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import images from './lib/placeholder-images.json';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
+import { HeroSection } from '@/components/sections/hero';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -48,13 +46,13 @@ export default function Home() {
   );
 
   // 2. Synchronize Partner Portfolio
-  const { data: allProjects, loading: loadingPortfolio } = useQueryMesh<Project>(
+  const { data: allProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
 
   // 3. Synchronize Technology Stack Mesh
-  const { data: techStack, loading: loadingTech } = useQueryMesh<ManagedContentNode>(
+  const { data: techStack } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
       where('category', '==', 'TECHNOLOGY'),
@@ -63,6 +61,9 @@ export default function Home() {
       orderBy('displayOrder', 'asc')
     ]
   );
+
+  // 4. Synchronize Hero Node
+  const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
   
@@ -112,31 +113,13 @@ export default function Home() {
   return (
     <PublicLayoutShell>
       {/* 1. Hero Section: Operational Command */}
-      <section className="relative pt-48 pb-24 px-6 overflow-hidden">
-        <div className="max-w-7xl mx-auto text-center space-y-12 animate-fade-in-up">
-          <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-xs font-black uppercase tracking-[0.2em] text-primary">
-            Operational Intelligence Mesh V8.0
-          </div>
-          <h1 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter max-w-6xl mx-auto leading-[0.85] text-gradient">
-            Accelerate Scale.<br/>Command Success.
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium">
-            The definitive integrated ecosystem for global enterprise management and mission-critical production.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-8">
-            <Link href="/dashboard">
-              <GlassButton className="px-12 py-5 bg-primary text-primary-foreground border-primary shadow-primary/40 text-sm">
-                Initialize Protocol
-              </GlassButton>
-            </Link>
-            <Link href="/team">
-              <GlassButton className="px-12 py-5 bg-white/5 text-foreground border-white/10 text-sm gap-3">
-                The Collective <Users className="w-5 h-5" />
-              </GlassButton>
-            </Link>
-          </div>
-        </div>
-      </section>
+      {loadingHero ? (
+        <section className="h-[90vh] flex items-center justify-center">
+          <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        </section>
+      ) : (
+        <HeroSection data={heroData as any} />
+      )}
 
       {/* 2. Technology Stack Propagation Mesh */}
       {techMarquee.tRow1.length > 0 && (
