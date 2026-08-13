@@ -27,6 +27,7 @@ import { orderBy, where } from 'firebase/firestore';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
+import { FoundersSection } from '@/components/sections/founders';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -62,7 +63,18 @@ export default function Home() {
     ]
   );
 
-  // 4. Synchronize Hero Node
+  // 4. Synchronize Leadership Mesh
+  const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
+    'staff_members',
+    [
+      where('category', '==', 'leadership'),
+      where('isPublic', '==', true),
+      where('status', '==', 'active'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 5. Synchronize Hero Node
   const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
@@ -305,6 +317,9 @@ export default function Home() {
           )}
         </div>
       </section>
+
+      {/* 5. Leadership Mesh: The Founders */}
+      <FoundersSection founders={leadership} loading={loadingLeadership} />
     </PublicLayoutShell>
   );
 }

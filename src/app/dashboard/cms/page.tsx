@@ -34,7 +34,13 @@ import {
   ImageIcon,
   Sparkles,
   Save,
-  Rocket
+  Rocket,
+  Users,
+  Linkedin,
+  Twitter,
+  Github,
+  CheckCircle2,
+  Trash
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -62,15 +68,16 @@ import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory }
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation, type HeroAnimationPreset } from '@/components/sections/hero-animations';
 import { db } from '@/core/firebase/client';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
-const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
+const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM'; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
   { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
+  { id: 'TEAM', label: 'The Collective', icon: Users, desc: 'Public identity nodes (Team).' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
@@ -94,14 +101,16 @@ const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = 
 ];
 
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>('SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM'>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<any | null>(null);
   
   const [form, setForm] = useState({
     title: '', 
@@ -117,6 +126,21 @@ export default function CMSArchitect() {
     isPublic: true,
     seo: { title: '', description: '', keywords: '' },
     body: { html: '', css: '' }
+  });
+
+  const [teamForm, setTeamForm] = useState({
+    name: '',
+    designation: '',
+    bio: '',
+    photoURL: '',
+    category: 'core-team',
+    isPublic: false,
+    displayOrder: 0,
+    socialLinks: {
+      linkedin: '',
+      twitter: '',
+      github: ''
+    }
   });
 
   // Hero Configuration State
@@ -148,6 +172,7 @@ export default function CMSArchitect() {
   }, [heroDoc]);
 
   const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
+  const { data: staffMembers, loading: staffLoading } = useQueryMesh<any>('staff_members');
 
   const filteredNodes = useMemo(() => {
     return allNodes.filter(n => 
@@ -155,6 +180,13 @@ export default function CMSArchitect() {
       (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }, [allNodes, activeTab, searchQuery]);
+
+  const filteredStaff = useMemo(() => {
+    return staffMembers.filter(s => 
+      s.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      s.email?.toLowerCase().includes(searchQuery.toLowerCase())
+    ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [staffMembers, searchQuery]);
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     if (node) {
@@ -184,7 +216,7 @@ export default function CMSArchitect() {
         title: '', 
         slug: '', 
         description: '', 
-        category: activeTab === 'HERO' ? 'SYSTEM' : activeTab, 
+        category: (activeTab === 'HERO' || activeTab === 'TEAM') ? 'SYSTEM' : activeTab as ManagedCategory, 
         toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0, 
@@ -197,6 +229,25 @@ export default function CMSArchitect() {
       });
     }
     setIsDialogOpen(true);
+  };
+
+  const handleOpenTeamDialog = (staff: any) => {
+    setSelectedStaff(staff);
+    setTeamForm({
+      name: staff.name || '',
+      designation: staff.designation || '',
+      bio: staff.bio || '',
+      photoURL: staff.photoURL || '',
+      category: staff.category || 'core-team',
+      isPublic: staff.isPublic || false,
+      displayOrder: staff.displayOrder || 0,
+      socialLinks: {
+        linkedin: staff.socialLinks?.linkedin || '',
+        twitter: staff.socialLinks?.twitter || '',
+        github: staff.socialLinks?.github || ''
+      }
+    });
+    setIsTeamDialogOpen(true);
   };
 
   const handleSave = async () => {
@@ -213,6 +264,19 @@ export default function CMSArchitect() {
         toast({ title: "Node Synchronized" });
         setIsDialogOpen(false);
       }
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleSaveTeam = async () => {
+    if (!selectedStaff) return;
+    setIsProcessing('team-save');
+    try {
+      await updateDoc(doc(db, 'staff_members', selectedStaff.id), {
+        ...teamForm,
+        updatedAt: serverTimestamp()
+      });
+      toast({ title: "Identity Mesh Synchronized", description: `${teamForm.name}'s profile updated.` });
+      setIsTeamDialogOpen(false);
     } finally { setIsProcessing(null); }
   };
 
@@ -244,7 +308,7 @@ export default function CMSArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
         </div>
-        {activeTab !== 'HERO' && (
+        {activeTab !== 'HERO' && activeTab !== 'TEAM' && (
           <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
         )}
       </div>
@@ -388,65 +452,104 @@ export default function CMSArchitect() {
            </div>
         </TabsContent>
 
-        <TabsContent value={activeTab} className="animate-fade-in-up space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredNodes.map((node) => (
-              <Card key={node.id} className="border-none glass-card overflow-hidden group hover:scale-[1.02] transition-all duration-500">
-                <div className="h-40 bg-secondary/20 relative">
-                  {node.image ? (
-                    <Image src={node.image} fill className="object-cover grayscale group-hover:grayscale-0 transition-all" alt="" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center opacity-10">
-                       <Database className="w-20 h-20" />
-                    </div>
-                  )}
-                  <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-2">
-                    {node.toolCategory && <Badge variant="secondary" className="text-[7px] font-black uppercase tracking-widest">{node.toolCategory}</Badge>}
-                  </div>
-                  <div className="absolute top-4 right-4 z-10 flex gap-2">
-                    {!node.isPublic && <Badge variant="destructive" className="text-[7px]">PRIVATE</Badge>}
-                    <StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} />
-                  </div>
-                </div>
-                <CardContent className="p-8">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="space-y-1">
-                      <h3 className="text-2xl font-black tracking-tight truncate group-hover:text-primary transition-colors">{node.title}</h3>
-                      <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest">Token: {node.displayId}</p>
-                    </div>
-                  </div>
-                  
-                  {node.websiteUrl && (
-                    <a href={node.websiteUrl} target="_blank" className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-primary hover:underline mb-4">
-                      Official URL <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-
-                  <div className="flex items-center justify-between pt-6 mt-6 border-t border-border/10">
-                    <div className="flex gap-2">
-                       <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
-                       <Link href={`/dashboard/cms/editor/${node.id}`}>
-                          <Button variant="ghost" size="icon" className="rounded-xl text-primary hover:bg-primary/10">
-                             <Code className="w-4 h-4" />
-                          </Button>
-                       </Link>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">
-                      {isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            {filteredNodes.length === 0 && !loading && activeTab !== 'HERO' && (
-              <div className="col-span-full">
-                <EmptyState icon={Database} title="Registry Quiescent" description={`No nodes initialized in the ${activeTab} category.`} actionLabel="Initialize First Node" onAction={() => handleOpenDialog()} />
-              </div>
-            )}
-          </div>
+        <TabsContent value="TEAM" className="animate-fade-in-up space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {staffLoading ? (
+                <div className="col-span-full flex justify-center py-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+              ) : filteredStaff.map((staff) => (
+                <Card key={staff.id} className="border-none glass-card group overflow-hidden hover:scale-[1.02] transition-all duration-500">
+                   <div className="h-48 bg-secondary/10 relative">
+                      <Image 
+                        src={staff.photoURL || `https://picsum.photos/seed/${staff.id}/800/1000`} 
+                        fill 
+                        className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" 
+                        alt="" 
+                      />
+                      <div className="absolute top-4 right-4 z-10 flex gap-2">
+                        {staff.isPublic ? <Badge variant="success" className="text-[7px]">PUBLIC</Badge> : <Badge variant="secondary" className="text-[7px]">INTERNAL</Badge>}
+                      </div>
+                   </div>
+                   <CardContent className="p-8 space-y-4">
+                      <div className="space-y-1">
+                         <h3 className="text-2xl font-black tracking-tight">{staff.name}</h3>
+                         <p className="text-[9px] font-black uppercase tracking-widest text-primary">{staff.designation}</p>
+                      </div>
+                      <p className="text-xs font-medium text-muted-foreground line-clamp-2 leading-relaxed">{staff.bio}</p>
+                      
+                      <div className="flex items-center justify-between pt-6 border-t border-border/10">
+                         <Badge variant="outline" className="text-[8px] uppercase tracking-widest">{staff.category}</Badge>
+                         <Button variant="ghost" size="icon" onClick={() => handleOpenTeamDialog(staff)} className="rounded-xl h-10 w-10 text-primary">
+                            <Edit3 className="w-4 h-4" />
+                         </Button>
+                      </div>
+                   </CardContent>
+                </Card>
+              ))}
+           </div>
         </TabsContent>
+
+        {CMS_CATEGORIES.filter(c => c.id !== 'TEAM').map(cat => (
+          <TabsContent key={cat.id} value={cat.id as string} className="animate-fade-in-up space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredNodes.map((node) => (
+                <Card key={node.id} className="border-none glass-card overflow-hidden group hover:scale-[1.02] transition-all duration-500">
+                  <div className="h-40 bg-secondary/20 relative">
+                    {node.image ? (
+                      <Image src={node.image} fill className="object-cover grayscale group-hover:grayscale-0 transition-all" alt="" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center opacity-10">
+                         <Database className="w-20 h-20" />
+                      </div>
+                    )}
+                    <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-2">
+                      {node.toolCategory && <Badge variant="secondary" className="text-[7px] font-black uppercase tracking-widest">{node.toolCategory}</Badge>}
+                    </div>
+                    <div className="absolute top-4 right-4 z-10 flex gap-2">
+                      {!node.isPublic && <Badge variant="destructive" className="text-[7px]">PRIVATE</Badge>}
+                      <StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} />
+                    </div>
+                  </div>
+                  <CardContent className="p-8">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="space-y-1">
+                        <h3 className="text-2xl font-black tracking-tight truncate group-hover:text-primary transition-colors">{node.title}</h3>
+                        <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest">Token: {node.displayId}</p>
+                      </div>
+                    </div>
+                    
+                    {node.websiteUrl && (
+                      <a href={node.websiteUrl} target="_blank" className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-primary hover:underline mb-4">
+                        Official URL <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+
+                    <div className="flex items-center justify-between pt-6 mt-6 border-t border-border/10">
+                      <div className="flex gap-2">
+                         <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
+                         <Link href={`/dashboard/cms/editor/${node.id}`}>
+                            <Button variant="ghost" size="icon" className="rounded-xl text-primary hover:bg-primary/10">
+                               <Code className="w-4 h-4" />
+                            </Button>
+                         </Link>
+                      </div>
+                      <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">
+                        {isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {filteredNodes.length === 0 && !loading && activeTab !== 'HERO' && activeTab !== 'TEAM' && (
+                <div className="col-span-full">
+                  <EmptyState icon={Database} title="Registry Quiescent" description={`No nodes initialized in the ${activeTab} category.`} actionLabel="Initialize First Node" onAction={() => handleOpenDialog()} />
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        ))}
       </Tabs>
 
+      {/* Node Architect Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader><DialogTitle className="text-3xl font-black tracking-tight">Node Architect</DialogTitle></DialogHeader>
@@ -461,7 +564,7 @@ export default function CMSArchitect() {
                 </div>
                 <div className="space-y-4">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category</Label>
-                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent></Select>
+                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.filter(c => c.id !== 'TEAM').map(c => <SelectItem key={c.id} value={c.id as string}>{c.label}</SelectItem>)}</SelectContent></Select>
                    
                    {form.category === 'TECHNOLOGY' && (
                      <div className="space-y-2 animate-fade-in-up">
@@ -529,6 +632,93 @@ export default function CMSArchitect() {
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
              <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase tracking-widest text-xs">{isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />} Stabilize Node</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Team Member Dialog */}
+      <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">Identity Node Configuration</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Orchestrate the public-facing attributes for this collective member.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Legal Name</Label>
+                      <Input value={teamForm.name} onChange={e => setTeamForm({...teamForm, name: e.target.value})} className="h-12 font-bold" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Official Designation</Label>
+                      <Input value={teamForm.designation} onChange={e => setTeamForm({...teamForm, designation: e.target.value})} />
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Collective Category</Label>
+                         <Select value={teamForm.category} onValueChange={v => setTeamForm({...teamForm, category: v})}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                               <SelectItem value="leadership">Leadership (Founders)</SelectItem>
+                               <SelectItem value="core-team">Core Engineering Team</SelectItem>
+                               <SelectItem value="advisory">Strategic Advisory</SelectItem>
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label>
+                         <Input type="number" value={teamForm.displayOrder} onChange={e => setTeamForm({...teamForm, displayOrder: parseInt(e.target.value) || 0})} />
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Photo Node (URL)</Label>
+                      <Input placeholder="https://..." value={teamForm.photoURL} onChange={e => setTeamForm({...teamForm, photoURL: e.target.value})} />
+                   </div>
+                   <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
+                      <div className="space-y-1">
+                         <p className="text-[10px] font-black uppercase tracking-widest">Public Visibility</p>
+                         <p className="text-[8px] font-bold text-muted-foreground uppercase">Enable profile in the public collective mesh</p>
+                      </div>
+                      <Switch checked={teamForm.isPublic} onCheckedChange={c => setTeamForm({...teamForm, isPublic: c})} />
+                   </div>
+                </div>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Professional Narrative (Bio)</Label>
+                <Textarea placeholder="Short, high-impact mission bio..." className="min-h-[120px] rounded-3xl p-6" value={teamForm.bio} onChange={e => setTeamForm({...teamForm, bio: e.target.value})} />
+             </div>
+
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Globe className="w-4 h-4" /> Social Mesh Integration</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Linkedin className="w-3 h-3" /> LinkedIn</Label>
+                      <Input placeholder="https://linkedin.com/in/..." value={teamForm.socialLinks.linkedin} onChange={e => setTeamForm({...teamForm, socialLinks: {...teamForm.socialLinks, linkedin: e.target.value}})} />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Twitter className="w-3 h-3" /> Twitter/X</Label>
+                      <Input placeholder="https://twitter.com/..." value={teamForm.socialLinks.twitter} onChange={e => setTeamForm({...teamForm, socialLinks: {...teamForm.socialLinks, twitter: e.target.value}})} />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Github className="w-3 h-3" /> GitHub</Label>
+                      <Input placeholder="https://github.com/..." value={teamForm.socialLinks.github} onChange={e => setTeamForm({...teamForm, socialLinks: {...teamForm.socialLinks, github: e.target.value}})} />
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSaveTeam} disabled={isProcessing === 'team-save'} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
+                {isProcessing === 'team-save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                Synchronize Identity
+             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
