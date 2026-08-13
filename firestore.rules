@@ -66,11 +66,14 @@ service cloud.firestore {
     }
 
     match /tasks/{taskId} {
-      allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.clientId == request.auth.uid);
+      // Logic: Staff see all; Clients see tasks linked to their ID. 
+      // Unified query: where('clientId', '==', uid)
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
 
       match /comments/{commentId} {
-        allow read: if isStaff() || (resource.data.isInternal == false && get(/databases/$(database)/documents/projects/$(get(/databases/$(database)/documents/tasks/$(taskId)).data.projectId)).data.clientId == request.auth.uid);
+        // Comments inherit access from parent task
+        allow read: if isStaff() || (resource.data.isInternal == false && get(/databases/$(database)/documents/tasks/$(taskId)).data.clientId == request.auth.uid);
         allow write: if isStaff() || (isOwner(request.resource.data.authorUid) && request.resource.data.isInternal == false);
       }
     }
@@ -214,7 +217,8 @@ service cloud.firestore {
     // --- TEMPORAL & REMINDER MESH ---
 
     match /reminders/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.uid in resource.data.participants || (resource.data.visibility == 'PUBLIC' && resource.data.clientId == request.auth.uid)));
+      // Unified query: where('participants', 'array-contains', uid)
+      allow read: if isStaff() || (isSignedIn() && request.auth.uid in resource.data.participants);
       allow write: if isStaff() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
     }
 
