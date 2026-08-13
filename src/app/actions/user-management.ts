@@ -156,12 +156,17 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
   if (!verifiedAdminUid) throw new Error('Unauthenticated');
   const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
   if (!isAuthorized) throw new Error('Unauthorized');
+  
   try {
+    // Identity Normalization
+    const cleanEmail = data.email.toLowerCase().trim();
     const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
     expiry.setHours(expiry.getHours() + 48);
+
+    // 1. Registry Stabilization
     await adminDb.collection('invitations').doc(token).set({
-      email: data.email,
+      email: cleanEmail,
       name: data.name,
       designation: data.designation,
       roles: data.roles,
@@ -172,8 +177,31 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       isDeleted: false,
     });
+
+    // 2. Propagation Synthesis
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
+    const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
+
+    await sendEmail(
+      cleanEmail,
+      'APN Business OS: Personnel Identity Handshake Required',
+      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`
+    );
+
+    // 3. Forensic Logging
+    await logAuditEvent({
+      actorUid: verifiedAdminUid,
+      actorEmail: 'system-hr',
+      action: 'TEAM_INVITE_SENT',
+      resource: 'invitations',
+      resourceId: token,
+      status: 'success',
+      metadata: { email: cleanEmail, designation: data.designation }
+    });
+
     return { success: true };
   } catch (error: any) {
+    console.error('[USER OPS] Invitation Error:', error);
     return { success: false, error: error.message };
   }
 }
