@@ -55,7 +55,7 @@ import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode, publishManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
@@ -68,6 +68,10 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
+];
+
+const TOOL_CATEGORIES: ToolCategory[] = [
+  'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
 export default function CMSArchitect() {
@@ -85,6 +89,7 @@ export default function CMSArchitect() {
     slug: '', 
     description: '', 
     category: 'SYSTEM' as ManagedCategory,
+    toolCategory: 'Frontend' as ToolCategory,
     status: 'draft' as ManagedStatus, 
     displayOrder: 0, 
     icon: 'Cpu', 
@@ -112,6 +117,7 @@ export default function CMSArchitect() {
         slug: node.slug, 
         description: node.description, 
         category: node.category,
+        toolCategory: node.toolCategory || 'Frontend',
         status: node.status, 
         displayOrder: node.displayOrder || 0, 
         icon: node.icon || 'Cpu', 
@@ -132,6 +138,7 @@ export default function CMSArchitect() {
         slug: '', 
         description: '', 
         category: activeTab, 
+        toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0, 
         icon: 'Cpu', 
@@ -200,6 +207,9 @@ export default function CMSArchitect() {
                        <Database className="w-20 h-20" />
                     </div>
                   )}
+                  <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-2">
+                    {node.toolCategory && <Badge variant="secondary" className="text-[7px] font-black uppercase tracking-widest">{node.toolCategory}</Badge>}
+                  </div>
                   <div className="absolute top-4 right-4 z-10 flex gap-2">
                     {!node.isPublic && <Badge variant="destructive" className="text-[7px]">PRIVATE</Badge>}
                     <StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} />
@@ -260,6 +270,18 @@ export default function CMSArchitect() {
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category</Label>
                    <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent></Select>
                    
+                   {form.category === 'TECHNOLOGY' && (
+                     <div className="space-y-2 animate-fade-in-up">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Technical Domain</Label>
+                        <Select value={form.toolCategory} onValueChange={(v: ToolCategory) => setForm({...form, toolCategory: v})}>
+                           <SelectTrigger className="rounded-xl border-accent/20 h-11"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {TOOL_CATEGORIES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                   )}
+
                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Status</Label>

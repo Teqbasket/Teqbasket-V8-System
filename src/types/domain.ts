@@ -392,6 +392,7 @@ export interface FinancialEntry extends BaseEntity {
 
 export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY';
 export type ManagedStatus = 'draft' | 'published' | 'archived';
+export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
 
 export interface SEOMetadata {
   title: string;
@@ -410,6 +411,7 @@ export interface ManagedContentNode extends BaseEntity {
   slug: string;
   description: string;
   category: ManagedCategory;
+  toolCategory?: ToolCategory; // Specific for TECHNOLOGY category
   status: ManagedStatus;
   displayOrder: number;
   icon?: string;
