@@ -260,7 +260,7 @@ export default function CMSArchitect() {
           <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-2 gap-8">
                 <div className="space-y-4">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Entity Title</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Title</Label>
                    <Input value={form.title} onChange={e => setForm({...form, title: e.target.value, slug: e.target.value.toLowerCase().replace(/ /g, '-')})} />
                    
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Slug</Label>
