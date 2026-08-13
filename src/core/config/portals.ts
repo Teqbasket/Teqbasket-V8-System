@@ -3,6 +3,7 @@
  * 
  * Defines the clinical mapping between corporate subdomains and internal routes.
  */
+import { APN_PERMISSIONS, type ApnPermission } from '../security/permissions';
 
 export type PortalType = 'ROOT' | 'ADMIN' | 'CEO' | 'CTO' | 'CFO' | 'COO' | 'CORETEAM' | 'CLIENT';
 
@@ -12,6 +13,7 @@ export interface PortalConfig {
   targetRoute: string;
   label: string;
   description: string;
+  requiredPermission?: ApnPermission;
 }
 
 export const PORTALS: Record<PortalType, PortalConfig> = {
@@ -27,49 +29,56 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     subdomain: 'admin', 
     targetRoute: '/dashboard/settings', 
     label: 'Systems Control',
-    description: 'Administrative Registry & User Management'
+    description: 'Administrative Registry & User Management',
+    requiredPermission: APN_PERMISSIONS.USERS_READ
   },
   CEO: { 
     key: 'CEO',
     subdomain: 'ceo', 
     targetRoute: '/dashboard/reports', 
     label: 'Intelligence Hub',
-    description: 'Executive Synthesis & Intelligence'
+    description: 'Executive Synthesis & Intelligence',
+    requiredPermission: APN_PERMISSIONS.REPORTS_READ
   },
   CTO: { 
     key: 'CTO',
     subdomain: 'cto', 
     targetRoute: '/dashboard/monitor', 
     label: 'DevOps Command',
-    description: 'Infrastructure Monitoring & Technical Operations'
+    description: 'Infrastructure Monitoring & Technical Operations',
+    requiredPermission: APN_PERMISSIONS.DEVOPS_READ
   },
   CFO: { 
     key: 'CFO',
     subdomain: 'cfo', 
     targetRoute: '/dashboard/finances', 
     label: 'Finance Engine',
-    description: 'Capital Orchestration & Financial Mesh'
+    description: 'Capital Orchestration & Financial Mesh',
+    requiredPermission: APN_PERMISSIONS.FINANCE_READ
   },
   COO: { 
     key: 'COO',
     subdomain: 'coo', 
     targetRoute: '/dashboard/crm', 
     label: 'Operational Registry',
-    description: 'CRM, Leads & Relationship Management'
+    description: 'CRM, Leads & Relationship Management',
+    requiredPermission: APN_PERMISSIONS.CLIENTS_READ
   },
   CORETEAM: { 
     key: 'CORETEAM',
     subdomain: 'coreteam', 
     targetRoute: '/dashboard/projects', 
     label: 'Mission Hub',
-    description: 'Project Desk & Production Mesh'
+    description: 'Project Desk & Production Mesh',
+    requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
   CLIENT: { 
     key: 'CLIENT',
     subdomain: 'client', 
     targetRoute: '/dashboard', 
     label: 'Enterprise Portal',
-    description: 'Identity-bound Client Access Node'
+    description: 'Identity-bound Client Access Node',
+    requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
 };
 
