@@ -438,6 +438,17 @@ export interface ContentVersion extends BaseEntity {
   changeNote?: string;
 }
 
+export interface AssistantOrbitConfig {
+  assistantSvg?: string;
+  fallbackImageUrl?: string;
+  assistantSize: number; // 0.1 to 2.0 scale
+  orbitSpeed: number; // 0.1 to 2.0 scale
+  orbitRadius: number;
+  isVisible: boolean;
+  title: string;
+  subtitle: string;
+}
+
 // =========================================================================
 // INFRASTRUCTURE & DEVOPS MESH
 // =========================================================================
@@ -555,6 +566,7 @@ export type NotificationEvent =
   | 'REMINDER_ALERT';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
+export type NotificationChannelStatus = 'active' | 'inactive';
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 
 export type ChatRoomType = 'PROJECT' | 'INTERNAL' | 'DM' | 'LEADERSHIP' | 'GLOBAL';
