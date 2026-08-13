@@ -162,6 +162,7 @@ export default function CMSArchitect() {
 
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const [heroForm, setHeroForm] = useState({
+    badge: "Operational Intelligence Mesh V8.0",
     title: "Accelerate Scale. \nCommand Success.",
     subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
     primaryCtaText: "Initialize Protocol", primaryCtaLink: "/dashboard",
@@ -175,9 +176,13 @@ export default function CMSArchitect() {
   React.useEffect(() => {
     if (heroDoc) {
       setHeroForm({
-        title: heroDoc.title || '', subtitle: heroDoc.subtitle || '',
-        primaryCtaText: heroDoc.primaryCtaText || '', primaryCtaLink: heroDoc.primaryCtaLink || '',
-        secondaryCtaText: heroDoc.secondaryCtaText || '', secondaryCtaLink: heroDoc.secondaryCtaLink || '',
+        badge: heroDoc.badge || "Operational Intelligence Mesh V8.0",
+        title: heroDoc.title || "Accelerate Scale. \nCommand Success.",
+        subtitle: heroDoc.subtitle || "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
+        primaryCtaText: heroDoc.primaryCtaText || "Initialize Protocol",
+        primaryCtaLink: heroDoc.primaryCtaLink || "/dashboard",
+        secondaryCtaText: heroDoc.secondaryCtaText || "The Collective",
+        secondaryCtaLink: heroDoc.secondaryCtaLink || "/team",
         animationPreset: heroDoc.animationPreset || 'NEURAL_MESH',
         animationSpeed: heroDoc.animationSpeed || 1.0,
         animationScale: heroDoc.animationScale || 1.0,
@@ -325,21 +330,44 @@ export default function CMSArchitect() {
 
                  <div className="space-y-6">
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative (Supports \n)</Label>
-                       <Textarea placeholder="Accelerate Scale. Command Success." value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="h-24 text-xl font-black rounded-2xl" />
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
+                       <Input placeholder="Operational Intelligence Mesh V8.0" value={heroForm.badge} onChange={e => setHeroForm({...heroForm, badge: e.target.value})} className="h-12 rounded-xl" />
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative (Use \n for line breaks)</Label>
+                       <Textarea placeholder="Accelerate Scale. \nCommand Success." value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="h-24 text-xl font-black rounded-2xl" />
+                       <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest ml-1 italic">Note: The final line after \n will be highlighted in lime.</p>
                     </div>
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Supporting Copy (Subtitle)</Label>
                        <Textarea placeholder="The definitive integrated ecosystem..." value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} className="h-24 rounded-2xl" />
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary CTA Label</Label>
-                          <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} />
+                       <div className="space-y-6">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2">Primary Action Node</h4>
+                          <div className="space-y-4">
+                             <div className="space-y-2">
+                                <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Label</Label>
+                                <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} />
+                             </div>
+                             <div className="space-y-2">
+                                <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">URL / Registry Path</Label>
+                                <Input value={heroForm.primaryCtaLink} onChange={e => setHeroForm({...heroForm, primaryCtaLink: e.target.value})} />
+                             </div>
+                          </div>
                        </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Link</Label>
-                          <Input value={heroForm.primaryCtaLink} onChange={e => setHeroForm({...heroForm, primaryCtaLink: e.target.value})} />
+                       <div className="space-y-6">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2">Secondary Action Node</h4>
+                          <div className="space-y-4">
+                             <div className="space-y-2">
+                                <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Label</Label>
+                                <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} />
+                             </div>
+                             <div className="space-y-2">
+                                <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">URL / Registry Path</Label>
+                                <Input value={heroForm.secondaryCtaLink} onChange={e => setHeroForm({...heroForm, secondaryCtaLink: e.target.value})} />
+                             </div>
+                          </div>
                        </div>
                     </div>
 
@@ -385,7 +413,7 @@ export default function CMSArchitect() {
                  </div>
                  <div className="pt-8 border-t border-border/20 flex justify-end">
                     <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
-                       {isProcessing === 'hero' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                       {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
                        Stabilize Hero Mesh
                     </Button>
                  </div>
@@ -399,8 +427,15 @@ export default function CMSArchitect() {
                     <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
                     <div className="grid grid-cols-1 gap-12 relative z-10">
                        <div className="space-y-6">
-                          <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">
-                             {heroForm.title.split('\n').map((l, i) => <React.Fragment key={i}>{l}<br/></React.Fragment>)}
+                          <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
+                             {heroForm.badge}
+                          </div>
+                          <h1 className="text-4xl font-black tracking-tighter leading-none">
+                             {heroForm.title.split('\n').map((l, i, arr) => (
+                                <span key={i} className={cn(i === arr.length - 1 ? "text-apn-lime" : "")}>
+                                   {l}<br/>
+                                </span>
+                             ))}
                           </h1>
                           <p className="text-sm font-medium text-muted-foreground line-clamp-3 max-w-md">{heroForm.subtitle}</p>
                        </div>

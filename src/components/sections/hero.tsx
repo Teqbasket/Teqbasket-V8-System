@@ -8,6 +8,7 @@ import { GlassButton } from '@/components/shared/glass';
 import { HeroAnimation, type HeroAnimationPreset } from './hero-animations';
 
 interface HeroData {
+  badge: string;
   title: string;
   subtitle: string;
   primaryCtaText: string;
@@ -21,6 +22,7 @@ interface HeroData {
 }
 
 const DEFAULT_HERO: HeroData = {
+  badge: "Operational Intelligence Mesh V8.0",
   title: "Accelerate Scale. \nCommand Success.",
   subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
   primaryCtaText: "Initialize Protocol",
@@ -46,7 +48,7 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
         {/* Left Column: Narrative Mesh */}
         <div className="space-y-10 animate-fade-in-up z-10 text-center lg:text-left">
           <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
-            Operational Intelligence Mesh V8.0
+            {hero.badge || DEFAULT_HERO.badge}
           </div>
           
           <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tighter leading-[1.1] md:leading-[1] flex flex-col">
