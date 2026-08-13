@@ -111,15 +111,17 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 export async function reportAuthSuccess(uid: string) {
   try {
-    if (!uid) return { success: false, mfaEnabled: false };
+    if (!uid) return { success: false, mfaEnabled: false, roles: [] };
     
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
     
     // We attempt a fetch only for previous login metadata
     const userDoc = await userRef.get();
-    const previousLogin = userDoc.exists ? userDoc.data()?.previousLogin : null;
-    const mfaEnabled = userDoc.exists ? userDoc.data()?.mfaEnabled : false;
+    const userData = userDoc.exists ? userDoc.data() : null;
+    const previousLogin = userData?.previousLogin || null;
+    const mfaEnabled = userData?.mfaEnabled || false;
+    const roles = userData?.roles || [];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
@@ -133,7 +135,7 @@ export async function reportAuthSuccess(uid: string) {
     // 1. Update Identity Mesh (users)
     batch.set(userRef, {
       uid,
-      previousLogin: userDoc.exists ? userDoc.data()?.lastLogin : null,
+      previousLogin: userData?.lastLogin || null,
       lastLogin: timestamp,
       updatedAt: timestamp
     }, { merge: true });
@@ -160,10 +162,10 @@ export async function reportAuthSuccess(uid: string) {
       status: 'success'
     });
 
-    return { success: true, mfaEnabled };
+    return { success: true, mfaEnabled, roles };
   } catch (error: any) {
     console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error.message);
-    return { success: false, mfaEnabled: false };
+    return { success: false, mfaEnabled: false, roles: [] };
   }
 }
 

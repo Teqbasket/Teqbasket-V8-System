@@ -116,3 +116,18 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
   
   return portal || null;
 }
+
+/**
+ * Proactively determines the most appropriate portal for a user based on their roles.
+ * Used for smart redirection from the root domain.
+ */
+export function getDefaultPortalForRoles(roles: string[]): PortalConfig {
+  if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) return PORTALS.ADMIN;
+  if (roles.includes('CEO')) return PORTALS.CEO;
+  if (roles.includes('CTO')) return PORTALS.CTO;
+  if (roles.includes('CFO')) return PORTALS.CFO;
+  if (roles.includes('COO')) return PORTALS.COO;
+  if (roles.includes('CORE_TEAM')) return PORTALS.CORETEAM;
+  if (roles.includes('CLIENT')) return PORTALS.CLIENT;
+  return PORTALS.ROOT;
+}

@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
+import { env } from '@/core/config/env';
+import { getDefaultPortalForRoles } from '@/core/config/portals';
 
 /**
  * APN Business OS - Identity Portal
@@ -37,10 +39,35 @@ export default function LoginPage() {
     if (res.ok) {
       const successData = await reportAuthSuccess(user.uid);
       
+      // Determine if we should perform a "Smart Redirect" to a portal subdomain
+      const currentHost = window.location.hostname;
+      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}` || currentHost === 'localhost';
+
+      if (isRoot && (redirect === '/dashboard' || redirect === '/')) {
+        const targetPortal = getDefaultPortalForRoles(successData.roles || []);
+        if (targetPortal.key !== 'ROOT') {
+          const { protocol, host } = window.location;
+          const newUrl = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
+          
+          if (successData.mfaEnabled) {
+            router.push(`/auth/mfa?redirect=${encodeURIComponent(newUrl)}`);
+          } else {
+            window.location.href = newUrl;
+          }
+          return;
+        }
+      }
+
       if (successData.mfaEnabled) {
         router.push(`/auth/mfa?redirect=${encodeURIComponent(redirect)}`);
       } else {
-        router.push(redirect);
+        // Handle potential absolute URL from subdomain logic
+        if (redirect.startsWith('http')) {
+          window.location.href = redirect;
+        } else {
+          router.push(redirect);
+        }
       }
       router.refresh();
     } else {

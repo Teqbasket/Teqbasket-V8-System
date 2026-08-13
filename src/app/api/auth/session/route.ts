@@ -1,7 +1,7 @@
-
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';
+import { env } from '@/core/config/env';
 import * as admin from 'firebase-admin';
 
 /**
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const headerList = await headers();
     const ip = headerList.get('x-forwarded-for') || 'unknown';
     const userAgent = headerList.get('user-agent') || 'unknown';
+    const host = headerList.get('host') || '';
     
     // Verify the ID token using the privileged Admin Kernel
     const decodedToken = await adminAuth.verifyIdToken(idToken);
@@ -28,24 +29,30 @@ export async function POST(request: Request) {
       
       /**
        * WORKSTATION STABILIZATION:
-       * Forced secure: true and sameSite: 'none' for workstation proxy compatibility.
-       * This resolves the login refresh loop where cookies were being discarded.
+       * Forced secure: true and lax for subdomain cross-access.
+       * Cookies are scoped to the Apex domain to allow sharing across portals.
        */
+      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+      const isProd = !host.includes('localhost');
+      const cookieDomain = isProd ? `.${rootDomain}` : undefined;
+
       cookieStore.set('__session', sessionCookie, {
         maxAge: expiresIn,
         httpOnly: true,
-        secure: true, // Always true for HTTPS workstation origins
+        secure: true, 
         path: '/',
-        sameSite: 'none',
+        sameSite: 'lax',
+        domain: cookieDomain,
       });
 
       // Set a JS-readable cookie to prevent infinite sync loops in the client hook
       cookieStore.set('__apn_session_active', 'true', {
         maxAge: expiresIn,
-        httpOnly: false, // Must be readable by use-user.ts
+        httpOnly: false, 
         secure: true,
         path: '/',
-        sameSite: 'none',
+        sameSite: 'lax',
+        domain: cookieDomain,
       });
 
       // Create high-fidelity session document in Firestore for administrative control
@@ -76,7 +83,8 @@ export async function POST(request: Request) {
         httpOnly: true,
         secure: true,
         path: '/',
-        sameSite: 'none',
+        sameSite: 'lax',
+        domain: cookieDomain,
       });
 
       return NextResponse.json({ status: 'success' });
@@ -91,6 +99,12 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const cookieStore = await cookies();
+  const headerList = await headers();
+  const host = headerList.get('host') || '';
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const isProd = !host.includes('localhost');
+  const cookieDomain = isProd ? `.${rootDomain}` : undefined;
+  
   const sessionId = cookieStore.get('__apn_session_id')?.value;
 
   if (sessionId) {
@@ -104,10 +118,11 @@ export async function DELETE() {
     }
   }
 
-  cookieStore.delete('__session');
-  cookieStore.delete('__apn_session_id');
-  cookieStore.delete('__apn_session_active');
-  cookieStore.delete('__apn_mfa_verified');
+  // Ensure cookies are cleared from the apex domain
+  cookieStore.delete({ name: '__session', domain: cookieDomain, path: '/' });
+  cookieStore.delete({ name: '__apn_session_id', domain: cookieDomain, path: '/' });
+  cookieStore.delete({ name: '__apn_session_active', domain: cookieDomain, path: '/' });
+  cookieStore.delete({ name: '__apn_mfa_verified', domain: cookieDomain, path: '/' });
   
   return NextResponse.json({ status: 'success' });
 }

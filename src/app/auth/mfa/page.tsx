@@ -1,8 +1,7 @@
-
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -19,6 +18,8 @@ export default function MfaChallengePage() {
   const [token, setToken] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect') || '/dashboard';
   const { user } = useUser();
   const { toast } = useToast();
 
@@ -31,7 +32,12 @@ export default function MfaChallengePage() {
       const result = await verifyMfaSession(user.uid, token);
       if (result.success) {
         toast({ title: "Identity Verified", description: "Access to the dashboard has been granted." });
-        router.push('/dashboard');
+        
+        if (redirect.startsWith('http')) {
+          window.location.href = redirect;
+        } else {
+          router.push(redirect);
+        }
         router.refresh();
       } else {
         toast({ 

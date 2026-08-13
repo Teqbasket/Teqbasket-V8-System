@@ -54,7 +54,11 @@ export async function middleware(request: NextRequest) {
   if (isDashboardPath || isPortalRoot) {
     if (!session || !sessionId) {
       const loginUrl = new URL('/auth/login', request.url);
-      loginUrl.searchParams.set('redirect', pathname);
+      
+      // Preserve the full intended path and search params for redirection after handshake
+      const target = pathname + request.nextUrl.search;
+      loginUrl.searchParams.set('redirect', target);
+      
       return NextResponse.redirect(loginUrl);
     }
   }
