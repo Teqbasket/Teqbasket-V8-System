@@ -59,7 +59,9 @@ import {
   Mail,
   Phone,
   MapPin,
-  Move
+  Move,
+  User,
+  UserCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -89,6 +91,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, updateDoc, where, collection, addDoc, deleteDoc, orderBy } from 'firebase/firestore';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM' | 'PARTNERS' | 'PACKAGES'; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
@@ -127,8 +130,9 @@ export default function CMSArchitect() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isPackageDialogOpen, setIsPackageDialogOpen] = useState(false);
+  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<any | null>(null);
   
   const [form, setForm] = useState({
     title: '', slug: '', description: '', category: 'SYSTEM' as ManagedCategory,
@@ -136,8 +140,27 @@ export default function CMSArchitect() {
     seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {} as any
   });
 
-  // --- HERO SYNC ---
-  const { data: heroDoc, loading: heroLoading } = useDocMesh<any>('managed_content', 'hero-configuration');
+  const [staffForm, setStaffForm] = useState({
+    name: '',
+    designation: '',
+    category: 'leadership',
+    bio: '',
+    photoURL: '',
+    socialLinks: {
+      linkedin: '',
+      twitter: '',
+      github: ''
+    },
+    displayOrder: 0,
+    isPublic: true,
+    status: 'active'
+  });
+
+  // --- REGISTRY SYNC MESH ---
+  const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content');
+  const { data: staffMembers, loading: loadingStaff } = useQueryMesh<any>('staff_members');
+
+  const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const [heroForm, setHeroForm] = useState({
     title: "Accelerate Scale. \nCommand Success.",
     subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
@@ -163,14 +186,18 @@ export default function CMSArchitect() {
     }
   }, [heroDoc]);
 
-  const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
-
   const filteredNodes = useMemo(() => {
     return allNodes.filter(n => 
       n.category === activeTab && 
       (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }, [allNodes, activeTab, searchQuery]);
+
+  const filteredStaff = useMemo(() => {
+    return staffMembers.filter(s => 
+      (s.name?.toLowerCase().includes(searchQuery.toLowerCase()) || s.email?.toLowerCase().includes(searchQuery.toLowerCase()))
+    ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [staffMembers, searchQuery]);
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     if (node) {
@@ -193,6 +220,35 @@ export default function CMSArchitect() {
     setIsDialogOpen(true);
   };
 
+  const handleOpenStaffDialog = (staff: any | null = null) => {
+    if (staff) {
+      setSelectedStaff(staff);
+      setStaffForm({
+        name: staff.name || '',
+        designation: staff.designation || '',
+        category: staff.category || 'leadership',
+        bio: staff.bio || '',
+        photoURL: staff.photoURL || '',
+        socialLinks: {
+          linkedin: staff.socialLinks?.linkedin || '',
+          twitter: staff.socialLinks?.twitter || '',
+          github: staff.socialLinks?.github || ''
+        },
+        displayOrder: staff.displayOrder || 0,
+        isPublic: staff.isPublic ?? true,
+        status: staff.status || 'active'
+      });
+    } else {
+      setSelectedStaff(null);
+      setStaffForm({
+        name: '', designation: '', category: 'leadership', bio: '', photoURL: '',
+        socialLinks: { linkedin: '', twitter: '', github: '' },
+        displayOrder: 0, isPublic: true, status: 'active'
+      });
+    }
+    setIsTeamDialogOpen(true);
+  };
+
   const handleSaveNode = async () => {
     if (!user) return;
     setIsProcessing('save');
@@ -204,6 +260,19 @@ export default function CMSArchitect() {
       await stabilizeManagedNode(payload as any);
       toast({ title: "Node Synchronized" });
       setIsDialogOpen(false);
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleSaveStaff = async () => {
+    if (!user || !selectedStaff?.id) return;
+    setIsProcessing('staff');
+    try {
+      await updateDoc(doc(db, 'staff_members', selectedStaff.id), {
+        ...staffForm,
+        updatedAt: serverTimestamp()
+      });
+      toast({ title: "Personnel Node Synchronized" });
+      setIsTeamDialogOpen(false);
     } finally { setIsProcessing(null); }
   };
 
@@ -225,9 +294,6 @@ export default function CMSArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
         </div>
-        {['SYSTEM', 'TECHNOLOGY', 'SERVICE', 'SOLUTION', 'INDUSTRY', 'REQUIREMENT', 'BLOG', 'LEGAL', 'PAYMENT', 'CUSTOM'].includes(activeTab) && (
-          <button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl bg-primary text-primary-foreground font-bold flex items-center"><Plus className="w-5 h-5" /> Initialize Node</button>
-        )}
       </div>
 
       <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-8">
@@ -351,8 +417,55 @@ export default function CMSArchitect() {
            </div>
         </TabsContent>
 
-        {/* Dynamic Nodes Tabs */}
-        {CMS_CATEGORIES.map(cat => (
+        {/* TEAM TAB: Specialized Personnel Management */}
+        <TabsContent value="TEAM" className="animate-fade-in-up space-y-8">
+           <div className="flex justify-between items-center bg-secondary/10 p-6 rounded-[2rem] border border-border/50">
+              <div className="relative w-full max-w-md">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                 <Input placeholder="Search The Collective..." className="pl-12 h-12" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+              </div>
+              <Badge variant="outline" className="px-6 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border-primary/20 text-primary">
+                 {filteredStaff.length} Public Identity Nodes
+              </Badge>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredStaff.map((member) => (
+                <Card key={member.id} className="border-none glass-card overflow-hidden group hover:scale-[1.02] transition-all duration-500">
+                  <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
+                     <div className="flex items-center gap-4">
+                        <Avatar className="h-14 w-14 border-2 border-primary/10">
+                           <AvatarImage src={member.photoURL} />
+                           <AvatarFallback className="font-black text-primary bg-primary/5">{member.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="space-y-1">
+                           <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">ORDER {member.displayOrder}</p>
+                           <CardTitle className="text-xl font-black truncate">{member.name}</CardTitle>
+                        </div>
+                     </div>
+                     <StatusIndicator status={member.isPublic ? 'success' : 'pending'} label={member.isPublic ? 'PUBLIC' : 'INTERNAL'} />
+                  </CardHeader>
+                  <CardContent className="p-8 pt-0 space-y-6">
+                     <p className="text-xs font-black uppercase tracking-widest text-primary/80">{member.designation}</p>
+                     <p className="text-xs font-medium text-muted-foreground line-clamp-2 leading-relaxed">{member.bio || 'Professional identity narrative synchronizing...'}</p>
+                     <div className="flex items-center justify-between pt-6 border-t border-border/10">
+                        <div className="flex gap-2">
+                           {member.socialLinks?.linkedin && <Linkedin className="w-4 h-4 text-muted-foreground" />}
+                           {member.socialLinks?.twitter && <Twitter className="w-4 h-4 text-muted-foreground" />}
+                           {member.socialLinks?.github && <Github className="w-4 h-4 text-muted-foreground" />}
+                        </div>
+                        <div className="flex gap-1">
+                           <Button variant="ghost" size="icon" onClick={() => handleOpenStaffDialog(member)} className="rounded-xl h-10 w-10 text-primary"><Edit3 className="w-4 h-4" /></Button>
+                        </div>
+                     </div>
+                  </CardContent>
+                </Card>
+              ))}
+           </div>
+        </TabsContent>
+
+        {/* Dynamic Managed Content Tabs */}
+        {CMS_CATEGORIES.filter(c => !['HERO', 'TEAM'].includes(c.id)).map(cat => (
           <TabsContent key={cat.id} value={cat.id} className="animate-fade-in-up space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredNodes.map((node) => (
@@ -448,6 +561,95 @@ export default function CMSArchitect() {
              <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Stabilize Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Personnel Architect Dialog (TEAM) */}
+      <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                <UserCheck className="w-8 h-8 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight">Personnel Architect</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Orchestrate public identity parameters for The Collective.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Name</Label>
+                      <Input value={staffForm.name} onChange={e => setStaffForm({...staffForm, name: e.target.value})} className="h-12 font-bold" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Corporate Designation</Label>
+                      <Input value={staffForm.designation} onChange={e => setStaffForm({...staffForm, designation: e.target.value})} />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Badge Category</Label>
+                      <Select value={staffForm.category} onValueChange={(v: any) => setStaffForm({...staffForm, category: v})}>
+                         <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectItem value="leadership">LEADERSHIP</SelectItem>
+                            <SelectItem value="core-team">CORE TEAM</SelectItem>
+                            <SelectItem value="advisory">ADVISORY</SelectItem>
+                         </SelectContent>
+                      </Select>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visual Profile URL</Label>
+                      <Input value={staffForm.photoURL} onChange={e => setStaffForm({...staffForm, photoURL: e.target.value})} placeholder="https://..." />
+                   </div>
+                   <div className="grid grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label>
+                         <Input type="number" value={staffForm.displayOrder} onChange={e => setStaffForm({...staffForm, displayOrder: parseInt(e.target.value) || 0})} />
+                      </div>
+                      <div className="flex flex-col justify-center space-y-2 pt-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Public Toggle</Label>
+                         <Switch checked={staffForm.isPublic} onCheckedChange={(c) => setStaffForm({...staffForm, isPublic: c})} />
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Narrative (Bio)</Label>
+                <Textarea value={staffForm.bio} onChange={e => setStaffForm({...staffForm, bio: e.target.value})} className="min-h-[100px] rounded-2xl" placeholder="Professional trajectory..." />
+             </div>
+
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <LinkIcon className="w-4 h-4" /> Social Handshake Mesh
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">LinkedIn</Label>
+                      <Input value={staffForm.socialLinks.linkedin} onChange={e => setStaffForm({...staffForm, socialLinks: {...staffForm.socialLinks, linkedin: e.target.value}})} placeholder="https://..." />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Twitter (X)</Label>
+                      <Input value={staffForm.socialLinks.twitter} onChange={e => setStaffForm({...staffForm, socialLinks: {...staffForm.socialLinks, twitter: e.target.value}})} placeholder="https://..." />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">GitHub</Label>
+                      <Input value={staffForm.socialLinks.github} onChange={e => setStaffForm({...staffForm, socialLinks: {...staffForm.socialLinks, github: e.target.value}})} placeholder="https://..." />
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSaveStaff} disabled={isProcessing !== null} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+                {isProcessing === 'staff' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                Stabilize Personnel Node
              </Button>
           </DialogFooter>
         </DialogContent>

@@ -2,20 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { 
-  Linkedin, 
-  Twitter, 
-  Github, 
-  ArrowRight,
-  ShieldCheck,
-  User,
-  Mail,
-  Cpu
+  Loader2, 
+  ChevronRight,
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassSurface } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface Founder {
@@ -38,7 +32,7 @@ interface FoundersSectionProps {
 
 /**
  * SLIM FOUNDER COLLECTIVE
- * Optimized for pre-fold placement. Compact horizontal cards.
+ * Optimized for pre-fold placement. Compact horizontal cards with tactile lift.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (loading) {
@@ -66,8 +60,8 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-4 md:p-6 flex items-center gap-5 rounded-[2rem] border-primary/5 hover:border-primary/20 hover:bg-background/60 transition-all duration-500 shadow-xl">
-                <Avatar className="h-14 w-14 md:h-16 md:w-16 rounded-2xl border-2 border-primary/10 overflow-hidden shrink-0">
+              <GlassCard className="group p-4 md:p-6 flex items-center gap-5 rounded-[2rem] border-primary/5 hover:border-primary/30 hover:bg-background/80 hover:-translate-y-1 transition-all duration-500 shadow-xl hover:shadow-primary/10">
+                <Avatar className="h-14 w-14 md:h-16 md:w-16 rounded-2xl border-2 border-primary/10 overflow-hidden shrink-0 shadow-inner">
                   <AvatarImage 
                     src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
                     className="grayscale group-hover:grayscale-0 transition-all duration-700 object-cover" 
@@ -81,14 +75,15 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                   <h4 className="font-black text-base md:text-lg tracking-tight truncate leading-none mb-1.5 group-hover:text-primary transition-colors">
                     {founder.name}
                   </h4>
-                  <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest truncate">
+                  <p className="text-[9px] font-black uppercase text-primary/60 tracking-widest truncate">
                     {founder.designation}
                   </p>
                 </div>
 
-                <Link href="/team" className="p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                </Link>
+                <div className="flex flex-col items-center justify-center p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <ChevronRight className="w-4 h-4 text-primary" />
+                   <ShieldCheck className="w-2.5 h-2.5 text-primary/40 mt-1" />
+                </div>
               </GlassCard>
             </motion.div>
           ))}
@@ -97,5 +92,3 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
     </section>
   );
 }
-
-import { Loader2, ChevronRight } from 'lucide-react';
