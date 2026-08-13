@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ChevronRight, ArrowRight, Zap } from 'lucide-react';
+import { ChevronRight, ArrowRight, Zap, CheckCircle2 } from 'lucide-react';
 import { GlassButton } from '@/components/shared/glass';
 import { HeroAnimation, type HeroAnimationPreset } from './hero-animations';
 
@@ -19,7 +19,7 @@ interface HeroData {
 }
 
 const DEFAULT_HERO: HeroData = {
-  title: "Accelerate Scale. Command Success.",
+  title: "Accelerate Scale. \nCommand Success.",
   subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
   primaryCtaText: "Initialize Protocol",
   primaryCtaLink: "/dashboard",
@@ -29,8 +29,11 @@ const DEFAULT_HERO: HeroData = {
   isVisible: true
 };
 
-export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData }) {
-  if (data?.isVisible === false) return null;
+export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null }) {
+  // Hardening: Fallback to default if data is null from Firestore (Registry Handshake)
+  const hero = data || DEFAULT_HERO;
+
+  if (hero.isVisible === false) return null;
 
   return (
     <section className="relative pt-48 pb-32 px-6 overflow-hidden min-h-[90vh] flex items-center">
@@ -43,27 +46,27 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData }) {
           </div>
           
           <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.85] text-gradient">
-            {data.title.split('\n').map((line, i) => (
+            {(hero.title || DEFAULT_HERO.title).split('\n').map((line, i, arr) => (
               <React.Fragment key={i}>
                 {line}
-                {i < data.title.split('\n').length - 1 && <br />}
+                {i < arr.length - 1 && <br />}
               </React.Fragment>
             ))}
           </h1>
           
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
-            {data.subtitle}
+            {hero.subtitle || DEFAULT_HERO.subtitle}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6 pt-8">
-            <Link href={data.primaryCtaLink}>
+            <Link href={hero.primaryCtaLink || DEFAULT_HERO.primaryCtaLink}>
               <GlassButton className="px-12 py-5 bg-primary text-primary-foreground border-primary shadow-primary/40 text-sm h-auto">
-                {data.primaryCtaText}
+                {hero.primaryCtaText || DEFAULT_HERO.primaryCtaText}
               </GlassButton>
             </Link>
-            <Link href={data.secondaryCtaLink}>
+            <Link href={hero.secondaryCtaLink || DEFAULT_HERO.secondaryCtaLink}>
               <GlassButton className="px-12 py-5 bg-white/5 text-foreground border-white/10 text-sm gap-3 h-auto group">
-                {data.secondaryCtaText} 
+                {hero.secondaryCtaText || DEFAULT_HERO.secondaryCtaText} 
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </GlassButton>
             </Link>
@@ -73,7 +76,7 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData }) {
         {/* Animation Node */}
         <div className="relative h-[400px] lg:h-[600px] w-full flex items-center justify-center">
            <div className="absolute inset-0 bg-primary/5 rounded-[4rem] blur-3xl opacity-20" />
-           <HeroAnimation preset={data.animationPreset} className="scale-125" />
+           <HeroAnimation preset={hero.animationPreset || DEFAULT_HERO.animationPreset} className="scale-125" />
            
            {/* Visual Indicators */}
            <div className="absolute top-1/4 -right-4 p-4 glass-card border-accent/30 rounded-2xl animate-bounce duration-3000 hidden xl:block">
