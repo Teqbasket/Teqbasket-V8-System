@@ -4,14 +4,21 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * APN Liquid-Glass Surface
- * Foundational atmospheric container for the Business OS.
+ * APN Liquid-Glass Design System Primitives
+ * 
+ * Foundational components architected for the Business OS atmospheric mesh.
+ * Implements clinical translucency, reduced-motion guards, and APN brand tokens.
  */
+
 interface GlassProps extends React.HTMLAttributes<HTMLDivElement> {
   intensity?: 'low' | 'medium' | 'high';
   accent?: 'none' | 'cyan' | 'lime' | 'navy';
 }
 
+/**
+ * GlassSurface
+ * Base primitive for all liquid-glass nodes.
+ */
 export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => {
     const intensityMap = {
@@ -32,6 +39,7 @@ export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
         ref={ref}
         className={cn(
           "rounded-[2.5rem] border transition-all duration-500",
+          "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
           intensityMap[intensity],
           accentMap[accent],
           className
@@ -44,8 +52,8 @@ export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
 GlassSurface.displayName = "GlassSurface";
 
 /**
- * APN Glass Card
- * Atmospheric card primitive with interactive scaling.
+ * GlassCard
+ * Optimized for dashboard telemetry and content items.
  */
 export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => (
@@ -65,8 +73,8 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
 GlassCard.displayName = "GlassCard";
 
 /**
- * APN Glass Panel
- * Optimized for sidebars and fixed command nodes.
+ * GlassPanel
+ * High-intensity surface for sidebars and command panels.
  */
 export const GlassPanel = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'high', ...props }, ref) => (
@@ -84,8 +92,8 @@ export const GlassPanel = React.forwardRef<HTMLDivElement, GlassProps>(
 GlassPanel.displayName = "GlassPanel";
 
 /**
- * APN Glass Nav
- * Fixed navigation container with high-fidelity transparency.
+ * GlassNav
+ * Fixed top/navigation surface with maximum fidelity.
  */
 export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
@@ -103,8 +111,28 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
 GlassNav.displayName = "GlassNav";
 
 /**
- * APN Glass Button
- * Atmospheric action node.
+ * GlassModal
+ * Optimized surface for high-priority overlays and dialogs.
+ */
+export const GlassModal = React.forwardRef<HTMLDivElement, GlassProps>(
+  ({ className, intensity = 'high', ...props }, ref) => (
+    <GlassSurface
+      ref={ref}
+      intensity={intensity}
+      className={cn(
+        "shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] dark:shadow-[0_50px_100px_-20px_rgba(0,0,0,0.8)]",
+        "animate-scale-in motion-reduce:animate-none",
+        className
+      )}
+      {...props}
+    />
+  )
+);
+GlassModal.displayName = "GlassModal";
+
+/**
+ * GlassButton
+ * High-fidelity interactive action node.
  */
 export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
   ({ className, ...props }, ref) => (
@@ -116,6 +144,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
         "text-xs font-black uppercase tracking-[0.2em]",
         "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-primary/30",
         "active:scale-[0.96] transition-all duration-500 shadow-2xl",
+        "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
         className
       )}
       {...props}
@@ -125,8 +154,8 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
 GlassButton.displayName = "GlassButton";
 
 /**
- * APN Glass Input
- * Atmospheric form entry node.
+ * GlassInput
+ * Translucent form element for deep-mesh interfaces.
  */
 export const GlassInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
@@ -137,6 +166,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttr
         "text-sm font-bold placeholder:text-muted-foreground/40",
         "focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50",
         "transition-all duration-500 shadow-inner",
+        "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
         className
       )}
       {...props}
