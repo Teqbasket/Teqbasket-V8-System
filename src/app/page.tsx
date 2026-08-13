@@ -22,12 +22,13 @@ import {
   Wrench,
   Cpu,
   Target,
-  Briefcase
+  Briefcase,
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { GlassCard, GlassButton, GlassSurface } from '@/components/shared/glass';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
 import { FoundersSection } from '@/components/sections/founders';
@@ -82,10 +83,19 @@ export default function Home() {
     ]
   );
 
-  // 5. Synchronize Partner Portfolio
+  // 5. Synchronize Partner Portfolio (Projects + Managed Portfolio Nodes)
   const { data: allProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
+  );
+
+  const { data: portfolioNodes } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'PORTFOLIO'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
   );
 
   // 6. Synchronize Technology Stack Mesh
@@ -116,24 +126,40 @@ export default function Home() {
   // --- MARQUEE ORCHESTRATION KERNEL ---
   
   const partnerMarquee = useMemo(() => {
-    const portfolio = allProjects
+    // A. Projects that are explicitly published and approved for showcase
+    const projectLogos = allProjects
       .filter(p => 
         p.status === 'PUBLISHED' && 
         p.showcaseMetadata?.isEnabled === true && 
         p.showcaseMetadata?.isApproved === true &&
         !!p.showcaseMetadata?.clientLogo
       )
-      .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0));
+      .map(p => ({
+        id: p.id,
+        title: p.showcaseMetadata?.publicDisplayName || p.clientName || 'Partner Node',
+        logo: p.showcaseMetadata?.clientLogo,
+        url: p.productionUrl || `/dashboard/projects/${p.id}/report`,
+        order: p.showcaseMetadata?.displayOrder || 0
+      }));
 
-    if (portfolio.length === 0) return { pRow1: [], pRow2: [] };
-    const midpoint = Math.ceil(portfolio.length / 2);
-    const s1 = portfolio.length < 4 ? portfolio : portfolio.slice(0, midpoint);
-    const s2 = portfolio.length < 4 ? portfolio : portfolio.slice(midpoint);
+    // B. Manual Portfolio Nodes (Partners without full project nodes yet)
+    const manualLogos = portfolioNodes.map(n => ({
+      id: n.id,
+      title: n.title,
+      logo: n.image,
+      url: n.websiteUrl || '#',
+      order: n.displayOrder || 0
+    }));
+
+    const combined = [...projectLogos, ...manualLogos].sort((a, b) => a.order - b.order);
+
+    if (combined.length === 0) return { pRow1: [] };
+    
+    // Triple the list for smooth infinite scrolling
     return {
-      pRow1: [...s1, ...s1, ...s1, ...s1],
-      pRow2: [...s2, ...s2, ...s2, ...s2]
+      pRow1: [...combined, ...combined, ...combined]
     };
-  }, [allProjects]);
+  }, [allProjects, portfolioNodes]);
 
   const techMarquee = useMemo(() => {
     if (techStack.length === 0) return { tRow1: [], tRow2: [] };
@@ -146,16 +172,6 @@ export default function Home() {
     };
   }, [techStack]);
 
-  const getPortfolioLink = (prj: Project) => {
-    if (!prj.showcaseMetadata) return prj.productionUrl || '#';
-    switch (prj.showcaseMetadata.linkType) {
-      case 'PRODUCTION_URL': return prj.productionUrl || '#';
-      case 'COMPLETION_REPORT': return `/dashboard/projects/${prj.id}/report`;
-      case 'CUSTOM': return prj.showcaseMetadata.portfolioLink || '#';
-      default: return prj.showcaseMetadata.portfolioLink || prj.productionUrl || '#';
-    }
-  };
-
   return (
     <PublicLayoutShell>
       {loadingHero ? (
@@ -164,6 +180,51 @@ export default function Home() {
         </section>
       ) : (
         <HeroSection data={heroData as any} />
+      )}
+
+      {/* PARTNER / CLIENT LOGO MARQUEE - PREMIUM GLASS STRIP */}
+      {partnerMarquee.pRow1.length > 0 && (
+        <section className="relative overflow-hidden z-20 -mt-12">
+          <div className="max-w-7xl mx-auto px-6 mb-8 text-center lg:text-left">
+             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 flex items-center justify-center lg:justify-start gap-4">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                Trusted by Permitted Global Identity Nodes
+             </p>
+          </div>
+          <div className="relative">
+             {/* Narrow Glass Presentation Strip */}
+             <GlassSurface className="h-28 flex items-center border-x-0 rounded-none bg-background/30 backdrop-blur-xl border-y border-border/40 group">
+                <div className="flex animate-marquee whitespace-nowrap gap-16 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all duration-500">
+                  {partnerMarquee.pRow1.map((p, idx) => (
+                    <Link 
+                      key={`${p.id}-${idx}`} 
+                      href={p.url} 
+                      target="_blank"
+                      className="inline-flex items-center gap-6 group/logo px-8 transition-all hover:scale-105"
+                    >
+                      <div className="relative w-32 h-14 grayscale opacity-40 group-hover/logo:grayscale-0 group-hover/logo:opacity-100 transition-all duration-700">
+                        {p.logo && (
+                          <Image 
+                            src={p.logo} 
+                            alt={p.title} 
+                            fill 
+                            className="object-contain" 
+                            data-ai-hint="client logo"
+                          />
+                        )}
+                      </div>
+                      <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground group-hover/logo:text-primary transition-colors opacity-0 group-hover/logo:opacity-100">
+                        {p.title}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                {/* Edge Fades for Depth */}
+                <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
+                <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
+             </GlassSurface>
+          </div>
+        </section>
       )}
 
       {techStack.length > 0 && (
@@ -222,56 +283,6 @@ export default function Home() {
             </div>
             <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
-          </div>
-        </section>
-      )}
-
-      {partnerMarquee.pRow1.length > 0 && (
-        <section className="py-24 bg-secondary/5 border-y border-border/30 overflow-hidden relative space-y-12">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
-              Trusted by Permitted Global Identity Nodes
-            </p>
-          </div>
-          <div className="flex flex-col gap-8">
-            <div className="flex relative overflow-hidden">
-              <div className="flex animate-marquee whitespace-nowrap gap-10 py-2 px-6 w-max">
-                {partnerMarquee.pRow1.map((prj, idx) => (
-                  <div key={`${prj.id}-p1-${idx}`} className="inline-block shrink-0">
-                    <Link href={getPortfolioLink(prj)} target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'} className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg">
-                      <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                        {prj.showcaseMetadata?.clientLogo && (
-                          <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
-                        )}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">{prj.showcaseMetadata?.publicDisplayName || prj.clientName}</span>
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">View Study <ExternalLink className="w-2.5 h-2.5" /></div>
-                      </div>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="flex relative overflow-hidden">
-              <div className="flex animate-marquee-reverse whitespace-nowrap gap-10 py-2 px-6 w-max">
-                {partnerMarquee.pRow2.map((prj, idx) => (
-                  <div key={`${prj.id}-p2-${idx}`} className="inline-block shrink-0">
-                    <Link href={getPortfolioLink(prj)} target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'} className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg">
-                      <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                        {prj.showcaseMetadata?.clientLogo && (
-                          <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
-                        )}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">{prj.showcaseMetadata?.publicDisplayName || prj.clientName}</span>
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">View Study <ExternalLink className="w-2.5 h-2.5" /></div>
-                      </div>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </section>
       )}

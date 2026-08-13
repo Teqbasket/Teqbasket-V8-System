@@ -43,7 +43,10 @@ import {
   Trash,
   ClipboardList,
   Target,
-  ListTodo
+  ListTodo,
+  ExternalLink,
+  BadgeCheck,
+  ArrowUpRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -71,14 +74,15 @@ import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory }
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation, type HeroAnimationPreset } from '@/components/sections/hero-animations';
 import { db } from '@/core/firebase/client';
-import { doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 
-const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM'; label: string; icon: any; desc: string }[] = [
+const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM' | 'PARTNERS'; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
   { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
+  { id: 'PARTNERS', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'TEAM', label: 'The Collective', icon: Users, desc: 'Public identity nodes (Team).' },
@@ -105,7 +109,7 @@ const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = 
 ];
 
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM'>('SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'PARTNERS'>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -178,6 +182,7 @@ export default function CMSArchitect() {
 
   const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
   const { data: staffMembers, loading: staffLoading } = useQueryMesh<any>('staff_members');
+  const { data: projects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)]);
 
   const filteredNodes = useMemo(() => {
     return allNodes.filter(n => 
@@ -185,6 +190,14 @@ export default function CMSArchitect() {
       (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }, [allNodes, activeTab, searchQuery]);
+
+  const partnerNodes = useMemo(() => {
+    // Combine Manual Portfolio Nodes and Projects with Showcase Metadata
+    const manual = allNodes.filter(n => n.category === 'PORTFOLIO');
+    const projectShowcase = projects.filter(p => !!p.showcaseMetadata?.clientLogo);
+    
+    return { manual, projectShowcase };
+  }, [allNodes, projects]);
 
   const filteredStaff = useMemo(() => {
     return staffMembers.filter(s => 
@@ -222,7 +235,7 @@ export default function CMSArchitect() {
         title: '', 
         slug: '', 
         description: '', 
-        category: (activeTab === 'HERO' || activeTab === 'TEAM') ? 'SYSTEM' : activeTab as ManagedCategory, 
+        category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'PARTNERS') ? 'SYSTEM' : activeTab as ManagedCategory, 
         toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0, 
@@ -315,8 +328,11 @@ export default function CMSArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
         </div>
-        {activeTab !== 'HERO' && activeTab !== 'TEAM' && (
+        {activeTab !== 'HERO' && activeTab !== 'TEAM' && activeTab !== 'PARTNERS' && (
           <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
+        )}
+        {activeTab === 'PARTNERS' && (
+          <Button onClick={() => handleOpenDialog({ category: 'PORTFOLIO' } as any)} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Add Partner Logo</Button>
         )}
       </div>
 
@@ -493,7 +509,70 @@ export default function CMSArchitect() {
            </div>
         </TabsContent>
 
-        {CMS_CATEGORIES.filter(c => c.id !== 'TEAM').map(cat => (
+        <TabsContent value="PARTNERS" className="animate-fade-in-up space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {/* Manual Portfolio Nodes */}
+              {partnerNodes.manual.map((node) => (
+                <Card key={node.id} className="border-none glass-card group overflow-hidden hover:scale-[1.02] transition-all duration-500">
+                   <div className="h-32 bg-secondary/10 relative flex items-center justify-center p-8">
+                      {node.image ? (
+                        <Image src={node.image} width={120} height={60} className="object-contain grayscale group-hover:grayscale-0 transition-all" alt="" />
+                      ) : <ImageIcon className="w-10 h-10 text-muted-foreground/20" />}
+                      <div className="absolute top-4 right-4 z-10">
+                        <StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} />
+                      </div>
+                   </div>
+                   <CardContent className="p-6">
+                      <div className="flex justify-between items-center mb-4">
+                         <div>
+                            <h3 className="text-lg font-black tracking-tight truncate">{node.title}</h3>
+                            <p className="text-[8px] font-bold text-primary uppercase tracking-[0.2em]">Portfolio Node</p>
+                         </div>
+                         <Badge variant="outline" className="text-[8px]">{node.displayOrder}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between pt-4 border-t border-border/10">
+                         <div className="flex gap-2">
+                           <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary h-8 w-8"><Edit3 className="w-4 h-4" /></Button>
+                         </div>
+                         <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} className="rounded-xl h-8 w-8">
+                           {node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                         </Button>
+                      </div>
+                   </CardContent>
+                </Card>
+              ))}
+
+              {/* Project Showcase Nodes (Read-only reference here, managed in projects) */}
+              {partnerNodes.projectShowcase.map((p) => (
+                <Card key={p.id} className="border-none glass-card group overflow-hidden opacity-80 hover:opacity-100 transition-all">
+                   <div className="h-32 bg-primary/5 relative flex items-center justify-center p-8 border-b border-primary/10">
+                      <Image src={p.showcaseMetadata.clientLogo} width={120} height={60} className="object-contain" alt="" />
+                      <div className="absolute top-4 right-4 z-10">
+                         {p.showcaseMetadata.isEnabled ? <Badge variant="success" className="text-[7px]">LIVE</Badge> : <Badge variant="secondary" className="text-[7px]">HIDDEN</Badge>}
+                      </div>
+                   </div>
+                   <CardContent className="p-6">
+                      <div className="flex justify-between items-center mb-4">
+                         <div>
+                            <h3 className="text-lg font-black tracking-tight truncate">{p.showcaseMetadata.publicDisplayName || p.clientName}</h3>
+                            <p className="text-[8px] font-bold text-accent uppercase tracking-[0.2em]">Production Link</p>
+                         </div>
+                         <Badge variant="outline" className="text-[8px]">{p.showcaseMetadata.displayOrder}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between pt-4 border-t border-border/10">
+                         <Link href={`/dashboard/projects/${p.id}`}>
+                            <Button variant="ghost" className="text-[9px] font-black uppercase tracking-widest gap-2 hover:text-primary p-0 h-auto">
+                               Configure Project <ArrowUpRight className="w-3 h-3" />
+                            </Button>
+                         </Link>
+                      </div>
+                   </CardContent>
+                </Card>
+              ))}
+           </div>
+        </TabsContent>
+
+        {CMS_CATEGORIES.filter(c => !['TEAM', 'PARTNERS'].includes(c.id)).map(cat => (
           <TabsContent key={cat.id} value={cat.id as string} className="animate-fade-in-up space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredNodes.map((node) => (
@@ -544,7 +623,7 @@ export default function CMSArchitect() {
                   </CardContent>
                 </Card>
               ))}
-              {filteredNodes.length === 0 && !loading && activeTab !== 'HERO' && activeTab !== 'TEAM' && (
+              {filteredNodes.length === 0 && !loading && activeTab !== 'HERO' && activeTab !== 'TEAM' && activeTab !== 'PARTNERS' && (
                 <div className="col-span-full">
                   <EmptyState icon={Database} title="Registry Quiescent" description={`No nodes initialized in the ${activeTab} category.`} actionLabel="Initialize First Node" onAction={() => handleOpenDialog()} />
                 </div>
@@ -569,7 +648,7 @@ export default function CMSArchitect() {
                 </div>
                 <div className="space-y-4">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category</Label>
-                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.filter(c => c.id !== 'TEAM').map(c => <SelectItem key={c.id} value={c.id as string}>{c.label}</SelectItem>)}</SelectContent></Select>
+                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.filter(c => !['TEAM', 'PARTNERS'].includes(c.id)).map(c => <SelectItem key={c.id} value={c.id as string}>{c.label}</SelectItem>)}<SelectItem value="PORTFOLIO">Partner Logo (Portfolio)</SelectItem></SelectContent></Select>
                    
                    {form.category === 'TECHNOLOGY' && (
                      <div className="space-y-2 animate-fade-in-up">
