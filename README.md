@@ -33,7 +33,22 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-### 3. Mesh Propagation (Firebase)
+### 3. Process Management (PM2)
+To ensure the production node remains stabilized with automatic restarts:
+
+```bash
+# Initialize process mesh
+pm2 start ecosystem.config.js --env production
+
+# Verify telemetry
+pm2 status
+pm2 logs apn-business-os
+
+# Zero-downtime reload
+pm2 reload all
+```
+
+### 4. Mesh Propagation (Firebase)
 Deploy the kernel to the production environment:
 ```bash
 # Push to main to trigger App Hosting build
