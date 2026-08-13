@@ -1,12 +1,11 @@
-
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/core/firebase/admin';
 
 /**
  * APN Security Kernel - Server Authentication
  * 
- * Forensicially extracts and verifies the identity node from secure session cookies.
- * This is the primary guard against browser-side identity spoofing.
+ * Forensicially extracts and verifies the identity node from the shared 
+ * apex session cookie. This is the primary guard against identity spoofing.
  */
 export async function getVerifiedUid(): Promise<string | null> {
   try {
@@ -15,11 +14,15 @@ export async function getVerifiedUid(): Promise<string | null> {
 
     if (!sessionCookie) return null;
 
-    // Verify session cookie with checkRevoked=true for high-stakes operational safety
+    /**
+     * ZERO-TRUST VERIFICATION:
+     * checkRevoked: true ensures that if a session is killed in the Firebase 
+     * Console or via administrative override, access is immediately blocked.
+     */
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
     return decodedClaims.uid;
   } catch (error) {
-    console.error('[SECURITY KERNEL] Session Verification Failure:', error);
+    // Session is invalid, expired, or revoked
     return null;
   }
 }
