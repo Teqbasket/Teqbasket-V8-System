@@ -23,19 +23,13 @@ import { cn } from '@/lib/utils';
 import type { AssistantOrbitConfig } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
-  Cpu, Zap, Shield, Globe, Layout, Database, Smartphone, Code, Binary, Cloud, Layers, Wrench, Bot
+  Cpu, Zap, Shield, Globe, Layout, Database, Smartphone, Code, Binary, Cloud, Layers, Wrench, Bot, ShieldCheck
 };
 
 interface AssistantOrbitProps {
   config?: AssistantOrbitConfig | null;
   services: any[];
 }
-
-const DEFAULT_SVG = `
-<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-  <path fill="#082A52" d="M44.7,-76.4C58.1,-69.2,69.2,-58.1,76.4,-44.7C83.6,-31.3,86.9,-15.7,85.2,-0.9C83.6,13.8,77,27.6,68.4,39.3C59.7,51,49.1,60.6,37.1,68.7C25.1,76.8,11.7,83.4,-2.4,87.6C-16.5,91.8,-31.2,93.6,-44.3,88.7C-57.5,83.8,-69.1,72.2,-77.3,59.1C-85.5,46.1,-90.3,31.5,-92.1,16.5C-93.9,1.5,-92.7,-14.1,-86.4,-27.9C-80.1,-41.7,-68.8,-53.7,-55.8,-61.2C-42.8,-68.8,-28.1,-71.9,-13.7,-70.6C0.7,-69.3,15.1,-63.5,28.6,-57.8C42.1,-52.1,54.7,-46.5,63.1,-37.6" transform="translate(100 100)" />
-</svg>
-`;
 
 export function AssistantOrbit({ config, services }: AssistantOrbitProps) {
   const isVisible = config?.isVisible ?? true;
