@@ -41,9 +41,15 @@ export async function sendEmail(to: string, subject: string, body: string, html?
     });
 
     console.log(`[MAIL SERVICE] System dispatch successful to ${to}`);
-  } catch (error) {
-    console.error('[MAIL SERVICE] System Transmission Failure:', error);
-    throw new Error('Failed to dispatch corporate email.');
+  } catch (error: any) {
+    // SECURITY KERNEL: Sanitize error to prevent credential leakage in thrown message
+    const isAuthError = error.message?.toLowerCase().includes('auth') || error.code === 'EAUTH';
+    const safeMessage = isAuthError 
+      ? 'Mail gateway authentication failed. Verify restricted nodes.' 
+      : 'Ecosystem propagation failure: Mail relay unreachable.';
+    
+    console.error('[MAIL SERVICE] System Transmission Failure:', error.message);
+    throw new Error(safeMessage);
   }
 }
 

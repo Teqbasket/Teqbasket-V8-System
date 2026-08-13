@@ -208,12 +208,21 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
       </div>
     `;
 
-    await sendEmail(
-      cleanEmail,
-      'APN Business OS: Personnel Identity Handshake Required',
-      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`,
-      emailHtml
-    );
+    try {
+      await sendEmail(
+        cleanEmail,
+        'APN Business OS: Personnel Identity Handshake Required',
+        `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`,
+        emailHtml
+      );
+    } catch (emailError: any) {
+      // PROACTIVE ERROR HANDLING: Record propagation failure in registry
+      await adminDb.collection('invitations').doc(token).update({
+        status: 'delivery_failed',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      throw new Error(`Registry node stabilized, but email propagation failed: ${emailError.message}`);
+    }
 
     // 4. Forensic Logging
     await logAuditEvent({

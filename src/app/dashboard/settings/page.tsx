@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -22,7 +21,8 @@ import {
   Shield,
   Plus,
   Trash2,
-  CheckCircle2
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -272,15 +272,31 @@ export default function SystemSettings() {
                  {invitations?.map((invite: any) => (
                    <div key={invite.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 flex items-center justify-between">
                      <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                         <Mail className="w-5 h-5 text-primary" />
+                       <div className={cn(
+                         "w-10 h-10 rounded-xl flex items-center justify-center border",
+                         invite.status === 'delivery_failed' ? "bg-destructive/10 border-destructive/20" : "bg-primary/10 border-primary/20"
+                       )}>
+                         {invite.status === 'delivery_failed' ? (
+                           <AlertCircle className="w-5 h-5 text-destructive" />
+                         ) : (
+                           <Mail className="w-5 h-5 text-primary" />
+                         )}
                        </div>
                        <div>
                          <p className="font-bold">{invite.email}</p>
                          <p className="text-[9px] font-black uppercase text-muted-foreground">{invite.name} • {invite.roles?.join(', ')}</p>
                        </div>
                      </div>
-                     <Badge variant={invite.status === 'pending' ? 'warning' : 'success'}>{invite.status}</Badge>
+                     <Badge 
+                        variant={
+                          invite.status === 'pending' ? 'warning' : 
+                          invite.status === 'delivery_failed' ? 'destructive' : 
+                          'success'
+                        }
+                        className="uppercase"
+                      >
+                        {invite.status.replace('_', ' ')}
+                      </Badge>
                    </div>
                  ))}
                </div>
