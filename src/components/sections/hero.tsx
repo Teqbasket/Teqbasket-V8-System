@@ -15,6 +15,8 @@ interface HeroData {
   secondaryCtaText: string;
   secondaryCtaLink: string;
   animationPreset: HeroAnimationPreset;
+  animationSpeed?: number;
+  animationScale?: number;
   isVisible: boolean;
 }
 
@@ -26,11 +28,12 @@ const DEFAULT_HERO: HeroData = {
   secondaryCtaText: "The Collective",
   secondaryCtaLink: "/team",
   animationPreset: "NEURAL_MESH",
+  animationSpeed: 1.0,
+  animationScale: 1.0,
   isVisible: true
 };
 
 export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null }) {
-  // Hardening: Fallback to default if data is null from Firestore
   const hero = data || DEFAULT_HERO;
   const titleLines = (hero.title || DEFAULT_HERO.title).split('\n');
 
@@ -75,7 +78,12 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
         {/* Right Column: Visual Mesh */}
         <div className="relative h-[400px] lg:h-[600px] w-full flex items-center justify-center">
            <div className="absolute inset-0 bg-primary/5 rounded-[4rem] blur-3xl opacity-10" />
-           <HeroAnimation preset={hero.animationPreset || DEFAULT_HERO.animationPreset} className="scale-110" />
+           <HeroAnimation 
+              preset={hero.animationPreset || DEFAULT_HERO.animationPreset} 
+              speed={hero.animationSpeed || DEFAULT_HERO.animationSpeed}
+              scale={hero.animationScale || DEFAULT_HERO.animationScale}
+              className="scale-110" 
+           />
            
            {/* Visual Indicators */}
            <div className="absolute top-1/4 right-0 p-3 glass-card border-accent/20 rounded-2xl animate-bounce duration-3000 hidden xl:block">
