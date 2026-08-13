@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect('/auth/login');
   }
 
-  // 2. Resolve Active Portal
+  // 2. Resolve Active Portal from Host Node
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
   // 3. Clinical Permission Audit
@@ -34,11 +34,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const isAuthorized = await verifyPermission(uid, portal.requiredPermission);
 
     if (!isAuthorized) {
-      // Resolve Email for Audit
+      // Resolve Email for Forensic Audit
       const userDoc = await adminDb.collection('users').doc(uid).get();
       const email = userDoc.data()?.email || 'unknown-identity';
 
-      // Forensic Security Audit
+      // Forensic Security Audit Entry
       await logAuditEvent({
         actorUid: uid,
         actorEmail: email,
@@ -53,8 +53,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
         }
       });
 
-      // Reject access and redirect to the general hub or origin
-      redirect('/dashboard');
+      /**
+       * AUTHORIZATION Terminus:
+       * Reject access and redirect to the general hub.
+       * Do not redirect to login (infinite loop risk), just move to base dashboard.
+       */
+      if (hostname?.includes(portal.subdomain)) {
+         // If they were on a subdomain, move them to the base root domain dashboard
+         const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
+         redirect(rootUrl);
+      } else {
+         redirect('/dashboard');
+      }
     }
   }
 

@@ -19,7 +19,7 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
   // Subdomain resolution: ROOT portal uses Apex domain, others use specific subdomains
   const subdomainPrefix = portal.subdomain ? `${portal.subdomain}.` : '';
   
-  // Host resolution: Standardize on localhost:6000 for development as per package.json
+  // Host resolution: Standardize on root domain or localhost:6000
   let host = rootDomain;
   if (!isProd) {
     host = 'localhost:6000';

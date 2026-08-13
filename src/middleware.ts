@@ -55,7 +55,9 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL('/auth/login', request.url);
       
       // Preserve deep-link destination for post-handshake redirection
-      const target = pathname + request.nextUrl.search;
+      // Capture full search params for seamless landing
+      const searchParams = request.nextUrl.search;
+      const target = pathname + searchParams;
       loginUrl.searchParams.set('redirect', target);
       
       return NextResponse.redirect(loginUrl);

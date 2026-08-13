@@ -34,24 +34,26 @@ export async function POST(request: Request) {
        * (admin, ceo, cto, etc.).
        */
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-      const isProd = !host.includes('localhost');
+      const isProd = process.env.NODE_ENV === 'production';
+      
+      // Scoping to .domain.com allows all subdomains to access the node
       const cookieDomain = isProd ? `.${rootDomain}` : undefined;
 
       // Primary Server-Side Token (Required by Firebase App Hosting)
       cookieStore.set('__session', sessionCookie, {
-        maxAge: expiresIn,
+        maxAge: expiresIn / 1000,
         httpOnly: true,
-        secure: true, 
+        secure: isProd, 
         path: '/',
         sameSite: 'lax',
         domain: cookieDomain,
       });
 
-      // Secondary JS-Readable Sync Flag (Prevents client-side loops)
+      // Secondary JS-Readable Sync Flag (Prevents client-side redirection loops)
       cookieStore.set('__apn_session_active', 'true', {
-        maxAge: expiresIn,
+        maxAge: expiresIn / 1000,
         httpOnly: false, 
-        secure: true,
+        secure: isProd,
         path: '/',
         sameSite: 'lax',
         domain: cookieDomain,
@@ -84,9 +86,8 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const headerList = await headers();
-  const host = headerList.get('host') || '';
   const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-  const isProd = !host.includes('localhost');
+  const isProd = process.env.NODE_ENV === 'production';
   const cookieDomain = isProd ? `.${rootDomain}` : undefined;
   
   const cookieStore = await cookies();
