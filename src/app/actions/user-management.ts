@@ -8,6 +8,7 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
 import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import { env } from '@/core/config/env';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -158,13 +159,13 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
   if (!isAuthorized) throw new Error('Unauthorized');
   
   try {
-    // Identity Normalization
+    // 1. Identity Normalization
     const cleanEmail = data.email.toLowerCase().trim();
     const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
-    expiry.setHours(expiry.getHours() + 48);
+    expiry.setHours(expiry.getHours() + 48); // 48-hour clinical window
 
-    // 1. Registry Stabilization
+    // 2. Registry Stabilization
     await adminDb.collection('invitations').doc(token).set({
       email: cleanEmail,
       name: data.name,
@@ -178,17 +179,17 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
       isDeleted: false,
     });
 
-    // 2. Propagation Synthesis
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
+    // 3. Propagation Synthesis
+    const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
     const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
 
     await sendEmail(
       cleanEmail,
       'APN Business OS: Personnel Identity Handshake Required',
-      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`
+      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`
     );
 
-    // 3. Forensic Logging
+    // 4. Forensic Logging
     await logAuditEvent({
       actorUid: verifiedAdminUid,
       actorEmail: 'system-hr',
