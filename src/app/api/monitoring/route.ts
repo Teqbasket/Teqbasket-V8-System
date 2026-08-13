@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/core/firebase/admin';
 
@@ -6,6 +5,8 @@ import { adminDb } from '@/core/firebase/admin';
  * APN Business OS - DevOps Monitoring Node
  * Performs clinical connectivity handshakes with core infrastructure.
  */
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const startTime = Date.now();
   let dbStatus = 'Connected';
@@ -14,8 +15,12 @@ export async function GET() {
   try {
     // 1. Clinical Registry Handshake
     // We perform a shallow read on a standard metadata node to verify connectivity
-    await adminDb.collection('auditLogs').limit(1).get();
-    latency = `${Date.now() - startTime}ms`;
+    if (adminDb) {
+      await adminDb.collection('auditLogs').limit(1).get();
+      latency = `${Date.now() - startTime}ms`;
+    } else {
+      dbStatus = 'Disconnected';
+    }
   } catch (error) {
     console.error('[MONITOR] Registry Handshake Failure:', error);
     dbStatus = 'Disconnected';
@@ -39,6 +44,9 @@ export async function GET() {
   };
 
   return NextResponse.json(healthStatus, {
-    status: dbStatus === 'Connected' ? 200 : 503
+    status: dbStatus === 'Connected' ? 200 : 503,
+    headers: {
+      'Cache-Control': 'private, no-store, max-age=0, must-revalidate'
+    }
   });
 }

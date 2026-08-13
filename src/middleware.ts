@@ -8,6 +8,7 @@ import { env } from '@/core/config/env';
  * 
  * 1. Subdomain Rewriting: Maps portals (admin, ceo, etc.) to internal routes.
  * 2. Identity Guard: Enforces authentication and session validity via shared cookies.
+ * 3. Cache Guard: Prevents edge caching for private authenticated portals.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -25,11 +26,8 @@ export async function middleware(request: NextRequest) {
   }
 
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
-
-  // Perform internal rewrite if accessing a portal subdomain root
-  if (portal && portal.subdomain !== '' && pathname === '/') {
-    return NextResponse.rewrite(new URL(portal.targetRoute, request.url));
-  }
+  const isDashboardPath = pathname.startsWith('/dashboard');
+  const isPortalRoot = portal && portal.subdomain !== '' && pathname === '/';
 
   // --- PHASE 2: IDENTITY GUARD ---
 
@@ -37,25 +35,23 @@ export async function middleware(request: NextRequest) {
   const session = request.cookies.get('__session')?.value;
 
   // Allow public onboarding nodes
-  if (
-    pathname === '/auth/accept-invite' || 
-    pathname === '/auth/reset-password' ||
-    pathname === '/auth/forgot-password' ||
-    pathname === '/auth/login'
-  ) {
+  const isPublicAuthNode = [
+    '/auth/accept-invite',
+    '/auth/reset-password',
+    '/auth/forgot-password',
+    '/auth/login'
+  ].includes(pathname);
+
+  if (isPublicAuthNode) {
     return NextResponse.next();
   }
 
   // Protect dashboard paths and portal targets
-  const isDashboardPath = pathname.startsWith('/dashboard');
-  const isPortalRoot = portal && portal.subdomain !== '' && pathname === '/';
-
   if (isDashboardPath || isPortalRoot) {
     if (!session) {
       const loginUrl = new URL('/auth/login', request.url);
       
       // Preserve deep-link destination for post-handshake redirection
-      // Capture full search params for seamless landing
       const searchParams = request.nextUrl.search;
       const target = pathname + searchParams;
       loginUrl.searchParams.set('redirect', target);
@@ -64,7 +60,30 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  // --- PHASE 3: RESPONSE & CACHE ORCHESTRATION ---
+
+  let response: NextResponse;
+
+  // Perform internal rewrite if accessing a portal subdomain root
+  if (isPortalRoot) {
+    response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
+  } else {
+    response = NextResponse.next();
+  }
+
+  /**
+   * PRIVATE PORTAL CACHE GUARD
+   * 
+   * Forensicially prevents edge caching for all authenticated portals and dashboard routes.
+   * This ensures private content is never stored in public CDNs (Cloudflare/Vercel Edge).
+   */
+  if (isDashboardPath || isPortalRoot) {
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+  }
+
+  return response;
 }
 
 export const config = {

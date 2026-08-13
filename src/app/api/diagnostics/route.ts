@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/core/firebase/admin';
 import { env } from '@/core/config/env';
@@ -7,6 +6,8 @@ import { env } from '@/core/config/env';
  * APN Business OS - Ecosystem Diagnostics Node
  * Performs clinical forensic handshakes to verify deployment integrity.
  */
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const startTime = Date.now();
   const checks: Record<string, any> = {};
@@ -68,7 +69,12 @@ export async function GET() {
       status: dbStatus === 'STABILIZED' ? 'healthy' : 'degraded',
       latency: `${totalLatency}ms`,
       checks
-    }, { status: dbStatus === 'STABILIZED' ? 200 : 503 });
+    }, { 
+      status: dbStatus === 'STABILIZED' ? 200 : 503,
+      headers: {
+        'Cache-Control': 'private, no-store, max-age=0, must-revalidate'
+      }
+    });
 
   } catch (error: any) {
     console.error('[DIAGNOSTICS] Critical Mesh Failure:', error);
