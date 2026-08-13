@@ -37,27 +37,27 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
   if (hero.isVisible === false) return null;
 
   return (
-    <section className="relative pt-32 pb-12 px-6 overflow-hidden flex items-center min-h-[85vh]">
-      <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+    <section className="relative pt-32 pb-16 px-6 overflow-hidden flex items-center min-h-[90vh]">
+      <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-20 xl:gap-32 items-center">
         
         {/* Left Column: Narrative Mesh */}
-        <div className="space-y-12 animate-fade-in-up z-10 text-center lg:text-left">
+        <div className="space-y-10 animate-fade-in-up z-10 text-center lg:text-left">
           <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
             Operational Intelligence Mesh V8.0
           </div>
           
-          <h1 className="text-5xl md:text-[5.5rem] font-black tracking-tighter leading-[0.9] flex flex-col">
+          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tighter leading-[1.1] md:leading-[1] flex flex-col">
             {titleLines.slice(0, -1).map((line, i) => (
               <span key={i} className="text-foreground">{line}</span>
             ))}
             <span className="text-apn-lime">{titleLines[titleLines.length - 1]}</span>
           </h1>
           
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
+          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium mt-8">
             {hero.subtitle || DEFAULT_HERO.subtitle}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6 pt-10">
             <Link href={hero.primaryCtaLink || DEFAULT_HERO.primaryCtaLink}>
               <GlassButton className="px-10 h-14 bg-primary text-primary-foreground border-primary shadow-primary/40 text-xs rounded-2xl">
                 {hero.primaryCtaText || DEFAULT_HERO.primaryCtaText}
@@ -73,7 +73,7 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
         </div>
 
         {/* Right Column: Visual Mesh */}
-        <div className="relative h-[350px] lg:h-[550px] w-full flex items-center justify-center">
+        <div className="relative h-[400px] lg:h-[600px] w-full flex items-center justify-center">
            <div className="absolute inset-0 bg-primary/5 rounded-[4rem] blur-3xl opacity-10" />
            <HeroAnimation preset={hero.animationPreset || DEFAULT_HERO.animationPreset} className="scale-110" />
            
