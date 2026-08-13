@@ -4,7 +4,7 @@ A high-performance IT ecosystem built on Next.js 15, Node.js 20, and the Firebas
 
 ## 🚀 Propagation Protocol (Deployment)
 
-This application is architected for **Firebase App Hosting**. Propagation occurs automatically upon synchronization with the target repository branch.
+This application is architected for **Firebase App Hosting** or **AWS Lightsail**.
 
 ### 1. Pre-Deployment Validation
 Verify the clinical integrity of the local build and logic mesh:
@@ -16,7 +16,24 @@ npm run build
 npm run test
 ```
 
-### 2. Mesh Propagation
+### 2. Infrastructure Optimization (AWS Lightsail / Nginx)
+To stabilize the multi-subdomain portal mesh on Nginx, execute these commands:
+
+```bash
+# 1. Back up current stabilization node
+sudo cp /etc/nginx/sites-available/apn-business-os /etc/nginx/sites-available/apn-business-os.bak
+
+# 2. Propagate new configuration
+sudo cp deployment/nginx/apn-business-os.conf /etc/nginx/sites-available/apn-business-os
+
+# 3. Clinical Validation
+sudo nginx -t
+
+# 4. Mesh Activation
+sudo systemctl reload nginx
+```
+
+### 3. Mesh Propagation (Firebase)
 Deploy the kernel to the production environment:
 ```bash
 # Push to main to trigger App Hosting build
@@ -33,6 +50,7 @@ Refer to `docs/deployment-plan.md` for full environment and secret synchronizati
 - **Identity Guard**: Neural MFA and Session Hardening active.
 - **Rate Limiting**: Throttling active on all sensitive entry nodes.
 - **Master Admin Node**: teqbasketcanada@gmail.com.
+- **Subdomain SSO**: Shared apex session cookies active across all portal host nodes.
 
 ---
 *Synthesized by Teqbasket Solutions • Authorized by APN Security Kernel.*
