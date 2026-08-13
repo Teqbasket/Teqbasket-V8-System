@@ -125,7 +125,8 @@ export default function CMSArchitect() {
     websiteUrl: '',
     isPublic: true,
     seo: { title: '', description: '', keywords: '' },
-    body: { html: '', css: '' }
+    body: { html: '', css: '' },
+    metadata: {} as any
   });
 
   const [teamForm, setTeamForm] = useState({
@@ -137,9 +138,9 @@ export default function CMSArchitect() {
     isPublic: false,
     displayOrder: 0,
     socialLinks: {
-      linkedin: '',
-      twitter: '',
-      github: ''
+      linkedin: staffMembers?.socialLinks?.linkedin || '',
+      twitter: staffMembers?.socialLinks?.twitter || '',
+      github: staffMembers?.socialLinks?.github || ''
     }
   });
 
@@ -208,7 +209,8 @@ export default function CMSArchitect() {
           description: node.seo?.description || '', 
           keywords: node.seo?.keywords?.join(', ') || '' 
         },
-        body: node.body || { html: '', css: '' }
+        body: node.body || { html: '', css: '' },
+        metadata: node.metadata || {}
       });
     } else {
       setSelectedNode(null);
@@ -225,7 +227,8 @@ export default function CMSArchitect() {
         websiteUrl: '',
         isPublic: true,
         seo: { title: '', description: '', keywords: '' }, 
-        body: { html: '', css: '' } 
+        body: { html: '', css: '' },
+        metadata: {}
       });
     }
     setIsDialogOpen(true);
@@ -327,7 +330,6 @@ export default function CMSArchitect() {
 
         <TabsContent value="HERO" className="animate-fade-in-up space-y-8">
            <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-              {/* Configuration Pane */}
               <Card className="border-none glass-card p-10 space-y-8">
                  <div className="flex justify-between items-start">
                     <div className="space-y-2">
@@ -412,7 +414,6 @@ export default function CMSArchitect() {
                  </div>
               </Card>
 
-              {/* Preview Pane */}
               <div className="space-y-8">
                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4">
                    <Eye className="w-4 h-4" /> Live Orchestration Preview
@@ -590,6 +591,25 @@ export default function CMSArchitect() {
                    </div>
                 </div>
              </div>
+
+             {/* Industry-specific Popup Details */}
+             {form.category === 'INDUSTRY' && (
+                <div className="space-y-4 p-6 bg-primary/5 rounded-[2rem] border border-primary/10 animate-fade-in-up">
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Industry Vertical Intelligence</h4>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Popup Capabilities (Comma Separated)</Label>
+                      <Input 
+                        placeholder="e.g. ERP Integration, AI Forecasting, Real-time Telemetry" 
+                        value={form.metadata?.capabilities?.join(', ') || ''} 
+                        onChange={e => setForm({
+                          ...form, 
+                          metadata: { ...form.metadata, capabilities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }
+                        })} 
+                      />
+                      <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mt-1">These nodes will propagate to the interactive hover popups on the public origin.</p>
+                   </div>
+                </div>
+             )}
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">

@@ -20,7 +20,9 @@ import {
   Cloud,
   Layers,
   Wrench,
-  Cpu
+  Cpu,
+  Target,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -30,6 +32,7 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
 import { FoundersSection } from '@/components/sections/founders';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
+import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -52,19 +55,29 @@ export default function Home() {
     ]
   );
 
-  // 2. Synchronize Services Mesh
+  // 2. Synchronize Industries Mesh
+  const { data: industries, loading: loadingIndustries } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'INDUSTRY'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 3. Synchronize Services Mesh
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'services',
     [orderBy('displayOrder', 'asc')]
   );
 
-  // 3. Synchronize Partner Portfolio
+  // 4. Synchronize Partner Portfolio
   const { data: allProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
 
-  // 4. Synchronize Technology Stack Mesh
+  // 5. Synchronize Technology Stack Mesh
   const { data: techStack } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -75,7 +88,7 @@ export default function Home() {
     ]
   );
 
-  // 5. Synchronize Leadership Mesh
+  // 6. Synchronize Leadership Mesh
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
     [
@@ -86,12 +99,11 @@ export default function Home() {
     ]
   );
 
-  // 6. Synchronize Hero Node
+  // 7. Synchronize Hero Node
   const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
   
-  // Partner Marquee Logic
   const partnerMarquee = useMemo(() => {
     const portfolio = allProjects
       .filter(p => 
@@ -112,14 +124,11 @@ export default function Home() {
     };
   }, [allProjects]);
 
-  // Technology Marquee Logic (Extended for loop continuity)
   const techMarquee = useMemo(() => {
     if (techStack.length === 0) return { tRow1: [], tRow2: [] };
     const midpoint = Math.ceil(techStack.length / 2);
     const s1 = techStack.slice(0, midpoint);
     const s2 = techStack.slice(midpoint);
-    
-    // Triple the arrays to ensure no gaps during long marquee cycles
     return {
       tRow1: [...s1, ...s1, ...s1],
       tRow2: [...s2, ...s2, ...s2]
@@ -138,7 +147,6 @@ export default function Home() {
 
   return (
     <PublicLayoutShell>
-      {/* 1. Hero Section: Operational Command */}
       {loadingHero ? (
         <section className="h-[90vh] flex items-center justify-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -147,11 +155,9 @@ export default function Home() {
         <HeroSection data={heroData as any} />
       )}
 
-      {/* 2. Technology Stack Propagation Mesh */}
       {techStack.length > 0 && (
         <section className="py-24 space-y-10 overflow-hidden relative">
           <div className="absolute inset-0 -z-10 bg-primary/[0.02]" />
-          
           <div className="max-w-7xl mx-auto px-6 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em] mb-4">
                <Binary className="w-3 h-3" /> Technical Discovery Mesh
@@ -165,11 +171,7 @@ export default function Home() {
               <div className="flex animate-marquee whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow1.map((tech, idx) => (
                   <div key={`${tech.id}-t1-${idx}`} className="inline-block shrink-0">
-                    <Link 
-                      href={tech.websiteUrl || '#'} 
-                      target="_blank"
-                      className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5"
-                    >
+                    <Link href={tech.websiteUrl || '#'} target="_blank" className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5">
                       <div className="w-10 h-10 relative grayscale group-hover/tech:grayscale-0 transition-all duration-700 p-1 flex items-center justify-center">
                         {tech.image ? (
                           <Image src={tech.image} alt="" width={40} height={40} className="object-contain max-h-full" />
@@ -186,16 +188,11 @@ export default function Home() {
                 ))}
               </div>
             </div>
-
             <div className="flex relative overflow-hidden h-28 group">
               <div className="flex animate-marquee-reverse whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow2.map((tech, idx) => (
                   <div key={`${tech.id}-t2-${idx}`} className="inline-block shrink-0">
-                    <Link 
-                      href={tech.websiteUrl || '#'} 
-                      target="_blank"
-                      className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5"
-                    >
+                    <Link href={tech.websiteUrl || '#'} target="_blank" className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl shadow-primary/5">
                       <div className="w-10 h-10 relative grayscale group-hover/tech:grayscale-0 transition-all duration-700 p-1 flex items-center justify-center">
                         {tech.image ? (
                           <Image src={tech.image} alt="" width={40} height={40} className="object-contain max-h-full" />
@@ -212,14 +209,12 @@ export default function Home() {
                 ))}
               </div>
             </div>
-            
             <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
         </section>
       )}
 
-      {/* 3. Partner Reputation Marquee Mesh */}
       {partnerMarquee.pRow1.length > 0 && (
         <section className="py-24 bg-secondary/5 border-y border-border/30 overflow-hidden relative space-y-12">
           <div className="max-w-7xl mx-auto px-6 text-center">
@@ -227,57 +222,39 @@ export default function Home() {
               Trusted by Permitted Global Identity Nodes
             </p>
           </div>
-          
           <div className="flex flex-col gap-8">
             <div className="flex relative overflow-hidden">
               <div className="flex animate-marquee whitespace-nowrap gap-10 py-2 px-6 w-max">
                 {partnerMarquee.pRow1.map((prj, idx) => (
                   <div key={`${prj.id}-p1-${idx}`} className="inline-block shrink-0">
-                    <Link 
-                      href={getPortfolioLink(prj)} 
-                      target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
-                      className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
-                    >
+                    <Link href={getPortfolioLink(prj)} target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'} className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg">
                       <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
                         {prj.showcaseMetadata?.clientLogo && (
                           <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
                         )}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
-                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                          View Study <ExternalLink className="w-2.5 h-2.5" />
-                        </div>
+                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">{prj.showcaseMetadata?.publicDisplayName || prj.clientName}</span>
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">View Study <ExternalLink className="w-2.5 h-2.5" /></div>
                       </div>
                     </Link>
                   </div>
                 ))}
               </div>
             </div>
-
             <div className="flex relative overflow-hidden">
               <div className="flex animate-marquee-reverse whitespace-nowrap gap-10 py-2 px-6 w-max">
                 {partnerMarquee.pRow2.map((prj, idx) => (
                   <div key={`${prj.id}-p2-${idx}`} className="inline-block shrink-0">
-                    <Link 
-                      href={getPortfolioLink(prj)} 
-                      target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
-                      className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
-                    >
+                    <Link href={getPortfolioLink(prj)} target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'} className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg">
                       <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
                         {prj.showcaseMetadata?.clientLogo && (
                           <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
                         )}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
-                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                          View Study <ExternalLink className="w-2.5 h-2.5" />
-                        </div>
+                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">{prj.showcaseMetadata?.publicDisplayName || prj.clientName}</span>
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">View Study <ExternalLink className="w-2.5 h-2.5" /></div>
                       </div>
                     </Link>
                   </div>
@@ -288,16 +265,18 @@ export default function Home() {
         </section>
       )}
 
-      {/* 4. Core Systems Showcase (Directly ABOVE Industries) */}
       {loadingSystems ? (
-        <div className="flex items-center justify-center py-24">
-           <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        </div>
+        <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
       ) : (
         <SystemsShowcase systems={systems} />
       )}
 
-      {/* 5. Core Solutions Mesh Grid */}
+      {loadingIndustries ? (
+        <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+      ) : (
+        <IndustriesShowcase industries={industries} />
+      )}
+
       <section className="py-32 relative" id="solutions">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex flex-col md:flex-row items-end justify-between mb-20 gap-8">
@@ -305,15 +284,10 @@ export default function Home() {
               <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Core Infrastructure</h2>
               <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">The Liquid Registry</p>
             </div>
-            <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">
-              Every module is a forensicially synchronized node in your corporate digital nervous system.
-            </p>
+            <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">Every module is a forensicially synchronized node in your corporate digital nervous system.</p>
           </div>
-
           {loadingServices ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            </div>
+            <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
               {services.map((service: any) => (
@@ -326,9 +300,7 @@ export default function Home() {
                   </div>
                   <h3 className="text-2xl font-black mb-4 tracking-tight">{service.title}</h3>
                   <p className="text-muted-foreground leading-relaxed font-medium mb-8 line-clamp-3">{service.description}</p>
-                  <Link href={`/services/${service.slug}`} className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">
-                    Deep Dive Node <ArrowRight className="w-3" />
-                  </Link>
+                  <Link href={`/services/${service.slug}`} className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">Deep Dive Node <ArrowRight className="w-3" /></Link>
                 </GlassCard>
               ))}
             </div>
@@ -336,7 +308,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 6. Leadership Mesh: The Founders */}
       <FoundersSection founders={leadership} loading={loadingLeadership} />
     </PublicLayoutShell>
   );
