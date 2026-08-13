@@ -216,7 +216,6 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
         emailHtml
       );
     } catch (emailError: any) {
-      // PROACTIVE ERROR HANDLING: Record propagation failure in registry
       await adminDb.collection('invitations').doc(token).update({
         status: 'delivery_failed',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -242,12 +241,89 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
   }
 }
 
+export async function resendInvitation(adminUid: string, token: string) {
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
+  if (!isAuthorized) throw new Error('Unauthorized');
+
+  try {
+    const inviteDoc = await adminDb.collection('invitations').doc(token).get();
+    if (!inviteDoc.exists) throw new Error('Invitation node not resolved in registry.');
+    
+    const data = inviteDoc.data()!;
+    if (data.status === 'stabilized') throw new Error('Identity already stabilized.');
+
+    const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
+    const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
+
+    const emailHtml = `
+      <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
+          <div style="background-color: #082A52; padding: 32px; text-align: center;">
+            <h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>
+          </div>
+          <div style="padding: 40px;">
+            <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Identity Handshake Refresh</p>
+            <h2 style="color: #082A52; font-size: 20px; font-weight: 800; margin: 0 0 24px 0;">Greetings, ${data.name}</h2>
+            <p style="color: #64748B; line-height: 1.6; margin-bottom: 24px;">Your identity node activation link has been refreshed in the APN Business OS mesh.</p>
+            <div style="background-color: #F1F5F9; padding: 16px 24px; border-radius: 12px; border-left: 4px solid #0DAFBE; margin-bottom: 32px;">
+              <p style="margin: 0; color: #082A52; font-weight: 700; font-size: 16px;">${data.designation}</p>
+            </div>
+            <p style="color: #64748B; line-height: 1.6; margin-bottom: 32px;">To synchronize your credentials and initialize your access terminal, please execute the secure handshake link below.</p>
+            <a href="${inviteLink}" style="display: inline-block; background-color: #082A52; color: #FFFFFF; padding: 16px 32px; border-radius: 16px; font-weight: 800; text-decoration: none; text-transform: uppercase; font-size: 12px; letter-spacing: 0.1em;">Initialize Identity</a>
+          </div>
+          <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
+            <p style="color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin: 0;">Security Node Notice</p>
+            <p style="color: #94A3B8; font-size: 10px; line-height: 1.6; margin: 8px 0 0 0;">This invitation token has been refreshed and will reach terminus in 48 hours.</p>
+          </div>
+        </div>
+        <p style="text-align: center; color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 24px;">© 2025 APN Global • Forensic Business OS</p>
+      </div>
+    `;
+
+    try {
+      await sendEmail(
+        data.email,
+        'APN Business OS: Personnel Identity Handshake Refresh',
+        `Greetings ${data.name},\n\nYour activation link for the APN Business OS has been refreshed.\n\nLink: ${inviteLink}`,
+        emailHtml
+      );
+
+      await inviteDoc.ref.update({
+        status: 'pending',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      await logAuditEvent({
+        actorUid: verifiedAdminUid,
+        actorEmail: 'system-hr',
+        action: 'TEAM_INVITE_RESENT',
+        resource: 'invitations',
+        resourceId: token,
+        status: 'success',
+        metadata: { email: data.email }
+      });
+
+      return { success: true };
+    } catch (emailError: any) {
+      await inviteDoc.ref.update({
+        status: 'delivery_failed',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      return { success: false, error: `Email propagation failed: ${emailError.message}` };
+    }
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function verifyInviteToken(token: string) {
   try {
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
     if (!inviteDoc.exists) return { valid: false, error: 'Invalid token.' };
     const data = inviteDoc.data()!;
-    if (data.status !== 'pending') return { valid: false, error: 'Token used.' };
+    if (data.status === 'stabilized') return { valid: false, error: 'Token used.' };
     if (new Date() > data.expiresAt.toDate()) return { valid: false, error: 'Token expired.' };
     return { valid: true, data };
   } catch (error: any) {

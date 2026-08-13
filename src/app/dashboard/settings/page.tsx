@@ -22,7 +22,8 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -37,7 +38,8 @@ import {
   updateUserPermissions,
   updateUserRoles,
   inviteTeamMember,
-  approveStaffMember
+  approveStaffMember,
+  resendInvitation
 } from '@/app/actions/user-management';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -100,6 +102,21 @@ export default function SystemSettings() {
         setNewInvite({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
       } else {
         toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleResendInvite = async (token: string) => {
+    if (!currentUser) return;
+    setIsProcessing(token);
+    try {
+      const result = await resendInvitation(currentUser.uid, token);
+      if (result.success) {
+        toast({ title: "Invitation Resent", description: "Identity handshake refreshed and dispatched." });
+      } else {
+        toast({ variant: "destructive", title: "Resend Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -287,18 +304,37 @@ export default function SystemSettings() {
                          <p className="text-[9px] font-black uppercase text-muted-foreground">{invite.name} • {invite.roles?.join(', ')}</p>
                        </div>
                      </div>
-                     <Badge 
-                        variant={
-                          invite.status === 'pending' ? 'warning' : 
-                          invite.status === 'delivery_failed' ? 'destructive' : 
-                          'success'
-                        }
-                        className="uppercase"
-                      >
-                        {invite.status.replace('_', ' ')}
-                      </Badge>
+                     <div className="flex items-center gap-3">
+                        {(invite.status === 'pending' || invite.status === 'delivery_failed') && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => handleResendInvite(invite.token)}
+                            disabled={isProcessing === invite.token}
+                            className="text-[10px] font-black uppercase tracking-widest gap-2 rounded-xl border border-border/50 h-9"
+                          >
+                            {isProcessing === invite.token ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                            Resend
+                          </Button>
+                        )}
+                        <Badge 
+                           variant={
+                             invite.status === 'pending' ? 'warning' : 
+                             invite.status === 'delivery_failed' ? 'destructive' : 
+                             'success'
+                           }
+                           className="uppercase"
+                         >
+                           {invite.status.replace('_', ' ')}
+                         </Badge>
+                     </div>
                    </div>
                  ))}
+                 {(!invitations || invitations.length === 0) && (
+                   <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-3xl">
+                     <p className="text-xs font-black uppercase tracking-widest text-muted-foreground opacity-40">Registry node empty</p>
+                   </div>
+                 )}
                </div>
              </CardContent>
            </Card>
