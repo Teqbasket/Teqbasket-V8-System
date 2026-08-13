@@ -54,9 +54,10 @@ The application utilizes **PM2** for production process stabilization.
 4. **Verification**: Confirm registry state via the `/api/monitoring` telemetry node.
 
 ## 7. Post-Deployment Pulse
+- Perform the clinical verification steps in `docs/production-qa-checklist.md`.
 - Verify `/api/monitoring` returns a "Healthy" connectivity handshake.
 - Perform a test "Identity Handshake" (Login) to verify the Auth/Firestore link.
 - Check Cloud Logging for any anomalous technical exceptions.
 
 ---
-*Authorized by APN DevOps Kernel • Revision 1.2.0*
+*Authorized by APN DevOps Kernel • Revision 1.3.0*
