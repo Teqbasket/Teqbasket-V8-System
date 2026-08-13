@@ -2,7 +2,7 @@
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { APN_PERMISSIONS, ALL_APN_ROLES } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
@@ -183,10 +183,36 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
     const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
 
+    const emailHtml = `
+      <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
+          <div style="background-color: #082A52; padding: 32px; text-align: center;">
+            <h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>
+          </div>
+          <div style="padding: 40px;">
+            <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Personnel Identity Handshake</p>
+            <h2 style="color: #082A52; font-size: 20px; font-weight: 800; margin: 0 0 24px 0;">Greetings, ${data.name}</h2>
+            <p style="color: #64748B; line-height: 1.6; margin-bottom: 24px;">Your identity node has been initialized within the APN Business OS mesh as:</p>
+            <div style="background-color: #F1F5F9; padding: 16px 24px; border-radius: 12px; border-left: 4px solid #0DAFBE; margin-bottom: 32px;">
+              <p style="margin: 0; color: #082A52; font-weight: 700; font-size: 16px;">${data.designation}</p>
+            </div>
+            <p style="color: #64748B; line-height: 1.6; margin-bottom: 32px;">To synchronize your credentials and initialize your access terminal, please execute the secure handshake link below.</p>
+            <a href="${inviteLink}" style="display: inline-block; background-color: #082A52; color: #FFFFFF; padding: 16px 32px; border-radius: 16px; font-weight: 800; text-decoration: none; text-transform: uppercase; font-size: 12px; letter-spacing: 0.1em;">Initialize Identity</a>
+          </div>
+          <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
+            <p style="color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin: 0;">Security Node Notice</p>
+            <p style="color: #94A3B8; font-size: 10px; line-height: 1.6; margin: 8px 0 0 0;">This invitation token will reach terminus in 48 hours for your protection. If you did not expect this invitation, please ignore this dispatch.</p>
+          </div>
+        </div>
+        <p style="text-align: center; color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 24px;">© 2025 APN Global • Forensic Business OS</p>
+      </div>
+    `;
+
     await sendEmail(
       cleanEmail,
       'APN Business OS: Personnel Identity Handshake Required',
-      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`
+      `Greetings ${data.name},\n\nYour identity node has been initialized within the APN Business OS mesh as: ${data.designation}.\n\nTo synchronize your credentials and initialize your access terminal, please execute the following handshake link:\n\n${inviteLink}\n\nThis security token will reach terminus in 48 hours for your protection.`,
+      emailHtml
     );
 
     // 4. Forensic Logging
