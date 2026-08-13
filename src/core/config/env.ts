@@ -12,6 +12,7 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().min(1, "Firebase Messaging Sender ID is required"),
   NEXT_PUBLIC_FIREBASE_APP_ID: z.string().min(1, "Firebase App ID is required"),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('apnwebworks.ca'),
 });
 
 const serverEnvSchema = z.object({
@@ -47,6 +48,7 @@ const processEnv = {
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
   ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET,
   FIREBASE_ADMIN_PROJECT_ID: process.env.FIREBASE_ADMIN_PROJECT_ID,
   FIREBASE_ADMIN_CLIENT_EMAIL: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
@@ -64,9 +66,6 @@ const processEnv = {
 const clientResult = clientEnvSchema.safeParse(processEnv);
 if (!clientResult.success) {
   console.error('❌ Invalid Client Environment Configuration:', clientResult.error.format());
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn('Check your .env file for missing NEXT_PUBLIC_ variables.');
-  }
 }
 
 // Validate Server Variables (Only on server)
