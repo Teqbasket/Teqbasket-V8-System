@@ -3,7 +3,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Zap } from 'lucide-react';
+import { 
+  Zap, 
+  Globe, 
+  Shield, 
+  Code, 
+  Database, 
+  Cpu, 
+  Layers 
+} from 'lucide-react';
 
 export type HeroAnimationPreset = 
   | 'NEURAL_MESH'
@@ -15,7 +23,8 @@ export type HeroAnimationPreset =
   | 'PRISM_SHIFT'
   | 'RADAR_OVERSIGHT'
   | 'HEX_FLOW'
-  | 'COSMIC_DUST';
+  | 'COSMIC_DUST'
+  | 'ORBITAL_VORTEX';
 
 interface HeroAnimationProps {
   preset: HeroAnimationPreset;
@@ -31,20 +40,11 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
     setMounted(true);
   }, []);
 
-  const shouldReduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (shouldReduceMotion) {
-    return (
-      <div className={cn("relative w-full h-full flex items-center justify-center overflow-hidden", className)}>
-        <div className="w-64 h-64 rounded-full bg-primary/10 blur-3xl opacity-50" />
-      </div>
-    );
-  }
+  if (!mounted) return null;
 
   const renderPreset = () => {
-    if (!mounted) return null;
-
     switch (preset) {
+      case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={scale} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={scale} />;
       case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={scale} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={scale} />;
@@ -55,12 +55,12 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
       case 'RADAR_OVERSIGHT': return <RadarOversight speed={speed} scale={scale} />;
       case 'HEX_FLOW': return <HexFlow speed={speed} scale={scale} />;
       case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={scale} />;
-      default: return <NeuralMesh speed={speed} scale={scale} />;
+      default: return <OrbitalVortex speed={speed} scale={scale} />;
     }
   };
 
   return (
-    <div className={cn("relative w-full h-full min-h-[300px] md:min-h-[400px] flex items-center justify-center overflow-hidden", className)}>
+    <div className={cn("relative w-full h-full min-h-[400px] flex items-center justify-center overflow-visible", className)}>
       <motion.div 
         className="w-full h-full flex items-center justify-center"
         animate={{ scale }}
@@ -72,22 +72,86 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
   );
 }
 
-/* --- REFINED PRESETS WITH PERFORMANCE GUARDS --- */
+function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
+  const icons = [
+    { Icon: Zap, color: 'text-apn-lime', x: 220, y: -180 },
+    { Icon: Code, color: 'text-apn-cyan', x: -180, y: -120 },
+    { Icon: Globe, color: 'text-green-500', x: 200, y: 0 },
+    { Icon: Database, color: 'text-apn-cyan', x: -150, y: 150 },
+    { Icon: Shield, color: 'text-apn-lime', x: 180, y: 180 },
+    { Icon: Cpu, color: 'text-apn-lime', x: 50, y: 280 },
+  ];
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center scale-75 md:scale-100">
+      {/* Vortex Spiral Svg */}
+      <svg width="600" height="600" viewBox="0 0 600 600" className="absolute opacity-40">
+        <defs>
+          <linearGradient id="vortex-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="hsl(var(--apn-cyan))" />
+            <stop offset="100%" stopColor="hsl(var(--apn-lime))" />
+          </linearGradient>
+        </defs>
+        <motion.path
+          d="M300,300 C300,100 100,200 100,300 C100,450 300,500 300,300 C300,150 450,100 500,300 C500,450 350,550 300,300"
+          stroke="url(#vortex-grad)"
+          strokeWidth="2"
+          fill="none"
+          strokeDasharray="5, 10"
+          animate={{ rotate: 360, scale: [1, 1.1, 1] }}
+          transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
+        />
+        <motion.ellipse
+          cx="300" cy="300" rx="150" ry="250"
+          stroke="hsl(var(--apn-cyan))"
+          strokeWidth="1"
+          strokeOpacity="0.2"
+          fill="none"
+          animate={{ rotate: -360 }}
+          transition={{ duration: 30 / speed, repeat: Infinity, ease: "linear" }}
+        />
+      </svg>
+
+      {/* Floating Sentinel Icons */}
+      {icons.map((item, i) => (
+        <motion.div
+          key={i}
+          className={cn(
+            "absolute p-4 glass-card border-white/10 rounded-2xl shadow-2xl",
+            item.color
+          )}
+          initial={{ x: item.x, y: item.y }}
+          animate={{ 
+            y: [item.y, item.y - 20, item.y],
+            rotate: [0, 5, -5, 0]
+          }}
+          transition={{ 
+            duration: (4 + i) / speed, 
+            repeat: Infinity, 
+            ease: "easeInOut",
+            delay: i * 0.2
+          }}
+        >
+          <item.Icon className="w-6 h-6" />
+        </motion.div>
+      ))}
+
+      {/* Pulse Core */}
+      <div className="w-1 h-1 bg-white rounded-full shadow-[0_0_100px_40px_rgba(13,175,190,0.2)]" />
+    </div>
+  );
+}
 
 function NeuralMesh({ speed, scale }: { speed: number, scale: number }) {
   const [points, setPoints] = useState<{x: string, y: string, d: number}[]>([]);
-  
   useEffect(() => {
-    // Generate static start positions on client to avoid hydration mismatch
-    const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 8 : 15;
+    const count = 15;
     setPoints(Array.from({ length: count }).map(() => ({
       x: Math.random() * 100 + "%",
       y: Math.random() * 100 + "%",
       d: (15 / speed) + Math.random() * 10
     })));
   }, [speed]);
-
   return (
     <div className="relative w-full h-full opacity-60">
       {points.map((p, i) => (
@@ -99,24 +163,9 @@ function NeuralMesh({ speed, scale }: { speed: number, scale: number }) {
             x: [p.x, (Math.random() * 100) + "%", (Math.random() * 100) + "%"],
             y: [p.y, (Math.random() * 100) + "%", (Math.random() * 100) + "%"],
           }}
-          transition={{
-            duration: p.d,
-            repeat: Infinity,
-            ease: "linear"
-          }}
+          transition={{ duration: p.d, repeat: Infinity, ease: "linear" }}
         />
       ))}
-      <svg className="absolute inset-0 w-full h-full">
-        <motion.path
-          d="M 20,20 Q 50,80 80,20"
-          stroke="currentColor"
-          className="text-primary/10"
-          strokeWidth="1"
-          fill="none"
-          animate={{ pathLength: [0, 1, 0] }}
-          transition={{ duration: 10 / speed, repeat: Infinity }}
-        />
-      </svg>
     </div>
   );
 }
@@ -147,7 +196,6 @@ function CyberGrid({ speed, scale }: { speed: number, scale: number }) {
         animate={{ y: [0, -50] }}
         transition={{ duration: 3 / speed, repeat: Infinity, ease: "linear" }}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background pointer-events-none" />
     </div>
   );
 }
@@ -164,7 +212,7 @@ function OrbitalSynch({ speed, scale }: { speed: number, scale: number }) {
           transition={{ duration: (12 + i * 4) / speed, repeat: Infinity, ease: "linear" }}
         >
           <div className={cn(
-            "absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 sm:w-3 sm:h-3 rounded-full shadow-lg",
+            "absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full",
             i === 1 ? "bg-apn-cyan" : i === 2 ? "bg-apn-lime" : "bg-apn-navy"
           )} />
         </motion.div>
@@ -174,32 +222,15 @@ function OrbitalSynch({ speed, scale }: { speed: number, scale: number }) {
 }
 
 function DataAscent({ speed, scale }: { speed: number, scale: number }) {
-  const [points, setPoints] = useState<{x: string, d: number, l: number}[]>([]);
-  
-  useEffect(() => {
-    const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 15 : 30;
-    setPoints(Array.from({ length: count }).map(() => ({
-      x: Math.random() * 100 + "%",
-      d: (4 + Math.random() * 4) / speed,
-      l: Math.random() * 5
-    })));
-  }, [speed]);
-
   return (
     <div className="relative w-full h-full">
-      {points.map((p, i) => (
+      {Array.from({ length: 20 }).map((_, i) => (
         <motion.div
           key={i}
           className="absolute w-1 h-4 bg-gradient-to-t from-transparent to-apn-cyan/40 rounded-full"
-          initial={{ x: p.x, y: "110%", opacity: 0 }}
+          initial={{ x: `${Math.random() * 100}%`, y: "110%", opacity: 0 }}
           animate={{ y: "-20%", opacity: [0, 1, 0] }}
-          transition={{
-            duration: p.d,
-            repeat: Infinity,
-            delay: p.l,
-            ease: "linear"
-          }}
+          transition={{ duration: (4 + Math.random() * 4) / speed, repeat: Infinity, delay: Math.random() * 5, ease: "linear" }}
         />
       ))}
     </div>
@@ -214,13 +245,7 @@ function V8Engine({ speed, scale }: { speed: number, scale: number }) {
         animate={{ rotate: 360 }}
         transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
       >
-        <motion.div 
-          className="w-32 h-32 sm:w-40 sm:h-40 border-4 border-apn-cyan/20 rounded-full flex items-center justify-center"
-          animate={{ rotate: -360 }}
-          transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
-        >
-          <Zap className="w-8 h-8 sm:w-12 sm:h-12 text-apn-lime opacity-40" />
-        </motion.div>
+        <Zap className="w-12 h-12 text-apn-lime opacity-40" />
       </motion.div>
     </div>
   );
@@ -229,7 +254,7 @@ function V8Engine({ speed, scale }: { speed: number, scale: number }) {
 function PrismShift({ speed, scale }: { speed: number, scale: number }) {
   return (
     <motion.div
-      className="absolute inset-0 blur-[80px] md:blur-[120px]"
+      className="absolute inset-0 blur-[120px]"
       animate={{
         background: [
           "radial-gradient(circle, hsla(var(--apn-navy), 0.3) 0%, transparent 70%)",
@@ -247,9 +272,8 @@ function RadarOversight({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       <div className="absolute w-64 h-64 sm:w-80 sm:h-80 border border-primary/20 rounded-full" />
-      <div className="absolute w-32 h-32 sm:w-40 sm:h-40 border border-primary/10 rounded-full" />
       <motion.div 
-        className="absolute w-[300px] h-[300px] sm:w-[400px] sm:h-[400px] bg-gradient-to-tr from-apn-cyan/20 to-transparent rounded-full origin-center"
+        className="absolute w-[400px] h-[400px] bg-gradient-to-tr from-apn-cyan/20 to-transparent rounded-full origin-center"
         style={{ clipPath: 'polygon(50% 50%, 100% 0, 100% 100%)' }}
         animate={{ rotate: 360 }}
         transition={{ duration: 4 / speed, repeat: Infinity, ease: "linear" }}
@@ -276,34 +300,20 @@ function HexFlow({ speed, scale }: { speed: number, scale: number }) {
 }
 
 function CosmicDust({ speed, scale }: { speed: number, scale: number }) {
-  const [particles, setParticles] = useState<{w: number, x: string, y: string, d: number, l: number}[]>([]);
-  
-  useEffect(() => {
-    const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 25 : 50;
-    setParticles(Array.from({ length: count }).map(() => ({
-      w: Math.random() * 3,
-      x: Math.random() * 100 + "%",
-      y: Math.random() * 100 + "%",
-      d: (2 + Math.random() * 3) / speed,
-      l: Math.random() * 5
-    })));
-  }, [speed]);
-
   return (
     <div className="relative w-full h-full overflow-hidden">
-      {particles.map((p, i) => (
+      {Array.from({ length: 50 }).map((_, i) => (
         <motion.div
           key={i}
           className="absolute bg-apn-cyan/30 rounded-full"
           style={{ 
-            width: p.w, 
-            height: p.w,
-            left: p.x,
-            top: p.y,
+            width: Math.random() * 3, 
+            height: Math.random() * 3,
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
           }}
           animate={{ scale: [1, 2, 1], opacity: [0.1, 0.4, 0.1] }}
-          transition={{ duration: p.d, repeat: Infinity, delay: p.l }}
+          transition={{ duration: (2 + Math.random() * 3) / speed, repeat: Infinity, delay: Math.random() * 5 }}
         />
       ))}
     </div>

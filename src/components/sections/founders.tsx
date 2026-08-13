@@ -4,11 +4,14 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { 
   Loader2, 
-  ChevronRight,
-  ShieldCheck
+  Linkedin, 
+  Twitter, 
+  Github,
+  Mail
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Link from 'next/link';
 
 interface Founder {
   id: string;
@@ -28,11 +31,6 @@ interface FoundersSectionProps {
   loading?: boolean;
 }
 
-/**
- * SLIM FOUNDER COLLECTIVE
- * Optimized for pre-fold placement. Compact horizontal cards with tactile lift.
- * Responsive stack: 1 column (mobile) -> 3 columns (desktop)
- */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (loading) {
     return (
@@ -48,9 +46,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (founders.length === 0) return null;
 
   return (
-    <section className="pb-16 md:pb-24 relative z-20 overflow-hidden">
+    <section className="pb-24 relative z-20 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {founders.slice(0, 3).map((founder, idx) => (
             <motion.div
               key={founder.id}
@@ -58,31 +56,50 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               viewport={{ once: true }}
-              className="w-full"
+              className="h-full"
             >
-              <GlassCard className="group p-4 md:p-5 flex items-center gap-4 md:gap-5 rounded-[1.5rem] md:rounded-[2rem] border-primary/5 hover:border-primary/30 hover:bg-background/80 dark:hover:bg-card/80 hover:-translate-y-1 transition-all duration-500 shadow-xl hover:shadow-primary/10 h-full">
-                <Avatar className="h-12 w-12 md:h-16 md:w-16 rounded-xl md:rounded-2xl border-2 border-primary/10 overflow-hidden shrink-0 shadow-inner">
-                  <AvatarImage 
-                    src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
-                    className="grayscale group-hover:grayscale-0 transition-all duration-700 object-cover" 
-                  />
-                  <AvatarFallback className="font-black text-xs md:text-sm bg-primary/10 text-primary">
-                    {founder.name.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-                
-                <div className="min-w-0 flex-1">
-                  <h4 className="font-black text-sm md:text-lg tracking-tight truncate leading-none mb-1 md:mb-1.5 group-hover:text-primary transition-colors text-foreground">
-                    {founder.name}
-                  </h4>
-                  <p className="text-[8px] md:text-[9px] font-black uppercase text-primary/60 tracking-widest truncate">
-                    {founder.designation}
-                  </p>
+              <GlassCard className="group p-6 flex items-start gap-6 rounded-[2rem] border-white/5 hover:border-primary/40 hover:bg-white/[0.03] transition-all duration-500 shadow-2xl h-full">
+                <div className="relative shrink-0">
+                  <Avatar className="h-20 w-20 md:h-24 md:w-24 rounded-2xl border-2 border-primary/10 overflow-hidden shadow-2xl">
+                    <AvatarImage 
+                      src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
+                      className="grayscale group-hover:grayscale-0 transition-all duration-700 object-cover" 
+                    />
+                    <AvatarFallback className="font-black text-lg bg-primary/10 text-primary">
+                      {founder.name.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
                 </div>
+                
+                <div className="flex-1 space-y-4 pt-1">
+                  <div className="space-y-1.5">
+                    <h4 className="font-black text-lg md:text-xl tracking-tight leading-none group-hover:text-primary transition-colors text-white">
+                      {founder.name}
+                    </h4>
+                    <div className="inline-block px-3 py-1 rounded-lg bg-primary/10 border border-primary/20">
+                      <p className="text-[8px] font-black uppercase text-apn-lime tracking-widest">
+                        {founder.designation}
+                      </p>
+                    </div>
+                  </div>
 
-                <div className="flex flex-col items-center justify-center p-1 md:p-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                   <ChevronRight className="w-3 h-3 md:w-4 md:h-4 text-primary" />
-                   <ShieldCheck className="w-2 md:w-2.5 h-2 md:h-2.5 text-primary/40 mt-1" />
+                  <div className="flex items-center gap-3 pt-2">
+                    {['linkedin', 'twitter', 'github'].map((social) => {
+                      const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
+                      if (!url) return null;
+                      const Icon = social === 'linkedin' ? Linkedin : social === 'twitter' ? Twitter : Github;
+                      return (
+                        <Link 
+                          key={social} 
+                          href={url} 
+                          target="_blank" 
+                          className="text-white/30 hover:text-white transition-colors"
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
               </GlassCard>
             </motion.div>
