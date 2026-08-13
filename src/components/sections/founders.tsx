@@ -36,13 +36,17 @@ interface FoundersSectionProps {
   loading?: boolean;
 }
 
+/**
+ * SLIM FOUNDER COLLECTIVE
+ * Optimized for pre-fold placement. Compact horizontal cards.
+ */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (loading) {
     return (
-      <section className="py-32 flex justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Identity Mesh...</p>
+      <section className="pb-20 flex justify-center">
+        <div className="flex items-center gap-4">
+          <Loader2 className="w-4 h-4 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Syncing Personnel...</p>
         </div>
       </section>
     );
@@ -51,99 +55,47 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (founders.length === 0) return null;
 
   return (
-    <section className="py-32 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 space-y-20">
-        {/* Header Node */}
-        <div className="text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-primary uppercase tracking-[0.3em]">
-             <Cpu className="w-3 h-3" /> The Neural Collective
-          </div>
-          <h2 className="text-5xl md:text-6xl font-black tracking-tighter text-gradient leading-none">
-            Founded on Precision.
-          </h2>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl mx-auto leading-relaxed">
-            The elite orchestrators defining the future of global operational intelligence and planetary-scale production.
-          </p>
-        </div>
-
-        {/* Founders Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-16">
+    <section className="pb-24 relative z-20">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {founders.slice(0, 3).map((founder, idx) => (
             <motion.div
               key={founder.id}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1, duration: 0.8 }}
+              transition={{ delay: idx * 0.1, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-0 overflow-hidden border-primary/5 hover:border-primary/20 hover:-translate-y-2 transition-all duration-500 shadow-2xl h-full flex flex-col">
-                {/* Photo Node */}
-                <div className="relative aspect-[4/5] overflow-hidden">
-                  <Image 
-                    src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/800/1000`} 
-                    alt={founder.name}
-                    fill
-                    className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105"
-                    data-ai-hint="founder professional portrait"
+              <GlassCard className="group p-4 md:p-6 flex items-center gap-5 rounded-[2rem] border-primary/5 hover:border-primary/20 hover:bg-background/60 transition-all duration-500 shadow-xl">
+                <Avatar className="h-14 w-14 md:h-16 md:w-16 rounded-2xl border-2 border-primary/10 overflow-hidden shrink-0">
+                  <AvatarImage 
+                    src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
+                    className="grayscale group-hover:grayscale-0 transition-all duration-700 object-cover" 
                   />
-                  
-                  {/* Social Reveal Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-8">
-                    <div className="flex gap-3">
-                      {founder.socialLinks?.linkedin && (
-                        <Link href={founder.socialLinks.linkedin} target="_blank" className="p-3 bg-white/20 backdrop-blur-3xl rounded-xl hover:bg-white hover:text-primary transition-all shadow-xl">
-                          <Linkedin className="w-5 h-5" />
-                        </Link>
-                      )}
-                      {founder.socialLinks?.twitter && (
-                        <Link href={founder.socialLinks.twitter} target="_blank" className="p-3 bg-white/20 backdrop-blur-3xl rounded-xl hover:bg-white hover:text-primary transition-all shadow-xl">
-                          <Twitter className="w-5 h-5" />
-                        </Link>
-                      )}
-                      {founder.socialLinks?.github && (
-                        <Link href={founder.socialLinks.github} target="_blank" className="p-3 bg-white/20 backdrop-blur-3xl rounded-xl hover:bg-white hover:text-primary transition-all shadow-xl">
-                          <Github className="w-5 h-5" />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Content Node */}
-                <div className="p-10 space-y-6 flex-1 flex flex-col">
-                  <div className="space-y-1">
-                    <h3 className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">
-                      {founder.name}
-                    </h3>
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/70">
-                      {founder.designation}
-                    </p>
-                  </div>
-                  
-                  <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-4 flex-1">
-                    {founder.bio || "This identity node is currently synchronizing professional narrative with the global mesh."}
+                  <AvatarFallback className="font-black text-sm bg-primary/5 text-primary">
+                    {founder.name.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-black text-base md:text-lg tracking-tight truncate leading-none mb-1.5 group-hover:text-primary transition-colors">
+                    {founder.name}
+                  </h4>
+                  <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest truncate">
+                    {founder.designation}
                   </p>
-
-                  <div className="pt-8 border-t border-border/10 flex items-center justify-between">
-                     <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-2">
-                        Initialize Protocol <ArrowRight className="w-3 h-3" />
-                     </span>
-                     <ShieldCheck className="w-5 h-5 text-primary/20 group-hover:text-primary transition-colors" />
-                  </div>
                 </div>
+
+                <Link href="/team" className="p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </Link>
               </GlassCard>
             </motion.div>
           ))}
-        </div>
-
-        {/* Global Access Link */}
-        <div className="text-center pt-10">
-          <Link href="/team" className="inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground hover:text-primary transition-all group">
-            Explore the Full Collective 
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />
-          </Link>
         </div>
       </div>
     </section>
   );
 }
+
+import { Loader2, ChevronRight } from 'lucide-react';

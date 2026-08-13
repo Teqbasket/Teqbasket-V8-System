@@ -191,10 +191,12 @@ export default function Home() {
 
   return (
     <PublicLayoutShell>
+      {/* 🛡️ CORE HERO STRUCTURE */}
       <HeroSection data={heroData as any} />
+      <FoundersSection founders={leadership} loading={loadingLeadership} />
 
       {partnerMarquee.pRow1.length > 0 && (
-        <section className="relative overflow-hidden z-20 -mt-12">
+        <section className="relative overflow-hidden z-20 -mt-8">
           <div className="relative">
              <GlassSurface className="h-28 flex items-center border-x-0 rounded-none bg-background/30 backdrop-blur-xl border-y border-border/40 group">
                 <div className="flex animate-marquee whitespace-nowrap gap-16 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all duration-500">
@@ -205,7 +207,7 @@ export default function Home() {
                       target="_blank"
                       className="inline-flex items-center gap-6 group/logo px-8 transition-all hover:scale-105"
                     >
-                      <div className="relative w-32 h-14 grayscale opacity-40 group-hover/logo:grayscale-0 group-hover/logo:opacity-100 transition-all duration-700">
+                      <div className="relative w-32 h-14 grayscale opacity-40 group/logo:grayscale-0 group/logo:opacity-100 transition-all duration-700">
                         {p.logo && (
                           <Image 
                             src={p.logo} 
@@ -318,8 +320,6 @@ export default function Home() {
           )}
         </div>
       </section>
-
-      <FoundersSection founders={leadership} loading={loadingLeadership} />
 
       <ReadyToInnovate />
     </PublicLayoutShell>

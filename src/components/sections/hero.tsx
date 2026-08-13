@@ -30,60 +30,59 @@ const DEFAULT_HERO: HeroData = {
 };
 
 export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null }) {
-  // Hardening: Fallback to default if data is null from Firestore (Registry Handshake)
+  // Hardening: Fallback to default if data is null from Firestore
   const hero = data || DEFAULT_HERO;
+  const titleLines = (hero.title || DEFAULT_HERO.title).split('\n');
 
   if (hero.isVisible === false) return null;
 
   return (
-    <section className="relative pt-48 pb-32 px-6 overflow-hidden min-h-[90vh] flex items-center">
+    <section className="relative pt-32 pb-12 px-6 overflow-hidden flex items-center min-h-[85vh]">
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         
-        {/* Text Content */}
+        {/* Left Column: Narrative Mesh */}
         <div className="space-y-12 animate-fade-in-up z-10 text-center lg:text-left">
-          <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-xs font-black uppercase tracking-[0.3em] text-primary">
+          <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
             Operational Intelligence Mesh V8.0
           </div>
           
-          <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.85] text-gradient">
-            {(hero.title || DEFAULT_HERO.title).split('\n').map((line, i, arr) => (
-              <React.Fragment key={i}>
-                {line}
-                {i < arr.length - 1 && <br />}
-              </React.Fragment>
+          <h1 className="text-5xl md:text-[5.5rem] font-black tracking-tighter leading-[0.9] flex flex-col">
+            {titleLines.slice(0, -1).map((line, i) => (
+              <span key={i} className="text-foreground">{line}</span>
             ))}
+            <span className="text-apn-lime">{titleLines[titleLines.length - 1]}</span>
           </h1>
           
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
+          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
             {hero.subtitle || DEFAULT_HERO.subtitle}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6 pt-8">
+          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
             <Link href={hero.primaryCtaLink || DEFAULT_HERO.primaryCtaLink}>
-              <GlassButton className="px-12 py-5 bg-primary text-primary-foreground border-primary shadow-primary/40 text-sm h-auto">
+              <GlassButton className="px-10 h-14 bg-primary text-primary-foreground border-primary shadow-primary/40 text-xs rounded-2xl">
                 {hero.primaryCtaText || DEFAULT_HERO.primaryCtaText}
               </GlassButton>
             </Link>
             <Link href={hero.secondaryCtaLink || DEFAULT_HERO.secondaryCtaLink}>
-              <GlassButton className="px-12 py-5 bg-white/5 text-foreground border-white/10 text-sm gap-3 h-auto group">
+              <GlassButton className="px-10 h-14 bg-white/5 text-foreground border-white/10 text-xs gap-2 group rounded-2xl">
                 {hero.secondaryCtaText || DEFAULT_HERO.secondaryCtaText} 
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </GlassButton>
             </Link>
           </div>
         </div>
 
-        {/* Animation Node */}
-        <div className="relative h-[400px] lg:h-[600px] w-full flex items-center justify-center">
-           <div className="absolute inset-0 bg-primary/5 rounded-[4rem] blur-3xl opacity-20" />
-           <HeroAnimation preset={hero.animationPreset || DEFAULT_HERO.animationPreset} className="scale-125" />
+        {/* Right Column: Visual Mesh */}
+        <div className="relative h-[350px] lg:h-[550px] w-full flex items-center justify-center">
+           <div className="absolute inset-0 bg-primary/5 rounded-[4rem] blur-3xl opacity-10" />
+           <HeroAnimation preset={hero.animationPreset || DEFAULT_HERO.animationPreset} className="scale-110" />
            
            {/* Visual Indicators */}
-           <div className="absolute top-1/4 -right-4 p-4 glass-card border-accent/30 rounded-2xl animate-bounce duration-3000 hidden xl:block">
-              <Zap className="w-6 h-6 text-accent" />
+           <div className="absolute top-1/4 right-0 p-3 glass-card border-accent/20 rounded-2xl animate-bounce duration-3000 hidden xl:block">
+              <Zap className="w-5 h-5 text-accent" />
            </div>
-           <div className="absolute bottom-1/4 -left-4 p-4 glass-card border-success/30 rounded-2xl animate-bounce delay-1000 duration-3000 hidden xl:block">
-              <CheckCircle2 className="w-6 h-6 text-success" />
+           <div className="absolute bottom-1/4 left-0 p-3 glass-card border-success/20 rounded-2xl animate-bounce delay-1000 duration-3000 hidden xl:block">
+              <CheckCircle2 className="w-5 h-5 text-success" />
            </div>
         </div>
       </div>

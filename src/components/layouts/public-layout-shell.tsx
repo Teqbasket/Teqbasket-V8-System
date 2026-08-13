@@ -48,20 +48,20 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       {/* Global Atmospheric Mesh */}
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
 
-      {/* Primary Navigation Ribbon */}
+      {/* Primary Navigation Ribbon - THIN NODE (h-16) */}
       <GlassNav className={cn(
-        "px-6 h-20 flex items-center justify-between border-t-0 border-x-0 transition-all duration-500",
-        isScrolled ? "bg-background/80 backdrop-blur-2xl py-4 shadow-xl" : "bg-transparent border-transparent py-6"
+        "px-6 h-16 flex items-center justify-between border-t-0 border-x-0 transition-all duration-500",
+        isScrolled ? "bg-background/80 backdrop-blur-2xl py-2 shadow-xl" : "bg-transparent border-transparent py-4"
       )}>
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-8">
           {/* Logo Node */}
           <Link href="/" className="flex items-center gap-3 group cursor-pointer shrink-0" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-              <Cpu className="text-primary-foreground w-6 h-6" />
+            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
+              <Cpu className="text-primary-foreground w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-black text-xl tracking-tighter leading-none">APN WebWorks</span>
-              <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Business OS</span>
+              <span className="font-black text-lg tracking-tighter leading-none">APN WebWorks</span>
+              <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em] mt-0.5">Business OS</span>
             </div>
           </Link>
           
@@ -91,7 +91,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
               <ThemeToggle />
             </div>
             
-            <div className="h-8 w-[1px] bg-border/50 mx-2 hidden lg:block" />
+            <div className="h-6 w-[1px] bg-border/50 mx-2 hidden lg:block" />
 
             <Link href="/dashboard" className="hidden sm:block">
               <button className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors px-4">
@@ -100,7 +100,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <Link href="/bookings/new">
-              <GlassButton className="px-6 sm:px-8 h-10 sm:h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-[10px] gap-2">
+              <GlassButton className="px-6 h-10 bg-primary text-primary-foreground border-primary shadow-primary/20 text-[10px] gap-2 rounded-xl">
                 <span className="hidden xs:inline">Request Deployment</span>
                 <span className="xs:hidden">Quote</span>
                 <ChevronRight className="w-3.5 h-3.5" />
