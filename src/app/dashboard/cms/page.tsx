@@ -40,7 +40,10 @@ import {
   Twitter,
   Github,
   CheckCircle2,
-  Trash
+  Trash,
+  ClipboardList,
+  Target,
+  ListTodo
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -76,6 +79,7 @@ const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM'; label: string; icon: any; 
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
+  { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'TEAM', label: 'The Collective', icon: Users, desc: 'Public identity nodes (Team).' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
@@ -138,9 +142,9 @@ export default function CMSArchitect() {
     isPublic: false,
     displayOrder: 0,
     socialLinks: {
-      linkedin: staffMembers?.socialLinks?.linkedin || '',
-      twitter: staffMembers?.socialLinks?.twitter || '',
-      github: staffMembers?.socialLinks?.github || ''
+      linkedin: '',
+      twitter: '',
+      github: ''
     }
   });
 
@@ -419,7 +423,7 @@ export default function CMSArchitect() {
                    <Eye className="w-4 h-4" /> Live Orchestration Preview
                  </h4>
                  
-                 <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12 overflow-hidden">
+                 <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12">
                     <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
                     <div className="grid grid-cols-1 gap-12 relative z-10">
                        <div className="space-y-6">
@@ -592,20 +596,36 @@ export default function CMSArchitect() {
                 </div>
              </div>
 
-             {/* Industry-specific Popup Details */}
-             {form.category === 'INDUSTRY' && (
+             {/* Specialized Metadata for specific categories */}
+             {(form.category === 'INDUSTRY' || form.category === 'REQUIREMENT') && (
                 <div className="space-y-4 p-6 bg-primary/5 rounded-[2rem] border border-primary/10 animate-fade-in-up">
-                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Industry Vertical Intelligence</h4>
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     {form.category === 'INDUSTRY' ? <Briefcase className="w-4 h-4" /> : <ListTodo className="w-4 h-4" />} 
+                     {form.category === 'INDUSTRY' ? 'Industry Vertical Intelligence' : 'Requirement Narrative'}
+                   </h4>
                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Popup Capabilities (Comma Separated)</Label>
-                      <Input 
-                        placeholder="e.g. ERP Integration, AI Forecasting, Real-time Telemetry" 
-                        value={form.metadata?.capabilities?.join(', ') || ''} 
-                        onChange={e => setForm({
-                          ...form, 
-                          metadata: { ...form.metadata, capabilities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }
-                        })} 
-                      />
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                        {form.category === 'INDUSTRY' ? 'Popup Capabilities (Comma Separated)' : 'Explanation Popup Narrative'}
+                      </Label>
+                      {form.category === 'INDUSTRY' ? (
+                        <Input 
+                          placeholder="e.g. ERP Integration, AI Forecasting, Real-time Telemetry" 
+                          value={form.metadata?.capabilities?.join(', ') || ''} 
+                          onChange={e => setForm({
+                            ...form, 
+                            metadata: { ...form.metadata, capabilities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }
+                          })} 
+                        />
+                      ) : (
+                        <Textarea 
+                          placeholder="Describe why this requirement is critical..." 
+                          value={form.metadata?.explanation || ''} 
+                          onChange={e => setForm({
+                            ...form, 
+                            metadata: { ...form.metadata, explanation: e.target.value }
+                          })} 
+                        />
+                      )}
                       <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mt-1">These nodes will propagate to the interactive hover popups on the public origin.</p>
                    </div>
                 </div>
@@ -613,7 +633,7 @@ export default function CMSArchitect() {
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brand Node (Logo/Image URL)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brand Node (Icon/Logo/Image URL)</Label>
                    <div className="relative">
                       <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                       <Input placeholder="https://..." value={form.image} onChange={e => setForm({...form, image: e.target.value})} className="pl-12" />
@@ -629,7 +649,7 @@ export default function CMSArchitect() {
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative (Summary)</Label>
                 <Textarea placeholder="Define technical objectives..." className="min-h-[100px] rounded-2xl" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
              </div>
 

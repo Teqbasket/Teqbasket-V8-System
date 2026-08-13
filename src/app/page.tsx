@@ -33,6 +33,7 @@ import { HeroSection } from '@/components/sections/hero';
 import { FoundersSection } from '@/components/sections/founders';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
+import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -71,13 +72,23 @@ export default function Home() {
     [orderBy('displayOrder', 'asc')]
   );
 
-  // 4. Synchronize Partner Portfolio
+  // 4. Synchronize Onboarding Requirements Mesh
+  const { data: requirements, loading: loadingRequirements } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'REQUIREMENT'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 5. Synchronize Partner Portfolio
   const { data: allProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
 
-  // 5. Synchronize Technology Stack Mesh
+  // 6. Synchronize Technology Stack Mesh
   const { data: techStack } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -88,7 +99,7 @@ export default function Home() {
     ]
   );
 
-  // 6. Synchronize Leadership Mesh
+  // 7. Synchronize Leadership Mesh
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
     [
@@ -99,7 +110,7 @@ export default function Home() {
     ]
   );
 
-  // 7. Synchronize Hero Node
+  // 8. Synchronize Hero Node
   const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
@@ -275,6 +286,12 @@ export default function Home() {
         <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
       ) : (
         <IndustriesShowcase industries={industries} />
+      )}
+
+      {loadingRequirements ? (
+        <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+      ) : (
+        <RequirementsShowcase requirements={requirements} />
       )}
 
       <section className="py-32 relative" id="solutions">
