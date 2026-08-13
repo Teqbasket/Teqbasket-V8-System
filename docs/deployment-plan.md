@@ -41,9 +41,9 @@ The application utilizes **PM2** for production process stabilization.
 - **Authentication**: Ensure Google and Email/Password providers are active in the Identity Mesh. Add all subdomains to "Authorized Domains".
 
 ## 5. Domain & SSL
-- **DNS**: Managed via Cloudflare.
+- **DNS**: Managed via Cloudflare. Refer to `docs/dns-propagation-checklist.md` for clinical record mappings.
 - **SSL**: Cloudflare "Full (Strict)" mode required.
-- **Reverse Proxy**: Nginx handles header propagation and WebSocket upgrades.
+- **Reverse Proxy**: Nginx handles header propagation and WebSocket upgrades. See `deployment/nginx/apn-business-os.conf`.
 
 ## 6. Deployment Protocol
 1. **Validation**: Execute `npm run build` locally to verify bundle integrity.
@@ -59,4 +59,4 @@ The application utilizes **PM2** for production process stabilization.
 - Check Cloud Logging for any anomalous technical exceptions.
 
 ---
-*Authorized by APN DevOps Kernel • Revision 1.1.0*
+*Authorized by APN DevOps Kernel • Revision 1.2.0*
