@@ -55,17 +55,17 @@
 
   .dark {
     /* DERIVED SEMANTIC TOKENS - DARK NODE */
-    --background: 212 82% 3%;
+    --background: 212 82% 4%;
     --foreground: 210 40% 98%;
 
-    --card: 212 82% 5%;
+    --card: 212 82% 6%;
     --card-foreground: var(--foreground);
 
     /* Shift primary for contrast in dark mode */
-    --primary: 212 82% 65%; 
-    --primary-foreground: 212 82% 10%;
+    --primary: 212 82% 70%; 
+    --primary-foreground: 212 82% 5%;
 
-    --secondary: 212 40% 15%;
+    --secondary: 212 40% 12%;
     --secondary-foreground: var(--foreground);
 
     --accent: var(--apn-cyan);
@@ -82,9 +82,9 @@
     --ring: var(--apn-cyan);
 
     --surface: var(--card);
-    --glass-bg: 212 82% 6% / 0.7;
-    --glass-border: 212 40% 30% / 0.4;
-    --glass-shadow: 0 0% 0% / 0.5;
+    --glass-bg: 212 82% 6% / 0.75;
+    --glass-border: 212 40% 30% / 0.5;
+    --glass-shadow: 0 0% 0% / 0.6;
   }
 }
 
@@ -123,6 +123,10 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-apn-navy via-apn-cyan to-apn-lime animate-gradient-text;
+  }
+  
+  .dark .text-gradient {
+    @apply from-white via-apn-cyan to-apn-lime;
   }
 
   .glass-border-cyan {

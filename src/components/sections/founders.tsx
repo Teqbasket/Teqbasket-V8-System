@@ -60,7 +60,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-4 md:p-6 flex items-center gap-5 rounded-[2rem] border-primary/5 hover:border-primary/30 hover:bg-background/80 hover:-translate-y-1 transition-all duration-500 shadow-xl hover:shadow-primary/10">
+              <GlassCard className="group p-4 md:p-6 flex items-center gap-5 rounded-[2rem] border-primary/5 hover:border-primary/30 hover:bg-background/80 dark:hover:bg-card/80 hover:-translate-y-1 transition-all duration-500 shadow-xl hover:shadow-primary/10">
                 <Avatar className="h-14 w-14 md:h-16 md:w-16 rounded-2xl border-2 border-primary/10 overflow-hidden shrink-0 shadow-inner">
                   <AvatarImage 
                     src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
@@ -72,7 +72,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 </Avatar>
                 
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-black text-base md:text-lg tracking-tight truncate leading-none mb-1.5 group-hover:text-primary transition-colors">
+                  <h4 className="font-black text-base md:text-lg tracking-tight truncate leading-none mb-1.5 group-hover:text-primary transition-colors text-foreground">
                     {founder.name}
                   </h4>
                   <p className="text-[9px] font-black uppercase text-primary/60 tracking-widest truncate">

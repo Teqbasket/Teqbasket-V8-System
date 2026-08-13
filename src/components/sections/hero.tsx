@@ -47,13 +47,13 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
         
         {/* Left Column: Narrative Mesh */}
         <div className="space-y-10 animate-fade-in-up z-10 text-center lg:text-left">
-          <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
+          <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/80 dark:text-primary/60">
             {hero.badge || DEFAULT_HERO.badge}
           </div>
           
-          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tighter leading-[1.1] md:leading-[1] flex flex-col">
+          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tighter leading-[1.1] md:leading-[1] flex flex-col text-foreground">
             {titleLines.slice(0, -1).map((line, i) => (
-              <span key={i} className="text-foreground">{line}</span>
+              <span key={i}>{line}</span>
             ))}
             <span className="text-apn-lime">{titleLines[titleLines.length - 1]}</span>
           </h1>
@@ -69,7 +69,7 @@ export function HeroSection({ data = DEFAULT_HERO }: { data?: HeroData | null })
               </GlassButton>
             </Link>
             <Link href={hero.secondaryCtaLink || DEFAULT_HERO.secondaryCtaLink}>
-              <GlassButton className="px-10 h-14 bg-white/5 text-foreground border-white/10 text-xs gap-2 group rounded-2xl">
+              <GlassButton className="px-10 h-14 bg-secondary/50 dark:bg-white/5 text-foreground border-border dark:border-white/10 text-xs gap-2 group rounded-2xl">
                 {hero.secondaryCtaText || DEFAULT_HERO.secondaryCtaText} 
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </GlassButton>
