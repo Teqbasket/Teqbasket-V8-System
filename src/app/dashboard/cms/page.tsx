@@ -28,7 +28,9 @@ import {
   Cpu,
   Lightbulb,
   Binary,
-  Wrench
+  Wrench,
+  Link as LinkIcon,
+  Eye
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -46,6 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -56,10 +59,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
+  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
-  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
@@ -75,9 +78,18 @@ export default function CMSArchitect() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+  
   const [form, setForm] = useState({
-    title: '', slug: '', description: '', category: 'SYSTEM' as ManagedCategory,
-    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '',
+    title: '', 
+    slug: '', 
+    description: '', 
+    category: 'SYSTEM' as ManagedCategory,
+    status: 'draft' as ManagedStatus, 
+    displayOrder: 0, 
+    icon: 'Cpu', 
+    image: '',
+    websiteUrl: '',
+    isPublic: true,
     seo: { title: '', description: '', keywords: '' },
     body: { html: '', css: '' }
   });
@@ -85,21 +97,49 @@ export default function CMSArchitect() {
   const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
 
   const filteredNodes = useMemo(() => {
-    return allNodes.filter(n => n.category === activeTab && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
+    return allNodes.filter(n => 
+      n.category === activeTab && 
+      (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
   }, [allNodes, activeTab, searchQuery]);
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     if (node) {
       setSelectedNode(node);
       setForm({
-        title: node.title, slug: node.slug, description: node.description, category: node.category,
-        status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
-        seo: { title: node.seo?.title || '', description: node.seo?.description || '', keywords: node.seo?.keywords?.join(', ') || '' },
+        title: node.title, 
+        slug: node.slug, 
+        description: node.description, 
+        category: node.category,
+        status: node.status, 
+        displayOrder: node.displayOrder || 0, 
+        icon: node.icon || 'Cpu', 
+        image: node.image || '',
+        websiteUrl: node.websiteUrl || '',
+        isPublic: node.isPublic ?? true,
+        seo: { 
+          title: node.seo?.title || '', 
+          description: node.seo?.description || '', 
+          keywords: node.seo?.keywords?.join(', ') || '' 
+        },
         body: node.body || { html: '', css: '' }
       });
     } else {
       setSelectedNode(null);
-      setForm({ title: '', slug: '', description: '', category: activeTab, status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' } });
+      setForm({ 
+        title: '', 
+        slug: '', 
+        description: '', 
+        category: activeTab, 
+        status: 'draft', 
+        displayOrder: 0, 
+        icon: 'Cpu', 
+        image: '', 
+        websiteUrl: '',
+        isPublic: true,
+        seo: { title: '', description: '', keywords: '' }, 
+        body: { html: '', css: '' } 
+      });
     }
     setIsDialogOpen(true);
   };
@@ -109,7 +149,8 @@ export default function CMSArchitect() {
     setIsProcessing('save');
     try {
       const payload = {
-        ...form, id: selectedNode?.id,
+        ...form, 
+        id: selectedNode?.id,
         seo: { ...form.seo, keywords: form.seo.keywords.split(',').map(k => k.trim()).filter(Boolean) }
       };
       const result = await stabilizeManagedNode(payload as any);
@@ -132,7 +173,7 @@ export default function CMSArchitect() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and business systems.</p>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl"><Plus className="w-5 h-5" /> Initialize Node</Button>
       </div>
@@ -140,7 +181,9 @@ export default function CMSArchitect() {
       <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as ManagedCategory)} className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           {CMS_CATEGORIES.map(cat => (
-            <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2"><cat.icon className="w-4 h-4" /> {cat.label}</TabsTrigger>
+            <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
+              <cat.icon className="w-4 h-4" /> {cat.label}
+            </TabsTrigger>
           ))}
         </TabsList>
 
@@ -149,12 +192,32 @@ export default function CMSArchitect() {
             {filteredNodes.map((node) => (
               <Card key={node.id} className="border-none glass-card overflow-hidden group hover:scale-[1.02] transition-all duration-500">
                 <div className="h-40 bg-secondary/20 relative">
-                  {node.image && <Image src={node.image} fill className="object-cover grayscale group-hover:grayscale-0 transition-all" alt="" />}
-                  <div className="absolute top-4 right-4 z-10"><StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} /></div>
+                  {node.image ? (
+                    <Image src={node.image} fill className="object-cover grayscale group-hover:grayscale-0 transition-all" alt="" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center opacity-10">
+                       <Database className="w-20 h-20" />
+                    </div>
+                  )}
+                  <div className="absolute top-4 right-4 z-10 flex gap-2">
+                    {!node.isPublic && <Badge variant="destructive" className="text-[7px]">PRIVATE</Badge>}
+                    <StatusIndicator status={node.status === 'published' ? 'success' : 'pending'} label={node.status} />
+                  </div>
                 </div>
                 <CardContent className="p-8">
-                  <h3 className="text-2xl font-black tracking-tight truncate group-hover:text-primary transition-colors">{node.title}</h3>
-                  <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest mt-1">/{node.slug}</p>
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="space-y-1">
+                      <h3 className="text-2xl font-black tracking-tight truncate group-hover:text-primary transition-colors">{node.title}</h3>
+                      <p className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest">Token: {node.displayId}</p>
+                    </div>
+                  </div>
+                  
+                  {node.websiteUrl && (
+                    <a href={node.websiteUrl} target="_blank" className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-primary hover:underline mb-4">
+                      Official URL <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+
                   <div className="flex items-center justify-between pt-6 mt-6 border-t border-border/10">
                     <div className="flex gap-2">
                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(node)} className="rounded-xl text-primary"><Edit3 className="w-4 h-4" /></Button>
@@ -163,15 +226,10 @@ export default function CMSArchitect() {
                              <Code className="w-4 h-4" />
                           </Button>
                        </Link>
-                       {['SYSTEM', 'SERVICE', 'SOLUTION', 'INDUSTRY', 'TECHNOLOGY'].includes(activeTab) && (
-                         <Link href={`/${activeTab.toLowerCase()}s/${node.slug}`} target="_blank">
-                           <Button variant="ghost" size="icon" className="rounded-xl text-muted-foreground hover:text-primary">
-                             <Globe className="w-4 h-4" />
-                           </Button>
-                         </Link>
-                       )}
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">{isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}</Button>
+                    <Button variant="ghost" size="icon" onClick={() => handlePublish(node.id, node.status !== 'published')} disabled={isProcessing === node.id} className="rounded-xl">
+                      {isProcessing === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : node.status === 'published' ? <EyeOff className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -193,22 +251,62 @@ export default function CMSArchitect() {
                 <div className="space-y-4">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Entity Title</Label>
                    <Input value={form.title} onChange={e => setForm({...form, title: e.target.value, slug: e.target.value.toLowerCase().replace(/ /g, '-')})} />
+                   
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Slug</Label>
                    <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" />
                 </div>
                 <div className="space-y-4">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Category</Label>
-                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CMS_CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent></Select>
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Status</Label>
-                   <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">LIVE</SelectItem></SelectContent></Select>
+                   <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-2xl">{CMS_CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent></Select>
+                   
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Status</Label>
+                        <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">LIVE</SelectItem></SelectContent></Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Order</Label>
+                         <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} />
+                      </div>
+                   </div>
                 </div>
              </div>
-             <Textarea placeholder="Mission Narrative..." className="min-h-[100px]" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brand Node (Logo/Image URL)</Label>
+                   <div className="relative">
+                      <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                      <Input placeholder="https://..." value={form.image} onChange={e => setForm({...form, image: e.target.value})} className="pl-12" />
+                   </div>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Official Website URL</Label>
+                   <div className="relative">
+                      <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                      <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} className="pl-12" />
+                   </div>
+                </div>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Narrative</Label>
+                <Textarea placeholder="Define technical objectives..." className="min-h-[100px] rounded-2xl" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
+             </div>
+
+             <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
+                <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase tracking-widest">Global Visibility</p>
+                   <p className="text-[8px] font-bold text-muted-foreground uppercase">Enable public propagation for this node</p>
+                </div>
+                <Switch checked={form.isPublic} onCheckedChange={c => setForm({...form, isPublic: c})} />
+             </div>
+
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><SearchCode className="w-4 h-4" /> SEO Intelligence</h4>
-                <div className="space-y-4">
-                  <Input placeholder="SEO Title" value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
-                  <Input placeholder="Keywords (comma separated)" value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <Input placeholder="SEO Title Override" value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
+                   <Input placeholder="Keywords (comma separated)" value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} />
                 </div>
              </div>
           </div>

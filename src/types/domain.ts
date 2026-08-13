@@ -414,6 +414,8 @@ export interface ManagedContentNode extends BaseEntity {
   displayOrder: number;
   icon?: string;
   image?: string;
+  websiteUrl?: string; // Specific for TECHNOLOGY/TOOL nodes
+  isPublic: boolean; // Granular visibility control
   seo: SEOMetadata;
   body: ContentPayload;
   version: number;
