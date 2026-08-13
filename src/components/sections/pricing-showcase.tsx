@@ -1,7 +1,6 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
 import { 
   CheckCircle2, 
   ChevronRight, 
@@ -11,8 +10,8 @@ import {
   CreditCard 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassButton, GlassSurface } from '@/components/shared/glass';
-import { Badge } from '@/components/ui/badge';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { BookingModal } from '@/components/modals/booking-modal';
 import type { ManagedStatus } from '@/types/domain';
 
 interface Package {
@@ -34,6 +33,14 @@ interface PricingShowcaseProps {
 }
 
 export function PricingShowcase({ packages, loading }: PricingShowcaseProps) {
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleGetStarted = (packageId: string) => {
+    setSelectedPackageId(packageId);
+    setIsModalOpen(true);
+  };
+
   if (loading) {
     return (
       <section className="py-32 flex justify-center">
@@ -103,15 +110,16 @@ export function PricingShowcase({ packages, loading }: PricingShowcaseProps) {
                 </ul>
               </div>
 
-              <Link href="/bookings/new" className="w-full">
-                <GlassButton className={cn(
+              <GlassButton 
+                onClick={() => handleGetStarted(pkg.id)}
+                className={cn(
                   "w-full h-14 rounded-2xl text-[10px] shadow-2xl",
                   pkg.isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5"
-                )}>
-                  {pkg.ctaText || 'Initialize Discovery'}
-                  <ChevronRight className="w-4 h-4 ml-2" />
-                </GlassButton>
-              </Link>
+                )}
+              >
+                {pkg.ctaText || 'Initialize Discovery'}
+                <ChevronRight className="w-4 h-4 ml-2" />
+              </GlassButton>
             </GlassCard>
           ))}
         </div>
@@ -132,6 +140,13 @@ export function PricingShowcase({ packages, loading }: PricingShowcaseProps) {
            </div>
         </div>
       </div>
+
+      {/* Shared Booking Wizard Modal */}
+      <BookingModal 
+        isOpen={isModalOpen} 
+        onOpenChange={setIsModalOpen} 
+        packageId={selectedPackageId || undefined} 
+      />
     </section>
   );
 }
