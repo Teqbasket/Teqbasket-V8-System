@@ -5,6 +5,7 @@ import { dispatchSms } from '@/services/sms/kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { NOTIFICATION_TEMPLATES } from './templates';
 import { parseTemplate } from '@/lib/template-parser';
+import { getAbsolutePortalUrl, getProjectLink, getInvoiceLink, getAgreementLink, getTaskLink } from '@/lib/portal-urls';
 import type { NotificationEvent, NotificationChannel, NotificationSeverity, SmsEvent } from '@/types/domain';
 import * as admin from 'firebase-admin';
 
@@ -42,18 +43,23 @@ export async function dispatchNotification(
 
     const profile = userDoc.data()!;
     const prefs = profile.notificationPreferences || { email: true, inApp: true, sms: false };
+    const isClient = profile.roles?.includes('CLIENT');
 
-    // 3. Synthesize Secure Deep-Link if missing
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
+    // 3. Synthesize Secure Deep-Link if missing using the Portal URL builder
     if (!payload.secure_link && payload.resource && payload.resourceId) {
-      let path = '/dashboard';
-      if (payload.resource === 'projects') path = `/dashboard/projects/${payload.resourceId}`;
-      else if (payload.resource === 'invoices') path = `/dashboard/finances/invoices/${payload.resourceId}`;
-      else if (payload.resource === 'agreements') path = `/dashboard/agreements/${payload.resourceId}`;
-      else if (payload.resource === 'tasks' && payload.projectId) path = `/dashboard/projects/${payload.projectId}`;
-      else if (payload.resource === 'bookings') path = `/dashboard/bookings`;
-      
-      payload.secure_link = `${appUrl}${path}`;
+      if (payload.resource === 'projects') {
+        payload.secure_link = getProjectLink(payload.resourceId, isClient);
+      } else if (payload.resource === 'invoices') {
+        payload.secure_link = getInvoiceLink(payload.resourceId, isClient);
+      } else if (payload.resource === 'agreements') {
+        payload.secure_link = getAgreementLink(payload.resourceId, isClient);
+      } else if (payload.resource === 'tasks' && payload.projectId) {
+        payload.secure_link = getTaskLink(payload.projectId, payload.resourceId, isClient);
+      } else if (payload.resource === 'bookings') {
+        payload.secure_link = getAbsolutePortalUrl(isClient ? 'CLIENT' : 'COO', '/dashboard/bookings');
+      } else {
+        payload.secure_link = getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CORETEAM', '/dashboard');
+      }
     }
 
     // 4. Resolve Template (Dynamic DB Registry -> Static Fallback)

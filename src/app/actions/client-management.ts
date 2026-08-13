@@ -5,6 +5,7 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
+import { getInviteLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -55,7 +56,7 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
     });
 
     // 3. Dispatch Branded Welcome Handshake
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002'}/auth/accept-invite?token=${token}`;
+    const inviteLink = getInviteLink(token);
     
     await sendEmail(
       clientData.email,

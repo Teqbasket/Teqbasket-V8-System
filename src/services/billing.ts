@@ -1,7 +1,7 @@
-
 import 'server-only';
 import Stripe from 'stripe';
 import { env } from '@/core/config/env';
+import { getAbsolutePortalUrl, getInvoiceLink, getBookingUrl } from '@/lib/portal-urls';
 
 /**
  * APN Business OS - Billing & Stripe Kernel
@@ -25,8 +25,6 @@ export async function createBookingCheckoutSession(params: {
   }
 
   try {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
-
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -44,8 +42,8 @@ export async function createBookingCheckoutSession(params: {
       ],
       mode: 'payment',
       customer_email: params.customerEmail,
-      success_url: `${appUrl}/bookings/success?session_id={CHECKOUT_SESSION_ID}&id=${params.bookingId}`,
-      cancel_url: `${appUrl}/bookings/new?canceled=true`,
+      success_url: `${getBookingUrl({ success: true, id: params.bookingId })}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: getBookingUrl({ canceled: true }),
       metadata: {
         bookingId: params.bookingId,
         nodeType: 'BKG_ADVANCE_DEPOSIT',
@@ -79,8 +77,6 @@ export async function createInvoiceCheckoutSession(params: {
   }
 
   try {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
-
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -98,8 +94,8 @@ export async function createInvoiceCheckoutSession(params: {
       ],
       mode: 'payment',
       customer_email: params.customerEmail,
-      success_url: `${appUrl}/dashboard/finances/invoices/${params.invoiceId}?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/dashboard/finances/invoices/${params.invoiceId}?canceled=true`,
+      success_url: `${getInvoiceLink(params.invoiceId, true)}?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${getInvoiceLink(params.invoiceId, true)}?canceled=true`,
       metadata: {
         invoiceId: params.invoiceId,
         displayId: params.displayId,

@@ -9,6 +9,7 @@ import { sendEmail } from '@/services/mail';
 import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { env } from '@/core/config/env';
+import { getInviteLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -180,8 +181,7 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     });
 
     // 3. Propagation Synthesis
-    const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
-    const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
+    const inviteLink = getInviteLink(token);
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
@@ -254,8 +254,7 @@ export async function resendInvitation(adminUid: string, token: string) {
     const data = inviteDoc.data()!;
     if (data.status === 'stabilized') throw new Error('Identity already stabilized.');
 
-    const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:6000';
-    const inviteLink = `${appUrl}/auth/accept-invite?token=${token}`;
+    const inviteLink = getInviteLink(token);
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">

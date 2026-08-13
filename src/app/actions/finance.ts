@@ -10,6 +10,7 @@ import { createInvoiceCheckoutSession } from '@/services/billing';
 import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
+import { getInvoiceLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
@@ -296,8 +297,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
       recipient: client.email
     };
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
-    const payLink = `${appUrl}/dashboard/finances/invoices/${invoiceId}`;
+    const payLink = getInvoiceLink(invoiceId, true); // Identity-aware link for the client
 
     const isReceipt = invoice.status === 'PAID';
     const subject = isReceipt 
