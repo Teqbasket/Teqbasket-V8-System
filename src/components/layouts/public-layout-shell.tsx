@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import { GlassNav, GlassButton, GlassPanel } from '@/components/shared/glass';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { PublicFooter } from './public-footer';
 
 /**
  * APN Public Layout Shell
@@ -174,28 +175,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Registry Footer */}
-      <footer className="py-24 border-t border-border/30 bg-background/50 backdrop-blur-3xl relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-12 relative z-10">
-          <Link href="/" className="flex items-center gap-3 group cursor-pointer shrink-0">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black tracking-tighter leading-none text-xl">APN WebWorks</span>
-              <span className="text-[9px] font-black text-primary uppercase tracking-[0.4em] mt-1">Ecosystem Hub</span>
-            </div>
-          </Link>
-          
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">&copy; {new Date().getFullYear()} APN GLOBAL • FORENSIC BUSINESS OS</p>
-          
-          <div className="flex gap-10 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-            <Link href="/legal/privacy-policy" className="hover:text-primary transition-colors">Privacy</Link>
-            <Link href="/legal/terms-and-conditions" className="hover:text-primary transition-colors">Terms</Link>
-            <Link href="/legal/cookie-policy" className="hover:text-primary transition-colors">Cookies</Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

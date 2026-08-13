@@ -54,7 +54,11 @@ import {
   RefreshCcw,
   Sliders,
   Type,
-  AlignLeft
+  AlignLeft,
+  LayoutTemplate,
+  Mail,
+  Phone,
+  MapPin
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -119,7 +123,7 @@ const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = 
 ];
 
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'PARTNERS' | 'PACKAGES' | 'ASSISTANT'>('SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'PARTNERS' | 'PACKAGES' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -167,6 +171,19 @@ export default function CMSArchitect() {
     subtitle: 'Orchestrating a planetary mesh of elite services.'
   });
 
+  // --- FOOTER SYNC ---
+  const { data: footerDoc, loading: footerLoading } = useDocMesh<any>('managed_content', 'footer-configuration');
+  const [footerForm, setFooterForm] = useState({
+    description: '',
+    email: '',
+    phone: '',
+    socials: {
+      linkedin: '',
+      twitter: '',
+      github: ''
+    }
+  });
+
   React.useEffect(() => {
     if (heroDoc) {
       setHeroForm({
@@ -188,7 +205,19 @@ export default function CMSArchitect() {
         subtitle: assistantDoc.subtitle || 'Orchestrating a planetary mesh.'
       });
     }
-  }, [heroDoc, assistantDoc]);
+    if (footerDoc) {
+      setFooterForm({
+        description: footerDoc.description || '',
+        email: footerDoc.email || '',
+        phone: footerDoc.phone || '',
+        socials: {
+          linkedin: footerDoc.socials?.linkedin || '',
+          twitter: footerDoc.socials?.twitter || '',
+          github: footerDoc.socials?.github || ''
+        }
+      });
+    }
+  }, [heroDoc, assistantDoc, footerDoc]);
 
   const { data: allNodes, loading } = useQueryMesh<ManagedContentNode>('managed_content');
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages', [orderBy('displayOrder', 'asc')]);
@@ -218,7 +247,7 @@ export default function CMSArchitect() {
       setSelectedNode(null);
       setForm({ 
         title: '', slug: '', description: '', 
-        category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'PARTNERS' || activeTab === 'PACKAGES' || activeTab === 'ASSISTANT') ? 'SYSTEM' : activeTab as ManagedCategory, 
+        category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'PARTNERS' || activeTab === 'PACKAGES' || activeTab === 'ASSISTANT' || activeTab === 'FOOTER') ? 'SYSTEM' : activeTab as ManagedCategory, 
         toolCategory: 'Frontend', status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {}
       });
@@ -255,15 +284,24 @@ export default function CMSArchitect() {
     if (!user) return;
     setIsProcessing('assistant');
     try {
-      // Basic SVG sanitization: remove script tags if present
       const cleanSvg = assistantForm.assistantSvg?.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, "");
-      
       await setDoc(doc(db, 'managed_content', 'assistant-configuration'), {
         ...assistantForm, 
         assistantSvg: cleanSvg,
         updatedAt: serverTimestamp()
       });
       toast({ title: "Assistant Mesh Stabilized" });
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleSaveFooter = async () => {
+    if (!user) return;
+    setIsProcessing('footer');
+    try {
+      await setDoc(doc(db, 'managed_content', 'footer-configuration'), {
+        ...footerForm, updatedAt: serverTimestamp()
+      });
+      toast({ title: "Footer Mesh Synchronized" });
     } finally { setIsProcessing(null); }
   };
 
@@ -316,10 +354,13 @@ export default function CMSArchitect() {
       <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           <TabsTrigger value="HERO" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
-            <Rocket className="w-4 h-4" /> Hero Origin
+            <Rocket className="w-4 h-4" /> Hero
           </TabsTrigger>
           <TabsTrigger value="ASSISTANT" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
-            <Bot className="w-4 h-4" /> Assistant Lab
+            <Bot className="w-4 h-4" /> Assistant
+          </TabsTrigger>
+          <TabsTrigger value="FOOTER" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
+            <LayoutTemplate className="w-4 h-4" /> Footer
           </TabsTrigger>
           {CMS_CATEGORIES.map(cat => (
             <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
@@ -327,6 +368,107 @@ export default function CMSArchitect() {
             </TabsTrigger>
           ))}
         </TabsList>
+
+        {/* FOOTER CONFIG TAB */}
+        <TabsContent value="FOOTER" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10 space-y-10">
+              <div className="space-y-2">
+                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                    <LayoutTemplate className="w-6 h-6 text-primary" /> Footer Mesh Configuration
+                 </h3>
+                 <p className="text-sm font-medium text-muted-foreground">Manage the technical baseline for the public footer.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                 <div className="space-y-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brand Narrative (Description)</Label>
+                       <Textarea 
+                        placeholder="High-fidelity integrated ecosystem..." 
+                        value={footerForm.description}
+                        onChange={e => setFooterForm({...footerForm, description: e.target.value})}
+                        className="h-32 rounded-2xl"
+                       />
+                    </div>
+                    <div className="grid grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Official Email</Label>
+                          <div className="relative">
+                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                             <Input 
+                              placeholder="hello@apn.com" 
+                              className="pl-10"
+                              value={footerForm.email}
+                              onChange={e => setFooterForm({...footerForm, email: e.target.value})}
+                             />
+                          </div>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Official Phone</Label>
+                          <div className="relative">
+                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                             <Input 
+                              placeholder="+1 (000) 000-0000" 
+                              className="pl-10"
+                              value={footerForm.phone}
+                              onChange={e => setFooterForm({...footerForm, phone: e.target.value})}
+                             />
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+
+                 <div className="space-y-6">
+                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Social Handshake Links</h4>
+                    <div className="space-y-4">
+                       <div className="space-y-1">
+                          <Label className="text-[9px] font-black uppercase tracking-widest ml-1">LinkedIn URL</Label>
+                          <div className="relative">
+                             <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                             <Input 
+                              placeholder="https://linkedin.com/company/..." 
+                              className="pl-10"
+                              value={footerForm.socials.linkedin}
+                              onChange={e => setFooterForm({...footerForm, socials: {...footerForm.socials, linkedin: e.target.value}})}
+                             />
+                          </div>
+                       </div>
+                       <div className="space-y-1">
+                          <Label className="text-[9px] font-black uppercase tracking-widest ml-1">Twitter (X) URL</Label>
+                          <div className="relative">
+                             <Twitter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                             <Input 
+                              placeholder="https://twitter.com/..." 
+                              className="pl-10"
+                              value={footerForm.socials.twitter}
+                              onChange={e => setFooterForm({...footerForm, socials: {...footerForm.socials, twitter: e.target.value}})}
+                             />
+                          </div>
+                       </div>
+                       <div className="space-y-1">
+                          <Label className="text-[9px] font-black uppercase tracking-widest ml-1">GitHub URL</Label>
+                          <div className="relative">
+                             <Github className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                             <Input 
+                              placeholder="https://github.com/..." 
+                              className="pl-10"
+                              value={footerForm.socials.github}
+                              onChange={e => setFooterForm({...footerForm, socials: {...footerForm.socials, github: e.target.value}})}
+                             />
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+              </div>
+
+              <div className="pt-8 border-t border-border/20 flex justify-end">
+                 <Button onClick={handleSaveFooter} disabled={isProcessing === 'footer'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
+                    {isProcessing === 'footer' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                    Stabilize Footer Mesh
+                 </Button>
+              </div>
+           </Card>
+        </TabsContent>
 
         {/* HERO CONFIG TAB */}
         <TabsContent value="HERO" className="animate-fade-in-up space-y-8">

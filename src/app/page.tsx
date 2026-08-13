@@ -38,6 +38,7 @@ import { RequirementsShowcase } from '@/components/sections/requirements-showcas
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { AssistantOrbit } from '@/components/sections/assistant-orbit';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
+import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -319,6 +320,8 @@ export default function Home() {
       </section>
 
       <FoundersSection founders={leadership} loading={loadingLeadership} />
+
+      <ReadyToInnovate />
     </PublicLayoutShell>
   );
 }
