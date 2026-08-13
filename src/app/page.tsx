@@ -19,7 +19,8 @@ import {
   Database,
   Cloud,
   Layers,
-  Wrench
+  Wrench,
+  Cpu
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -28,6 +29,7 @@ import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
 import { FoundersSection } from '@/components/sections/founders';
+import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -40,19 +42,29 @@ const ICON_MAP: Record<string, any> = {
  * Orchestrates the public-facing reputation mesh and technical discovery gateway.
  */
 export default function Home() {
-  // 1. Synchronize Services Mesh
+  // 1. Synchronize Systems Mesh
+  const { data: systems, loading: loadingSystems } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'SYSTEM'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 2. Synchronize Services Mesh
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'services',
     [orderBy('displayOrder', 'asc')]
   );
 
-  // 2. Synchronize Partner Portfolio
+  // 3. Synchronize Partner Portfolio
   const { data: allProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
 
-  // 3. Synchronize Technology Stack Mesh
+  // 4. Synchronize Technology Stack Mesh
   const { data: techStack } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -63,7 +75,7 @@ export default function Home() {
     ]
   );
 
-  // 4. Synchronize Leadership Mesh
+  // 5. Synchronize Leadership Mesh
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
     [
@@ -74,7 +86,7 @@ export default function Home() {
     ]
   );
 
-  // 5. Synchronize Hero Node
+  // 6. Synchronize Hero Node
   const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
@@ -149,7 +161,6 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col gap-8 relative">
-            {/* Top Row: Forward Propagation */}
             <div className="flex relative overflow-hidden h-28 group">
               <div className="flex animate-marquee whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow1.map((tech, idx) => (
@@ -176,7 +187,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Bottom Row: Reverse Propagation */}
             <div className="flex relative overflow-hidden h-28 group">
               <div className="flex animate-marquee-reverse whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
                 {techMarquee.tRow2.map((tech, idx) => (
@@ -203,7 +213,6 @@ export default function Home() {
               </div>
             </div>
             
-            {/* Visual Edge Fades */}
             <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
@@ -279,7 +288,16 @@ export default function Home() {
         </section>
       )}
 
-      {/* 4. Core Solutions Mesh Grid */}
+      {/* 4. Core Systems Showcase (Directly ABOVE Industries) */}
+      {loadingSystems ? (
+        <div className="flex items-center justify-center py-24">
+           <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        </div>
+      ) : (
+        <SystemsShowcase systems={systems} />
+      )}
+
+      {/* 5. Core Solutions Mesh Grid */}
       <section className="py-32 relative" id="solutions">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex flex-col md:flex-row items-end justify-between mb-20 gap-8">
@@ -318,7 +336,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. Leadership Mesh: The Founders */}
+      {/* 6. Leadership Mesh: The Founders */}
       <FoundersSection founders={leadership} loading={loadingLeadership} />
     </PublicLayoutShell>
   );
