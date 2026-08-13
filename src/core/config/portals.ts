@@ -2,6 +2,7 @@
  * APN Business OS - Portal Host Configuration
  * 
  * Defines the clinical mapping between corporate subdomains and internal routes.
+ * Architected for zero-latency resolution across the Cloudflare-Vercel mesh.
  */
 import { APN_PERMISSIONS, type ApnPermission } from '../security/permissions';
 
@@ -86,6 +87,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
  * APN Host Normalization & Portal Detection Utility
  * 
  * Forensicially extracts the active portal configuration from the request hostname.
+ * Robust against Cloudflare proxying and Vercel internal routing headers.
  */
 export function getPortalByHostname(hostname: string | null, rootDomain: string): PortalConfig | null {
   if (!hostname) return null;
@@ -93,7 +95,7 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
   // 1. Clinical Normalization: Lowercase and strip port identifiers
   const host = hostname.split(':')[0].toLowerCase();
   
-  // 2. Root/Origin Node Detection
+  // 2. Root/Origin Node Detection (Support Apex and WWW)
   if (host === rootDomain || host === `www.${rootDomain}`) {
     return PORTALS.ROOT;
   }
@@ -119,7 +121,7 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
 
 /**
  * Proactively determines the most appropriate portal for a user based on their roles.
- * Used for smart redirection from the root domain.
+ * Used for smart redirection from the root domain upon login.
  */
 export function getDefaultPortalForRoles(roles: string[]): PortalConfig {
   if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) return PORTALS.ADMIN;

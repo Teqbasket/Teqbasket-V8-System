@@ -31,8 +31,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!portal) {
     /**
      * UNKNOWN HOST BOUNDARY:
-     * Accessing the dashboard mesh from an unrecognized subdomain is clinically prohibited.
-     * Redirecting to the corporate apex domain.
+     * Accessing the dashboard mesh from an unrecognized subdomain or direct deployment URL 
+     * is clinically prohibited. Redirecting to the corporate apex domain.
      */
     const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
     redirect(rootUrl);
@@ -66,10 +66,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       /**
        * AUTHORIZATION Terminus:
        * Reject access and redirect to the general hub.
-       * Do not redirect to login (infinite loop risk), just move to base dashboard.
        */
       if (hostname?.includes(portal.subdomain)) {
-         // If they were on a subdomain, move them to the base root domain dashboard
+         // If they were on a subdomain, move them back to the base root domain dashboard
          const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
          redirect(rootUrl);
       } else {
