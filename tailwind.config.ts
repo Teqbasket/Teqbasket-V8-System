@@ -17,18 +17,13 @@ export default {
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
-        /* APN RAW BRAND COLORS */
+        
+        /* CENTRAL APN BRAND NODES */
         'apn-navy': 'hsl(var(--apn-navy))',
         'apn-cyan': 'hsl(var(--apn-cyan))',
         'apn-lime': 'hsl(var(--apn-lime))',
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))',
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))',
-        },
+
+        /* DERIVED SEMANTIC TOKENS */
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
@@ -36,10 +31,6 @@ export default {
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
         },
         accent: {
           DEFAULT: 'hsl(var(--accent))',
@@ -49,6 +40,10 @@ export default {
           DEFAULT: 'hsl(var(--success))',
           foreground: 'hsl(var(--success-foreground))',
         },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          foreground: 'hsl(var(--info-foreground))',
+        },
         warning: {
           DEFAULT: 'hsl(var(--warning))',
           foreground: 'hsl(var(--warning-foreground))',
@@ -56,6 +51,28 @@ export default {
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))',
+        },
+        
+        /* APN DESIGN SYSTEM EXTENSIONS */
+        surface: 'hsl(var(--surface))',
+        text: 'hsl(var(--foreground))',
+        focus: 'hsl(var(--ring))',
+        glass: {
+          DEFAULT: 'hsl(var(--glass-bg))',
+          border: 'hsl(var(--glass-border))',
+          shadow: 'hsl(var(--glass-shadow))',
+        },
+        card: {
+          DEFAULT: 'hsl(var(--card))',
+          foreground: 'hsl(var(--card-foreground))',
+        },
+        popover: {
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))',
         },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

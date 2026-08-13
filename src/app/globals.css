@@ -4,74 +4,69 @@
 
 @layer base {
   :root {
-    /* APN BRAND NODES - RAW COORDINATES */
+    /* 1. CENTRALIZED EDITABLE APN NODES (HEX -> HSL) */
     --apn-navy: 212 82% 18%;   /* #082A52 */
     --apn-cyan: 185 87% 40%;   /* #0DAFBE */
     --apn-lime: 75 74% 48%;    /* #A6D420 */
 
-    /* SEMANTIC MAPPING - LIGHT NODE */
+    /* 2. DERIVED SEMANTIC TOKENS - LIGHT NODE */
     --background: 210 40% 98%;
     --foreground: 212 82% 10%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 212 82% 10%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 212 82% 10%;
-
-    /* Brand Tokens */
+    
     --primary: var(--apn-navy);
-    --primary-foreground: 210 40% 98%;
+    --primary-foreground: var(--background);
 
     --secondary: 215 25% 90%;
     --secondary-foreground: var(--apn-navy);
 
     --accent: var(--apn-cyan);
-    --accent-foreground: 210 40% 98%;
+    --accent-foreground: var(--background);
 
     --success: var(--apn-lime);
-    --success-foreground: 212 82% 10%;
+    --success-foreground: var(--foreground);
 
     --info: var(--apn-cyan);
-    --info-foreground: 210 40% 98%;
+    --info-foreground: var(--background);
 
     --warning: 38 92% 50%;
-    --warning-foreground: 212 82% 10%;
+    --warning-foreground: var(--foreground);
 
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: var(--background);
 
     --muted: 214 20% 92%;
     --muted-foreground: 212 20% 45%;
 
     --border: 212 30% 90%;
-    --input: 212 30% 90%;
+    --input: var(--border);
     --ring: var(--apn-navy);
 
-    --radius: 1.5rem;
+    --card: 0 0% 100%;
+    --card-foreground: var(--foreground);
 
-    /* LIQUID GLASS CONSTANTS */
-    --glass-background: 210 40% 98% / 0.45;
+    /* APN DESIGN SYSTEM OVERLAYS */
+    --surface: var(--card);
+    --glass-bg: 210 40% 98% / 0.45;
     --glass-border: 212 30% 90% / 0.6;
     --glass-shadow: 212 82% 10% / 0.08;
+    
+    --radius: 1.5rem;
   }
 
   .dark {
-    /* SEMANTIC MAPPING - DARK NODE */
+    /* DERIVED SEMANTIC TOKENS - DARK NODE */
     --background: 212 82% 3%;
     --foreground: 210 40% 98%;
 
     --card: 212 82% 5%;
-    --card-foreground: 210 40% 98%;
+    --card-foreground: var(--foreground);
 
-    --popover: 212 82% 5%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 212 82% 65%;
+    /* Shift primary for contrast in dark mode */
+    --primary: 212 82% 65%; 
     --primary-foreground: 212 82% 10%;
 
     --secondary: 212 40% 15%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary-foreground: var(--foreground);
 
     --accent: var(--apn-cyan);
     --accent-foreground: 212 82% 10%;
@@ -83,11 +78,11 @@
     --muted-foreground: 212 20% 65%;
 
     --border: 212 40% 18%;
-    --input: 212 40% 18%;
+    --input: var(--border);
     --ring: var(--apn-cyan);
 
-    /* LIQUID GLASS CONSTANTS DARK */
-    --glass-background: 212 82% 6% / 0.7;
+    --surface: var(--card);
+    --glass-bg: 212 82% 6% / 0.7;
     --glass-border: 212 40% 30% / 0.4;
     --glass-shadow: 0 0% 0% / 0.5;
   }
@@ -108,7 +103,7 @@
 
 @layer utilities {
   .glass-card {
-    background-color: hsl(var(--glass-background));
+    background-color: hsl(var(--glass-bg));
     @apply backdrop-blur-xl border border-[hsl(var(--glass-border))] shadow-2xl;
     box-shadow: 0 25px 50px -12px hsl(var(--glass-shadow));
   }
@@ -127,7 +122,7 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-success animate-gradient-text;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-apn-navy via-apn-cyan to-apn-lime animate-gradient-text;
   }
 
   .glass-border-cyan {
