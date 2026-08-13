@@ -71,7 +71,13 @@ export default function Home() {
   }, [allProjects]);
 
   // Clone portfolio for seamless continuous marquee loop
-  const marqueeItems = useMemo(() => [...portfolio, ...portfolio], [portfolio]);
+  // We repeat it if count is low to ensure the animation is smooth on wide screens
+  const marqueeItems = useMemo(() => {
+    if (portfolio.length === 0) return [];
+    const baseItems = [...portfolio, ...portfolio];
+    // If we still have few items, duplicate more to ensure continuous flow
+    return portfolio.length < 5 ? [...baseItems, ...baseItems] : baseItems;
+  }, [portfolio]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
@@ -172,10 +178,10 @@ export default function Home() {
             </p>
           </div>
           
-          <div className="flex relative">
-            <div className="flex animate-marquee whitespace-nowrap gap-12 py-4">
+          <div className="flex relative overflow-hidden">
+            <div className="flex animate-marquee whitespace-nowrap gap-12 py-4 px-6 w-max">
               {marqueeItems.map((prj, idx) => (
-                <div key={`${prj.id}-${idx}`} className="inline-block">
+                <div key={`${prj.id}-${idx}`} className="inline-block shrink-0">
                   <Link 
                     href={prj.showcaseMetadata?.portfolioLink || prj.productionUrl || '#'} 
                     target="_blank"
@@ -203,8 +209,9 @@ export default function Home() {
               ))}
             </div>
             
-            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10" />
-            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10" />
+            {/* Gradient Fades for visual continuity */}
+            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
+            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
         </section>
       )}
