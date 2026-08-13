@@ -30,6 +30,17 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
 }
 
 /**
+ * Generates ActionCodeSettings for Firebase Auth emails (verification, reset).
+ * Ensures the user is forensicially returned to the originating portal node.
+ */
+export function getAuthActionSettings(type: PortalType, path: string = '/') {
+  return {
+    url: getAbsolutePortalUrl(type, path),
+    handleCodeInApp: true,
+  };
+}
+
+/**
  * Specific identity-aware link generators for dispatches
  */
 
