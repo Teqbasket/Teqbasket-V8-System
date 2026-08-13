@@ -69,11 +69,20 @@ export default function Home() {
     }
   };
 
-  // Clone portfolio for seamless continuous marquee loop
-  const marqueeItems = useMemo(() => {
-    if (portfolio.length === 0) return [];
-    const baseItems = [...portfolio, ...portfolio];
-    return portfolio.length < 5 ? [...baseItems, ...baseItems, ...baseItems] : baseItems;
+  // Coordinated Marquee Groups
+  const { row1, row2 } = useMemo(() => {
+    if (portfolio.length === 0) return { row1: [], row2: [] };
+    
+    // Split portfolio into two groups if we have enough items
+    const midpoint = Math.ceil(portfolio.length / 2);
+    const set1 = portfolio.length < 6 ? portfolio : portfolio.slice(0, midpoint);
+    const set2 = portfolio.length < 6 ? portfolio : portfolio.slice(midpoint);
+
+    // Clone sets for seamless loop
+    return {
+      row1: [...set1, ...set1, ...set1],
+      row2: [...set2, ...set2, ...set2]
+    };
   }, [portfolio]);
 
   return (
@@ -166,19 +175,20 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Partners Continuous Marquee */}
+      {/* Coordinated Bi-Directional Marquee */}
       {portfolio.length > 0 && (
-        <section className="py-20 bg-secondary/5 border-y border-border/30 overflow-hidden relative">
-          <div className="max-w-7xl mx-auto px-6 mb-12 text-center">
+        <section className="py-24 bg-secondary/5 border-y border-border/30 overflow-hidden relative space-y-12">
+          <div className="max-w-7xl mx-auto px-6 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
               Trusted by Permitted Global Identity Nodes
             </p>
           </div>
           
+          {/* Row 1: Left to Right */}
           <div className="flex relative overflow-hidden">
-            <div className="flex animate-marquee whitespace-nowrap gap-12 py-4 px-6 w-max">
-              {marqueeItems.map((prj, idx) => (
-                <div key={`${prj.id}-${idx}`} className="inline-block shrink-0">
+            <div className="flex animate-marquee whitespace-nowrap gap-12 py-2 px-6 w-max">
+              {row1.map((prj, idx) => (
+                <div key={`${prj.id}-r1-${idx}`} className="inline-block shrink-0">
                   <Link 
                     href={getPortfolioLink(prj)} 
                     target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
@@ -205,8 +215,41 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            
-            {/* Gradient Fades for visual continuity */}
+            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
+            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
+          </div>
+
+          {/* Row 2: Right to Left */}
+          <div className="flex relative overflow-hidden">
+            <div className="flex animate-marquee-reverse whitespace-nowrap gap-12 py-2 px-6 w-max">
+              {row2.map((prj, idx) => (
+                <div key={`${prj.id}-r2-${idx}`} className="inline-block shrink-0">
+                  <Link 
+                    href={getPortfolioLink(prj)} 
+                    target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
+                    className="group flex items-center gap-6 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
+                  >
+                    <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
+                      <Image 
+                        src={prj.showcaseMetadata!.clientLogo!} 
+                        alt={prj.showcaseMetadata?.publicDisplayName || 'Partner'} 
+                        width={48} 
+                        height={48} 
+                        className="object-contain w-full h-full"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
+                        {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                        Clinical Review <ExternalLink className="w-2.5 h-2.5" />
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              ))}
+            </div>
             <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
