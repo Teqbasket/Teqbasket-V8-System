@@ -35,6 +35,7 @@ import { FoundersSection } from '@/components/sections/founders';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
+import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -120,13 +121,21 @@ export default function Home() {
     ]
   );
 
-  // 8. Synchronize Hero Node
+  // 8. Synchronize Website Packages Mesh
+  const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
+    'packages',
+    [
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 9. Synchronize Hero Node
   const { data: heroData, loading: loadingHero } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   // --- MARQUEE ORCHESTRATION KERNEL ---
   
   const partnerMarquee = useMemo(() => {
-    // A. Projects that are explicitly published and approved for showcase
     const projectLogos = allProjects
       .filter(p => 
         p.status === 'PUBLISHED' && 
@@ -142,7 +151,6 @@ export default function Home() {
         order: p.showcaseMetadata?.displayOrder || 0
       }));
 
-    // B. Manual Portfolio Nodes (Partners without full project nodes yet)
     const manualLogos = portfolioNodes.map(n => ({
       id: n.id,
       title: n.title,
@@ -155,7 +163,6 @@ export default function Home() {
 
     if (combined.length === 0) return { pRow1: [] };
     
-    // Triple the list for smooth infinite scrolling
     return {
       pRow1: [...combined, ...combined, ...combined]
     };
@@ -182,7 +189,6 @@ export default function Home() {
         <HeroSection data={heroData as any} />
       )}
 
-      {/* PARTNER / CLIENT LOGO MARQUEE - PREMIUM GLASS STRIP */}
       {partnerMarquee.pRow1.length > 0 && (
         <section className="relative overflow-hidden z-20 -mt-12">
           <div className="max-w-7xl mx-auto px-6 mb-8 text-center lg:text-left">
@@ -192,7 +198,6 @@ export default function Home() {
              </p>
           </div>
           <div className="relative">
-             {/* Narrow Glass Presentation Strip */}
              <GlassSurface className="h-28 flex items-center border-x-0 rounded-none bg-background/30 backdrop-blur-xl border-y border-border/40 group">
                 <div className="flex animate-marquee whitespace-nowrap gap-16 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all duration-500">
                   {partnerMarquee.pRow1.map((p, idx) => (
@@ -219,7 +224,6 @@ export default function Home() {
                     </Link>
                   ))}
                 </div>
-                {/* Edge Fades for Depth */}
                 <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
                 <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
              </GlassSurface>
@@ -304,6 +308,8 @@ export default function Home() {
       ) : (
         <RequirementsShowcase requirements={requirements} />
       )}
+
+      <PricingShowcase packages={packages} loading={loadingPackages} />
 
       <section className="py-32 relative" id="solutions">
         <div className="max-w-7xl mx-auto px-6">
