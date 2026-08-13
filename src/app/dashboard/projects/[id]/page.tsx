@@ -66,7 +66,9 @@ import {
   ImageIcon,
   Link as LinkIcon,
   BadgeCheck,
-  Lock
+  Lock,
+  Binary,
+  Save
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
@@ -165,7 +167,8 @@ export default function ProjectDetailNode() {
     linkType: 'PRODUCTION_URL' as any,
     isEnabled: false,
     isApproved: false,
-    displayOrder: 0
+    displayOrder: 0,
+    technologies: [] as string[]
   });
 
   const [taskForm, setTaskForm] = useState({ 
@@ -188,6 +191,7 @@ export default function ProjectDetailNode() {
   const { data: staffMembers } = useQueryMesh<any>('staff_members');
   const { data: allProjects } = useQueryMesh<any>('projects');
   const { data: allClients } = useQueryMesh<any>('clients');
+  const { data: techStack } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('status', '==', 'published')]);
   
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
@@ -205,7 +209,8 @@ export default function ProjectDetailNode() {
         linkType: project.showcaseMetadata.linkType || 'PRODUCTION_URL',
         isEnabled: project.showcaseMetadata.isEnabled || false,
         isApproved: project.showcaseMetadata.isApproved || false,
-        displayOrder: project.showcaseMetadata.displayOrder || 0
+        displayOrder: project.showcaseMetadata.displayOrder || 0,
+        technologies: project.showcaseMetadata.technologies || []
       });
     }
   }, [project]);
@@ -342,6 +347,14 @@ export default function ProjectDetailNode() {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const toggleTechnology = (techId: string) => {
+    const current = showcaseForm.technologies || [];
+    const updated = current.includes(techId) 
+      ? current.filter(id => id !== techId) 
+      : [...current, techId];
+    setShowcaseForm({ ...showcaseForm, technologies: updated });
   };
 
   if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
@@ -570,6 +583,41 @@ export default function ProjectDetailNode() {
                               />
                            </div>
                         </div>
+                     </div>
+                  </div>
+
+                  {/* Technology Library Ingestion */}
+                  <div className="space-y-6 pt-10 border-t border-border/20">
+                     <div className="flex justify-between items-center px-1">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                           <Binary className="w-4 h-4" /> Technical Discovery Mesh (Tech Stack)
+                        </h4>
+                        <Badge variant="secondary" className="font-mono text-[9px]">{showcaseForm.technologies.length} Nodes Selected</Badge>
+                     </div>
+                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[300px] overflow-y-auto p-4 bg-secondary/5 rounded-[2rem] border border-border/50 custom-scrollbar">
+                        {techStack.map((tech: any) => (
+                           <div 
+                             key={tech.id} 
+                             onClick={() => toggleTechnology(tech.id)}
+                             className={cn(
+                               "flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer group",
+                               showcaseForm.technologies.includes(tech.id) 
+                                 ? "bg-primary text-primary-foreground border-primary shadow-lg" 
+                                 : "bg-background border-border/50 hover:border-primary/40"
+                             )}
+                           >
+                              <div className={cn(
+                                "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 p-1",
+                                showcaseForm.technologies.includes(tech.id) ? "bg-white/20" : "bg-primary/5"
+                              )}>
+                                 {tech.image ? (
+                                   <Image src={tech.image} alt="" width={24} height={24} className="object-contain" />
+                                 ) : <Binary className="w-4 h-4" />}
+                              </div>
+                              <span className="text-[10px] font-bold truncate flex-1">{tech.title}</span>
+                              {showcaseForm.technologies.includes(tech.id) && <CheckCircle2 className="w-3 h-3 text-white" />}
+                           </div>
+                        ))}
                      </div>
                   </div>
 

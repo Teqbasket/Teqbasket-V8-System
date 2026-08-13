@@ -15,20 +15,22 @@ import {
   Globe,
   Code,
   FileText,
-  BadgeCheck
+  BadgeCheck,
+  Binary
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard, GlassSurface } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
-import type { Project } from '@/types/domain';
+import type { Project, ManagedContentNode } from '@/types/domain';
 
 interface ProjectsShowcaseProps {
   recentProjects: Project[];
   futureProjects: Project[];
+  techStack: ManagedContentNode[];
   loading?: boolean;
 }
 
-export function ProjectsShowcase({ recentProjects, futureProjects, loading }: ProjectsShowcaseProps) {
+export function ProjectsShowcase({ recentProjects, futureProjects, techStack, loading }: ProjectsShowcaseProps) {
   if (loading) {
     return (
       <section className="py-32 flex justify-center">
@@ -64,7 +66,7 @@ export function ProjectsShowcase({ recentProjects, futureProjects, loading }: Pr
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
               {recentProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} type="RECENT" />
+                <ProjectCard key={project.id} project={project} techStack={techStack} type="RECENT" />
               ))}
             </div>
           </div>
@@ -87,7 +89,7 @@ export function ProjectsShowcase({ recentProjects, futureProjects, loading }: Pr
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {futureProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} type="FUTURE" />
+                <ProjectCard key={project.id} project={project} techStack={techStack} type="FUTURE" />
               ))}
             </div>
           </div>
@@ -98,7 +100,7 @@ export function ProjectsShowcase({ recentProjects, futureProjects, loading }: Pr
   );
 }
 
-function ProjectCard({ project, type }: { project: Project, type: 'RECENT' | 'FUTURE' }) {
+function ProjectCard({ project, techStack, type }: { project: Project, techStack: ManagedContentNode[], type: 'RECENT' | 'FUTURE' }) {
   const meta = project.showcaseMetadata;
   const isRecent = type === 'RECENT';
   
@@ -108,6 +110,12 @@ function ProjectCard({ project, type }: { project: Project, type: 'RECENT' | 'FU
     : meta?.linkType === 'COMPLETION_REPORT' 
       ? `/dashboard/projects/${project.id}/report` 
       : meta?.portfolioLink || '#';
+
+  // Tech Stack Resolvers
+  const projectTech = React.useMemo(() => {
+    if (!meta?.technologies) return [];
+    return meta.technologies.map(id => techStack.find(t => t.id === id || t.title === id)).filter(Boolean) as ManagedContentNode[];
+  }, [meta?.technologies, techStack]);
 
   return (
     <motion.div
@@ -151,11 +159,20 @@ function ProjectCard({ project, type }: { project: Project, type: 'RECENT' | 'FU
             )}
           </div>
 
-          {/* Technology Ribbon */}
+          {/* Technology Ribbon: Now using library logos */}
           <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background/90 to-transparent flex flex-wrap gap-2 translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
-            {meta?.technologies?.slice(0, 4).map((tech) => (
-              <Badge key={tech} variant="secondary" className="bg-white/10 backdrop-blur-md text-[8px] font-bold text-white border-white/10 uppercase">
-                {tech}
+            {projectTech.slice(0, 5).map((tech) => (
+              <Badge 
+                key={tech.id} 
+                variant="secondary" 
+                className="bg-white/10 backdrop-blur-md text-[8px] font-bold text-white border-white/10 uppercase gap-1.5 py-1 transition-all hover:bg-white/20"
+              >
+                {tech.image ? (
+                  <div className="relative w-3 h-3">
+                    <Image src={tech.image} alt="" fill className="object-contain" />
+                  </div>
+                ) : <Binary className="w-2 h-2" />}
+                {tech.title}
               </Badge>
             ))}
           </div>

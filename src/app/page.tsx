@@ -276,6 +276,7 @@ export default function Home() {
       <ProjectsShowcase 
         recentProjects={eligibleProjects.recent} 
         futureProjects={eligibleProjects.future} 
+        techStack={techStack}
         loading={loadingProjects}
       />
 
