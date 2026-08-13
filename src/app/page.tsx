@@ -21,7 +21,13 @@ import {
   Quote,
   Briefcase,
   Building2,
-  ExternalLink
+  ExternalLink,
+  Binary,
+  Database,
+  Cloud,
+  Layers,
+  Wrench,
+  Boxes
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import images from './lib/placeholder-images.json';
@@ -29,27 +35,41 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { GlassCard, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
-import type { Project } from '@/types/domain';
+import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
-  Zap, Shield, PieChart, Layout, Globe, Smartphone, Code
+  Zap, Shield, PieChart, Layout, Globe, Smartphone, Code, Binary, Database, Cloud, Layers, Wrench
 };
 
 export default function Home() {
-  // Synchronize Services from Firestore Mesh
+  // 1. Synchronize Services Mesh
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'services',
     [orderBy('displayOrder', 'asc')]
   );
 
-  // Synchronize PERMITTED projects for the Partner Showcase
+  // 2. Synchronize Partner Portfolio
   const { data: allProjects, loading: loadingPortfolio } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
 
-  const portfolio = useMemo(() => {
-    return allProjects
+  // 3. Synchronize Technology Stack Mesh
+  const { data: techStack, loading: loadingTech } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'TECHNOLOGY'),
+      where('status', '==', 'published'),
+      where('isPublic', '==', true),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // --- MARQUEE ORCHESTRATION KERNEL ---
+  
+  // Partner Marquee Logic
+  const partnerMarquee = useMemo(() => {
+    const portfolio = allProjects
       .filter(p => 
         p.status === 'PUBLISHED' && 
         p.showcaseMetadata?.isEnabled === true && 
@@ -57,7 +77,28 @@ export default function Home() {
         !!p.showcaseMetadata?.clientLogo
       )
       .sort((a, b) => (a.showcaseMetadata?.displayOrder || 0) - (b.showcaseMetadata?.displayOrder || 0));
+
+    if (portfolio.length === 0) return { pRow1: [], pRow2: [] };
+    const midpoint = Math.ceil(portfolio.length / 2);
+    const s1 = portfolio.length < 4 ? portfolio : portfolio.slice(0, midpoint);
+    const s2 = portfolio.length < 4 ? portfolio : portfolio.slice(midpoint);
+    return {
+      pRow1: [...s1, ...s1, ...s1, ...s1],
+      pRow2: [...s2, ...s2, ...s2, ...s2]
+    };
   }, [allProjects]);
+
+  // Technology Marquee Logic
+  const techMarquee = useMemo(() => {
+    if (techStack.length === 0) return { tRow1: [], tRow2: [] };
+    const midpoint = Math.ceil(techStack.length / 2);
+    const s1 = techStack.length < 6 ? techStack : techStack.slice(0, midpoint);
+    const s2 = techStack.length < 6 ? techStack : techStack.slice(midpoint);
+    return {
+      tRow1: [...s1, ...s1, ...s1, ...s1],
+      tRow2: [...s2, ...s2, ...s2, ...s2]
+    };
+  }, [techStack]);
 
   const getPortfolioLink = (prj: Project) => {
     if (!prj.showcaseMetadata) return prj.productionUrl || '#';
@@ -69,28 +110,10 @@ export default function Home() {
     }
   };
 
-  // Coordinated Marquee Groups
-  const { row1, row2 } = useMemo(() => {
-    if (portfolio.length === 0) return { row1: [], row2: [] };
-    
-    // Split portfolio into two groups if we have enough items
-    const midpoint = Math.ceil(portfolio.length / 2);
-    const set1 = portfolio.length < 6 ? portfolio : portfolio.slice(0, midpoint);
-    const set2 = portfolio.length < 6 ? portfolio : portfolio.slice(midpoint);
-
-    // Clone sets for seamless loop
-    return {
-      row1: [...set1, ...set1, ...set1],
-      row2: [...set2, ...set2, ...set2]
-    };
-  }, [portfolio]);
-
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
-      {/* Background Mesh Propagation */}
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
 
-      {/* Liquid Navigation */}
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <div className="flex items-center gap-3 group cursor-pointer">
@@ -111,72 +134,110 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-4">
-            <Link 
-              href="/auth/login" 
-              className="hidden sm:inline-flex items-center justify-center rounded-2xl bg-secondary/50 backdrop-blur-xl border border-border/50 px-6 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-secondary/80 transition-all"
-            >
-              Portal Entry
-            </Link>
-            <Link href="/bookings/new">
-              <GlassButton className="px-6 py-2.5 gap-2 bg-primary text-primary-foreground border-primary shadow-primary/20">
+            <Link href="/dashboard">
+              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-xs">
                 Launch Hub
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 ml-2" />
               </GlassButton>
             </Link>
           </div>
         </div>
       </GlassNav>
 
-      {/* Hero Mesh */}
-      <section className="relative pt-48 pb-32 px-6 overflow-hidden">
+      <section className="relative pt-48 pb-12 px-6 overflow-hidden">
         <div className="max-w-7xl mx-auto text-center space-y-12">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-xs font-black uppercase tracking-[0.2em] text-primary animate-fade-in-up">
-            <span className="relative flex h-2 w-2 mr-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
             Operational Intelligence Mesh V8.0
           </div>
-          
           <h1 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter max-w-6xl mx-auto leading-[0.85] text-gradient">
             Accelerate Scale.<br/>Command Success.
           </h1>
-          
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium">
-            APN WebWorks Business OS is the definitive integrated ecosystem for global enterprise management and mission-critical production.
+            The definitive integrated ecosystem for global enterprise management and mission-critical production.
           </p>
-          
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-8">
             <Link href="/dashboard">
               <GlassButton className="px-12 py-5 bg-primary text-primary-foreground border-primary shadow-primary/40 text-sm">
-                Start Transformation
+                Initialize Protocol
               </GlassButton>
             </Link>
             <Link href="/team">
-              <GlassButton className="px-12 py-5 bg-white/10 text-foreground border-white/20 text-sm gap-3">
-                The Neural Collective <Users className="w-5 h-5" />
+              <GlassButton className="px-12 py-5 bg-white/5 text-foreground border-white/10 text-sm gap-3">
+                The Collective <Users className="w-5 h-5" />
               </GlassButton>
             </Link>
-          </div>
-
-          <div className="pt-24 max-w-6xl mx-auto px-4 relative group animate-fade-in-up">
-            <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 rounded-[3rem] blur-2xl opacity-50 group-hover:opacity-70 transition duration-1000"></div>
-            <GlassSurface className="relative rounded-[2.5rem] p-4 bg-background/30 backdrop-blur-3xl overflow-hidden shadow-2xl">
-              <Image 
-                src={images["dashboard-preview"].url} 
-                alt="APN OS Hub Preview" 
-                width={1200} 
-                height={800}
-                className="w-full h-auto object-cover rounded-[2rem] scale-[1.01] group-hover:scale-110 transition-transform duration-1000"
-                data-ai-hint="business analytics dashboard"
-              />
-            </GlassSurface>
           </div>
         </div>
       </section>
 
-      {/* Coordinated Bi-Directional Marquee */}
-      {portfolio.length > 0 && (
+      {/* 1. Technology Stack Propagation Mesh */}
+      {techMarquee.tRow1.length > 0 && (
+        <section className="py-24 space-y-10 overflow-hidden relative">
+          <div className="max-w-7xl mx-auto px-6 text-center">
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary/60 mb-2">Technical Discovery Mesh</p>
+            <h2 className="text-3xl font-black tracking-tight">Our Core Tech Stack</h2>
+          </div>
+
+          <div className="flex flex-col gap-6 relative">
+            {/* Row 1: Left to Right */}
+            <div className="flex relative overflow-hidden h-24">
+              <div className="flex animate-marquee whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
+                {techMarquee.tRow1.map((tech, idx) => (
+                  <div key={`${tech.id}-t1-${idx}`} className="inline-block shrink-0">
+                    <Link 
+                      href={tech.websiteUrl || '#'} 
+                      target="_blank"
+                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 transition-all duration-500 shadow-xl"
+                    >
+                      <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
+                        {tech.image ? (
+                          <Image src={tech.image} alt="" fill className="object-contain" />
+                        ) : (
+                          <Binary className="w-full h-full text-primary/40" />
+                        )}
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-black uppercase tracking-widest">{tech.title}</span>
+                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2: Right to Left */}
+            <div className="flex relative overflow-hidden h-24">
+              <div className="flex animate-marquee-reverse whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
+                {techMarquee.tRow2.map((tech, idx) => (
+                  <div key={`${tech.id}-t2-${idx}`} className="inline-block shrink-0">
+                    <Link 
+                      href={tech.websiteUrl || '#'} 
+                      target="_blank"
+                      className="group flex items-center gap-4 px-8 py-4 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 transition-all duration-500 shadow-xl"
+                    >
+                      <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
+                        {tech.image ? (
+                          <Image src={tech.image} alt="" fill className="object-contain" />
+                        ) : (
+                          <Binary className="w-full h-full text-primary/40" />
+                        )}
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-black uppercase tracking-widest">{tech.title}</span>
+                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 2. Partner Reputation Marquee Mesh */}
+      {partnerMarquee.pRow1.length > 0 && (
         <section className="py-24 bg-secondary/5 border-y border-border/30 overflow-hidden relative space-y-12">
           <div className="max-w-7xl mx-auto px-6 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
@@ -184,74 +245,58 @@ export default function Home() {
             </p>
           </div>
           
-          {/* Row 1: Left to Right */}
-          <div className="flex relative overflow-hidden">
-            <div className="flex animate-marquee whitespace-nowrap gap-12 py-2 px-6 w-max">
-              {row1.map((prj, idx) => (
-                <div key={`${prj.id}-r1-${idx}`} className="inline-block shrink-0">
-                  <Link 
-                    href={getPortfolioLink(prj)} 
-                    target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
-                    className="group flex items-center gap-6 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
-                  >
-                    <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                      <Image 
-                        src={prj.showcaseMetadata!.clientLogo!} 
-                        alt={prj.showcaseMetadata?.publicDisplayName || 'Partner'} 
-                        width={48} 
-                        height={48} 
-                        className="object-contain w-full h-full"
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
-                        {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
-                      </span>
-                      <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                        Clinical Review <ExternalLink className="w-2.5 h-2.5" />
+          <div className="flex flex-col gap-8">
+            <div className="flex relative overflow-hidden">
+              <div className="flex animate-marquee whitespace-nowrap gap-10 py-2 px-6 w-max">
+                {partnerMarquee.pRow1.map((prj, idx) => (
+                  <div key={`${prj.id}-p1-${idx}`} className="inline-block shrink-0">
+                    <Link 
+                      href={getPortfolioLink(prj)} 
+                      target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
+                      className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
+                    >
+                      <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
+                        <Image src={prj.showcaseMetadata!.clientLogo!} alt="" width={48} height={48} className="object-contain w-full h-full" />
                       </div>
-                    </div>
-                  </Link>
-                </div>
-              ))}
+                      <div className="flex flex-col">
+                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
+                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName}
+                        </span>
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                          View Study <ExternalLink className="w-2.5 h-2.5" />
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
-            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
-          </div>
 
-          {/* Row 2: Right to Left */}
-          <div className="flex relative overflow-hidden">
-            <div className="flex animate-marquee-reverse whitespace-nowrap gap-12 py-2 px-6 w-max">
-              {row2.map((prj, idx) => (
-                <div key={`${prj.id}-r2-${idx}`} className="inline-block shrink-0">
-                  <Link 
-                    href={getPortfolioLink(prj)} 
-                    target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
-                    className="group flex items-center gap-6 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-2xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
-                  >
-                    <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                      <Image 
-                        src={prj.showcaseMetadata!.clientLogo!} 
-                        alt={prj.showcaseMetadata?.publicDisplayName || 'Partner'} 
-                        width={48} 
-                        height={48} 
-                        className="object-contain w-full h-full"
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
-                        {prj.showcaseMetadata?.publicDisplayName || prj.clientName || 'Partner'}
-                      </span>
-                      <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                        Clinical Review <ExternalLink className="w-2.5 h-2.5" />
+            <div className="flex relative overflow-hidden">
+              <div className="flex animate-marquee-reverse whitespace-nowrap gap-10 py-2 px-6 w-max">
+                {partnerMarquee.pRow2.map((prj, idx) => (
+                  <div key={`${prj.id}-p2-${idx}`} className="inline-block shrink-0">
+                    <Link 
+                      href={getPortfolioLink(prj)} 
+                      target={prj.showcaseMetadata?.linkType === 'COMPLETION_REPORT' ? '_self' : '_blank'}
+                      className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
+                    >
+                      <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
+                        <Image src={prj.showcaseMetadata!.clientLogo!} alt="" width={48} height={48} className="object-contain w-full h-full" />
                       </div>
-                    </div>
-                  </Link>
-                </div>
-              ))}
+                      <div className="flex flex-col">
+                        <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
+                          {prj.showcaseMetadata?.publicDisplayName || prj.clientName}
+                        </span>
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                          View Study <ExternalLink className="w-2.5 h-2.5" />
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
-            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
           </div>
         </section>
       )}
@@ -274,7 +319,7 @@ export default function Home() {
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
               {services.map((service: any) => (
                 <GlassCard key={service.id} className="group p-10 flex flex-col items-start border-primary/5 hover:border-primary/20">
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-10 bg-primary/5 group-hover:scale-110 transition-transform duration-500 shadow-inner">
@@ -285,14 +330,6 @@ export default function Home() {
                   </div>
                   <h3 className="text-2xl font-black mb-4 tracking-tight">{service.title}</h3>
                   <p className="text-muted-foreground leading-relaxed font-medium mb-8 line-clamp-3">{service.description}</p>
-                  <ul className="space-y-3 mb-10 flex-1">
-                    {service.features?.slice(0, 3).map((feature: string, idx: number) => (
-                      <li key={idx} className="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground/80">
-                        <div className="w-1.5 h-1.5 bg-primary rounded-full" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
                   <Link href={`/services/${service.slug}`} className="pt-8 border-t border-border/10 w-full flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary opacity-0 group-hover:opacity-100 transition-all">
                     Deep Dive Node <ArrowRight className="w-3" />
                   </Link>
@@ -303,7 +340,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer Mesh */}
       <footer className="py-24 border-t border-border/30 bg-background/50 backdrop-blur-3xl relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-12 relative z-10">
           <div className="flex items-center gap-3 group cursor-pointer">
@@ -321,7 +357,6 @@ export default function Home() {
           <div className="flex gap-10 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
             <Link href="/legal/privacy-policy" className="hover:text-primary transition-colors">Privacy</Link>
             <Link href="/legal/terms-and-conditions" className="hover:text-primary transition-colors">Terms</Link>
-            <Link href="/dashboard/security" className="hover:text-primary transition-colors">Security</Link>
           </div>
         </div>
       </footer>
