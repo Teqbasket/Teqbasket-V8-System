@@ -7,14 +7,14 @@ import { env } from '@/core/config/env';
  * APN Business OS - Edge Security & Routing Mesh
  * 
  * 1. Subdomain Rewriting: Maps portals (admin, ceo, etc.) to internal routes.
- * 2. Identity Guard: Enforces authentication and session validity via shared cookies.
+ * 2. Identity Guard: Enforces authentication via shared apex session cookies.
  * 3. Cache Guard: Prevents edge caching for private authenticated portals.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hostname = request.headers.get('host') || '';
   
-  // --- PHASE 1: SUBDOMAIN REWRITING ---
+  // --- PHASE 1: BYPASS & ASSET FILTERING ---
   
   // Skip internal next.js nodes and clinical assets
   if (
@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
 
   // --- PHASE 2: IDENTITY GUARD ---
 
-  // NOTE: In Firebase App Hosting, ONLY '__session' reaches the server.
+  // Standard session cookie required by Firebase Admin SDK
   const session = request.cookies.get('__session')?.value;
 
   // Allow public onboarding nodes
@@ -75,7 +75,7 @@ export async function middleware(request: NextRequest) {
    * PRIVATE PORTAL CACHE GUARD
    * 
    * Forensicially prevents edge caching for all authenticated portals and dashboard routes.
-   * This ensures private content is never stored in public CDNs (Cloudflare/Vercel Edge).
+   * Ensures private content is never stored in public CDNs or proxies (Cloudflare/Nginx).
    */
   if (isDashboardPath || isPortalRoot) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');

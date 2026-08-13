@@ -1,7 +1,7 @@
 import React from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getPortalByHostname } from '@/core/config/portals';
+import { getPortalByHostname, PORTALS } from '@/core/config/portals';
 import { env } from '@/core/config/env';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { verifyPermission } from '@/core/security/server-permissions';
@@ -28,14 +28,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // 2. Resolve Active Portal from Host Node
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
-  if (!portal) {
+  if (!portal || portal.key === 'ROOT') {
     /**
-     * UNKNOWN HOST BOUNDARY:
-     * Accessing the dashboard mesh from an unrecognized subdomain or direct deployment URL 
-     * is clinically prohibited. Redirecting to the corporate apex domain.
+     * UNKNOWN HOST OR APEX ACCESS:
+     * Accessing the dashboard mesh via an unrecognized host or directly through the apex 
+     * without a rewrite is permitted if they are authenticated, but we prefer specific 
+     * portal subdomains for staff.
      */
-    const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
-    redirect(rootUrl);
+    if (!portal) {
+      const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
+      redirect(rootUrl);
+    }
   }
 
   // 3. Clinical Permission Audit
@@ -65,10 +68,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       /**
        * AUTHORIZATION Terminus:
-       * Reject access and redirect to the general hub.
+       * Reject access and redirect to the general hub or the correct portal.
        */
       if (hostname?.includes(portal.subdomain)) {
-         // If they were on a subdomain, move them back to the base root domain dashboard
+         // If they were on a restricted subdomain, move them back to the base root dashboard
          const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
          redirect(rootUrl);
       } else {
