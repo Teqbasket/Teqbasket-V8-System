@@ -37,6 +37,7 @@ import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { AssistantOrbit } from '@/components/sections/assistant-orbit';
+import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
 const ICON_MAP: Record<string, any> = {
@@ -85,8 +86,8 @@ export default function Home() {
     ]
   );
 
-  // 5. Partner Portfolio
-  const { data: allProjects } = useQueryMesh<Project>(
+  // 5. Partner Portfolio & Project Mesh
+  const { data: allProjects, loading: loadingProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
   );
@@ -177,6 +178,16 @@ export default function Home() {
     };
   }, [techStack]);
 
+  // --- PROJECT SHOWCASE FILTERING ---
+  const eligibleProjects = useMemo(() => {
+    const enabled = allProjects.filter(p => p.showcaseMetadata?.isEnabled && p.showcaseMetadata?.isApproved);
+    
+    return {
+      recent: enabled.filter(p => ['COMPLETED', 'PUBLISHED', 'MAINTENANCE', 'DOCUMENTS'].includes(p.status)),
+      future: enabled.filter(p => ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 'DEVELOPMENT'].includes(p.status))
+    };
+  }, [allProjects]);
+
   return (
     <PublicLayoutShell>
       <HeroSection data={heroData as any} />
@@ -261,6 +272,12 @@ export default function Home() {
       ) : (
         <IndustriesShowcase industries={industries} />
       )}
+
+      <ProjectsShowcase 
+        recentProjects={eligibleProjects.recent} 
+        futureProjects={eligibleProjects.future} 
+        loading={loadingProjects}
+      />
 
       {loadingRequirements ? (
         <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
