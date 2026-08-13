@@ -74,10 +74,17 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
-    await adminDb.collection('projects').doc(projectId).update({
+    const updatePayload: any = {
       'showcaseMetadata': metadata,
       updatedAt: timestamp
-    });
+    };
+
+    if (metadata.isApproved === true) {
+      updatePayload['showcaseMetadata.approvedBy'] = adminUid;
+      updatePayload['showcaseMetadata.approvedAt'] = timestamp;
+    }
+
+    await adminDb.collection('projects').doc(projectId).update(updatePayload);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -213,6 +220,16 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       severity: 'success'
     });
 
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'production-admin',
+      action: 'PROJECT_STABILIZED',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { displayId: projectData.displayId, title: projectData.title }
+    });
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -227,10 +244,16 @@ export async function publishProjectNode(projectId: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_PUBLISH);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
     await adminDb.collection('projects').doc(projectId).update({
       status: 'PUBLISHED',
-      publishedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      'showcaseMetadata.isEnabled': true,
+      'showcaseMetadata.isApproved': true,
+      'showcaseMetadata.approvedBy': adminUid,
+      'showcaseMetadata.approvedAt': timestamp,
+      publishedAt: timestamp,
+      updatedAt: timestamp
     });
 
     await logAuditEvent({

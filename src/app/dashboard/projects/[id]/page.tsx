@@ -65,7 +65,8 @@ import {
   ExternalLink,
   ImageIcon,
   Link as LinkIcon,
-  BadgeCheck
+  BadgeCheck,
+  Lock
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
@@ -455,6 +456,15 @@ export default function ProjectDetailNode() {
                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Rocket className="w-6 h-6 text-primary" /> Mission Narrative</h3>
                     <p className="text-lg font-medium text-muted-foreground leading-relaxed">{project.description || 'No narrative established.'}</p>
                   </div>
+
+                  {isStaffMember && (
+                    <div className="space-y-6 pt-12 border-t border-border/20">
+                      <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 text-destructive"><Lock className="w-6 h-6" /> Internal Registry Notes</h3>
+                      <div className="p-8 bg-secondary/10 rounded-[2rem] border border-border/50 text-sm font-medium text-muted-foreground leading-relaxed italic">
+                        {project.internalNotes || "No restricted metadata established."}
+                      </div>
+                    </div>
+                  )}
                </Card>
             </TabsContent>
 
@@ -563,6 +573,19 @@ export default function ProjectDetailNode() {
                      </div>
                   </div>
 
+                  {project.showcaseMetadata?.approvedBy && (
+                    <div className="p-6 bg-green-500/5 rounded-2xl border border-green-500/20 flex items-center justify-between">
+                       <div className="flex items-center gap-4">
+                          <BadgeCheck className="w-6 h-6 text-green-500" />
+                          <div>
+                             <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Publication Approved</p>
+                             <p className="text-[9px] font-medium text-muted-foreground">Officer: {staffMembers.find((s: any) => s.uid === project.showcaseMetadata.approvedBy)?.name || project.showcaseMetadata.approvedBy}</p>
+                          </div>
+                       </div>
+                       <span className="text-[9px] font-bold opacity-40 uppercase">{format(project.showcaseMetadata.approvedAt?.toDate() || new Date(), 'MMM dd, yyyy')}</span>
+                    </div>
+                  )}
+
                   <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4">
                      <ShieldAlert className="w-5 h-5 text-orange-500 shrink-0" />
                      <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
@@ -581,7 +604,7 @@ export default function ProjectDetailNode() {
                         Synchronize Attributes
                      </Button>
 
-                     {project.status === 'COMPLETED' && showcaseForm.isApproved && (
+                     {(project.status === 'COMPLETED' || project.status === 'MAINTENANCE' || project.status === 'DOCUMENTS') && showcaseForm.isApproved && (
                        <Button 
                         onClick={handlePublish} 
                         disabled={isProcessing}
@@ -593,7 +616,7 @@ export default function ProjectDetailNode() {
                      )}
 
                      {project.status === 'PUBLISHED' && (
-                       <div className="flex items-center gap-3 px-6 bg-green-500/10 text-green-600 rounded-2xl border border-green-500/20">
+                       <div className="flex items-center gap-3 px-6 h-14 bg-green-500/10 text-green-600 rounded-2xl border border-green-500/20">
                           <CheckCircle2 className="w-5 h-5" />
                           <span className="text-[10px] font-black uppercase tracking-widest">Currently Live in Mesh</span>
                        </div>

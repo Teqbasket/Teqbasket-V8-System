@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -34,7 +33,6 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
         .get();
     } catch (e: any) {
       console.error('[BOOTSTRAP KERNEL] Registry Access Failure:', e.message);
-      // Status 5 is specifically "NOT_FOUND" - often means the Firestore database itself doesn't exist
       if (e.code === 5 || e.message?.includes('NOT_FOUND')) {
         throw new Error('Registry Anomaly (Code 5): Firestore database not initialized in Firebase Console.');
       }
@@ -222,8 +220,31 @@ export async function finalizeOnboarding(token: string, password: string) {
 
 export async function approveStaffMember(adminUid: string, targetUid: string) {
   try {
-    await adminDb.collection('users').doc(targetUid).update({ status: 'active' });
-    await adminDb.collection('staff_members').doc(targetUid).update({ status: 'active' });
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const batch = adminDb.batch();
+    
+    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });
+    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: timestamp });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { 
+      contractStatus: 'ACTIVE', 
+      onboardingStatus: 'COMPLETED',
+      updatedAt: timestamp 
+    });
+    
+    await batch.commit();
+    
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'hr-command',
+      action: 'IDENTITY_APPROVED',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success'
+    });
+    
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };

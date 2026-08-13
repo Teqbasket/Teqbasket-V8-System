@@ -86,6 +86,9 @@ export interface Client extends BaseEntity {
   activatedAt?: any;
   activatedBy?: string;
   invitationToken?: string;
+  isApprovedForShowcase?: boolean;
+  showcaseApprovedBy?: string;
+  showcaseApprovedAt?: any;
 }
 
 // =========================================================================
@@ -209,6 +212,8 @@ export interface ProjectShowcaseMetadata {
   linkType?: 'PRODUCTION_URL' | 'COMPLETION_REPORT' | 'CUSTOM';
   isEnabled: boolean;
   isApproved: boolean;
+  approvedBy?: string;
+  approvedAt?: any;
   displayOrder: number;
   showcaseProjectId?: string;
 }
@@ -218,6 +223,7 @@ export interface Project extends BaseEntity {
   clientName?: string;
   title: string;
   description: string;
+  internalNotes?: string;
   image?: string;
   cost: number;
   budget: number;
