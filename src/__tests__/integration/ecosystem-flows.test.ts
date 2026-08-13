@@ -4,6 +4,7 @@ import { activateProjectNode, completeProjectNode } from '@/app/actions/project-
 import { createTaskNode } from '@/app/actions/task-management';
 import { createInvoiceNode, finalizeInvoicePayment } from '@/app/actions/finance';
 import { synchronizeDeadlineMesh } from '@/app/actions/deadline-kernel';
+import { inviteTeamMember } from '@/app/actions/user-management';
 import { adminDb } from '@/core/firebase/admin';
 import * as mailService from '@/services/mail';
 import * as stripeService from '@/services/billing';
@@ -50,6 +51,10 @@ jest.mock('@/core/security/server-permissions', () => ({
   verifyPermission: jest.fn(() => Promise.resolve(true)),
 }));
 
+jest.mock('@/core/security/server-auth', () => ({
+  getVerifiedUid: jest.fn(() => Promise.resolve('admin-123')),
+}));
+
 describe('APN Business OS - Integration Mesh', () => {
   const mockAdminUid = 'admin-123';
   const mockClientId = 'client-456';
@@ -57,6 +62,28 @@ describe('APN Business OS - Integration Mesh', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('HR Operations (Personnel Invitation)', () => {
+    test('should clinically initialize team member and dispatch handshake', async () => {
+      const inviteData = { 
+        email: 'agent@apn.com', 
+        name: 'Agent Zero', 
+        designation: 'Field Officer', 
+        roles: ['CORE_TEAM'] 
+      };
+
+      const result = await inviteTeamMember(mockAdminUid, inviteData);
+
+      expect(result.success).toBe(true);
+      expect(adminDb.collection('invitations').doc).toHaveBeenCalled();
+      expect(mailService.sendEmail).toHaveBeenCalledWith(
+        'agent@apn.com',
+        expect.stringContaining('Identity Handshake'),
+        expect.any(String),
+        expect.stringContaining('Field Officer')
+      );
+    });
   });
 
   describe('Identity Propagation (Client Activation)', () => {
@@ -87,7 +114,7 @@ describe('APN Business OS - Integration Mesh', () => {
         data: () => ({ title: 'V8 Kernel', displayId: 'APN-PRJ-01', team: ['user-1'], clientId: mockClientId })
       });
 
-      const result = await activateProjectNode(mockAdminUid, mockProjectId);
+      const result = await activateProjectNode(mockProjectId);
 
       expect(result.success).toBe(true);
       expect(adminDb.collection('projects').doc(mockProjectId).update).toHaveBeenCalledWith(
@@ -107,7 +134,7 @@ describe('APN Business OS - Integration Mesh', () => {
         projectId: mockProjectId 
       };
 
-      const result = await createTaskNode(mockAdminUid, taskData);
+      const result = await createTaskNode(taskData);
 
       expect(result.success).toBe(true);
       expect(adminDb.collection('tasks').add).toHaveBeenCalled();
@@ -121,7 +148,7 @@ describe('APN Business OS - Integration Mesh', () => {
   describe('Capital Mesh (Finance & Settlement)', () => {
     test('should generate invoice with correct capital totals', async () => {
       const invoiceData = { amount: 1000, taxRate: 13, clientId: mockClientId };
-      const result = await createInvoiceNode(mockAdminUid, invoiceData);
+      const result = await createInvoiceNode(invoiceData);
 
       expect(result.success).toBe(true);
       expect(adminDb.collection('invoices').add).toHaveBeenCalledWith(
@@ -153,7 +180,7 @@ describe('APN Business OS - Integration Mesh', () => {
         data: () => ({ title: 'Web Hub', clientId: mockClientId })
       });
 
-      const result = await completeProjectNode(mockAdminUid, mockProjectId, 'https://live.node');
+      const result = await completeProjectNode(mockProjectId, 'https://live.node');
 
       expect(result.success).toBe(true);
       expect(adminDb.collection('projects').doc(mockProjectId).update).toHaveBeenCalledWith(
