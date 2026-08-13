@@ -30,7 +30,8 @@ import {
   Binary,
   Wrench,
   Link as LinkIcon,
-  Eye
+  Eye,
+  ImageIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
