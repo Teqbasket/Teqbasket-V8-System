@@ -40,7 +40,10 @@ import {
   Database,
   UserCheck,
   Layers,
-  Timer
+  Timer,
+  AtSign,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -59,7 +62,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
-import { GlassPanel, GlassNav, GlassButton } from '@/components/shared/glass';
+import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
 
 export function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(true);
@@ -211,6 +214,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       <Link href="#main-content" className="sr-only">Skip to main content</Link>
       
+      {/* SIDEBAR MESH */}
       <GlassPanel 
         className={cn(
           "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0 shrink-0",
@@ -220,6 +224,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <NavContent />
       </GlassPanel>
 
+      {/* MOBILE OVERLAY */}
       {mobileOpen && (
         <div 
           className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden"
@@ -227,6 +232,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         />
       )}
 
+      {/* MOBILE DRAWER */}
       <GlassPanel 
         className={cn(
           "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none",
@@ -242,9 +248,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <NavContent />
       </GlassPanel>
 
+      {/* MAIN VIEWPORT MESH */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        {/* Background Atmosphere */}
         <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
 
+        {/* TOP NAVIGATION RIBBON */}
         <GlassNav className="h-20 flex items-center justify-between z-50 gap-4 border-t-0 border-x-0">
           <div className="flex items-center gap-4 flex-1">
             <Button 
@@ -355,7 +364,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar" tabIndex={-1}>
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-0.3em text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
               <Link href="/dashboard" className="hover:text-primary transition-colors">APN OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
