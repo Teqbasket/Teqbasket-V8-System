@@ -30,6 +30,32 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
 }
 
 /**
+ * Validates that a redirect URL is safe and belongs to the APN corporate mesh.
+ * Prevents Open Redirect vulnerabilities.
+ */
+export function isSafeRedirect(url: string | null): boolean {
+  if (!url) return false;
+  
+  // Relative paths are inherently safe
+  if (url.startsWith('/') && !url.startsWith('//')) return true;
+  
+  try {
+    const parsed = new URL(url);
+    const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    const hostname = parsed.hostname.toLowerCase();
+    
+    return (
+      hostname === rootDomain || 
+      hostname.endsWith(`.${rootDomain}`) || 
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Generates ActionCodeSettings for Firebase Auth emails (verification, reset).
  * Ensures the user is forensicially returned to the originating portal node.
  */

@@ -28,6 +28,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // 2. Resolve Active Portal from Host Node
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
+  if (!portal) {
+    /**
+     * UNKNOWN HOST BOUNDARY:
+     * Accessing the dashboard mesh from an unrecognized subdomain is clinically prohibited.
+     * Redirecting to the corporate apex domain.
+     */
+    const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
+    redirect(rootUrl);
+  }
+
   // 3. Clinical Permission Audit
   // If the user is accessing via a specific portal subdomain, verify their authorization mesh.
   if (portal && portal.requiredPermission) {

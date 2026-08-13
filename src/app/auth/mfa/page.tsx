@@ -9,6 +9,7 @@ import { ShieldCheck, Loader2, Lock, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { verifyMfaSession } from '@/app/actions/mfa';
 import { useUser } from '@/hooks/use-user';
+import { isSafeRedirect } from '@/lib/portal-urls';
 
 /**
  * APN MFA Challenge Node
@@ -33,10 +34,12 @@ export default function MfaChallengePage() {
       if (result.success) {
         toast({ title: "Identity Verified", description: "Access to the dashboard has been granted." });
         
-        if (redirect.startsWith('http')) {
-          window.location.href = redirect;
+        const finalRedirect = isSafeRedirect(redirect) ? redirect : '/dashboard';
+
+        if (finalRedirect.startsWith('http')) {
+          window.location.href = finalRedirect;
         } else {
-          router.push(redirect);
+          router.push(finalRedirect);
         }
         router.refresh();
       } else {

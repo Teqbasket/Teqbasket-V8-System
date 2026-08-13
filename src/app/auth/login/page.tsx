@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 import { env } from '@/core/config/env';
 import { getDefaultPortalForRoles } from '@/core/config/portals';
+import { isSafeRedirect } from '@/lib/portal-urls';
 
 /**
  * APN Business OS - Identity Portal
@@ -59,14 +60,16 @@ export default function LoginPage() {
         }
       }
 
+      const finalRedirect = isSafeRedirect(redirect) ? redirect : '/dashboard';
+
       if (successData.mfaEnabled) {
-        router.push(`/auth/mfa?redirect=${encodeURIComponent(redirect)}`);
+        router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
       } else {
         // Handle potential absolute URL from subdomain logic
-        if (redirect.startsWith('http')) {
-          window.location.href = redirect;
+        if (finalRedirect.startsWith('http')) {
+          window.location.href = finalRedirect;
         } else {
-          router.push(redirect);
+          router.push(finalRedirect);
         }
       }
       router.refresh();
