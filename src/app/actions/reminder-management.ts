@@ -7,22 +7,14 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { calculateNextOccurrence, isSameOccurrence } from '@/lib/reminder-utils';
 import * as admin from 'firebase-admin';
 import { 
-  addDays, 
-  addWeeks, 
-  addMonths, 
-  addYears, 
-  setDay, 
-  setDate, 
-  setMonth,
-  startOfDay,
-  isAfter,
-  isBefore,
-  isValid,
-  parseISO
+  format,
+  isAfter, 
+  isBefore
 } from 'date-fns';
-import type { Reminder, RecurrenceRule, ReminderStatus } from '@/types/domain';
+import type { Reminder } from '@/types/domain';
 
 /**
  * APN Reminder & Recurrence Kernel
@@ -255,36 +247,4 @@ export async function purgeReminderNode(id: string, scope: 'INSTANCE' | 'SERIES'
   } catch (error: any) {
     return { success: false, error: error.message };
   }
-}
-
-/**
- * Clinical Recurrence Engine
- */
-export function calculateNextOccurrence(current: Date, rule: RecurrenceRule): Date {
-  const { frequency, interval = 1 } = rule;
-
-  switch (frequency) {
-    case 'DAILY':
-      return addDays(current, interval);
-    case 'WEEKLY':
-      if (rule.daysOfWeek && rule.daysOfWeek.length > 0) {
-        let next = addDays(current, 1);
-        for (let i = 0; i < 14; i++) {
-          if (rule.daysOfWeek.includes(next.getDay())) return next;
-          next = addDays(next, 1);
-        }
-      }
-      return addWeeks(current, interval);
-    case 'MONTHLY':
-      return addMonths(current, interval);
-    case 'YEARLY':
-      return addYears(current, interval);
-    default:
-      return addDays(current, interval);
-  }
-}
-
-function isSameOccurrence(d1: Date, d2: Date) {
-  // Simple heuristic: if dispatches are within 1 minute of the same occurrence window, they are duplicates
-  return Math.abs(d1.getTime() - d2.getTime()) < 60000;
 }
