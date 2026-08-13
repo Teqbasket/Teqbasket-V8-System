@@ -1,8 +1,10 @@
+
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { Zap } from 'lucide-react';
 
 export type HeroAnimationPreset = 
   | 'NEURAL_MESH'
@@ -24,6 +26,12 @@ interface HeroAnimationProps {
 }
 
 export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroAnimationProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const shouldReduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (shouldReduceMotion) {
@@ -35,6 +43,10 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
   }
 
   const renderPreset = () => {
+    // Defer rendering presets that use Math.random() until client-side hydration is complete
+    // to prevent hydration mismatch errors.
+    if (!mounted) return null;
+
     switch (preset) {
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={scale} />;
       case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={scale} />;
@@ -262,5 +274,3 @@ function CosmicDust({ speed, scale }: { speed: number, scale: number }) {
     </div>
   );
 }
-
-import { Zap } from 'lucide-react';
