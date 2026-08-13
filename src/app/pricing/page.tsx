@@ -33,7 +33,7 @@ export default function PricingPage() {
       {/* Liquid Navigation */}
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href="/" className="flex items-center gap-3 group" aria-label="APN WebWorks Home">
             <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
@@ -168,7 +168,7 @@ export default function PricingPage() {
       <footer className="py-20 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
         <div className="max-w-7xl mx-auto px-6 text-center space-y-8">
           <div className="flex items-center justify-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center">
               <Cpu className="text-primary-foreground w-5 h-5" />
             </div>
             <span className="font-black tracking-tighter text-xl">APN WebWorks</span>

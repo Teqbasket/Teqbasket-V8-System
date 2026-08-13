@@ -116,7 +116,7 @@ export default function Home() {
 
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-3 group cursor-pointer">
+          <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="APN WebWorks Home">
             <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
@@ -124,7 +124,7 @@ export default function Home() {
               <span className="font-black text-xl tracking-tighter leading-none">APN WebWorks</span>
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Business OS</span>
             </div>
-          </div>
+          </Link>
           
           <div className="hidden lg:flex items-center gap-10">
             <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
@@ -179,7 +179,6 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col gap-6 relative">
-            {/* Row 1: Left to Right */}
             <div className="flex relative overflow-hidden h-24">
               <div className="flex animate-marquee whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
                 {techMarquee.tRow1.map((tech, idx) => (
@@ -191,7 +190,7 @@ export default function Home() {
                     >
                       <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
                         {tech.image ? (
-                          <Image src={tech.image} alt="" fill className="object-contain" />
+                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain" />
                         ) : (
                           <Binary className="w-full h-full text-primary/40" />
                         )}
@@ -206,7 +205,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Row 2: Right to Left */}
             <div className="flex relative overflow-hidden h-24">
               <div className="flex animate-marquee-reverse whitespace-nowrap gap-6 py-2 px-6 w-max items-center">
                 {techMarquee.tRow2.map((tech, idx) => (
@@ -218,7 +216,7 @@ export default function Home() {
                     >
                       <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-700 p-1">
                         {tech.image ? (
-                          <Image src={tech.image} alt="" fill className="object-contain" />
+                          <Image src={tech.image} alt="" width={40} height={40} className="object-contain" />
                         ) : (
                           <Binary className="w-full h-full text-primary/40" />
                         )}
@@ -256,7 +254,9 @@ export default function Home() {
                       className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
                     >
                       <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                        <Image src={prj.showcaseMetadata!.clientLogo!} alt="" width={48} height={48} className="object-contain w-full h-full" />
+                        {prj.showcaseMetadata?.clientLogo && (
+                          <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
+                        )}
                       </div>
                       <div className="flex flex-col">
                         <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
@@ -282,7 +282,9 @@ export default function Home() {
                       className="group flex items-center gap-6 px-10 py-6 bg-background/40 backdrop-blur-xl border border-border/40 rounded-3xl hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-lg"
                     >
                       <div className="w-12 h-12 relative grayscale group-hover:grayscale-0 transition-all duration-700">
-                        <Image src={prj.showcaseMetadata!.clientLogo!} alt="" width={48} height={48} className="object-contain w-full h-full" />
+                        {prj.showcaseMetadata?.clientLogo && (
+                          <Image src={prj.showcaseMetadata.clientLogo} alt="" width={48} height={48} className="object-contain w-full h-full" />
+                        )}
                       </div>
                       <div className="flex flex-col">
                         <span className="text-sm font-black uppercase tracking-widest text-foreground/80 group-hover:text-primary transition-colors">
@@ -342,7 +344,7 @@ export default function Home() {
 
       <footer className="py-24 border-t border-border/30 bg-background/50 backdrop-blur-3xl relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-12 relative z-10">
-          <div className="flex items-center gap-3 group cursor-pointer">
+          <Link href="/" className="flex items-center gap-3 group cursor-pointer">
             <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
@@ -350,7 +352,7 @@ export default function Home() {
               <span className="font-black tracking-tighter leading-none text-xl">APN WebWorks</span>
               <span className="text-[9px] font-black text-primary uppercase tracking-[0.4em] mt-1">Ecosystem Hub</span>
             </div>
-          </div>
+          </Link>
           
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">&copy; {new Date().getFullYear()} APN GLOBAL • FORENSIC BUSINESS OS</p>
           

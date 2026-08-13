@@ -41,8 +41,8 @@ export default function SystemsDirectory() {
 
       <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500">
+          <Link href="/" className="flex items-center gap-3 group" aria-label="APN WebWorks Home">
+            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
             <div className="flex flex-col">
@@ -59,7 +59,7 @@ export default function SystemsDirectory() {
 
           <div className="flex items-center gap-6">
             <Link href="/dashboard">
-              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary text-xs">
+              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-xs">
                 Launch Hub
                 <ChevronRight className="w-4 h-4 ml-2" />
               </GlassButton>
@@ -94,7 +94,7 @@ export default function SystemsDirectory() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             {systems.map((system) => (
               <Link key={system.id} href={`/systems/${system.slug}`}>
-                <GlassCard className="group p-10 h-full flex flex-col border-primary/5 hover:border-primary/20 hover:-translate-y-2 transition-all duration-500">
+                <GlassCard className="group p-10 h-full flex flex-col border-primary/5 hover:border-primary/20 hover:-translate-y-2 transition-all duration-500 shadow-2xl">
                   <div className="relative h-48 mb-10 rounded-2xl overflow-hidden bg-secondary/10 border border-border/30 shadow-inner">
                     {system.image ? (
                       <Image 
@@ -138,7 +138,7 @@ export default function SystemsDirectory() {
       <footer className="py-20 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
         <div className="max-w-7xl mx-auto px-6 text-center space-y-8">
           <div className="flex items-center justify-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center">
+            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center shadow-lg">
               <Cpu className="text-primary-foreground w-5 h-5" />
             </div>
             <span className="font-black tracking-tighter text-xl">APN WebWorks</span>
