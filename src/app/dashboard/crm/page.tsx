@@ -25,7 +25,8 @@ import {
   ShieldAlert,
   CalendarDays,
   StickyNote,
-  Zap
+  Zap,
+  ImageIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,6 +68,8 @@ export default function CRMPage() {
   const [clientForm, setClientForm] = useState({
     name: '',
     company: '',
+    publicName: '',
+    logo: '',
     email: '',
     phone: '',
     address: '',
@@ -87,6 +90,8 @@ export default function CRMPage() {
       setClientForm({
         name: client.name,
         company: client.company,
+        publicName: client.publicName || '',
+        logo: client.logo || '',
         email: client.email,
         phone: client.phone,
         address: client.address || '',
@@ -100,7 +105,7 @@ export default function CRMPage() {
     } else {
       setSelectedClient(null);
       setClientForm({
-        name: '', company: '', email: '', phone: '', address: '',
+        name: '', company: '', publicName: '', logo: '', email: '', phone: '', address: '',
         status: 'PLANNED', notes: '', internalNotes: '', followUpDate: '',
         tags: [], contacts: []
       });
@@ -325,6 +330,22 @@ export default function CRMPage() {
               </div>
             </div>
 
+            <div className="space-y-6 pt-6 border-t border-border/20">
+               <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                 <ImageIcon className="w-4 h-4" /> Showcase Architecture
+               </h4>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Public Display Name</Label>
+                    <Input placeholder="e.g. Solis Global" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Brand Node (Logo URL)</Label>
+                    <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} />
+                  </div>
+               </div>
+            </div>
+
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative</label>
               <Textarea placeholder="Mission objectives..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setClientForm({...clientForm, notes: e.target.value})} />
@@ -334,7 +355,7 @@ export default function CRMPage() {
           <DialogFooter className="pt-6 md:pt-8 border-t border-border/20 flex flex-col sm:flex-row gap-3">
              <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing} className="w-full sm:w-auto">Abort</Button>
              <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company} className="w-full sm:w-auto px-10 shadow-2xl">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stabilize Node"}
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Node"}
              </Button>
           </DialogFooter>
         </DialogContent>

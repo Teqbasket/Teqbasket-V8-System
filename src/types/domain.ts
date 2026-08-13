@@ -57,6 +57,38 @@ export interface UserProfile extends BaseEntity {
 }
 
 // =========================================================================
+// CRM & CLIENT MESH
+// =========================================================================
+
+export type ClientStatus = 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+
+export interface ClientContact {
+  name: string;
+  role: string;
+  email: string;
+  phone?: string;
+  isPrimary: boolean;
+}
+
+export interface Client extends BaseEntity {
+  name: string; // Liaison name
+  company: string;
+  publicName?: string; // Public display name for showcase
+  logo?: string; // Client logo URL
+  email: string;
+  phone: string;
+  address?: string;
+  status: ClientStatus;
+  notes?: string;
+  internalNotes?: string;
+  tags?: string[];
+  contacts: ClientContact[];
+  activatedAt?: any;
+  activatedBy?: string;
+  invitationToken?: string;
+}
+
+// =========================================================================
 // HUMAN RESOURCES MESH
 // =========================================================================
 

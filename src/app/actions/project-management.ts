@@ -142,35 +142,6 @@ export async function activateProjectNode(projectId: string) {
   }
 }
 
-export async function updateProjectTeam(projectId: string, team: string[]) {
-  try {
-    const adminUid = await getVerifiedUid();
-    if (!adminUid) throw new Error('Unauthenticated');
-
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
-
-    await adminDb.collection('projects').doc(projectId).update({
-      team,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'PROJECT_TEAM_UPDATE',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success',
-      metadata: { teamCount: team.length }
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
 export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
