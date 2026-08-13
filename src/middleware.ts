@@ -27,7 +27,8 @@ export async function middleware(request: NextRequest) {
 
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
-  // If we are on a subdomain portal and at the root path, rewrite to target
+  // If we are on a subdomain portal and at the root path, perform internal rewrite to target
+  // This keeps the subdomain visible in the browser address bar
   if (portal && portal.subdomain !== '' && pathname === '/') {
     return NextResponse.rewrite(new URL(portal.targetRoute, request.url));
   }
@@ -36,7 +37,6 @@ export async function middleware(request: NextRequest) {
 
   const session = request.cookies.get('__session')?.value;
   const sessionId = request.cookies.get('__apn_session_id')?.value;
-  const mfaVerified = request.cookies.get('__apn_mfa_verified')?.value === 'true';
 
   // Allow public onboarding and entry routes
   if (
@@ -47,18 +47,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Protect dashboard and portal targets
+  // Protect dashboard paths and subdomain root targets (which rewrite to dashboard)
   const isDashboardPath = pathname.startsWith('/dashboard');
-  const isPortalTarget = portal && portal.subdomain !== '' && pathname === '/';
+  const isPortalRoot = portal && portal.subdomain !== '' && pathname === '/';
 
-  if (isDashboardPath || isPortalTarget) {
+  if (isDashboardPath || isPortalRoot) {
     if (!session || !sessionId) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
-    
-    // MFA Enforcement Check would go here (requires Firestore access or JWT claims)
   }
 
   // Prevent authenticated users from accessing login page
