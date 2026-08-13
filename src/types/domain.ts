@@ -390,7 +390,7 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO';
+export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY';
 export type ManagedStatus = 'draft' | 'published' | 'archived';
 
 export interface SEOMetadata {

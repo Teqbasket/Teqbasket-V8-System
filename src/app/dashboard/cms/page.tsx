@@ -26,7 +26,9 @@ import {
   Settings,
   Database,
   Cpu,
-  Lightbulb
+  Lightbulb,
+  Binary,
+  Wrench
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -57,6 +59,7 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
+  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
@@ -160,7 +163,7 @@ export default function CMSArchitect() {
                              <Code className="w-4 h-4" />
                           </Button>
                        </Link>
-                       {['SYSTEM', 'SERVICE', 'SOLUTION', 'INDUSTRY'].includes(activeTab) && (
+                       {['SYSTEM', 'SERVICE', 'SOLUTION', 'INDUSTRY', 'TECHNOLOGY'].includes(activeTab) && (
                          <Link href={`/${activeTab.toLowerCase()}s/${node.slug}`} target="_blank">
                            <Button variant="ghost" size="icon" className="rounded-xl text-muted-foreground hover:text-primary">
                              <Globe className="w-4 h-4" />
