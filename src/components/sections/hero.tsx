@@ -44,13 +44,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
               <Link href="/bookings/new" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto px-10 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] font-black uppercase tracking-widest rounded-2xl flex items-center justify-center gap-3 shadow-[0_20px_50px_rgba(13,175,190,0.3)] hover:scale-105 active:scale-95 transition-all">
-                  <SendHorizontal className="w-4 h-4" />
+                <button className="w-full sm:w-auto px-10 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] font-black uppercase tracking-widest rounded-2xl flex items-center justify-center gap-3 shadow-[0_20px_50px_rgba(13,175,190,0.3)] hover:scale-105 hover:shadow-primary/50 active:scale-95 transition-all group">
+                  <SendHorizontal className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                   Get a Free Quote
                 </button>
               </Link>
               <Link href="/#solutions" className="w-full sm:w-auto">
-                <GlassButton className="w-full sm:w-auto px-10 h-14 bg-secondary/50 border-border/50 text-foreground text-[10px] font-black uppercase tracking-widest rounded-2xl gap-3">
+                <GlassButton className="w-full sm:w-auto px-10 h-14 bg-secondary/50 border-border/50 text-foreground text-[10px] font-black uppercase tracking-widest rounded-2xl gap-3 hover:bg-secondary/80">
                   <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center pl-0.5">
                      <Play className="w-3 h-3 fill-primary text-primary" />
                   </div>

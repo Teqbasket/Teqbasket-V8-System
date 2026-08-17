@@ -139,10 +139,10 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
       ref={ref}
       className={cn(
         "inline-flex items-center justify-center rounded-2xl px-8 py-4",
-        "bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10 backdrop-blur-xl",
-        "text-xs font-black uppercase tracking-[0.2em]",
-        "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-primary/30",
-        "active:scale-[0.96] transition-all duration-500 shadow-2xl",
+        "bg-white/10 dark:bg-white/5 border-2 border-white/20 dark:border-white/10 backdrop-blur-xl",
+        "text-[10px] font-black uppercase tracking-[0.2em] text-foreground",
+        "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-2xl hover:shadow-primary/30",
+        "active:scale-[0.97] transition-all duration-500 shadow-xl",
         "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
         className
       )}
