@@ -41,17 +41,14 @@ import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import type { Project, ManagedContentNode } from '@/types/domain';
 
-const ICON_MAP: Record<string, any> = {
-  Zap, Shield, PieChart, Layout, Globe, Smartphone, Code, Binary, Database, Cloud, Layers, Wrench
-};
-
 /**
- * APN WebWorks - Home Page Entry Node
+ * APN WebWorks - Home Page Origin Node
  * 
- * Orchestrates the public-facing reputation mesh and technical discovery gateway.
+ * Orchestrates a real-time discovery mesh. Public content is forensicially 
+ * synchronized with the Admin CMS registry via persistent Firestore listeners.
  */
 export default function Home() {
-  // 1. Synchronize Systems Mesh
+  // 1. Real-time Systems Mesh
   const { data: systems, loading: loadingSystems } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -61,7 +58,7 @@ export default function Home() {
     ]
   );
 
-  // 2. Synchronize Industries Mesh
+  // 2. Real-time Industries Mesh
   const { data: industries, loading: loadingIndustries } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -71,13 +68,13 @@ export default function Home() {
     ]
   );
 
-  // 3. Synchronize Services Mesh
+  // 3. Real-time Services Mesh
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'services',
     [orderBy('displayOrder', 'asc')]
   );
 
-  // 4. Synchronize Onboarding Requirements Mesh
+  // 4. Real-time Onboarding Mesh
   const { data: requirements, loading: loadingRequirements } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -87,19 +84,10 @@ export default function Home() {
     ]
   );
 
-  // 5. Partner Portfolio & Project Mesh
+  // 5. Real-time Project Showcase Mesh
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<Project>(
     'projects',
     [where('isDeleted', '==', false)]
-  );
-
-  const { data: portfolioNodes } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [
-      where('category', '==', 'PORTFOLIO'),
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
-    ]
   );
 
   // 6. Technology Stack Mesh
@@ -124,7 +112,7 @@ export default function Home() {
     ]
   );
 
-  // 8. Website Packages Mesh
+  // 8. Dynamic Pricing Mesh
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
     'packages',
     [
@@ -133,53 +121,10 @@ export default function Home() {
     ]
   );
 
-  // 9. Hero & Assistant Configurations
+  // 9. Real-time Configuration Handshakes
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: assistantData } = useDocMesh<any>('managed_content', 'assistant-configuration');
 
-  // --- MARQUEE ORCHESTRATION KERNEL ---
-  
-  const partnerMarquee = useMemo(() => {
-    const projectLogos = allProjects
-      .filter(p => 
-        p.status === 'PUBLISHED' && 
-        p.showcaseMetadata?.isEnabled === true && 
-        p.showcaseMetadata?.isApproved === true &&
-        !!p.showcaseMetadata?.clientLogo
-      )
-      .map(p => ({
-        id: p.id,
-        title: p.showcaseMetadata?.publicDisplayName || p.clientName || 'Partner Node',
-        logo: p.showcaseMetadata?.clientLogo,
-        url: p.productionUrl || `/dashboard/projects/${p.id}/report`,
-        order: p.showcaseMetadata?.displayOrder || 0
-      }));
-
-    const manualLogos = portfolioNodes.map(n => ({
-      id: n.id,
-      title: n.title,
-      logo: n.image,
-      url: n.websiteUrl || '#',
-      order: n.displayOrder || 0
-    }));
-
-    const combined = [...projectLogos, ...manualLogos].sort((a, b) => a.order - b.order);
-    if (combined.length === 0) return { pRow1: [] };
-    return { pRow1: [...combined, ...combined, ...combined] };
-  }, [allProjects, portfolioNodes]);
-
-  const techMarquee = useMemo(() => {
-    if (techStack.length === 0) return { tRow1: [], tRow2: [] };
-    const midpoint = Math.ceil(techStack.length / 2);
-    const s1 = techStack.slice(0, midpoint);
-    const s2 = techStack.slice(midpoint);
-    return {
-      tRow1: [...s1, ...s1, ...s1],
-      tRow2: [...s2, ...s2, ...s2]
-    };
-  }, [techStack]);
-
-  // --- PROJECT SHOWCASE FILTERING ---
   const eligibleProjects = useMemo(() => {
     const enabled = allProjects.filter(p => p.showcaseMetadata?.isEnabled && p.showcaseMetadata?.isApproved);
     
@@ -191,75 +136,8 @@ export default function Home() {
 
   return (
     <PublicLayoutShell>
-      {/* 🛡️ CORE HERO STRUCTURE */}
       <HeroSection data={heroData as any} />
       <FoundersSection founders={leadership} loading={loadingLeadership} />
-
-      {partnerMarquee.pRow1.length > 0 && (
-        <section className="relative overflow-hidden z-20 -mt-8">
-          <div className="relative">
-             <GlassSurface className="h-28 flex items-center border-x-0 rounded-none bg-background/30 backdrop-blur-xl border-y border-border/40 group">
-                <div className="flex animate-marquee whitespace-nowrap gap-16 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all duration-500">
-                  {partnerMarquee.pRow1.map((p, idx) => (
-                    <Link 
-                      key={`${p.id}-${idx}`} 
-                      href={p.url} 
-                      target="_blank"
-                      className="inline-flex items-center gap-6 group/logo px-8 transition-all hover:scale-105"
-                    >
-                      <div className="relative w-32 h-14 grayscale opacity-40 group/logo:grayscale-0 group/logo:opacity-100 transition-all duration-700">
-                        {p.logo && (
-                          <Image 
-                            src={p.logo} 
-                            alt={p.title} 
-                            fill 
-                            className="object-contain" 
-                            data-ai-hint="client logo"
-                          />
-                        )}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-                <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
-                <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
-             </GlassSurface>
-          </div>
-        </section>
-      )}
-
-      {techStack.length > 0 && (
-        <section className="py-24 space-y-10 overflow-hidden relative">
-          <div className="max-w-7xl mx-auto px-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em] mb-4">
-               <Binary className="w-3 h-3" /> Technical Discovery Mesh
-            </div>
-            <h2 className="text-4xl font-black tracking-tighter">Engineered for Scale.</h2>
-          </div>
-
-          <div className="flex flex-col gap-8 relative">
-            <div className="flex relative overflow-hidden h-28 group">
-              <div className="flex animate-marquee whitespace-nowrap gap-8 py-2 px-8 w-max items-center group-hover:[animation-play-state:paused] transition-all">
-                {techMarquee.tRow1.map((tech, idx) => (
-                  <div key={`${tech.id}-t1-${idx}`} className="inline-block shrink-0">
-                    <Link href={tech.websiteUrl || '#'} target="_blank" className="group/tech flex items-center gap-5 px-10 py-5 bg-background/40 backdrop-blur-xl border border-border/40 rounded-[1.5rem] hover:border-primary/40 hover:bg-background/60 transition-all duration-500 shadow-2xl">
-                      <div className="w-10 h-10 relative grayscale group-hover/tech:grayscale-0 transition-all duration-700 p-1 flex items-center justify-center">
-                        {tech.image ? <Image src={tech.image} alt="" width={40} height={40} className="object-contain max-h-full" /> : <Binary className="w-full h-full text-primary/40" />}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-xs font-black uppercase tracking-widest leading-none mb-1">{tech.title}</span>
-                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary/60">{tech.toolCategory}</span>
-                      </div>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
-            <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
-          </div>
-        </section>
-      )}
 
       {loadingSystems ? (
         <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
@@ -267,7 +145,6 @@ export default function Home() {
         <SystemsShowcase systems={systems} />
       )}
 
-      {/* APN ASSISTANT ORBIT SECTION */}
       <AssistantOrbit config={assistantData as any} services={services} />
 
       {loadingIndustries ? (
@@ -296,7 +173,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row items-end justify-between mb-20 gap-8">
             <div className="space-y-4">
               <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Core Infrastructure</h2>
-              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">The Liquid Registry</p>
+              <p className="text-5xl md:text-6xl font-black tracking-tighter leading-none">The Systems Registry</p>
             </div>
           </div>
           {loadingServices ? (
@@ -306,10 +183,7 @@ export default function Home() {
               {services.map((service: any) => (
                 <GlassCard key={service.id} className="group p-10 flex flex-col items-start border-primary/5 hover:border-primary/20">
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-10 bg-primary/5 group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                    {(() => {
-                      const IconComp = ICON_MAP[service.icon] || Zap;
-                      return <IconComp className="w-8 h-8 text-primary" />;
-                    })()}
+                    <Zap className="w-8 h-8 text-primary" />
                   </div>
                   <h3 className="text-2xl font-black mb-4 tracking-tight">{service.title}</h3>
                   <p className="text-muted-foreground leading-relaxed font-medium mb-8 line-clamp-3">{service.description}</p>

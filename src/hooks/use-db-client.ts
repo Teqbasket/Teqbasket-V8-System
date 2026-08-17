@@ -22,6 +22,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * APN Business OS - Registry Synchronization Mesh
+ * 
+ * Clinical real-time listeners for Firestore collections and documents.
+ * Hardened for Next.js 15 and Google Cloud Workstation environments.
  */
 
 export function useQueryMesh<T>(
@@ -49,6 +52,7 @@ export function useQueryMesh<T>(
     const currentListenerId = Math.random().toString(36).substring(7);
 
     // 1. Synthesize Query Parameters
+    // We append the standard APN order by unless custom ordering is detected
     const currentQuery = query(
       collection(db, collectionName),
       where('isDeleted', '==', false),
@@ -57,7 +61,7 @@ export function useQueryMesh<T>(
       firestoreLimit(dataLimit)
     );
 
-    // 2. Query Equality Handshake
+    // 2. Query Equality Handshake (Prevent redundant listener initialization)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       return;
     }
@@ -67,6 +71,7 @@ export function useQueryMesh<T>(
     lastQueryRef.current = currentQuery;
 
     try {
+      setLoading(true);
       const unsubscribe = onSnapshot(currentQuery, 
         (snapshot) => {
           if (!isMounted || activeListenerRef.current !== currentListenerId) return;

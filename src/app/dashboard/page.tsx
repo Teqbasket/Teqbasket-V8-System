@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where } from 'firebase/firestore';
+import { where, orderBy, limit } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { synchronizeDeadlineMesh } from '@/app/actions/deadline-kernel';
@@ -48,8 +48,11 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 
 /**
- * Sync Intelligence Component
+ * APN Business OS - Real-time Intelligence Dashboard
+ * 
+ * Orchestrates live operational telemetry derived from global registry streams.
  */
+
 function SyncIntelligenceBrief({ userId }: { userId: string }) {
   const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +111,7 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
 }
 
 /**
- * APN Mission Hub (Personnel View)
+ * Personnel Hub: Mission-focused live telemetry
  */
 function PersonnelHub({ 
   user, projects, tasks, timeEntries, notifications, activity 
@@ -280,7 +283,7 @@ function PersonnelHub({
 }
 
 /**
- * APN Executive Command Hub
+ * APN Executive Hub: Business telemetry
  */
 function ExecutiveHub({ 
   projects, clients, staff, income, expenses, invoices, security, activity, user
@@ -290,10 +293,8 @@ function ExecutiveHub({
   const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const profit = revenue - totalExpenses;
-  const taxes = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0);
 
   const overdueProjects = projects.filter(p => p.targetDate && isBefore(new Date(p.targetDate.toDate()), new Date()) && p.status !== 'COMPLETED');
-  const criticalHealth = projects.filter(p => p.health === 'RED').length;
 
   return (
     <div className="space-y-12">
@@ -305,7 +306,7 @@ function ExecutiveHub({
           <CardContent className="p-8">
             <div className="flex justify-between items-start mb-6">
               <div className="p-3 bg-white/10 rounded-xl"><TrendingUp className="w-6 h-6" /></div>
-              <Badge variant="outline" className="text-white border-white/20">Q1 Node</Badge>
+              <Badge variant="outline" className="text-white border-white/20">Live Sync</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter">${revenue.toLocaleString()}</p>
             <p className="text-[10px] font-black uppercase tracking-widest opacity-70 mt-2">Gross Revenue</p>
@@ -334,15 +335,14 @@ function ExecutiveHub({
             <div className="flex justify-between items-start mb-6">
               <div className="p-3 bg-accent/10 rounded-xl"><DollarSign className="w-6 h-6 text-accent" /></div>
             </div>
-            <p className="text-4xl font-black tracking-tighter">${taxes.toLocaleString()}</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Estimated Tax Mesh</p>
+            <p className="text-4xl font-black tracking-tighter">{projects.filter(p => p.status === 'ACTIVE').length}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Projects</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          {/* Production Telemetry */}
           <Card className="border-none glass-card">
             <CardHeader className="p-8"><CardTitle className="text-2xl font-black flex items-center gap-3"><Briefcase className="w-6 h-6 text-primary" /> Production Mesh</CardTitle></CardHeader>
             <CardContent className="p-8 pt-0 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -355,15 +355,14 @@ function ExecutiveHub({
                  <p className="text-3xl font-black text-destructive">{overdueProjects.length}</p>
               </div>
               <div className="p-6 bg-orange-500/5 border border-orange-500/10 rounded-3xl space-y-4">
-                 <p className="text-[10px] font-black uppercase text-orange-500">Critical Health</p>
-                 <p className="text-3xl font-black text-orange-500">{criticalHealth}</p>
+                 <p className="text-[10px] font-black uppercase text-orange-500">Personnel Nodes</p>
+                 <p className="text-3xl font-black text-orange-500">{staff.length}</p>
               </div>
             </CardContent>
           </Card>
 
-          {/* Personnel Workload Mesh */}
           <Card className="border-none glass-card">
-            <CardHeader className="p-8"><CardTitle className="text-2xl font-black flex items-center gap-3"><Users className="w-6 h-6 text-primary" /> Personnel Load Mesh</CardTitle></CardHeader>
+            <CardHeader className="p-8"><CardTitle className="text-2xl font-black flex items-center gap-3"><Users className="w-6 h-6 text-primary" /> Personnel Registry</CardTitle></CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
                {staff.slice(0, 5).map((member) => (
                  <div key={member.uid} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl">
@@ -371,10 +370,7 @@ function ExecutiveHub({
                        <Avatar className="h-10 w-10"><AvatarFallback className="font-bold">{member.name?.charAt(0)}</AvatarFallback></Avatar>
                        <div><p className="font-bold text-sm">{member.name}</p><p className="text-[9px] uppercase font-black text-muted-foreground">{member.designation}</p></div>
                     </div>
-                    <div className="text-right">
-                       <p className="text-xs font-black uppercase tracking-widest text-primary">Active Missions</p>
-                       <Progress value={75} className="h-1 w-24 mt-2" />
-                    </div>
+                    <Badge variant="outline">Live Node</Badge>
                  </div>
                ))}
             </CardContent>
@@ -382,16 +378,15 @@ function ExecutiveHub({
         </div>
 
         <div className="space-y-8">
-          {/* Security Command */}
           <Card className="border-none glass-card bg-destructive/5 border-destructive/20 shadow-2xl shadow-destructive/10">
-            <CardHeader className="p-8"><CardTitle className="text-xl font-black flex items-center gap-3 text-destructive"><ShieldAlert className="w-6 h-6" /> Security Command</CardTitle></CardHeader>
+            <CardHeader className="p-8"><CardTitle className="text-xl font-black flex items-center gap-3 text-destructive"><ShieldAlert className="w-6 h-6" /> Security Feed</CardTitle></CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
                {security.length === 0 ? (
                  <div className="p-4 bg-green-500/10 rounded-2xl text-center"><p className="text-[10px] font-black uppercase text-green-600">Infrastructure Stable</p></div>
                ) : (
                  security.map((ev, i) => (
                    <div key={i} className="p-4 bg-destructive/10 rounded-2xl border border-destructive/20">
-                      <p className="text-xs font-bold text-destructive leading-tight">{ev.reason || 'Authentication Anomaly Detected'}</p>
+                      <p className="text-xs font-bold text-destructive leading-tight">{ev.reason || 'Anomaly Detected'}</p>
                       <p className="text-[9px] font-black uppercase opacity-60 mt-2">{ev.email}</p>
                    </div>
                  ))
@@ -399,12 +394,10 @@ function ExecutiveHub({
             </CardContent>
           </Card>
 
-          {/* Live Activity Mesh */}
           <Card className="border-none glass-card">
             <CardHeader className="p-8 pb-4">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-black flex items-center gap-3"><Activity className="w-5 h-5 text-primary" /> Live Operational Mesh</CardTitle>
-                <Link href="/dashboard/activity" className="text-[9px] font-black uppercase tracking-widest text-primary hover:underline">Full Ledger</Link>
+                <CardTitle className="text-lg font-black flex items-center gap-3"><Activity className="w-5 h-5 text-primary" /> Live Registry Feed</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
@@ -413,13 +406,10 @@ function ExecutiveHub({
                     <div className="w-1 h-auto bg-border/30 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" /></div>
                     <div className="pb-4 space-y-1">
                        <p className="text-[9px] font-black uppercase tracking-widest text-primary/80">{log.action}</p>
-                       <p className="text-[10px] font-bold leading-tight line-clamp-1">{log.actorEmail} initialized on {log.resource}</p>
+                       <p className="text-[10px] font-bold leading-tight line-clamp-1">{log.actorEmail} on {log.resource}</p>
                     </div>
                  </div>
                ))}
-               <Link href="/dashboard/activity" className="w-full">
-                 <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-widest gap-2">Full Audit Ledger <ArrowRight className="w-3" /></Button>
-               </Link>
             </CardContent>
           </Card>
         </div>
@@ -428,7 +418,6 @@ function ExecutiveHub({
   );
 }
 
-// Stable static constraints
 const STATIC_CONSTRAINTS = [where('isDeleted', '==', false)];
 
 export default function DashboardHub() {
@@ -440,7 +429,7 @@ export default function DashboardHub() {
   const isClient = profile?.roles?.includes('CLIENT');
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // 1. Data Synchronization Mesh
+  // 1. Unified Data Synchronization Mesh
   const projectConstraints = useMemo(() => {
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
@@ -450,29 +439,22 @@ export default function DashboardHub() {
     return base;
   }, [isClient, user?.uid]);
 
-  const notificationConstraints = useMemo(() => [
-    where('recipientUid', '==', user?.uid || ''), 
-    where('status', '==', 'unread')
-  ], [user?.uid]);
-
-  const timeEntryConstraints = useMemo(() => [
-    where('userId', '==', user?.uid || ''),
-    where('date', '==', format(new Date(), 'yyyy-MM-dd'))
-  ], [user?.uid]);
-
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
   const { data: allTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
   const { data: clients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
   const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS);
-  const { data: notifications } = useQueryMesh<any>('notifications', notificationConstraints, 10);
-  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10, !isClient);
-  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5, !isClient);
+  const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
+  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
+  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
   
   const { data: income } = useQueryMesh<any>('income', STATIC_CONSTRAINTS, 50, isExecutive);
   const { data: expenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS, 50, isExecutive);
   const { data: invoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
 
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', timeEntryConstraints);
+  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
+    where('userId', '==', user?.uid || ''),
+    where('date', '==', format(new Date(), 'yyyy-MM-dd'))
+  ]);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
@@ -491,28 +473,24 @@ export default function DashboardHub() {
 
   return (
     <div className="space-y-12 pb-12">
-      {/* Header Node */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2 mb-2">
             <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full border border-primary/20">
               {isExecutive ? 'EXECUTIVE COMMAND' : isClient ? 'ENTERPRISE PORTAL' : 'MISSION HUB'}: {user?.displayName || 'Active Agent'}
             </span>
-            <span className="px-3 py-1 bg-secondary/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest rounded-full border border-border/50">
-              {format(new Date(), 'EEEE, MMMM dd')}
-            </span>
           </div>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             {isExecutive ? 'Operational Intelligence' : isClient ? 'My Production Hub' : 'Personnel Hub'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {isExecutive ? 'Planetary business telemetry and executive oversight mesh.' : isClient ? 'Synchronized access to your active production missions.' : 'Synchronized mission control for your operational throughput.'}
+            Real-time synchronization with global registry telemetry.
           </p>
         </div>
         {!isClient && (
           <div className="flex gap-4">
-            <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl gap-2 group">
-              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-500" />}
+            <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-6 py-3 border border-border/50 glass-card hover:bg-secondary/80 transition-all text-sm font-bold rounded-2xl gap-2">
+              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
               Sync Mesh
             </button>
           </div>
