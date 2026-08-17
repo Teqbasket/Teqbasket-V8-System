@@ -245,18 +245,24 @@ export function calculateHistoricalTrend(
 ) {
   const now = new Date();
   const start = startOfMonth(subMonths(now, months - 1));
-  const intervalMonths = eachMonthOfInterval({ start, end: now });
-
-  return intervalMonths.map(month => {
-    const mStart = startOfMonth(month);
-    const mEnd = endOfMonth(month);
+  
+  // Generate historical data points by mapping over the interval
+  const result = [];
+  for (let i = 0; i < months; i++) {
+    const monthDate = subMonths(now, months - 1 - i);
+    const mStart = startOfMonth(monthDate);
+    const mEnd = endOfMonth(monthDate);
+    
     const metrics = synthesizeUserMetrics(uid, tasks, projects, timeEntries, { start: mStart, end: mEnd });
     const { score } = calculatePerformanceScore(metrics);
-    return {
-      month: format(month, 'MMM'),
+    
+    result.push({
+      month: format(monthDate, 'MMM'),
       score,
       throughput: metrics.completedCount,
       onTimeRate: metrics.onTimeRate
-    };
-  });
+    });
+  }
+  
+  return result;
 }

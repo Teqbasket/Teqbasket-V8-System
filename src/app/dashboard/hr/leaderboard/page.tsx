@@ -22,7 +22,8 @@ import {
   Briefcase,
   History,
   Info,
-  Star
+  Star,
+  Award
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Progress } from '@/components/ui/progress';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { calculateRankings } from '@/lib/performance-scoring';
@@ -57,11 +59,11 @@ export default function TeamLeaderboard() {
   
   const { profile } = usePermissions();
 
-  // 1. Registry Synchronization Mesh
+  // 1. Registry Synchronization Mesh - Real-time listeners for production telemetry
   const { data: staff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: projects } = useQueryMesh<any>('projects');
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries');
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
+  const { data: timeEntries, loading: loadingTime } = useQueryMesh<any>('timeEntries');
 
   // 2. Temporal Interval Resolution
   const interval = useMemo(() => {
@@ -75,9 +77,9 @@ export default function TeamLeaderboard() {
     }
   }, [period]);
 
-  // 3. Performance Ranking Synthesis
+  // 3. Performance Ranking Synthesis - Recalculates reactively when any query node emits an update
   const leaderboard = useMemo(() => {
-    if (loadingStaff || loadingTasks || staff.length === 0) return [];
+    if (loadingStaff || loadingTasks || loadingProjects || loadingTime || staff.length === 0) return [];
 
     const allRanks = calculateRankings(staff, tasks, projects, timeEntries, interval);
     
@@ -95,7 +97,7 @@ export default function TeamLeaderboard() {
         return matchesSearch && matchesDept;
       })
       .sort((a, b) => a.overallRank - b.overallRank);
-  }, [staff, tasks, projects, timeEntries, interval, searchQuery, deptFilter, loadingStaff, loadingTasks]);
+  }, [staff, tasks, projects, timeEntries, interval, searchQuery, deptFilter, loadingStaff, loadingTasks, loadingProjects, loadingTime]);
 
   const departments = useMemo(() => {
     const set = new Set<string>();
@@ -103,7 +105,7 @@ export default function TeamLeaderboard() {
     return Array.from(set);
   }, [staff]);
 
-  const isLoading = loadingStaff || loadingTasks;
+  const isLoading = loadingStaff || loadingTasks || loadingProjects || loadingTime;
 
   return (
     <div className="space-y-12 pb-32">
@@ -118,7 +120,6 @@ export default function TeamLeaderboard() {
         </div>
       </div>
 
-      {/* Control Ribbon */}
       <Card className="border-none glass-card p-4 md:p-6">
         <div className="flex flex-col lg:flex-row items-center gap-6">
           <div className="relative flex-1 w-full">
@@ -160,7 +161,7 @@ export default function TeamLeaderboard() {
         </div>
       </Card>
 
-      {isLoading ? (
+      {isLoading && leaderboard.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Performance Mesh...</p>
