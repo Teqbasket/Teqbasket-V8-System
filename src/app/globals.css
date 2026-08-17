@@ -1,53 +1,86 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
+    /* APN Brand Anchor Nodes (Constants) */
     --apn-navy: 212 82% 18%;   /* #082A52 */
     --apn-cyan: 185 87% 40%;   /* #0DAFBE */
     --apn-lime: 75 74% 48%;    /* #A6D420 */
 
+    /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
+    --background: 210 40% 98%;
+    --foreground: 212 82% 10%;
+    
+    --primary: var(--apn-navy);
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 214 32% 91%;
+    --secondary-foreground: 212 82% 10%;
+
+    --accent: var(--apn-cyan);
+    --accent-foreground: 210 40% 98%;
+
+    --success: var(--apn-lime);
+    --success-foreground: 212 82% 10%;
+
+    --info: var(--apn-cyan);
+    --info-foreground: 210 40% 98%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 212 82% 10%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --muted: 214 32% 91%;
+    --muted-foreground: 215 16% 47%;
+
+    --border: 214 32% 85%;
+    --input: 214 32% 85%;
+    --ring: var(--apn-navy);
+
+    --card: 0 0% 100%;
+    --card-foreground: 212 82% 10%;
+
+    --glass-bg: 0 0% 100% / 0.65;
+    --glass-border: 214 32% 80% / 0.5;
+    --glass-shadow: 212 82% 10% / 0.05;
+    
+    --radius: 1.5rem;
+  }
+
+  .dark {
+    /* --- DARK MODE MESH (Technical Discovery) --- */
     --background: 212 82% 4%;
     --foreground: 210 40% 98%;
     
-    --primary: var(--apn-navy);
-    --primary-foreground: var(--background);
+    --primary: 212 82% 18%;
+    --primary-foreground: 210 40% 98%;
 
     --secondary: 215 25% 10%;
-    --secondary-foreground: var(--foreground);
+    --secondary-foreground: 210 40% 98%;
 
-    --accent: var(--apn-cyan);
-    --accent-foreground: var(--background);
+    --accent: 185 87% 40%;
+    --accent-foreground: 212 82% 4%;
 
-    --success: var(--apn-lime);
-    --success-foreground: var(--foreground);
-
-    --info: var(--apn-cyan);
-    --info-foreground: var(--background);
-
-    --warning: 38 92% 50%;
-    --warning-foreground: var(--foreground);
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: var(--background);
+    --success: 75 74% 48%;
+    --success-foreground: 212 82% 4%;
 
     --muted: 212 40% 15%;
     --muted-foreground: 212 20% 65%;
 
     --border: 212 40% 18%;
-    --input: var(--border);
-    --ring: var(--apn-navy);
+    --input: 212 40% 18%;
+    --ring: 212 82% 18%;
 
     --card: 212 82% 6%;
-    --card-foreground: var(--foreground);
+    --card-foreground: 210 40% 98%;
 
     --glass-bg: 212 82% 6% / 0.75;
     --glass-border: 212 40% 30% / 0.5;
     --glass-shadow: 0 0% 0% / 0.6;
-    
-    --radius: 1.5rem;
   }
 }
 
@@ -55,7 +88,14 @@
   * { @apply border-border outline-none; }
   
   body { 
-    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20;
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20 transition-colors duration-500;
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.05) 0, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L30 30' stroke='%23ffffff' stroke-opacity='0.03' stroke-width='1'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23ffffff' fill-opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  .dark body {
     background-image: 
       radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.3) 0, transparent 50%),
       radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.1) 0, transparent 50%),
@@ -64,6 +104,10 @@
 
   :focus-visible {
     @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-foreground font-black tracking-tight;
   }
 }
 
@@ -82,7 +126,7 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-white via-apn-cyan to-apn-lime animate-gradient-text;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-foreground via-apn-cyan to-apn-lime animate-gradient-text;
   }
 }
 
