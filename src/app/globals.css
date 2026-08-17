@@ -11,7 +11,7 @@
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
     --background: 210 40% 98%;
-    --foreground: 212 82% 10%; 
+    --foreground: 212 82% 12%; 
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
@@ -22,16 +22,16 @@
     --accent: var(--apn-cyan);
     --accent-foreground: 210 40% 98%;
 
-    --success: var(--apn-lime);
-    --success-foreground: 212 82% 10%;
+    --success: 142 70% 35%; /* Hardened Success Green */
+    --success-foreground: 210 40% 98%;
 
     --info: var(--apn-cyan);
     --info-foreground: 210 40% 98%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 212 82% 10%;
+    --warning: 32 95% 44%; /* Hardened Warning Orange */
+    --warning-foreground: 210 40% 98%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 84% 50%; /* Hardened Destructive Red */
     --destructive-foreground: 210 40% 98%;
 
     --muted: 214 32% 88%;
@@ -56,24 +56,33 @@
     --background: 222 47% 2%;
     --foreground: 210 40% 98%;
     
-    --primary: 212 82% 35%; 
+    --primary: 212 82% 45%; 
     --primary-foreground: 210 40% 98%;
 
     --secondary: 222 47% 10%;
     --secondary-foreground: 210 40% 98%;
 
-    --accent: 185 87% 50%;
+    --accent: 185 87% 55%;
     --accent-foreground: 222 47% 2%;
 
-    --success: 75 74% 52%;
+    --success: 142 70% 45%;
     --success-foreground: 222 47% 2%;
+
+    --warning: 32 95% 55%;
+    --warning-foreground: 222 47% 2%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --info: 185 87% 55%;
+    --info-foreground: 222 47% 2%;
 
     --muted: 222 47% 14%;
     --muted-foreground: 215 20% 75%;
 
-    --border: 222 47% 12% / 0.8;
+    --border: 217 33% 14%;
     --input: 222 47% 12%;
-    --ring: 185 87% 50%;
+    --ring: 185 87% 55%;
 
     --card: 222 47% 6%;
     --card-foreground: 210 40% 98%;
@@ -120,7 +129,7 @@
   }
 
   p {
-    @apply leading-relaxed;
+    @apply leading-relaxed text-base;
   }
 }
 

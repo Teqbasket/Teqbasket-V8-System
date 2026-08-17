@@ -3,19 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 select-none",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary/10 text-primary dark:text-primary-foreground dark:bg-primary/30",
+          "border-transparent bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary-foreground",
         secondary:
-          "border-transparent bg-secondary/50 text-secondary-foreground",
+          "border-transparent bg-secondary/50 text-secondary-foreground backdrop-blur-md",
         destructive:
-          "border-transparent bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive-foreground",
-        outline: "text-foreground border-border/50",
-        success: "border-transparent bg-success/10 text-success dark:bg-success/20 dark:text-success-foreground",
-        warning: "border-transparent bg-warning/10 text-warning dark:bg-warning/20 dark:text-warning-foreground",
+          "border-transparent bg-destructive text-destructive-foreground shadow-lg shadow-destructive/20",
+        outline: "text-foreground border-border/50 bg-background/50",
+        success: "border-transparent bg-success text-success-foreground shadow-lg shadow-success/20",
+        warning: "border-transparent bg-warning text-warning-foreground shadow-lg shadow-warning/20",
+        info: "border-transparent bg-info text-info-foreground shadow-lg shadow-info/20",
       },
     },
     defaultVariants: {
