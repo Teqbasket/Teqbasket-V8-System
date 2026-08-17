@@ -15,11 +15,14 @@ import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { GlassCard, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
+import type { ManagedContentNode } from '@/types/domain';
 
 export default function PricingPage() {
-  const { data: packages, loading } = useQueryMesh<any>(
-    'packages',
+  // Synchronize with the unified managed_content registry for clinical pricing nodes
+  const { data: packages, loading } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
     [
+      where('category', '==', 'PACKAGES'),
       where('status', '==', 'published'),
       orderBy('displayOrder', 'asc')
     ]
@@ -80,63 +83,68 @@ export default function PricingPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {packages.map((pkg: any) => (
-              <GlassCard key={pkg.id} className={cn(
-                "relative p-12 flex flex-col transition-all duration-700 hover:-translate-y-2 border-primary/5",
-                pkg.isPopular ? "border-primary/30 shadow-primary/20 scale-[1.05]" : ""
-              )}>
-                {pkg.isPopular && (
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-8 py-3 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.3em] rounded-full shadow-2xl">
-                    Executive Recommendation
-                  </div>
-                )}
-
-                <div className="mb-12">
-                  <h3 className="text-4xl font-black tracking-tighter mb-4">{pkg.name}</h3>
-                  <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">{pkg.description}</p>
-                </div>
-
-                <div className="mb-12 flex items-baseline gap-2">
-                  <span className="text-6xl font-black tracking-tighter text-gradient">{pkg.price}</span>
-                  <span className="text-muted-foreground font-black text-xs uppercase tracking-[0.3em]">{pkg.period}</span>
-                </div>
-
-                <div className="space-y-6 flex-1 mb-12">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/70">Node Capabilities</p>
-                  <ul className="space-y-4">
-                    {pkg.features?.map((feat: string, i: number) => (
-                      <li key={i} className="flex items-start gap-4 text-xs font-bold leading-tight">
-                        <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        {feat}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {pkg.addOns?.length > 0 && (
-                  <GlassSurface className="mb-12 p-8 bg-secondary/10 rounded-[2rem] space-y-4 border-border/40">
-                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground">Expansion Mesh</p>
-                    <div className="space-y-3">
-                      {pkg.addOns.map((addon: any, i: number) => (
-                        <div key={i} className="flex justify-between items-center text-[10px] font-bold">
-                          <span className="opacity-70">{addon.name}</span>
-                          <span className="text-primary font-black">{addon.price}</span>
-                        </div>
-                      ))}
+            {packages.map((pkg) => {
+              const meta = pkg.metadata || {};
+              const priceDisplay = meta.basePrice ? `${meta.baseCurrency || 'USD'} ${meta.basePrice}` : 'Inquiry Required';
+              
+              return (
+                <GlassCard key={pkg.id} className={cn(
+                  "relative p-12 flex flex-col transition-all duration-700 hover:-translate-y-2 border-primary/5",
+                  meta.isPopular ? "border-primary/30 shadow-primary/20 scale-[1.05]" : ""
+                )}>
+                  {meta.isPopular && (
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-8 py-3 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.3em] rounded-full shadow-2xl">
+                      Executive Recommendation
                     </div>
-                  </GlassSurface>
-                )}
+                  )}
 
-                <Link href="/dashboard" className="w-full">
-                  <GlassButton className={cn(
-                    "w-full py-6 text-[10px] shadow-2xl",
-                    pkg.isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5"
-                  )}>
-                    {pkg.ctaText}
-                  </GlassButton>
-                </Link>
-              </GlassCard>
-            ))}
+                  <div className="mb-12">
+                    <h3 className="text-4xl font-black tracking-tighter mb-4">{pkg.title}</h3>
+                    <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">{pkg.description}</p>
+                  </div>
+
+                  <div className="mb-12 flex items-baseline gap-2">
+                    <span className="text-5xl font-black tracking-tighter text-gradient">{priceDisplay}</span>
+                    {meta.period && <span className="text-muted-foreground font-black text-xs uppercase tracking-[0.3em]">{meta.period}</span>}
+                  </div>
+
+                  <div className="space-y-6 flex-1 mb-12">
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/70">Node Capabilities</p>
+                    <ul className="space-y-4">
+                      {(meta.features || [])?.map((feat: string, i: number) => (
+                        <li key={i} className="flex items-start gap-4 text-xs font-bold leading-tight">
+                          <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {meta.addOns?.length > 0 && (
+                    <GlassSurface className="mb-12 p-8 bg-secondary/10 rounded-[2rem] space-y-4 border-border/40">
+                      <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground">Expansion Mesh</p>
+                      <div className="space-y-3">
+                        {meta.addOns.map((addon: any, i: number) => (
+                          <div key={i} className="flex justify-between items-center text-[10px] font-bold">
+                            <span className="opacity-70">{addon.name}</span>
+                            <span className="text-primary font-black">{addon.price}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </GlassSurface>
+                  )}
+
+                  <Link href="/dashboard" className="w-full">
+                    <GlassButton className={cn(
+                      "w-full py-6 text-[10px] shadow-2xl",
+                      meta.isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5"
+                    )}>
+                      {meta.ctaText || 'Initialize Discovery'}
+                    </GlassButton>
+                  </Link>
+                </GlassCard>
+              );
+            })}
           </div>
         )}
 

@@ -405,9 +405,10 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY' | 'REQUIREMENT';
+export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES';
 export type ManagedStatus = 'draft' | 'published' | 'archived';
 export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
+export type PricingMode = 'AUTO_CONVERSION' | 'MANUAL_COUNTRY';
 
 export interface SEOMetadata {
   title: string;

@@ -17,51 +17,53 @@ import {
   Briefcase, 
   CreditCard, 
   EyeOff, 
-  ShieldCheck,
-  Shield,
-  FileCode,
-  ChevronRight,
-  SearchCode,
-  Code,
-  Settings,
-  Database,
-  Cpu,
-  Lightbulb,
-  Binary,
-  Wrench,
-  Link as LinkIcon,
-  Eye,
-  ImageIcon,
-  Sparkles,
-  Save,
-  Rocket,
-  Users,
-  Linkedin,
-  Twitter,
-  Github,
-  CheckCircle2,
-  Trash,
-  ClipboardList,
-  Target,
-  ListTodo,
-  ExternalLink,
-  BadgeCheck,
-  ArrowUpRight,
-  Package as PackageIcon,
-  PlusCircle,
-  X,
-  Bot,
-  RefreshCcw,
-  Sliders,
-  Type,
-  AlignLeft,
-  LayoutTemplate,
-  Mail,
-  Phone,
-  MapPin,
-  Move,
-  User,
-  UserCheck
+  ShieldCheck, 
+  Shield, 
+  FileCode, 
+  ChevronRight, 
+  SearchCode, 
+  Code, 
+  Settings, 
+  Database, 
+  Cpu, 
+  Lightbulb, 
+  Binary, 
+  Wrench, 
+  Link as LinkIcon, 
+  Eye, 
+  ImageIcon, 
+  Sparkles, 
+  Save, 
+  Rocket, 
+  Users, 
+  Linkedin, 
+  Twitter, 
+  Github, 
+  CheckCircle2, 
+  Trash, 
+  ClipboardList, 
+  Target, 
+  ListTodo, 
+  ExternalLink, 
+  BadgeCheck, 
+  ArrowUpRight, 
+  Package as PackageIcon, 
+  PlusCircle, 
+  X, 
+  Bot, 
+  RefreshCcw, 
+  Sliders, 
+  Type, 
+  AlignLeft, 
+  LayoutTemplate, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Move, 
+  User, 
+  UserCheck,
+  Banknote,
+  Globe2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -86,24 +88,23 @@ import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode, publishManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, AssistantOrbitConfig, HeroAnimationPreset } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, AssistantOrbitConfig, HeroAnimationPreset, PricingMode } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, updateDoc, where, collection, addDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-const CMS_CATEGORIES: { id: ManagedCategory | 'TEAM' | 'PARTNERS' | 'PACKAGES'; label: string; icon: any; desc: string }[] = [
+const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
   { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
-  { id: 'PARTNERS', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
+  { id: 'PORTFOLIO', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Pricing tiers and service bundles.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
-  { id: 'TEAM', label: 'The Collective', icon: Users, desc: 'Public identity nodes (Team).' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
@@ -122,8 +123,15 @@ const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = 
   { value: 'COSMIC_DUST', label: 'Cosmic Dust' }
 ];
 
+const CURRENCY_OPTIONS = [
+  { value: 'USD', label: 'US Dollar ($)' },
+  { value: 'CAD', label: 'CA Dollar ($)' },
+  { value: 'EUR', label: 'Euro (€)' },
+  { value: 'GBP', label: 'Pound (£)' },
+];
+
 export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'PARTNERS' | 'PACKAGES' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -217,9 +225,14 @@ export default function CMSArchitect() {
     } else {
       setSelectedNode(null);
       setForm({ 
-        title: '', slug: '', description: '', category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'PARTNERS' || activeTab === 'PACKAGES' || activeTab === 'ASSISTANT' || activeTab === 'FOOTER') ? 'SYSTEM' : activeTab as ManagedCategory, 
+        title: '', slug: '', description: '', category: (activeTab === 'HERO' || activeTab === 'TEAM' ) ? 'SYSTEM' : activeTab as ManagedCategory, 
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
-        seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {}
+        seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {
+          basePrice: '',
+          baseCurrency: 'USD',
+          pricingMode: 'AUTO_CONVERSION' as PricingMode,
+          countryPrices: {}
+        }
       });
     }
     setIsDialogOpen(true);
@@ -502,6 +515,11 @@ export default function CMSArchitect() {
         {/* Dynamic Managed Content Tabs */}
         {CMS_CATEGORIES.filter(c => !['HERO', 'TEAM'].includes(c.id)).map(cat => (
           <TabsContent key={cat.id} value={cat.id} className="animate-fade-in-up space-y-8">
+            <div className="flex justify-end">
+               <Button onClick={() => handleOpenDialog()} className="gap-2 rounded-2xl shadow-xl">
+                  <Plus className="w-5 h-5" /> Initialize {cat.label} Node
+               </Button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredNodes.map((node) => (
                 <Card key={node.id} className="border-none glass-card overflow-hidden group hover:scale-[1.02] transition-all duration-500">
@@ -584,6 +602,87 @@ export default function CMSArchitect() {
                    <Input value={form.icon} onChange={e => setForm({...form, icon: e.target.value})} />
                 </div>
              </div>
+
+             {/* PRICING MESH: Exclusive to PACKAGES category */}
+             {form.category === 'PACKAGES' && (
+               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-8 animate-fade-in-up">
+                  <div className="flex items-center gap-4 mb-4">
+                     <Banknote className="w-6 h-6 text-primary" />
+                     <h4 className="text-xl font-black tracking-tight uppercase">Pricing Mesh</h4>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Capital (Price)</Label>
+                        <Input 
+                          type="number" 
+                          placeholder="0.00" 
+                          value={form.metadata.basePrice} 
+                          onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} 
+                          className="h-12 font-black text-lg"
+                        />
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Currency Node</Label>
+                        <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}>
+                           <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {CURRENCY_OPTIONS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pricing Logic Protocol</Label>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button 
+                          type="button"
+                          onClick={() => setForm({...form, metadata: {...form.metadata, pricingMode: 'AUTO_CONVERSION'}})}
+                          className={cn(
+                            "p-6 rounded-2xl border-2 text-left transition-all",
+                            form.metadata.pricingMode === 'AUTO_CONVERSION' ? "bg-primary border-primary text-white shadow-xl" : "bg-background border-border/50 hover:border-primary/30"
+                          )}
+                        >
+                           <Zap className={cn("w-6 h-6 mb-3", form.metadata.pricingMode === 'AUTO_CONVERSION' ? "text-white" : "text-primary")} />
+                           <p className="text-sm font-black uppercase">Auto Conversion</p>
+                           <p className={cn("text-[9px] font-medium mt-1 uppercase tracking-widest", form.metadata.pricingMode === 'AUTO_CONVERSION' ? "opacity-70" : "text-muted-foreground")}>Global price calculated via live exchange rate mesh.</p>
+                        </button>
+                        <button 
+                          type="button"
+                          onClick={() => setForm({...form, metadata: {...form.metadata, pricingMode: 'MANUAL_COUNTRY'}})}
+                          className={cn(
+                            "p-6 rounded-2xl border-2 text-left transition-all",
+                            form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "bg-primary border-primary text-white shadow-xl" : "bg-background border-border/50 hover:border-primary/30"
+                          )}
+                        >
+                           <Globe2 className={cn("w-6 h-6 mb-3", form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "text-white" : "text-primary")} />
+                           <p className="text-sm font-black uppercase">Manual Override</p>
+                           <p className={cn("text-[9px] font-medium mt-1 uppercase tracking-widest", form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "opacity-70" : "text-muted-foreground")}>Define clinical prices for specific identity regions.</p>
+                        </button>
+                     </div>
+                  </div>
+
+                  {form.metadata.pricingMode === 'MANUAL_COUNTRY' && (
+                    <div className="space-y-4 pt-4 border-t border-primary/10 animate-fade-in-up">
+                       <h5 className="text-[10px] font-black uppercase tracking-widest text-primary">Country Override Ledger</h5>
+                       <div className="grid grid-cols-2 gap-4">
+                          {['Canada (CAD)', 'United States (USD)', 'United Kingdom (GBP)', 'Europe (EUR)'].map(loc => (
+                            <div key={loc} className="space-y-1.5">
+                               <Label className="text-[9px] font-bold uppercase opacity-60 ml-1">{loc}</Label>
+                               <Input 
+                                placeholder="0.00" 
+                                value={form.metadata.countryPrices?.[loc] || ''} 
+                                onChange={e => setForm({...form, metadata: {...form.metadata, countryPrices: {...form.metadata.countryPrices, [loc]: e.target.value}}})} 
+                                className="h-10 rounded-xl"
+                               />
+                            </div>
+                          ))}
+                       </div>
+                    </div>
+                  )}
+               </div>
+             )}
 
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Narrative (Description)</Label>
