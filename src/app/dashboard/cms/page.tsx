@@ -65,7 +65,9 @@ import {
   Banknote,
   Globe2,
   HelpCircle,
-  DollarSign
+  DollarSign,
+  MonitorCheck,
+  AlertTriangle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -97,6 +99,7 @@ import { db } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, updateDoc, where, collection, addDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { usePriceResolver } from '@/hooks/use-price-resolver';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
@@ -136,12 +139,99 @@ const CURRENCY_OPTIONS = [
 ];
 
 const COUNTRY_OVERRIDE_LIST = [
-  { label: 'Canada (CAD)', key: 'CA' },
-  { label: 'United States (USD)', key: 'US' },
-  { label: 'United Kingdom (GBP)', key: 'GB' },
-  { label: 'India (INR)', key: 'IN' },
-  { label: 'Sri Lanka (LKR)', key: 'LK' }
+  { label: 'Canada', currency: 'CAD', key: 'CA' },
+  { label: 'United States', currency: 'USD', key: 'US' },
+  { label: 'United Kingdom', currency: 'GBP', key: 'GB' },
+  { label: 'India', currency: 'INR', key: 'IN' },
+  { label: 'Sri Lanka', currency: 'LKR', key: 'LK' }
 ];
+
+/**
+ * APN Pricing Simulation Hub
+ * Inner component to handle simulation state for the preview mesh.
+ */
+function PricingSimulationNode({ 
+  basePrice, 
+  baseCurrency, 
+  pricingMode, 
+  countryPrices 
+}: { 
+  basePrice: number; 
+  baseCurrency: string; 
+  pricingMode: PricingMode; 
+  countryPrices: Record<string, string>;
+}) {
+  const [simCountry, setSimCountry] = useState('US');
+  const [simCurrency, setSimCurrency] = useState('USD');
+
+  const resolved = usePriceResolver(
+    basePrice, 
+    baseCurrency, 
+    pricingMode, 
+    countryPrices, 
+    { simulateCountry: simCountry, simulateCurrency: simCurrency }
+  );
+
+  const handleCountryChange = (countryKey: string) => {
+    setSimCountry(countryKey);
+    const targetCurr = COUNTRY_OVERRIDE_LIST.find(c => c.key === countryKey)?.currency || 'USD';
+    setSimCurrency(targetCurr);
+  };
+
+  return (
+    <div className="space-y-6">
+       <div className="flex items-center justify-between px-1">
+          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+             <MonitorCheck className="w-4 h-4" /> Global Propagation Simulation
+          </h4>
+          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 uppercase font-black text-[8px]">Simulation Mesh</Badge>
+       </div>
+
+       <div className="p-8 bg-background border border-border/50 rounded-[2rem] shadow-2xl flex flex-col md:flex-row items-center gap-10">
+          <div className="space-y-4 flex-1">
+             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mock Visitor Origin</Label>
+             <Select value={simCountry} onValueChange={handleCountryChange}>
+                <SelectTrigger className="h-12 rounded-2xl bg-secondary/10 border-transparent">
+                   <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                   {COUNTRY_OVERRIDE_LIST.map(loc => (
+                     <SelectItem key={loc.key} value={loc.key}>{loc.label} ({loc.currency})</SelectItem>
+                   ))}
+                </SelectContent>
+             </Select>
+             <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+               Test how this package node appears to a visitor from the selected geographical node.
+             </p>
+          </div>
+
+          <div className="w-full md:w-auto min-w-[240px] p-8 bg-secondary/5 rounded-[2rem] border border-border/40 flex flex-col items-center justify-center text-center space-y-4">
+             {resolved.isLoading ? (
+               <Loader2 className="w-8 h-8 animate-spin text-primary opacity-20" />
+             ) : (
+               <>
+                  <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary/60">Resolved Production Price</p>
+                  <div className="flex items-baseline gap-2">
+                     <span className="text-4xl font-black tracking-tighter">
+                        {resolved.symbol}{resolved.amount.toLocaleString()}
+                     </span>
+                     <span className="text-xs font-black uppercase text-muted-foreground">{resolved.currency}</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-2">
+                    <Badge variant={resolved.isFallback ? "outline" : "success"} className="text-[8px] px-3 py-1 font-black">
+                      {resolved.isFallback ? 'REGISTRY FALLBACK' : 'VALIDATED OVERRIDE'}
+                    </Badge>
+                    <p className="text-[8px] font-medium text-muted-foreground uppercase">
+                       Mode: {resolved.mode.replace('_', ' ')}
+                    </p>
+                  </div>
+               </>
+             )}
+          </div>
+       </div>
+    </div>
+  );
+}
 
 export default function CMSArchitect() {
   const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
@@ -552,6 +642,26 @@ export default function CMSArchitect() {
                   </CardHeader>
                   <CardContent className="p-8 pt-0 space-y-6">
                      <p className="text-xs font-medium text-muted-foreground line-clamp-2 leading-relaxed">{node.description}</p>
+                     
+                     {/* SPECIALIZED PACKAGES TELEMETRY */}
+                     {cat.id === 'PACKAGES' && (
+                        <div className="grid grid-cols-2 gap-4 p-4 bg-primary/5 rounded-2xl border border-primary/10">
+                           <div className="space-y-1">
+                              <p className="text-[8px] font-black uppercase text-muted-foreground">Mode</p>
+                              <Badge variant="outline" className="text-[7px] font-black">{node.metadata?.pricingMode?.replace('_', ' ') || 'AUTO'}</Badge>
+                           </div>
+                           <div className="space-y-1 text-right">
+                              <p className="text-[8px] font-black uppercase text-muted-foreground">Capital Base</p>
+                              <p className="text-xs font-black">{node.metadata?.baseCurrency} {node.metadata?.basePrice}</p>
+                           </div>
+                           {node.metadata?.pricingMode === 'MANUAL_COUNTRY' && (
+                             <div className="col-span-2 pt-2 border-t border-border/10">
+                                <p className="text-[8px] font-black uppercase text-muted-foreground">Manual Overrides: <span className="text-primary">{Object.keys(node.metadata?.countryPrices || {}).length} Nodes</span></p>
+                             </div>
+                           )}
+                        </div>
+                     )}
+
                      <div className="flex items-center justify-between pt-6 border-t border-border/10">
                         <Link href={`/dashboard/cms/editor/${node.id}`}>
                            <Button variant="outline" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest">
@@ -625,7 +735,7 @@ export default function CMSArchitect() {
 
              {/* PRICING MESH: Exclusive to PACKAGES category */}
              {form.category === 'PACKAGES' && (
-               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-10 animate-fade-in-up">
+               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-12 animate-fade-in-up">
                   <div className="flex items-center justify-between mb-4">
                      <div className="flex items-center gap-4">
                         <Banknote className="w-6 h-6 text-primary" />
@@ -634,12 +744,20 @@ export default function CMSArchitect() {
                      <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 uppercase font-black text-[9px]">Registry Node</Badge>
                   </div>
 
+                  {/* SIMULATION MESH (Preview) */}
+                  <PricingSimulationNode 
+                    basePrice={parseFloat(form.metadata.basePrice) || 0} 
+                    baseCurrency={form.metadata.baseCurrency} 
+                    pricingMode={form.metadata.pricingMode} 
+                    countryPrices={form.metadata.countryPrices} 
+                  />
+
                   {/* STEP 1: CONVERSION PROTOCOL */}
                   <div className="p-6 bg-background/50 rounded-3xl border border-border/50 space-y-6">
                     <div className="flex items-center justify-between">
                        <div className="space-y-1">
-                          <Label className="text-sm font-black uppercase tracking-tight">Currency Conversion Protocol</Label>
-                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Automatically convert this package price by visitor currency?</p>
+                          <Label className="text-sm font-black uppercase tracking-tight">Automatically convert this package price by visitor currency?</Label>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Enables global exchange rate mesh propagation.</p>
                        </div>
                        <Switch 
                         checked={form.metadata.pricingMode === 'AUTO_CONVERSION'} 
@@ -656,15 +774,15 @@ export default function CMSArchitect() {
                     <div className="flex items-start gap-3 p-4 bg-secondary/10 rounded-2xl">
                        <HelpCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         When ACTIVE, the system utilizes a real-time exchange rate mesh to project the base capital value across all global visitor nodes.
+                         When ACTIVE, the system utilizing a 1-hour liquid cache mesh of global exchange rates to project prices. When INACTIVE, you must define exact regional nodes or use the fallback.
                        </p>
                     </div>
                   </div>
                   
                   {/* STEP 2: BASE CAPITAL (ALWAYS REQUIRED) */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-primary/10">
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value (Global Fallback)</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value (Global Fallback Node)</Label>
                         <div className="relative">
                            <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                            <Input 
@@ -672,15 +790,15 @@ export default function CMSArchitect() {
                             placeholder="0.00" 
                             value={form.metadata.basePrice} 
                             onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} 
-                            className="h-12 pl-12 font-black text-xl bg-background"
+                            className="h-14 pl-12 font-black text-2xl bg-background"
                            />
                         </div>
-                        <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest ml-1 italic text-center">Note: This value acts as the clinical fallback node for all regions not specified in the override ledger.</p>
+                        <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest ml-1 italic text-center">Note: This is the definitive fallback node for all unspecified regions.</p>
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Currency Node</Label>
                         <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}>
-                           <SelectTrigger className="rounded-2xl h-12 bg-background"><SelectValue /></SelectTrigger>
+                           <SelectTrigger className="rounded-2xl h-14 bg-background"><SelectValue /></SelectTrigger>
                            <SelectContent className="rounded-xl">
                               {CURRENCY_OPTIONS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
                            </SelectContent>
@@ -690,38 +808,40 @@ export default function CMSArchitect() {
 
                   {/* STEP 3: MANUAL OVERRIDES (ONLY IF AUTO_CONVERSION IS OFF) */}
                   {form.metadata.pricingMode === 'MANUAL_COUNTRY' && (
-                    <div className="space-y-6 pt-6 border-t border-primary/10 animate-fade-in-up">
-                       <div className="flex items-center gap-3">
-                          <Globe2 className="w-5 h-5 text-primary" />
-                          <h5 className="text-[10px] font-black uppercase tracking-widest">Country Override Ledger</h5>
+                    <div className="space-y-8 pt-8 border-t border-primary/10 animate-fade-in-up">
+                       <div className="flex items-center justify-between px-1">
+                          <div className="flex items-center gap-3">
+                             <Globe2 className="w-5 h-5 text-primary" />
+                             <h5 className="text-[10px] font-black uppercase tracking-widest">Country Override Ledger</h5>
+                          </div>
+                          <Badge variant="outline" className="text-[7px] font-black uppercase">Fixed Pricing Mesh</Badge>
                        </div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                           {COUNTRY_OVERRIDE_LIST.map(loc => (
-                            <div key={loc.key} className="space-y-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                            <div key={loc.key} className="space-y-2 p-6 bg-background rounded-[1.5rem] border border-border/50 shadow-sm hover:border-primary/40 transition-all group">
                                <div className="flex justify-between items-center px-1 mb-1">
-                                  <Label className="text-[9px] font-black uppercase opacity-60">{loc.label}</Label>
-                                  <Badge variant="outline" className="h-4 px-1.5 text-[7px] font-black opacity-40 uppercase">Fixed</Badge>
+                                  <Label className="text-[9px] font-black uppercase opacity-60 group-hover:text-primary transition-colors">{loc.label}</Label>
+                                  <Badge variant="secondary" className="h-4 px-1.5 text-[7px] font-black opacity-40 uppercase">{loc.currency}</Badge>
                                </div>
                                <div className="relative">
-                                  <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/30" />
+                                  <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/30" />
                                   <Input 
                                     placeholder="0.00" 
                                     value={form.metadata.countryPrices?.[loc.key] || ''} 
                                     onChange={e => setForm({...form, metadata: {...form.metadata, countryPrices: {...form.metadata.countryPrices, [loc.key]: e.target.value}}})} 
-                                    className="h-10 pl-9 rounded-xl bg-background"
+                                    className="h-11 pl-10 rounded-xl bg-secondary/5 border-transparent focus:bg-background"
                                   />
                                </div>
                             </div>
                           ))}
                        </div>
-                       <p className="text-[8px] font-bold text-muted-foreground italic text-center">Note: If an override is empty, the system forensicially falls back to the Base Capital value.</p>
                     </div>
                   )}
 
-                  <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                     <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                  <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4 shadow-inner">
+                     <ShieldCheck className="w-6 h-6 text-primary shrink-0" />
                      <p className="text-[10px] font-bold text-primary/80 uppercase tracking-widest leading-relaxed">
-                        Financial Guard Active: Pricing parameters are forensicially synchronized with the global capital mesh. Ensure base currency matches the primary operational node.
+                        Precision Guard: All pricing parameters are forensicially synchronized with the global capital mesh. Ensure base currency matches the primary operational hub.
                      </p>
                   </div>
                </div>
@@ -735,7 +855,7 @@ export default function CMSArchitect() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>
