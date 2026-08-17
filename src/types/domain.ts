@@ -470,7 +470,8 @@ export type HeroAnimationPreset =
   | 'LIGHT_TRAILS'
   | 'ROTATING_HALO'
   | 'DIGITAL_CUBE_FLOW'
-  | 'AI_PULSE_CORE';
+  | 'AI_PULSE_CORE'
+  | 'NETWORK_NODE_ORBIT';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
