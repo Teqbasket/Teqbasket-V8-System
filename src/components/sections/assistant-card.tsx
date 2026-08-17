@@ -34,10 +34,10 @@ export function AssistantCard() {
                 <User className="w-6 h-6 text-white" />
               </div>
               <div className="space-y-0.5">
-                <h4 className="font-black text-[10px] uppercase tracking-widest text-white">APN Core Intel</h4>
-                <div className="flex items-center gap-2">
+                <h4 className="font-black text-[10px] uppercase tracking-widest text-white leading-none">APN Core Intel</h4>
+                <div className="flex items-center gap-2 mt-1">
                   <div className="w-1.5 h-1.5 rounded-full bg-[#A6D420] animate-pulse shadow-[0_0_10px_rgba(166,212,32,0.8)]" />
-                  <span className="text-[8px] font-black text-[#A6D420] uppercase tracking-widest">Active Discovery</span>
+                  <span className="text-[8px] font-black text-[#A6D420] uppercase tracking-[0.2em]">Active Discovery</span>
                 </div>
               </div>
             </div>
@@ -51,17 +51,17 @@ export function AssistantCard() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.6 }}
-            className="bg-white/10 dark:bg-white/5 border border-white/15 dark:border-white/10 p-6 rounded-[2rem] rounded-tl-none relative shadow-inner overflow-hidden group"
+            className="bg-white/10 dark:bg-white/5 border border-white/15 dark:border-white/10 p-6 rounded-[2.5rem] rounded-tl-none relative shadow-inner overflow-hidden group"
           >
             {/* Dynamic mesh highlight inside bubble */}
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-50" />
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
             <p className="text-sm italic text-white/90 font-bold leading-relaxed relative z-10">
               "Greetings! 👋 How can we help orchestrate your business success today?"
             </p>
           </motion.div>
 
           {/* Action Nodes Mesh - Tactile Interaction */}
-          <div className="space-y-2.5 relative z-10">
+          <div className="space-y-3 relative z-10">
             {[
               { label: 'NODE: CUSTOM WEBSITE', icon: Globe },
               { label: 'NODE: E-COMMERCE HUB', icon: ShoppingCart },
@@ -72,21 +72,24 @@ export function AssistantCard() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.7 + (i * 0.1), duration: 0.5 }}
-                className="w-full group flex items-center justify-between p-4 bg-white/5 hover:bg-primary/30 border border-white/10 hover:border-primary/50 rounded-2xl transition-all duration-500 active:scale-[0.98] shadow-lg"
+                className="w-full group flex items-center justify-between p-3.5 bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-primary/40 rounded-2xl transition-all duration-500 active:scale-[0.98] shadow-lg hover:shadow-[0_0_20px_rgba(13,175,190,0.15)] relative overflow-hidden"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-all border border-white/5">
-                    <node.icon className="w-4 h-4 text-white" />
+                {/* Subtle internal shine on hover */}
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/[0.03] to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
+                
+                <div className="flex items-center gap-3.5 relative z-10">
+                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-primary/30 transition-all border border-white/5 group-hover:border-primary/30 shadow-inner">
+                    <node.icon className="w-4.5 h-4.5 text-white/90 group-hover:text-white transition-colors" />
                   </div>
-                  <span className="text-[9px] font-black text-white uppercase tracking-widest leading-none">{node.label}</span>
+                  <span className="text-[9px] font-black text-white/80 group-hover:text-white uppercase tracking-[0.15em] leading-none transition-colors">{node.label}</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-white/40 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-primary group-hover:translate-x-1 transition-all" />
               </motion.button>
             ))}
           </div>
 
           {/* Footer Branding */}
-          <div className="pt-4 border-t border-white/10 flex justify-center opacity-30">
+          <div className="pt-4 border-t border-white/10 flex justify-center opacity-30 select-none">
              <span className="text-[7px] font-black uppercase tracking-[0.4em] text-white">Registry Handshake • V8.5</span>
           </div>
         </div>
