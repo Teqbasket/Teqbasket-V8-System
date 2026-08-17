@@ -12,7 +12,8 @@ import {
   Cpu, 
   Layers,
   Share2,
-  Activity
+  Activity,
+  Bot
 } from 'lucide-react';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
@@ -56,6 +57,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'HEX_FLOW': return <HexFlow speed={speed} scale={intensity} />;
       case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={intensity} />;
       case 'DIGITAL_CUBE_FLOW': return <DigitalCubeFlow speed={speed} scale={intensity} />;
+      case 'AI_PULSE_CORE': return <AIPulseCore speed={speed} scale={intensity} />;
       default: return <BrandVisual />;
     }
   };
@@ -69,6 +71,41 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 11: AI PULSE CORE
+ */
+function AIPulseCore({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+      {/* 🌌 Outer Navy Glow */}
+      <motion.div
+        className="absolute w-[400px] h-[400px] bg-apn-navy/20 blur-[120px] rounded-full"
+        animate={{ opacity: [0.2, 0.4, 0.2], scale: [0.9, 1.1, 0.9] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      {/* 🌿 Lime Energy Ring */}
+      <motion.div
+        className="absolute w-64 h-64 md:w-80 md:h-80 rounded-full border-2 border-dashed border-apn-lime/30"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 30 / speed, repeat: Infinity, ease: "linear" }}
+      />
+
+      {/* 💎 Cyan Breathing Pulse */}
+      <motion.div
+        className="absolute w-48 h-48 md:w-60 md:h-60 rounded-full bg-apn-cyan/5 border border-apn-cyan/20 shadow-[0_0_50px_rgba(var(--apn-cyan),0.2)]"
+        animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.6, 0.3] }}
+        transition={{ duration: 4 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      {/* 🛡️ Core Identity Node */}
+      <div className="relative z-10 scale-75 md:scale-90 transition-transform duration-700">
+        <BrandVisual />
+      </div>
     </div>
   );
 }
@@ -580,7 +617,7 @@ function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
             duration: (4 + Math.random() * 6) / speed, 
             repeat: Infinity, 
             delay: Math.random() * 12,
-            ease: "easeInOut"
+            ease: "easeInOut" 
           }}
         />
       ))}

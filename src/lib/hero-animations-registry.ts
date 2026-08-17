@@ -319,5 +319,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: false,
     supportsParticles: true,
     supportsGlow: true
+  },
+  {
+    id: 'AI_PULSE_CORE',
+    name: 'AI Pulse Core',
+    description: 'Central technology core with a soft rhythmic breathing energy ring.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Zap',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: false,
+    supportsGlow: true
   }
 ];
