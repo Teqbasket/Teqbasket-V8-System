@@ -55,6 +55,7 @@ export default function LoginPage() {
           if (successData.mfaEnabled) {
             router.push(`/auth/mfa?redirect=${encodeURIComponent(newUrl)}`);
           } else {
+            // Force full load for cross-origin or subdomain shifts to stabilize cookies
             window.location.href = newUrl;
           }
           return;
@@ -66,14 +67,14 @@ export default function LoginPage() {
       if (successData.mfaEnabled) {
         router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
       } else {
-        // Handle potential absolute URL from subdomain logic
-        if (finalRedirect.startsWith('http')) {
-          window.location.href = finalRedirect;
-        } else {
-          router.push(finalRedirect);
-        }
+        /**
+         * STABILIZATION PROTOCOL:
+         * We utilize window.location.href for the final dashboard entry to force a clean 
+         * full-page load. This resolves "Failed to fetch" errors that can occur during 
+         * Next.js soft-routing chunk retrieval immediately after login.
+         */
+        window.location.href = finalRedirect;
       }
-      router.refresh();
     } else {
       throw new Error('Failed to synchronize session');
     }

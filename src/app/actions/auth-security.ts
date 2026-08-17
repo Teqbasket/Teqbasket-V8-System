@@ -19,6 +19,8 @@ export async function checkAccountLock(email: string) {
       throw new Error(`Security Protocol: Too many attempts. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
+    if (!adminDb) return { locked: false };
+
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) return { locked: false };
@@ -52,6 +54,8 @@ export async function checkAccountLock(email: string) {
 
 export async function reportAuthFailure(email: string, metadata: { ip?: string; userAgent?: string }) {
   try {
+    if (!adminDb) return;
+
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) {
@@ -113,13 +117,17 @@ export async function reportAuthSuccess(uid: string) {
   try {
     if (!uid) return { success: false, mfaEnabled: false, roles: [] };
     
+    if (!adminDb) {
+      console.warn('[SECURITY KERNEL] adminDb gateway offline. Skipping metadata sync.');
+      return { success: true, mfaEnabled: false, roles: [] };
+    }
+
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
     
     // We attempt a fetch only for previous login metadata
     const userDoc = await userRef.get();
     const userData = userDoc.exists ? userDoc.data() : null;
-    const previousLogin = userData?.previousLogin || null;
     const mfaEnabled = userData?.mfaEnabled || false;
     const roles = userData?.roles || [];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -176,6 +184,8 @@ export async function requestPasswordResetLink(email: string) {
     if (!rateLimit.allowed) {
       throw new Error(`Security Protocol: Password reset attempts restricted. Try again in ${rateLimit.waitSeconds}s.`);
     }
+
+    if (!adminAuth) throw new Error('Auth gateway offline.');
 
     const link = await adminAuth.generatePasswordResetLink(email);
     console.log(`[SECURITY KERNEL] Password Reset Link for ${email}: ${link}`);

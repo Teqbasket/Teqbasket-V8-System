@@ -36,12 +36,12 @@ export default function MfaChallengePage() {
         
         const finalRedirect = isSafeRedirect(redirect) ? redirect : '/dashboard';
 
-        if (finalRedirect.startsWith('http')) {
-          window.location.href = finalRedirect;
-        } else {
-          router.push(finalRedirect);
-        }
-        router.refresh();
+        /**
+         * CLINICAL REDIRECT:
+         * Using window.location.href ensures a full reload after identity stabilization, 
+         * preventing Next.js hydration or RSC fetch anomalies post-login.
+         */
+        window.location.href = finalRedirect;
       } else {
         toast({ 
           variant: "destructive", 
@@ -123,7 +123,7 @@ export default function MfaChallengePage() {
         </Card>
 
         <button 
-          onClick={() => router.push('/auth/login')}
+          onClick={() => window.location.href = '/auth/login'}
           className="w-full text-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 hover:text-primary transition-colors"
         >
           Return to Primary Entry

@@ -12,9 +12,10 @@ import * as admin from 'firebase-admin';
  */
 export async function POST(request: Request) {
   try {
+    if (!adminAuth) throw new Error('Auth gateway offline.');
+
     const { idToken } = await request.json();
     const headerList = await headers();
-    const host = headerList.get('host') || '';
     const ip = headerList.get('x-forwarded-for') || 'unknown';
     const userAgent = headerList.get('user-agent') || 'unknown';
     
@@ -60,19 +61,21 @@ export async function POST(request: Request) {
       });
 
       // 3. Stabilize Session Registry for Administrative Oversight
-      const sessionId = crypto.randomUUID(); 
-      await adminDb.collection('sessions').doc(sessionId).set({
-        uid: decodedToken.uid,
-        email: decodedToken.email,
-        ip,
-        userAgent,
-        status: 'active',
-        loginTime: admin.firestore.FieldValue.serverTimestamp(),
-        lastActivity: admin.firestore.FieldValue.serverTimestamp(),
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        isDeleted: false,
-      });
+      if (adminDb) {
+        const sessionId = crypto.randomUUID(); 
+        await adminDb.collection('sessions').doc(sessionId).set({
+          uid: decodedToken.uid,
+          email: decodedToken.email,
+          ip,
+          userAgent,
+          status: 'active',
+          loginTime: admin.firestore.FieldValue.serverTimestamp(),
+          lastActivity: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          isDeleted: false,
+        });
+      }
 
       return NextResponse.json({ status: 'success' });
     }
@@ -85,7 +88,6 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  const headerList = await headers();
   const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
   const isProd = process.env.NODE_ENV === 'production';
   const cookieDomain = isProd ? `.${rootDomain}` : undefined;
