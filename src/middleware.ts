@@ -13,11 +13,10 @@ import { env } from '@/core/config/env';
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hostname = request.headers.get('host') || '';
-  const isProd = process.env.NODE_ENV === 'production';
   
   // --- PHASE 1: BYPASS & ASSET FILTERING ---
   
-  // Skip internal next.js nodes and clinical assets
+  // Skip internal next.js nodes, api routes, and static assets
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
@@ -30,26 +29,13 @@ export async function middleware(request: NextRequest) {
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
   // --- PHASE 1.5: SUBDOMAIN MODE ENFORCEMENT ---
-  // If subdomains are disabled but the user is on one, redirect to root domain equivalent
+  // If subdomains are disabled but the user is on one, redirect to current hostname (localhost)
   if (!useSubdomains && portal && portal.subdomain !== '') {
     const targetPath = pathname === '/' ? portal.targetRoute : pathname;
     const url = request.nextUrl.clone();
     
-    // CLINICAL FIX: Only use production domain if in production mode
-    if (isProd) {
-      url.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
-    } else {
-      // On localhost, we stay on the current hostname to avoid production redirects
-      url.hostname = hostname.split(':')[0];
-    }
-    
+    // Maintain current host (e.g. localhost) but shift path
     url.pathname = targetPath;
-    
-    // Maintain local dev compatibility
-    if (!isProd && hostname.includes('localhost')) {
-      url.port = hostname.split(':')[1] || '3000';
-    }
-    
     return NextResponse.redirect(url);
   }
 
@@ -66,7 +52,9 @@ export async function middleware(request: NextRequest) {
     '/auth/accept-invite',
     '/auth/reset-password',
     '/auth/forgot-password',
-    '/auth/login'
+    '/auth/login',
+    '/auth/bootstrap',
+    '/auth/otp'
   ].includes(pathname);
 
   if (isPublicAuthNode) {
@@ -77,14 +65,6 @@ export async function middleware(request: NextRequest) {
   if (isDashboardPath || isPortalRoot) {
     if (!session) {
       const loginUrl = new URL('/auth/login', request.url);
-      
-      // Ensure login is on the root domain if subdomains are off
-      if (!useSubdomains) {
-        // CLINICAL FIX: Avoid forcing production domain on localhost
-        if (isProd) {
-          loginUrl.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
-        }
-      }
       
       // Preserve deep-link destination for post-handshake redirection
       const searchParams = request.nextUrl.search;
@@ -101,17 +81,7 @@ export async function middleware(request: NextRequest) {
 
   // Perform internal rewrite if accessing a portal subdomain root (and mode is enabled)
   if (isPortalRoot) {
-    /**
-     * DYNAMIC SUBDOMAIN RESOLUTION (FUTURE PROPAGATION NODE)
-     * 
-     * If the portal is 'PERSONAL', we would forensicially extract the employeeId from 
-     * the hostname and rewrite to the corresponding HR profile.
-     */
-    if (portal.key === 'PERSONAL') {
-       response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
-    } else {
-       response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
-    }
+    response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
   } else {
     response = NextResponse.next();
   }

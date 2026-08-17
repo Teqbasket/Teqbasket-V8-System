@@ -26,59 +26,57 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/dashboard';
+  const redirectParam = searchParams.get('redirect');
   const { toast } = useToast();
 
   const handleSessionSync = async (user: any) => {
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/auth/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    });
-    
-    if (res.ok) {
-      const successData = await reportAuthSuccess(user.uid);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      });
       
-      // Determine if we should perform a "Smart Redirect" to a portal subdomain
-      const currentHost = window.location.hostname;
-      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}` || currentHost === 'localhost' || currentHost === '127.0.0.1';
-      const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
-      const isProd = process.env.NODE_ENV === 'production';
+      if (res.ok) {
+        // Record success and resolve profile
+        const successData = await reportAuthSuccess(user.uid);
+        
+        // Determine redirect target
+        const currentHost = window.location.hostname;
+        const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+        const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}`;
+        const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
+        const isProd = process.env.NODE_ENV === 'production';
 
-      // SUBDOMAIN HANDSHAKE: Only trigger if explicitly enabled and NOT on localhost testing
-      if (isProd && useSubdomains && isRoot && (redirect === '/dashboard' || redirect === '/')) {
-        const targetPortal = getDefaultPortalForRoles(successData.roles || []);
-        if (targetPortal.key !== 'ROOT') {
-          const { protocol, host } = window.location;
-          const newUrl = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
-          
-          if (successData.mfaEnabled) {
-            router.push(`/auth/mfa?redirect=${encodeURIComponent(newUrl)}`);
-          } else {
-            // Force full load for cross-origin or subdomain shifts to stabilize cookies
-            window.location.href = newUrl;
+        let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) ? redirectParam : '/dashboard';
+
+        // SUBDOMAIN HANDSHAKE: Only trigger if explicitly enabled and on the root host in prod
+        if (isProd && useSubdomains && isRoot && finalRedirect === '/dashboard') {
+          const targetPortal = getDefaultPortalForRoles(successData.roles || []);
+          if (targetPortal.key !== 'ROOT') {
+            const { protocol, host } = window.location;
+            finalRedirect = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
           }
-          return;
         }
-      }
 
-      // VALIDATE REDIRECT: Ensure the target node is safe and internal
-      const finalRedirect = isSafeRedirect(redirect) ? redirect : '/dashboard';
-
-      if (successData.mfaEnabled) {
-        router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
+        if (successData.mfaEnabled) {
+          router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
+        } else {
+          /**
+           * STABILIZATION REDIRECT:
+           * We utilize window.location.href for the final dashboard entry to force a clean 
+           * full-page load. This ensuring session cookies are definitively recognized.
+           */
+          console.log(`[AUTH] Handshake complete. Navigating to: ${finalRedirect}`);
+          window.location.href = finalRedirect;
+        }
       } else {
-        /**
-         * STABILIZATION PROTOCOL:
-         * We utilize window.location.href for the final dashboard entry to force a clean 
-         * full-page load. This resolves "Failed to fetch" errors during dev cycles.
-         */
-        window.location.href = finalRedirect;
+        throw new Error('Registry synchronization timeout.');
       }
-    } else {
-      throw new Error('Failed to synchronize session');
+    } catch (e: any) {
+      console.error('[AUTH] Session sync failure:', e.message);
+      throw e;
     }
   };
 
@@ -101,9 +99,12 @@ export default function LoginPage() {
 
       // 2. Attempt Handshake
       const { user } = await signInWithEmailAndPassword(auth, email, password);
+      
+      // 3. Sync session cookies
       await handleSessionSync(user);
+
     } catch (error: any) {
-      // 3. Report Failure
+      // 4. Report Failure
       await reportAuthFailure(email, { 
         userAgent: typeof window !== 'undefined' ? navigator.userAgent : 'Server',
       });
@@ -121,7 +122,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
-      {/* Background Neural Mesh */}
       <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
       
       <div className="w-full max-w-md space-y-8 animate-fade-in-up">

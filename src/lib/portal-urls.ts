@@ -19,15 +19,17 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
   // Subdomain mode check
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
 
-  // Host resolution: Standardize on root domain or localhost:3000
+  // Host resolution: Standardize on current location for dev, root for prod
   let host = rootDomain;
-  if (!isProd) {
+  if (!isProd && typeof window !== 'undefined') {
+    host = window.location.host;
+  } else if (!isProd) {
     host = 'localhost:3000';
   }
 
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
-  // If subdomains are disabled, or it's the root portal, use path-based routing on root domain
+  // If subdomains are disabled, or it's the root portal, use path-based routing on current host
   if (!useSubdomains || portal.key === 'ROOT' || !portal.subdomain) {
     const targetPath = (path === '/' && portal.key !== 'ROOT') ? portal.targetRoute : cleanPath;
     return `${protocol}//${host}${targetPath}`;
@@ -39,8 +41,6 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
 
 /**
  * Personal Identity Propagation Node
- * 
- * Synthesizes absolute URLs for personal team portals using the stable employeeId.
  */
 export function getPersonalPortalUrl(employeeId: string, internalUid: string, path: string = '/'): string {
   const isProd = process.env.NODE_ENV === 'production';
@@ -49,7 +49,11 @@ export function getPersonalPortalUrl(employeeId: string, internalUid: string, pa
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
 
   let host = rootDomain;
-  if (!isProd) host = 'localhost:3000';
+  if (!isProd && typeof window !== 'undefined') {
+    host = window.location.host;
+  } else if (!isProd) {
+    host = 'localhost:3000';
+  }
 
   if (!useSubdomains) {
     return `${protocol}//${host}/dashboard/hr/${internalUid}${path === '/' ? '' : path}`;
@@ -61,8 +65,6 @@ export function getPersonalPortalUrl(employeeId: string, internalUid: string, pa
 
 /**
  * Validates that a redirect URL is safe and belongs to the APN corporate mesh.
- * 
- * HARDENED: In development, it strictly restricts redirects to local nodes.
  */
 export function isSafeRedirect(url: string | null): boolean {
   if (!url) return false;
@@ -70,18 +72,16 @@ export function isSafeRedirect(url: string | null): boolean {
   // Relative paths are inherently safe
   if (url.startsWith('/') && !url.startsWith('//')) return true;
   
-  const isProd = process.env.NODE_ENV === 'production';
-
   try {
-    const parsed = new URL(url);
-    const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
     const hostname = parsed.hostname.toLowerCase();
     
-    // DEVELOPMENT LOCK: Prevent redirection to production from localhost
-    if (!isProd) {
-      return hostname === 'localhost' || hostname === '127.0.0.1';
+    // In development, we allow local variations
+    if (process.env.NODE_ENV !== 'production') {
+      return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname.includes('cloudworkstations.dev');
     }
     
+    const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
     return (
       hostname === rootDomain || 
       hostname.endsWith(`.${rootDomain}`) || 
@@ -94,7 +94,7 @@ export function isSafeRedirect(url: string | null): boolean {
 }
 
 /**
- * Generates ActionCodeSettings for Firebase Auth emails (verification, reset).
+ * Generates ActionCodeSettings for Firebase Auth emails
  */
 export function getAuthActionSettings(type: PortalType, path: string = '/') {
   return {
@@ -104,7 +104,7 @@ export function getAuthActionSettings(type: PortalType, path: string = '/') {
 }
 
 /**
- * Specific identity-aware link generators for dispatches
+ * Specific identity-aware link generators
  */
 
 export function getInviteLink(token: string): string {
