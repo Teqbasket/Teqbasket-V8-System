@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ShieldCheck, SendHorizontal, Play, Sparkles } from 'lucide-react';
+import { ShieldCheck, SendHorizontal, Zap } from 'lucide-react';
 import { GlassButton } from '@/components/shared/glass';
 import { BrandVisual } from './brand-visual';
 import { FoundersSection } from './founders';
@@ -11,10 +11,10 @@ import { AssistantCard } from './assistant-card';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - Performance Optimized & Accessible
+ * APN Neural Hero Origin - FINAL QA STABILIZED
  * 
- * Orchestrates a high-fidelity visual experience with strong ARIA safeguards,
- * motion-safe guards, and keyboard-accessible conversion nodes.
+ * Orchestrates a high-fidelity visual experience with strict color protocols,
+ * motion-safe guards, and optimized vertical rhythm for all terminals.
  */
 interface HeroSectionProps {
   data?: any;
@@ -25,7 +25,7 @@ interface HeroSectionProps {
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section 
-      className="relative min-h-[600px] md:min-h-[650px] pt-24 md:pt-32 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
+      className="relative min-h-[550px] md:min-h-[600px] pt-16 md:pt-24 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
       aria-label="APN WebWorks Hero Origin"
     >
       
@@ -33,23 +33,23 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none" aria-hidden="true">
         <motion.div 
           animate={{ 
-            translateX: [0, 40, 0], 
-            translateY: [0, -20, 0],
-            scale: [1, 1.05, 1],
+            translateX: [0, 30, 0], 
+            translateY: [0, -15, 0],
+            scale: [1, 1.02, 1],
             opacity: [0.04, 0.08, 0.04]
           }}
-          transition={{ duration: 45, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] right-[10%] w-[60%] h-[70%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[80px] md:blur-[120px] will-change-transform" 
+          transition={{ duration: 40, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-[15%] right-[10%] w-[60%] h-[70%] rounded-full bg-primary/5 dark:bg-primary/10 blur-[80px] md:blur-[120px] will-change-transform" 
         />
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.05] to-white/[0.1] dark:via-white/[0.01] dark:to-white/[0.02]" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.03] to-white/[0.05] dark:via-white/[0.01] dark:to-white/[0.02]" />
       </div>
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
       <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-12 lg:gap-16 items-center mb-16 lg:mb-24">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 lg:gap-16 items-center mb-16 lg:mb-20">
           
           {/* Left Column: Mission Narrative */}
-          <div className="md:col-span-7 space-y-8 md:space-y-10 animate-fade-in-up text-center md:text-left flex flex-col justify-center">
+          <div className="md:col-span-7 space-y-6 md:space-y-8 animate-fade-in-up text-center md:text-left flex flex-col justify-center">
             
             {/* Pulsing Identity Badge */}
             <div className="inline-flex items-center self-center md:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl select-none">
@@ -58,13 +58,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-4 md:space-y-6 relative">
-              <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
+              <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.05] font-headline text-foreground">
                 <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
                 <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden md:block" />
                 <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime italic">Growing Businesses</span>
               </h1>
               
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight">
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90">
                 APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.
               </p>
             </div>
@@ -86,8 +86,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           </div>
 
           {/* Right Column: Visual Mesh Stacking */}
-          <div className="md:col-span-5 flex flex-col items-center md:items-end gap-12 lg:gap-16 mt-8 md:mt-0 relative">
-             <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-125 transition-transform duration-700 will-change-transform">
+          <div className="md:col-span-5 flex flex-col items-center md:items-end gap-10 lg:gap-14 mt-8 md:mt-0 relative">
+             <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-115 transition-transform duration-700 will-change-transform">
                 <BrandVisual />
              </div>
              <div className="w-full flex justify-center md:justify-end animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
@@ -97,7 +97,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         </div>
 
         {/* Personnel Registry Terminus */}
-        <div className="w-full mt-auto pt-16 border-t border-border/10">
+        <div className="w-full mt-auto pt-12 border-t border-border/10">
            <FoundersSection founders={founders} loading={loading} />
         </div>
       </div>

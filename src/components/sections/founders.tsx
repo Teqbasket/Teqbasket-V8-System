@@ -59,10 +59,9 @@ const DEFAULT_FOUNDERS: Founder[] = [
 ];
 
 /**
- * APN Personnel Pillars - Accessible & Mobile Optimized
+ * APN Personnel Pillars - QA STABILIZED
  * 
- * Precision identity cards with high-contrast role badges and 
- * accessible social navigation nodes.
+ * Precision identity cards with optimized vertical rhythm and brand highlights.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   const displayFounders = (!loading && founders.length > 0) ? founders.slice(0, 3) : DEFAULT_FOUNDERS;
@@ -89,39 +88,39 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           key={founder.id}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 + (idx * 0.1), duration: 0.6 }}
+          transition={{ delay: 0.1 + (idx * 0.1), duration: 0.6 }}
         >
           <GlassCard className={cn(
-            "group p-4 sm:p-5 md:p-6 flex flex-row items-center gap-4 sm:gap-6 rounded-[2rem] sm:rounded-[2.5rem] transition-all duration-500 shadow-lg h-auto",
-            "bg-background/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
+            "group p-4 sm:p-5 flex flex-row items-center gap-4 sm:gap-5 rounded-[2rem] transition-all duration-500 shadow-lg h-auto",
+            "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
           )}>
             <div className="relative shrink-0" aria-hidden="true">
-              <Avatar className="h-14 w-14 sm:h-20 sm:w-20 rounded-[1.2rem] sm:rounded-[1.5rem] border-2 border-primary/5 overflow-hidden">
+              <Avatar className="h-14 w-14 sm:h-16 sm:w-16 rounded-[1.2rem] sm:rounded-[1.4rem] border-2 border-primary/5 overflow-hidden">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                 <AvatarFallback className="font-black text-sm sm:text-base uppercase bg-primary/10 text-primary">
                   {founder.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
             </div>
             
-            <div className="flex-1 space-y-1.5 min-w-0">
-              <div className="flex flex-col gap-1">
-                <h3 className="font-black text-xs sm:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
+            <div className="flex-1 space-y-1 min-w-0">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="font-black text-xs sm:text-sm uppercase tracking-tight text-foreground truncate leading-none font-headline">
                   {founder.name}
                 </h3>
                 <div className="flex">
-                  <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-[0.2em] px-2 py-0.5 h-auto rounded-lg leading-none", getRoleStyles(founder.designation))}>
+                  <Badge variant="outline" className={cn("text-[6.5px] md:text-[7px] font-black uppercase tracking-[0.2em] px-1.5 py-0.5 h-auto rounded-lg leading-none", getRoleStyles(founder.designation))}>
                     {founder.designation}
                   </Badge>
                 </div>
               </div>
 
-              <p className="text-[9px] sm:text-[11px] font-medium text-muted-foreground leading-tight line-clamp-1 italic opacity-80">
+              <p className="text-[9px] sm:text-[10px] font-medium text-muted-foreground leading-tight line-clamp-1 italic opacity-80">
                 "{founder.bio}"
               </p>
 
-              <div className="flex items-center gap-2 pt-0.5" aria-label={`${founder.name} social links`}>
+              <div className="flex items-center gap-1.5 pt-0.5" aria-label={`${founder.name} social links`}>
                 {['linkedin', 'github', 'twitter'].map((social) => {
                   const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
                   const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
