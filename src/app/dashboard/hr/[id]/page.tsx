@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -81,7 +82,11 @@ import {
   startOfMonth,
   startOfQuarter,
   startOfYear,
-  endOfDay
+  endOfDay,
+  endOfQuarter,
+  endOfWeek,
+  endOfMonth,
+  endOfYear
 } from 'date-fns';
 import { 
   AreaChart, 
