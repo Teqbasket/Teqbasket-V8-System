@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 /**
  * APN Assistant Interface Node - Liquid-Glass Edition
  * 
- * Optimized for high-contrast glass effects, deep navy foundations, and soft reflections.
+ * Hardened for Dark Mode with deep navy foundation and crisp typographic nodes.
  */
 export function AssistantCard() {
   return (
@@ -21,7 +21,7 @@ export function AssistantCard() {
       {/* External Glow Mesh */}
       <div className="absolute -inset-4 bg-primary/10 blur-3xl rounded-[3rem] -z-10 opacity-50" />
 
-      <div className="glass-card bg-[#05162d]/95 dark:bg-black/90 border-white/20 dark:border-white/10 rounded-[3rem] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] backdrop-blur-3xl border-t-white/30">
+      <div className="glass-card bg-[#05162d]/95 dark:bg-slate-950/90 border-white/20 dark:border-white/10 rounded-[3rem] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] backdrop-blur-3xl border-t-white/30">
         <div className="p-8 md:p-10 space-y-8 relative">
           
           {/* Subtle Glossy Highlight */}

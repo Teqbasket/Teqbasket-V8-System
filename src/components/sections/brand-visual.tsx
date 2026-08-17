@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 /**
  * APN High-Fidelity Brand Visual - Liquid Glass Edition
  * 
- * Orchestrates the corporate logo within a sophisticated, organic liquid container.
- * Designed for maximum depth, glossy reflections, and brand-synchronized highlights.
+ * Optimized for Dark Mode with improved surface reflections 
+ * and vibrant orbital handshakes.
  */
 export function BrandVisual() {
   return (
@@ -58,7 +58,7 @@ export function BrandVisual() {
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         className="relative z-20 perspective-1000"
       >
-        {/* Main Organic Liquid Shape */}
+        {/* Main Organic Liquid Shape - Refined for Dark Mode Lift */}
         <motion.div 
           animate={{
             borderRadius: [
@@ -70,24 +70,23 @@ export function BrandVisual() {
           transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
           className={cn(
             "relative w-72 h-72 md:w-96 md:h-96",
-            "bg-[#082A52]/10 dark:bg-black/30 backdrop-blur-3xl",
-            "border border-white/20 dark:border-white/10",
+            "bg-[#082A52]/10 dark:bg-white/[0.05] backdrop-blur-3xl",
+            "border border-white/20 dark:border-white/15",
             "shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]",
             "flex items-center justify-center group overflow-hidden",
-            "border-t-white/40 border-l-white/20",
-            "shadow-[inset_0_0_40px_rgba(13,175,190,0.15)]" // Cyan Edge Highlights
+            "border-t-white/40 dark:border-t-white/30 border-l-white/20",
+            "shadow-[inset_0_0_40px_rgba(13,175,190,0.15)]"
           )}
         >
           {/* Subtle Glossy Reflection Overlay */}
           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.05] to-white/[0.1] pointer-events-none" />
           
           {/* Internal Liquid Mesh - Deep Navy Base Refraction */}
-          <div className="absolute inset-4 rounded-full bg-[#082A52]/5 dark:bg-white/[0.02] blur-2xl" />
+          <div className="absolute inset-4 rounded-full bg-[#082A52]/5 dark:bg-primary/5 blur-2xl" />
 
           {/* THE APN LOGO NODE - Hardened Center */}
           <div className="relative flex flex-col items-center gap-6 z-30">
             <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-[2.5rem] flex items-center justify-center shadow-2xl shadow-primary/40 group-hover:scale-110 transition-transform duration-700 relative overflow-hidden border border-white/10">
-               {/* Reflection node inside logo box */}
                <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent opacity-40" />
                <Cpu className="w-12 h-12 md:w-16 md:h-16 text-white relative z-10" />
             </div>
@@ -113,7 +112,7 @@ export function BrandVisual() {
         <motion.div 
           animate={{ y: [0, -12, 0], rotate: [0, 5, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-4 -right-4 p-5 glass-card bg-white/10 border-white/30 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
+          className="absolute -top-4 -right-4 p-5 glass-card bg-white/10 dark:bg-white/5 border-white/30 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
         >
            <Zap className="w-6 h-6 text-apn-lime fill-apn-lime drop-shadow-[0_0_10px_rgba(166,212,32,0.6)]" />
         </motion.div>
@@ -121,7 +120,7 @@ export function BrandVisual() {
         <motion.div 
           animate={{ y: [0, 12, 0], rotate: [0, -5, 0] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -bottom-4 -left-4 p-5 glass-card bg-white/10 border-white/30 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
+          className="absolute -bottom-4 -left-4 p-5 glass-card bg-white/10 dark:bg-white/5 border-white/30 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
         >
            <Globe className="w-6 h-6 text-apn-cyan drop-shadow-[0_0_10px_rgba(13,175,190,0.6)]" />
         </motion.div>
@@ -129,7 +128,7 @@ export function BrandVisual() {
 
       {/* Forensic Mesh Label */}
       <div className="absolute -bottom-20 text-center opacity-30 select-none hidden md:block">
-         <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-V8-LIQUID-ORIGIN • MISSION CRITICAL REGISTRY</p>
+         <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground dark:text-white">APN-V8-LIQUID-ORIGIN • MISSION CRITICAL REGISTRY</p>
       </div>
     </div>
   );

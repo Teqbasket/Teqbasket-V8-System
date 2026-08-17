@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils';
 /**
  * APN Neural Hero Origin - V8.5 Liquid-Glass Calibration
  * 
- * Orchestrates a premium atmospheric mesh using soft-blurred liquid forms
- * and glossy glass layers. Calibrated for absolute professional clarity.
+ * Optimized for Dark Mode with high-fidelity contrast guards 
+ * and professional atmospheric meshes.
  */
 interface HeroSectionProps {
   data?: any;
@@ -25,7 +25,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section className="relative min-h-[650px] pt-32 pb-12 px-6 flex flex-col items-center justify-center overflow-hidden">
       
-      {/* --- PHASE 1: LIQUID ATMOSPHERE MESH --- */}
+      {/* --- PHASE 1: DARK-MODE OPTIMIZED LIQUID ATMOSPHERE --- */}
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
         {/* Navy Anchor Node - Background Center-Right */}
         <motion.div 
@@ -35,7 +35,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.05, 1]
           }}
           transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/10 blur-[130px]" 
+          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/10 dark:bg-primary/15 blur-[130px]" 
         />
         
         {/* Cyan Discovery Node - Top-Right */}
@@ -46,7 +46,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.1, 1]
           }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/8 blur-[110px]" 
+          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/8 dark:bg-apn-cyan/12 blur-[110px]" 
         />
         
         {/* Lime Growth Node - Bottom-Right */}
@@ -57,7 +57,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.08, 1]
           }}
           transition={{ duration: 35, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/5 blur-[120px]" 
+          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/5 dark:bg-apn-lime/10 blur-[120px]" 
         />
 
         {/* Glossy Reflection Overlay */}
@@ -78,16 +78,16 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-6 relative">
-              {/* Text-Lens Protection - High Contrast localized blur guard */}
+              {/* Text-Lens Protection - Optimized for Dark Theme Visibility */}
               <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
               
               <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
-                <span className="text-foreground drop-shadow-sm">We Build</span> <br className="hidden lg:block" />
-                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.2)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
-                <span className="text-foreground drop-shadow-sm">For</span> <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.3)]">Growing Businesses</span>
+                <span className="text-foreground drop-shadow-sm dark:text-white">We Build</span> <br className="hidden lg:block" />
+                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
+                <span className="text-foreground drop-shadow-sm dark:text-white">For</span> <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.2)]">Growing Businesses</span>
               </h1>
               
-              <p className="text-base text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
+              <p className="text-base text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight dark:text-slate-300">
                 APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, e-commerce solutions, business portals, and reliable IT support.
               </p>
             </div>
@@ -101,7 +101,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 </button>
               </Link>
               <Link href="/#solutions" className="w-full sm:w-auto">
-                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-white/5 hover:bg-primary/10 border-white/20 hover:border-primary/40 text-foreground text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500 hover:-translate-y-1 shadow-xl focus-visible:ring-4 focus-visible:ring-primary/20">
+                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-white/5 hover:bg-primary/10 border-white/20 hover:border-primary/40 text-foreground dark:text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500 hover:-translate-y-1 shadow-xl focus-visible:ring-4 focus-visible:ring-primary/20">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center pl-0.5 group-hover:scale-110 transition-transform duration-500">
                      <Play className="w-3.5 h-3.5 fill-primary text-primary" />
                   </div>
@@ -119,7 +119,6 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
         {/* --- PHASE 3: PERSONNEL MESH TERMINUS --- */}
         <div className="w-full mt-auto pt-16 border-t border-border/10 relative">
-           {/* Subtle reflection node at the base */}
            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
            <FoundersSection founders={founders} loading={loading} />
         </div>
