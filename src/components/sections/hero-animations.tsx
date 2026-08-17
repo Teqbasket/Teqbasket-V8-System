@@ -18,11 +18,11 @@ import type { HeroAnimationPreset } from '@/types/domain';
 interface HeroAnimationProps {
   preset: HeroAnimationPreset;
   speed?: number;
-  scale?: number;
+  intensity?: number; // Maps to previous 'scale'
   className?: string;
 }
 
-export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroAnimationProps) {
+export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: HeroAnimationProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -34,17 +34,17 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
   const renderPreset = () => {
     switch (preset) {
       case 'BRAND_VISUAL': return <BrandVisual />;
-      case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={scale} />;
-      case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={scale} />;
-      case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={scale} />;
-      case 'CYBER_GRID': return <CyberGrid speed={speed} scale={scale} />;
-      case 'ORBITAL_SYNCH': return <OrbitalSynch speed={speed} scale={scale} />;
-      case 'DATA_ASCENT': return <DataAscent speed={speed} scale={scale} />;
-      case 'V8_ENGINE': return <V8Engine speed={speed} scale={scale} />;
-      case 'PRISM_SHIFT': return <PrismShift speed={speed} scale={scale} />;
-      case 'RADAR_OVERSIGHT': return <RadarOversight speed={speed} scale={scale} />;
-      case 'HEX_FLOW': return <HexFlow speed={speed} scale={scale} />;
-      case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={scale} />;
+      case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
+      case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
+      case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={intensity} />;
+      case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
+      case 'ORBITAL_SYNCH': return <OrbitalSynch speed={speed} scale={intensity} />;
+      case 'DATA_ASCENT': return <DataAscent speed={speed} scale={intensity} />;
+      case 'V8_ENGINE': return <V8Engine speed={speed} scale={intensity} />;
+      case 'PRISM_SHIFT': return <PrismShift speed={speed} scale={intensity} />;
+      case 'RADAR_OVERSIGHT': return <RadarOversight speed={speed} scale={intensity} />;
+      case 'HEX_FLOW': return <HexFlow speed={speed} scale={intensity} />;
+      case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={intensity} />;
       default: return <BrandVisual />;
     }
   };
@@ -53,7 +53,7 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
     <div className={cn("relative w-full h-full min-h-[400px] flex items-center justify-center overflow-visible", className)}>
       <motion.div 
         className="w-full h-full flex items-center justify-center"
-        animate={{ scale }}
+        animate={{ scale: intensity }}
         transition={{ duration: 0.5 }}
       >
         {renderPreset()}

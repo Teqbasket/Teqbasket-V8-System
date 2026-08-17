@@ -462,6 +462,22 @@ export type HeroAnimationPreset =
   | 'COSMIC_DUST'
   | 'ORBITAL_VORTEX';
 
+export interface HeroAnimationPresetConfig {
+  id: HeroAnimationPreset;
+  name: string;
+  description: string;
+  enabled: boolean;
+  type: 'CSS' | 'SVG' | 'CANVAS';
+  previewAsset: string; // Icon identifier
+  desktopEnabled: boolean;
+  mobileEnabled: boolean;
+  defaultSpeed: number;
+  defaultIntensity: number;
+  supportsLogo: boolean;
+  supportsParticles: boolean;
+  supportsGlow: boolean;
+}
+
 export interface AssistantOrbitConfig {
   assistantSvg?: string;
   fallbackImageUrl?: string;
