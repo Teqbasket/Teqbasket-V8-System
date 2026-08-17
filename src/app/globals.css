@@ -1,23 +1,22 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* 1. CENTRALIZED EDITABLE APN NODES (HEX -> HSL) */
     --apn-navy: 212 82% 18%;   /* #082A52 */
     --apn-cyan: 185 87% 40%;   /* #0DAFBE */
     --apn-lime: 75 74% 48%;    /* #A6D420 */
 
-    /* 2. DERIVED SEMANTIC TOKENS - LIGHT NODE */
-    --background: 210 40% 98%;
-    --foreground: 212 82% 10%;
+    --background: 212 82% 4%;
+    --foreground: 210 40% 98%;
     
     --primary: var(--apn-navy);
     --primary-foreground: var(--background);
 
-    --secondary: 215 25% 90%;
-    --secondary-foreground: var(--apn-navy);
+    --secondary: 215 25% 10%;
+    --secondary-foreground: var(--foreground);
 
     --accent: var(--apn-cyan);
     --accent-foreground: var(--background);
@@ -34,57 +33,21 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: var(--background);
 
-    --muted: 214 20% 92%;
-    --muted-foreground: 212 20% 45%;
-
-    --border: 212 30% 90%;
-    --input: var(--border);
-    --ring: var(--apn-navy);
-
-    --card: 0 0% 100%;
-    --card-foreground: var(--foreground);
-
-    /* APN DESIGN SYSTEM OVERLAYS */
-    --surface: var(--card);
-    --glass-bg: 210 40% 98% / 0.45;
-    --glass-border: 212 30% 90% / 0.6;
-    --glass-shadow: 212 82% 10% / 0.08;
-    
-    --radius: 1.5rem;
-  }
-
-  .dark {
-    /* DERIVED SEMANTIC TOKENS - DARK NODE */
-    --background: 212 82% 4%;
-    --foreground: 210 40% 98%;
-
-    --card: 212 82% 6%;
-    --card-foreground: var(--foreground);
-
-    /* Shift primary for contrast in dark mode */
-    --primary: 212 82% 70%; 
-    --primary-foreground: 212 82% 5%;
-
-    --secondary: 212 40% 12%;
-    --secondary-foreground: var(--foreground);
-
-    --accent: var(--apn-cyan);
-    --accent-foreground: 212 82% 10%;
-
-    --success: var(--apn-lime);
-    --success-foreground: 212 82% 10%;
-
     --muted: 212 40% 15%;
     --muted-foreground: 212 20% 65%;
 
     --border: 212 40% 18%;
     --input: var(--border);
-    --ring: var(--apn-cyan);
+    --ring: var(--apn-navy);
 
-    --surface: var(--card);
+    --card: 212 82% 6%;
+    --card-foreground: var(--foreground);
+
     --glass-bg: 212 82% 6% / 0.75;
     --glass-border: 212 40% 30% / 0.5;
     --glass-shadow: 0 0% 0% / 0.6;
+    
+    --radius: 1.5rem;
   }
 }
 
@@ -93,7 +56,10 @@
   
   body { 
     @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.3) 0, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.1) 0, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L30 30' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E");
   }
 
   :focus-visible {
@@ -105,14 +71,8 @@
   .glass-card {
     background-color: hsl(var(--glass-bg));
     @apply backdrop-blur-xl border border-[hsl(var(--glass-border))] shadow-2xl;
-    box-shadow: 0 25px 50px -12px hsl(var(--glass-shadow));
   }
   
-  .glass-nav {
-    background-color: hsl(var(--background) / 0.75);
-    @apply backdrop-blur-2xl border-b border-border/50 sticky top-0 z-[100];
-  }
-
   .liquid-mesh {
     background-image: 
       radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.2) 0, transparent 60%),
@@ -122,19 +82,7 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-apn-navy via-apn-cyan to-apn-lime animate-gradient-text;
-  }
-  
-  .dark .text-gradient {
-    @apply from-white via-apn-cyan to-apn-lime;
-  }
-
-  .glass-border-cyan {
-    @apply border-accent/40 shadow-[0_0_20px_rgba(var(--apn-cyan),0.15)];
-  }
-
-  .glass-border-lime {
-    @apply border-success/40 shadow-[0_0_20px_rgba(var(--apn-lime),0.15)];
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-white via-apn-cyan to-apn-lime animate-gradient-text;
   }
 }
 
@@ -146,19 +94,9 @@
 
 @keyframes liquid {
   0% { transform: scale(1) translate(0px, 0px); }
-  33% { transform: scale(1.15) translate(25px, -25px); }
-  66% { transform: scale(0.85) translate(-25px, 25px); }
+  33% { transform: scale(1.1) translate(10px, -10px); }
+  66% { transform: scale(0.9) translate(-10px, 10px); }
   100% { transform: scale(1) translate(0px, 0px); }
-}
-
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-@keyframes marquee-reverse {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0); }
 }
 
 .animate-gradient-text {
@@ -168,24 +106,6 @@
 
 .animate-liquid {
   animation: liquid 25s ease-in-out infinite;
-}
-
-.animate-marquee {
-  animation: marquee 80s linear infinite;
-}
-
-.animate-marquee-reverse {
-  animation: marquee-reverse 80s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-marquee-reverse {
-    animation-play-state: paused;
-  }
-}
-
-.motion-safe-blur {
-  @apply backdrop-blur-md motion-reduce:backdrop-blur-none;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -200,39 +120,11 @@
   @apply bg-primary/10 rounded-full hover:bg-primary/20 transition-colors;
 }
 
-@media print {
-  /* 1. Purge UI Dashboard Elements */
-  header, nav, aside, footer, button, .print-hidden {
-    display: none !important;
-  }
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 
-  body, html {
-    background: white !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  main {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* 2. Standardize Print Node Isolation */
-  .print-node {
-    display: block !important;
-    visibility: visible !important;
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: 1px solid #eee !important; /* Subtle hairline for cut guide */
-  }
-
-  @page {
-    size: auto;
-    margin: 0mm;
-  }
+.animate-fade-in-up {
+  animation: fade-in-up 0.8s ease-out forwards;
 }
