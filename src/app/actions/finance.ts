@@ -12,7 +12,7 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
 import { getInvoiceLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
-import { format } from 'date-fns';
+import { format, addDays } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
 
 /**
@@ -359,6 +359,50 @@ export async function initializeInvoicePayment(invoiceId: string) {
     if (!session) throw new Error('Payment gateway error');
     return { success: true, url: session.url };
   } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function initializeRenewalInvoice(data: {
+  domainId: string;
+  clientId: string;
+  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
+  amount: number;
+  description: string;
+}) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.INVOICES_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for renewal generation.');
+
+    // Create a new invoice node using the existing registry orchestrator
+    const res = await createInvoiceNode({
+      clientId: data.clientId,
+      amount: data.amount,
+      taxRate: 13, // Standard APN Global Tax Mesh
+      dueDate: format(addDays(new Date(), 7), 'yyyy-MM-dd'),
+      notes: `Infrastructure Renewal: ${data.type}`,
+      lineItems: [{
+        description: data.description,
+        quantity: 1,
+        unitPrice: data.amount,
+        total: data.amount
+      }]
+    });
+
+    if (res.success) {
+      // Link the infrastructure node to the generated capital node for forensic tracking
+      await adminDb.collection('domains').doc(data.domainId).update({
+        lastRenewalInvoiceId: res.id,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    return res;
+  } catch (error: any) {
+    console.error('[FINANCE KERNEL] Renewal Initiation Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
