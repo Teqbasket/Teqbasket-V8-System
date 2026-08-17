@@ -1,40 +1,18 @@
+
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { 
-  Zap, 
-  Globe, 
-  Shield, 
-  Code, 
-  Database, 
-  Cpu, 
-  Layers,
-  Share2,
-  Activity,
-  Bot,
-  Users,
-  Search,
-  Target,
-  ArrowDown,
-  ShieldCheck,
-  Radio,
-  Monitor,
-  Box,
-  Binary,
-  Star,
-  Orbit,
-  MousePointer2,
-  Smartphone,
-  Layout,
-  Terminal,
-  Server,
-  Workflow,
-  Sparkles
-} from 'lucide-react';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
+
+/**
+ * APN HIGH-FIDELITY CANVAS ENGINE
+ * 
+ * Orchestrates real-time technical visual nodes using hardware-accelerated 2D/3D projections.
+ * Brand Triad: Navy (#082A52), Cyan (#0DAFBE), Lime (#8BBF3F)
+ */
 
 interface HeroAnimationProps {
   preset: HeroAnimationPreset;
@@ -43,836 +21,856 @@ interface HeroAnimationProps {
   className?: string;
 }
 
+// Technical Color Mesh
+const COLORS = {
+  navy: '#082a52',
+  cyan: '#0dafbe',
+  lime: '#8bbf3f',
+  white: '#ffffff',
+  accent: '#1e3a8a'
+};
+
 export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: HeroAnimationProps) {
-  const [mounted, setMounted] = useState(false);
+  if (preset === 'BRAND_VISUAL') return <div className={className}><BrandVisual /></div>;
+
+  return (
+    <div className={cn("relative w-full h-full min-h-[500px] flex items-center justify-center overflow-visible", className)}>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={preset}
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1.1 }}
+          transition={{ duration: 0.8, ease: "circOut" }}
+          className="w-full h-full"
+        >
+          <TechnicalCanvasEngine preset={preset} speed={speed} intensity={intensity} />
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// =========================================================================
+// THE CORE CANVAS ENGINE
+// =========================================================================
+
+function TechnicalCanvasEngine({ preset, speed, intensity }: { preset: string, speed: number, intensity: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef<number>(0);
+  const startTime = useRef<number>(Date.now());
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  if (!mounted) return null;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  const renderPreset = () => {
-    switch (preset) {
-      case 'BRAND_VISUAL': return <BrandVisual />;
-      case 'LIQUID_BLOB': return <LiquidGlassBlob speed={speed} scale={intensity} />;
-      case 'SPIRAL_PARTICLE_HELIX': return <SpiralParticleHelix speed={speed} intensity={intensity} />;
-      case 'APN_ORBIT_RINGS': return <APNOrbitRings speed={speed} scale={intensity} />;
-      case 'DIGITAL_NETWORK_MESH': return <DigitalNetworkMesh speed={speed} scale={intensity} />;
-      case 'FLOATING_TECH_PARTICLES': return <FloatingTechParticles speed={speed} scale={intensity} />;
-      case 'NEON_ENERGY_WAVES': return <NeonEnergyWaves speed={speed} scale={intensity} />;
-      case 'GLASS_ORB': return <GlassOrb speed={speed} scale={intensity} />;
-      case 'LIGHT_TRAILS': return <LightTrails speed={speed} scale={intensity} />;
-      case 'ROTATING_HALO': return <RotatingHalo speed={speed} scale={intensity} />;
-      case 'DIGITAL_CUBE_FLOW': return <DigitalCubeFlow speed={speed} scale={intensity} />;
-      case 'AI_PULSE_CORE': return <AIPulseCore speed={speed} scale={intensity} />;
-      case 'NETWORK_NODE_ORBIT': return <NetworkNodeOrbit speed={speed} scale={intensity} />;
-      case 'CYBER_RIBBON': return <CyberRibbon speed={speed} scale={intensity} />;
-      case 'ENERGY_RING_STACK': return <EnergyRingStack speed={speed} scale={intensity} />;
-      case 'PIXEL_STREAM': return <PixelStream speed={speed} scale={intensity} />;
-      
-      // BATCH 2: Technical Expansion
-      case 'GLOBAL_CONNECT': return <GlobalConnect speed={speed} scale={intensity} />;
-      case 'DIGITAL_SENTINEL': return <DigitalSentinel speed={speed} scale={intensity} />;
-      case 'QUANTUM_ORBIT': return <QuantumOrbit speed={speed} scale={intensity} />;
-      case 'MATRIX_GRID': return <MatrixGrid speed={speed} scale={intensity} />;
-      case 'STAR_STREAKS': return <StarStreaks speed={speed} scale={intensity} />;
-      case 'PULSE_RADAR': return <PulseRadar speed={speed} scale={intensity} />;
-      case 'FLOATING_LAYERS': return <FloatingLayers speed={speed} scale={intensity} />;
-      case 'HEX_SHIELD': return <HexShield speed={speed} scale={intensity} />;
-      case 'DATA_RAIN': return <DataRain speed={speed} scale={intensity} />;
-      case 'LIQUID_METAL': return <LiquidMetal speed={speed} scale={intensity} />;
-      case 'GEOMETRIC_CORE': return <GeometricCore speed={speed} scale={intensity} />;
-      case 'WAVE_INTERFERENCE': return <WaveInterference speed={speed} scale={intensity} />;
-      case 'ENGINE_V8': return <EngineV8 speed={speed} scale={intensity} />;
-      case 'SATELLITE_SWARM': return <SatelliteSwarm speed={speed} scale={intensity} />;
-      case 'FIBER_OPTIC': return <FiberOptic speed={speed} scale={intensity} />;
-      case 'CIRCUIT_PATH': return <CircuitPath speed={speed} scale={intensity} />;
-      case 'HOLOGRAM_HUD': return <HologramHud speed={speed} scale={intensity} />;
-      case 'SONAR_SCAN': return <SonarScan speed={speed} scale={intensity} />;
-      case 'PARTICLE_STORM': return <ParticleStorm speed={speed} scale={intensity} />;
-      
-      // BATCH 3: Real View Imagery
-      case 'NEURAL_DATA_SPHERE': return <NeuralDataSphere speed={speed} scale={intensity} />;
-      case 'KINETIC_TECH_DOME': return <KineticTechDome speed={speed} scale={intensity} />;
-      case 'ORBITAL_CIRCUIT_NODE': return <OrbitalCircuitNode speed={speed} scale={intensity} />;
-      case 'SYNAPTIC_ARRAY_MESH': return <SynapticArrayMesh speed={speed} scale={intensity} />;
-      case 'GLOBAL_TELEMETRY_ORB': return <GlobalTelemetryOrb speed={speed} scale={intensity} />;
+    let width = 0;
+    let height = 0;
 
-      default: return <BrandVisual />;
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (parent) {
+        width = parent.clientWidth;
+        height = parent.clientHeight;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.scale(dpr, dpr);
+      }
+    };
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- SHARED PARTICLE MESHES ---
+    const particles: any[] = [];
+    const initParticles = (count: number) => {
+      particles.length = 0;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 2 * speed,
+          vy: (Math.random() - 0.5) * 2 * speed,
+          size: Math.random() * 2 + 1,
+          life: Math.random(),
+          angle: Math.random() * Math.PI * 2,
+          radius: Math.random() * 150 + 50
+        });
+      }
+    };
+
+    if (['DIGITAL_NETWORK_MESH', 'FLOATING_TECH_PARTICLES', 'COSMIC_DUST', 'PARTICLE_STORM', 'NEURAL_DATA_SPHERE'].includes(preset)) {
+      initParticles(preset === 'COSMIC_DUST' ? 200 : preset === 'PARTICLE_STORM' ? 300 : 80);
     }
-  };
 
-  return (
-    <div className={cn("relative w-full h-full min-h-[400px] flex items-center justify-center overflow-visible", className)}>
-      <motion.div 
-        className="w-full h-full flex items-center justify-center"
-        animate={{ scale: intensity }}
-        transition={{ duration: 0.5 }}
-      >
-        {renderPreset()}
-      </motion.div>
-    </div>
-  );
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+      const elapsed = (Date.now() - startTime.current) / 1000;
+      const t = elapsed * speed;
+
+      // PRESET ROUTING MESH
+      switch (preset) {
+        case 'NEURAL_DATA_SPHERE':
+          drawNeuralSphere(ctx, width, height, t, intensity, particles);
+          break;
+        case 'GLOBAL_TELEMETRY_ORB':
+          drawTelemetryOrb(ctx, width, height, t, intensity);
+          break;
+        case 'DIGITAL_NETWORK_MESH':
+          drawNetworkMesh(ctx, width, height, t, intensity, particles);
+          break;
+        case 'V8_ENGINE_CORE':
+          drawV8Engine(ctx, width, height, t, intensity);
+          break;
+        case 'QUANTUM_ORBIT':
+          drawQuantumOrbit(ctx, width, height, t, intensity);
+          break;
+        case 'LIQUID_BLOB':
+          drawLiquidBlob(ctx, width, height, t, intensity);
+          break;
+        case 'SPIRAL_PARTICLE_HELIX':
+          drawHelix(ctx, width, height, t, intensity);
+          break;
+        case 'MATRIX_GRID':
+          drawMatrixGrid(ctx, width, height, t, intensity);
+          break;
+        case 'DATA_RAIN':
+          drawDataRain(ctx, width, height, t, intensity, particles);
+          break;
+        case 'GLOBAL_CONNECT':
+          drawGlobalConnect(ctx, width, height, t, intensity);
+          break;
+        case 'SYNAPTIC_ARRAY_MESH':
+          drawSynapticMesh(ctx, width, height, t, intensity, particles);
+          break;
+        case 'KINETIC_TECH_DOME':
+          drawTechDome(ctx, width, height, t, intensity);
+          break;
+        case 'ORBITAL_CIRCUIT_NODE':
+          drawCircuitOrbit(ctx, width, height, t, intensity);
+          break;
+        case 'HEX_SHIELD':
+          drawHexShield(ctx, width, height, t, intensity);
+          break;
+        case 'STAR_STREAKS':
+          drawStarStreaks(ctx, width, height, t, intensity, particles);
+          break;
+        case 'PULSE_RADAR':
+          drawPulseRadar(ctx, width, height, t, intensity);
+          break;
+        case 'CYBER_RIBBON':
+          drawCyberRibbon(ctx, width, height, t, intensity);
+          break;
+        case 'PIXEL_STREAM':
+          drawPixelStream(ctx, width, height, t, intensity, particles);
+          break;
+        case 'ENGINE_V8':
+          drawEngineV8(ctx, width, height, t, intensity);
+          break;
+        case 'HOLOGRAM_HUD':
+          drawHologramHud(ctx, width, height, t, intensity);
+          break;
+        default:
+          drawGenericMesh(ctx, width, height, t);
+      }
+
+      frameRef.current = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      cancelAnimationFrame(frameRef.current);
+      window.removeEventListener('resize', resize);
+    };
+  }, [preset, speed, intensity]);
+
+  return <canvas ref={canvasRef} className="w-full h-full" />;
 }
 
 // =========================================================================
-// HELPER COMPONENTS: BATCH 1 (1-16)
+// REAL-VIEW DRAWING DEFS
 // =========================================================================
 
-function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <motion.div 
-      className="w-72 h-72 bg-gradient-to-br from-primary/40 to-apn-cyan/20 backdrop-blur-3xl border border-white/20 shadow-2xl"
-      animate={{
-        borderRadius: [
-          "40% 60% 70% 30% / 40% 50% 60% 50%",
-          "60% 40% 30% 70% / 50% 60% 40% 50%",
-          "40% 60% 70% 30% / 40% 50% 60% 50%"
-        ],
-        rotate: 360
-      }}
-      transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
-    />
-  );
-}
+/**
+ * 3D NEURAL SPHERE
+ */
+function drawNeuralSphere(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const radius = 180 * intensity;
 
-function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: number }) {
-  const particles = Array.from({ length: 40 });
-  return (
-    <div className="relative w-80 h-80">
-      {particles.map((_, i) => {
-        const angle = (i / 40) * Math.PI * 8;
-        return (
-          <motion.div
-            key={i}
-            className={cn("absolute w-1.5 h-1.5 rounded-full", i % 2 === 0 ? "bg-apn-cyan" : "bg-apn-lime")}
-            animate={{
-              y: [200, -200],
-              x: [Math.cos(angle) * 80, Math.cos(angle + Math.PI) * 80],
-              scale: [0.5, 1.2, 0.5],
-              opacity: [0, 1, 0]
-            }}
-            transition={{ duration: 5 / speed, repeat: Infinity, delay: i * 0.1, ease: "linear" }}
-          />
-        );
-      })}
-    </div>
-  );
-}
+  ctx.save();
+  points.forEach((p, i) => {
+    // 3D Rotation Math
+    const angleX = t * 0.2 + (i * 0.1);
+    const angleY = t * 0.3 + (i * 0.2);
+    
+    let x = Math.cos(angleX) * Math.sin(angleY) * radius;
+    let y = Math.sin(angleX) * Math.sin(angleY) * radius;
+    let z = Math.cos(angleY) * radius;
 
-function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       {[1, 2, 3].map((i) => (
-         <motion.div
-          key={i}
-          className="absolute border border-primary/20 rounded-full"
-          style={{ width: i * 100, height: i * 100 }}
-          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-          transition={{ duration: (10 + i * 5) / speed, repeat: Infinity, ease: "linear" }}
-         >
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 bg-apn-cyan rounded-full shadow-[0_0_10px_cyan]" />
-         </motion.div>
-       ))}
-       <BrandVisual />
-    </div>
-  );
-}
+    // Projection
+    const perspective = 400 / (400 + z);
+    const px = cx + x * perspective;
+    const py = cy + y * perspective;
+    const opacity = (z + radius) / (2 * radius);
 
-function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden opacity-40">
-       <svg className="w-full h-full">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <motion.line
-              key={i}
-              x1="10%" y1={10 + i * 10 + "%"}
-              x2="90%" y2={90 - i * 10 + "%"}
-              stroke="hsl(var(--apn-cyan))"
-              strokeWidth="0.5"
-              animate={{ strokeDashoffset: [1000, 0] }}
-              transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
-              strokeDasharray="10 10"
-            />
-          ))}
-       </svg>
-    </div>
-  );
-}
+    ctx.beginPath();
+    ctx.arc(px, py, 1.5 * perspective, 0, Math.PI * 2);
+    ctx.fillStyle = i % 5 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = opacity * 0.8;
+    ctx.fill();
 
-function FloatingTechParticles({ speed, scale }: { speed: number, scale: number }) {
-  const particles = useMemo(() => Array.from({ length: 20 }).map(() => ({
-    x: Math.random() * 400 - 200,
-    y: Math.random() * 400 - 200,
-    size: Math.random() * 3 + 1,
-    delay: Math.random() * 5
-  })), []);
-
-  return (
-    <div className="relative w-96 h-96">
-       {particles.map((p, i) => (
-         <motion.div
-          key={i}
-          className={cn("absolute rounded-full", i % 2 === 0 ? "bg-apn-cyan" : "bg-apn-lime")}
-          style={{ width: p.size, height: p.size, left: '50%', top: '50%' }}
-          animate={{ x: [p.x, p.x + 50, p.x], y: [p.y, p.y - 50, p.y], opacity: [0.2, 0.8, 0.2] }}
-          transition={{ duration: 10 / speed, repeat: Infinity, delay: p.delay }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function NeonEnergyWaves({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center opacity-30">
-       {[0.5, 1, 1.5].map((d, i) => (
-         <motion.div
-          key={i}
-          className="absolute inset-0 border-t-2 border-apn-cyan rounded-[50%]"
-          animate={{ rotate: 360, scale: [0.8, 1.1, 0.8], opacity: [0.2, 0.6, 0.2] }}
-          transition={{ duration: 15 / speed, repeat: Infinity, delay: i * 2 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80">
-       <motion.div 
-        className="w-full h-full rounded-full bg-primary/10 backdrop-blur-xl border border-white/20 shadow-2xl flex items-center justify-center overflow-hidden"
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 6 / speed, repeat: Infinity, ease: "easeInOut" }}
-       >
-          <div className="absolute inset-0 bg-gradient-to-tr from-apn-cyan/10 to-transparent" />
-          <BrandVisual />
-       </motion.div>
-    </div>
-  );
-}
-
-function LightTrails({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full overflow-hidden opacity-20">
-       {[1, 2, 3, 4].map(i => (
-         <motion.div
-          key={i}
-          className="absolute h-px w-[800px] bg-gradient-to-r from-transparent via-apn-cyan to-transparent"
-          style={{ top: i * 20 + '%', left: '-20%' }}
-          animate={{ x: ['-100%', '200%'] }}
-          transition={{ duration: (8 / i) / speed, repeat: Infinity, ease: "linear" }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function RotatingHalo({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       <motion.div
-        className="absolute w-full h-full rounded-full border-4 border-dashed border-primary/20"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 40 / speed, repeat: Infinity, ease: "linear" }}
-       />
-       <BrandVisual />
-    </div>
-  );
-}
-
-function DigitalCubeFlow({ speed, scale }: { speed: number, scale: number }) {
-  const cubes = Array.from({ length: 12 });
-  return (
-    <div className="relative w-80 h-80">
-       {cubes.map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-4 h-4 bg-primary/20 border border-primary/40 rounded-sm"
-          style={{ left: (i * 20) + 'px', top: (i * 15) + 'px' }}
-          animate={{ 
-            y: [0, -100, 0], 
-            rotate: 360,
-            opacity: [0, 0.6, 0]
-          }}
-          transition={{ duration: 8 / speed, repeat: Infinity, delay: i * 0.5 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function AIPulseCore({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center">
-       <motion.div
-        className="absolute inset-0 rounded-full bg-primary/5 border border-primary/20"
-        animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.4, 0.1] }}
-        transition={{ duration: 4 / speed, repeat: Infinity, ease: "easeInOut" }}
-       />
-       <BrandVisual />
-    </div>
-  );
-}
-
-function NetworkNodeOrbit({ speed, scale }: { speed: number, scale: number }) {
-  const orbits = [120, 180, 240];
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-       {orbits.map((r, i) => (
-         <motion.div
-          key={i}
-          className="absolute border border-white/5 rounded-full"
-          style={{ width: r, height: r }}
-          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-          transition={{ duration: (20 + i * 5) / speed, repeat: Infinity, ease: "linear" }}
-         >
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-apn-lime" />
-         </motion.div>
-       ))}
-       <BrandVisual />
-    </div>
-  );
-}
-
-function CyberRibbon({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center opacity-40">
-       <motion.svg viewBox="0 0 800 200" className="w-full">
-          <motion.path
-            d="M0,100 C100,50 200,150 300,100 C400,50 500,150 600,100 C700,50 800,150 900,100"
-            fill="none"
-            stroke="hsl(var(--apn-cyan))"
-            strokeWidth="2"
-            animate={{ strokeDashoffset: [1000, 0] }}
-            transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
-            strokeDasharray="20 40"
-          />
-       </motion.svg>
-    </div>
-  );
-}
-
-function EnergyRingStack({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex flex-col items-center justify-center gap-2">
-       {[1, 2, 3, 4].map(i => (
-         <motion.div
-          key={i}
-          className="w-48 h-2 border-2 border-primary/20 rounded-full"
-          animate={{ scale: [1, 1.1, 1], opacity: [0.2, 0.8, 0.2] }}
-          transition={{ duration: 3 / speed, repeat: Infinity, delay: i * 0.4 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function PixelStream({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="grid grid-cols-10 gap-2 opacity-20">
-       {Array.from({ length: 50 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="w-4 h-4 bg-apn-cyan rounded-sm"
-          animate={{ opacity: [0, 1, 0] }}
-          transition={{ duration: 2 / speed, repeat: Infinity, delay: Math.random() * 5 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-// =========================================================================
-// HELPER COMPONENTS: BATCH 2 (17-35)
-// =========================================================================
-
-function GlobalConnect({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center">
-       <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 60 / speed, repeat: Infinity, ease: "linear" }}
-       >
-          <Globe className="w-64 h-64 text-primary/20" />
-       </motion.div>
-       <div className="absolute inset-0">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-2 h-2 bg-apn-lime rounded-full"
-              style={{ left: Math.random() * 100 + '%', top: Math.random() * 100 + '%' }}
-              animate={{ opacity: [0, 1, 0], scale: [0, 1.5, 0] }}
-              transition={{ duration: 3 / speed, repeat: Infinity, delay: i * 0.5 }}
-            />
-          ))}
-       </div>
-    </div>
-  );
-}
-
-function DigitalSentinel({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       {[0, 90, 180, 270].map((deg) => (
-         <motion.div
-          key={deg}
-          className="absolute w-32 h-2 bg-primary/20 rounded-full"
-          style={{ rotate: deg, transformOrigin: 'center left' }}
-          animate={{ scaleX: [1, 1.2, 1], opacity: [0.3, 0.8, 0.3] }}
-          transition={{ duration: 4 / speed, repeat: Infinity }}
-         />
-       ))}
-       <BrandVisual />
-    </div>
-  );
-}
-
-function QuantumOrbit({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       {[45, -45, 90].map((deg, i) => (
-         <motion.div
-          key={i}
-          className="absolute border-2 border-apn-cyan/20 rounded-full"
-          style={{ width: 300, height: 100, rotate: deg }}
-          animate={{ rotate: deg + 360 }}
-          transition={{ duration: (15 + i * 5) / speed, repeat: Infinity, ease: "linear" }}
-         >
-            <div className="w-3 h-3 bg-apn-lime rounded-full absolute top-0 left-1/2" />
-         </motion.div>
-       ))}
-       <div className="scale-75"><BrandVisual /></div>
-    </div>
-  );
-}
-
-function MatrixGrid({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-       <motion.div 
-        className="grid grid-cols-12 gap-1 opacity-10"
-        animate={{ y: [0, -40, 0] }}
-        transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
-       >
-          {Array.from({ length: 144 }).map((_, i) => (
-            <div key={i} className="w-8 h-8 border border-primary/20" />
-          ))}
-       </motion.div>
-    </div>
-  );
-}
-
-function StarStreaks({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-       {Array.from({ length: 30 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-20 h-0.5 bg-gradient-to-r from-transparent via-apn-cyan to-transparent"
-          style={{ top: Math.random() * 100 + '%', left: '-10%' }}
-          animate={{ x: ['0vw', '120vw'] }}
-          transition={{ duration: (Math.random() * 3 + 1) / speed, repeat: Infinity, ease: "linear", delay: Math.random() * 5 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function PulseRadar({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       {[0, 1, 2].map(i => (
-         <motion.div
-          key={i}
-          className="absolute rounded-full border border-primary/30"
-          animate={{ scale: [0, 2], opacity: [1, 0] }}
-          transition={{ duration: 4 / speed, repeat: Infinity, delay: i * 1.3 }}
-         />
-       ))}
-       <Target className="w-12 h-12 text-primary/40" />
-    </div>
-  );
-}
-
-function FloatingLayers({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       {[1, 2, 3].map(i => (
-         <motion.div
-          key={i}
-          className="absolute w-64 h-64 bg-primary/5 border border-white/10 backdrop-blur-sm rounded-[3rem]"
-          style={{ zIndex: i }}
-          animate={{ y: [i * 20, i * 20 - 40, i * 20], rotate: [0, 5, 0] }}
-          transition={{ duration: (6 + i) / speed, repeat: Infinity }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function HexShield({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center opacity-20">
-       <svg viewBox="0 0 100 100" className="w-full h-full">
-          <motion.path
-            d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z"
-            fill="none"
-            stroke="hsl(var(--apn-cyan))"
-            strokeWidth="0.5"
-            animate={{ strokeDashoffset: [0, 240] }}
-            transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
-            strokeDasharray="10 20"
-          />
-       </svg>
-       <div className="absolute inset-0 flex items-center justify-center"><ShieldCheck className="w-24 h-24 text-primary" /></div>
-    </div>
-  );
-}
-
-function DataRain({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="flex gap-4 opacity-30">
-       {Array.from({ length: 15 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="w-0.5 h-32 bg-gradient-to-b from-apn-cyan via-apn-lime to-transparent"
-          animate={{ y: ['-100%', '200%'] }}
-          transition={{ duration: (2 + Math.random() * 3) / speed, repeat: Infinity, delay: Math.random() * 5 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function LiquidMetal({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <motion.div
-      className="w-80 h-80 bg-gradient-to-tr from-slate-200/40 to-white/60 backdrop-blur-3xl shadow-3xl"
-      animate={{
-        borderRadius: ["30% 70% 70% 30% / 30% 30% 70% 70%", "70% 30% 30% 70% / 70% 70% 30% 30%"],
-        rotate: [0, 360]
-      }}
-      transition={{ duration: 12 / speed, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
-}
-
-function GeometricCore({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center">
-       <motion.div
-        animate={{ rotateY: 360, rotateX: 360 }}
-        transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
-       >
-          <Box className="w-48 h-48 text-primary/30" strokeWidth={0.5} />
-       </motion.div>
-    </div>
-  );
-}
-
-function WaveInterference({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex flex-col justify-center gap-8 opacity-20">
-       {[1, 2, 3].map(i => (
-         <motion.div
-          key={i}
-          className="h-1 bg-primary/40 rounded-full"
-          animate={{ scaleX: [0.8, 1.2, 0.8], opacity: [0.3, 1, 0.3] }}
-          transition={{ duration: (3 + i) / speed, repeat: Infinity }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function EngineV8({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-       <motion.div
-        className="w-64 h-64 bg-primary/5 rounded-[4rem] border-4 border-primary/20 flex items-center justify-center"
-        animate={{ scale: [1, 1.05, 1] }}
-        transition={{ duration: 0.5 / speed, repeat: Infinity }}
-       >
-          <Cpu className="w-32 h-32 text-primary" />
-       </motion.div>
-       {Array.from({ length: 8 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-4 h-4 bg-apn-lime rounded-full"
-          style={{ rotate: i * 45, originY: '140px' }}
-          animate={{ opacity: [0, 1, 0] }}
-          transition={{ duration: 0.5 / speed, repeat: Infinity, delay: i * 0.06 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function SatelliteSwarm({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full">
-       {Array.from({ length: 10 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-2 h-2 bg-apn-cyan rounded-full"
-          animate={{
-            x: [Math.random() * 400, Math.random() * 400],
-            y: [Math.random() * 400, Math.random() * 400],
-            opacity: [0, 1, 0]
-          }}
-          transition={{ duration: (4 + Math.random() * 4) / speed, repeat: Infinity }}
-         />
-       ))}
-    </div>
-  );
-}
-
-function FiberOptic({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full overflow-hidden opacity-30">
-       <svg className="w-full h-full">
-          <motion.path
-            d="M0,50 Q200,0 400,100 T800,50"
-            fill="none" stroke="hsl(var(--apn-cyan))" strokeWidth="2"
-            animate={{ strokeDashoffset: [2000, 0] }}
-            transition={{ duration: 15 / speed, repeat: Infinity, ease: "linear" }}
-            strokeDasharray="50 150"
-          />
-       </svg>
-    </div>
-  );
-}
-
-function CircuitPath({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 opacity-20">
-       <svg viewBox="0 0 100 100" className="w-full h-full">
-          <motion.path
-            d="M10,10 L90,10 L90,90 L10,90 Z"
-            fill="none" stroke="hsl(var(--apn-lime))" strokeWidth="1"
-            animate={{ strokeDashoffset: [400, 0] }}
-            transition={{ duration: 5 / speed, repeat: Infinity, ease: "linear" }}
-            strokeDasharray="40 60"
-          />
-          <rect x="40" y="40" width="20" height="20" fill="hsl(var(--apn-navy))" stroke="hsl(var(--apn-cyan))" />
-       </svg>
-    </div>
-  );
-}
-
-function HologramHud({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center font-mono text-[8px] text-apn-cyan opacity-40">
-       <motion.div
-        className="p-8 border-2 border-apn-cyan rounded-full flex flex-col items-center gap-2"
-        animate={{ opacity: [0.4, 1, 0.4] }}
-        transition={{ duration: 2 / speed, repeat: Infinity }}
-       >
-          <p>SYSTEM_SYNC: ACTIVE</p>
-          <div className="w-32 h-1 bg-apn-cyan/20 overflow-hidden">
-             <motion.div className="h-full bg-apn-cyan" animate={{ x: ['-100%', '100%'] }} transition={{ duration: 3 / speed, repeat: Infinity }} />
-          </div>
-          <p>LOAD_V8_KERNEL</p>
-       </motion.div>
-    </div>
-  );
-}
-
-function SonarScan({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 rounded-full border border-primary/20 overflow-hidden">
-       <motion.div
-        className="absolute top-1/2 left-1/2 w-[200%] h-1 bg-gradient-to-r from-apn-cyan to-transparent"
-        style={{ transformOrigin: 'center left', top: '50%', left: '50%' }}
-        animate={{ rotate: 360 }}
-        transition={{ duration: 4 / speed, repeat: Infinity, ease: "linear" }}
-       />
-       <div className="absolute inset-0 flex items-center justify-center opacity-10"><Activity className="w-32 h-32" /></div>
-    </div>
-  );
-}
-
-function ParticleStorm({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-       {Array.from({ length: 60 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-1 h-1 bg-white rounded-full"
-          animate={{ x: [0, Math.random() * 800 - 400], y: [0, Math.random() * 800 - 400], opacity: [1, 0] }}
-          transition={{ duration: 2 / speed, repeat: Infinity, delay: Math.random() * 2 }}
-         />
-       ))}
-    </div>
-  );
-}
-
-// =========================================================================
-// HELPER COMPONENTS: BATCH 3 (36-40) - REAL VIEW IMAGERY
-// =========================================================================
-
-function NeuralDataSphere({ speed, scale }: { speed: number, scale: number }) {
-  const points = useMemo(() => {
-    const list = [];
-    const count = 150;
-    const radius = 180;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
-      const r = radius * Math.sqrt(Math.random());
-      list.push({
-        x: Math.cos(angle) * r,
-        y: Math.sin(angle) * r,
-        size: Math.random() * 2 + 1,
-        color: Math.random() > 0.8 ? 'hsl(var(--apn-lime))' : 'hsl(var(--apn-cyan))',
-        delay: Math.random() * 2
-      });
+    // Random Synaptic Connections
+    if (i % 12 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.strokeStyle = COLORS.cyan;
+      ctx.lineWidth = 0.5;
+      ctx.globalAlpha = opacity * 0.1;
+      ctx.stroke();
     }
-    return list;
-  }, []);
-
-  return (
-    <div className="relative w-96 h-96 flex items-center justify-center">
-      <motion.div
-        className="absolute inset-0 bg-primary/5 blur-[80px] rounded-full"
-        animate={{ opacity: [0.2, 0.4, 0.2] }}
-        transition={{ duration: 8 / speed, repeat: Infinity }}
-      />
-      <motion.svg 
-        viewBox="-200 -200 400 400" 
-        className="w-full h-full overflow-visible"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 40 / speed, repeat: Infinity, ease: "linear" }}
-      >
-         {points.map((p, i) => (
-           <motion.circle
-            key={i}
-            cx={p.x}
-            cy={p.y}
-            r={p.size}
-            fill={p.color}
-            animate={{ opacity: [0.2, 1, 0.2], scale: [1, 1.2, 1] }}
-            transition={{ duration: 3 / speed, repeat: Infinity, delay: p.delay }}
-           />
-         ))}
-         <path d="M-150,0 A150,150 0 0,1 150,0" fill="none" stroke="hsl(var(--apn-cyan))" strokeWidth="0.5" strokeOpacity="0.1" />
-         <path d="M0,-150 A150,150 0 0,1 0,150" fill="none" stroke="hsl(var(--apn-lime))" strokeWidth="0.5" strokeOpacity="0.1" />
-      </motion.svg>
-    </div>
-  );
+  });
+  ctx.restore();
 }
 
-function KineticTechDome({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center perspective-1000">
-       <motion.div
-        className="w-full h-full relative"
-        animate={{ rotateY: 360 }}
-        transition={{ duration: 25 / speed, repeat: Infinity, ease: "linear" }}
-       >
-          <svg viewBox="0 0 100 100" className="w-full h-full opacity-60">
-             <circle cx="50" cy="50" r="48" fill="none" stroke="hsl(var(--apn-cyan))" strokeWidth="0.2" strokeDasharray="1 3" />
-             {Array.from({ length: 12 }).map((_, i) => {
-               const angle = (i / 12) * Math.PI * 2;
-               const x = 50 + Math.cos(angle) * 48;
-               const y = 50 + Math.sin(angle) * 48;
-               return (
-                 <motion.circle 
-                  key={i} cx={x} cy={y} r="1.5" 
-                  fill={i % 3 === 0 ? "hsl(var(--apn-lime))" : "hsl(var(--apn-cyan))"} 
-                  animate={{ opacity: [0.3, 1, 0.3] }} 
-                  transition={{ duration: 2 / speed, repeat: Infinity, delay: i * 0.1 }} 
-                 />
-               );
-             })}
-          </svg>
-       </motion.div>
-       <div className="absolute inset-0 flex items-center justify-center scale-50">
-          <BrandVisual />
-       </div>
-    </div>
-  );
+/**
+ * GLOBAL TELEMETRY ORB
+ */
+function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = 160 * intensity;
+
+  ctx.save();
+  
+  // Atmosphere Glow
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.5);
+  glow.addColorStop(0, `${COLORS.cyan}22`);
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // Longitudinal Lines
+  ctx.strokeStyle = `${COLORS.cyan}33`;
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    const curR = r * Math.sin((i / 8) * Math.PI + t);
+    ctx.ellipse(cx, cy, Math.abs(curR), r, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Latitude Lines
+  for (let i = 0; i < 6; i++) {
+    const y = cy - r + (r * 2 * (i / 5));
+    const curR = Math.sqrt(r * r - Math.pow(y - cy, 2));
+    ctx.beginPath();
+    ctx.ellipse(cx, y, curR, curR * 0.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Blinking Beacons
+  for (let i = 0; i < 10; i++) {
+    const ang = t + i;
+    const bx = cx + Math.cos(ang) * r * 0.8;
+    const by = cy + Math.sin(ang * 0.5) * r * 0.8;
+    ctx.beginPath();
+    ctx.arc(bx, by, 2, 0, Math.PI * 2);
+    ctx.fillStyle = Math.sin(t * 5 + i) > 0 ? COLORS.lime : COLORS.cyan;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
-function OrbitalCircuitNode({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80">
-       {[100, 160, 220].map((r, i) => (
-         <motion.div
-          key={i}
-          className="absolute inset-0 flex items-center justify-center"
-          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-          transition={{ duration: (30 + i * 10) / speed, repeat: Infinity, ease: "linear" }}
-         >
-            <div className="relative border border-primary/10 rounded-full" style={{ width: r, height: r }}>
-               <motion.div
-                className={cn("absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full", i % 2 === 0 ? "bg-apn-lime shadow-[0_0_10px_rgba(var(--apn-lime),0.5)]" : "bg-apn-cyan shadow-[0_0_10px_rgba(var(--apn-cyan),0.5)]")}
-                animate={{ scale: [1, 1.3, 1] }}
-                transition={{ duration: 1 / speed, repeat: Infinity }}
-               />
-            </div>
-         </motion.div>
-       ))}
-       <div className="absolute inset-0 flex items-center justify-center">
-          <Zap className="w-8 h-8 text-primary/30" />
-       </div>
-    </div>
-  );
+/**
+ * PLEXUS NETWORK MESH
+ */
+function drawNetworkMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, particles: any[]) {
+  ctx.save();
+  particles.forEach((p, i) => {
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (p.x < 0 || p.x > w) p.vx *= -1;
+    if (p.y < 0 || p.y > h) p.vy *= -1;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.cyan;
+    ctx.globalAlpha = 0.5;
+    ctx.fill();
+
+    // Plexus Connections
+    for (let j = i + 1; j < particles.length; j++) {
+      const p2 = particles[j];
+      const dx = p.x - p2.x;
+      const dy = p.y - p2.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < 120 * intensity) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 0.5;
+        ctx.globalAlpha = 1 - (dist / (120 * intensity));
+        ctx.stroke();
+      }
+    }
+  });
+  ctx.restore();
 }
 
-function SynapticArrayMesh({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-       <div className="grid grid-cols-8 gap-4 opacity-20">
-          {Array.from({ length: 64 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="w-2 h-2 rounded-full bg-primary"
-              animate={{
-                opacity: [0.1, 1, 0.1],
-                scale: [1, 1.5, 1],
-                backgroundColor: i % 7 === 0 ? 'hsl(var(--apn-lime))' : 'hsl(var(--apn-cyan))'
-              }}
-              transition={{
-                duration: (4 + Math.random() * 4) / speed,
-                repeat: Infinity,
-                delay: Math.random() * 10
-              }}
-            />
-          ))}
-       </div>
-    </div>
-  );
+/**
+ * V8 ENGINE CORE
+ */
+function drawV8Engine(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+
+  ctx.save();
+  // Pulsing Core
+  const pulse = 1 + Math.sin(t * 4) * 0.05;
+  const coreSize = 100 * intensity * pulse;
+
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize);
+  grad.addColorStop(0, COLORS.cyan);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.globalAlpha = 0.2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, coreSize * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Energy Rings
+  for (let i = 0; i < 4; i++) {
+    const r = (80 + i * 40) * intensity;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, t + i, t + i + Math.PI * 0.5);
+    ctx.strokeStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    
+    // Counter rotation
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 5, -t * 1.5 - i, -t * 1.5 - i + Math.PI * 0.3);
+    ctx.strokeStyle = i % 2 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
-function GlobalTelemetryOrb({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-80 h-80 flex items-center justify-center">
-       <motion.div
-        className="absolute inset-0 rounded-full border-2 border-primary/10"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 60 / speed, repeat: Infinity, ease: "linear" }}
-       >
-          <Globe className="w-full h-full text-primary/10" />
-       </motion.div>
-       <motion.div
-        className="relative z-10 p-12 glass-card rounded-[4rem] border-primary/20 shadow-2xl"
-        animate={{ scale: [1, 1.05, 1] }}
-        transition={{ duration: 5 / speed, repeat: Infinity, ease: "easeInOut" }}
-       >
-          <Target className="w-16 h-16 text-primary" />
-       </motion.div>
-       {Array.from({ length: 4 }).map((_, i) => (
-         <motion.div
-          key={i}
-          className="absolute w-[2px] h-20 bg-gradient-to-t from-apn-lime to-transparent"
-          style={{ rotate: i * 90, originY: '140px' }}
-          animate={{ height: ['40px', '80px', '40px'], opacity: [0.2, 0.8, 0.2] }}
-          transition={{ duration: (2 + i) / speed, repeat: Infinity, ease: "easeInOut" }}
-         />
-       ))}
-    </div>
-  );
+/**
+ * QUANTUM ORBIT
+ */
+function drawQuantumOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const rx = 150 + i * 40;
+    const ry = 60 + i * 20;
+    const rot = (t * 0.5) + (i * Math.PI / 3);
+
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * intensity, ry * intensity, i * 45, 0, Math.PI * 2);
+    ctx.strokeStyle = `${COLORS.cyan}${i === 0 ? '66' : '22'}`;
+    ctx.stroke();
+
+    // Quantum Node
+    const nodeT = t * (1.5 + i * 0.5);
+    const nx = Math.cos(nodeT) * rx * intensity;
+    const ny = Math.sin(nodeT) * ry * intensity;
+    
+    ctx.beginPath();
+    ctx.arc(nx, ny, 3, 0, Math.PI * 2);
+    ctx.fillStyle = i === 1 ? COLORS.lime : COLORS.cyan;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.fill();
+    
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.restore();
 }
+
+/**
+ * LIQUID BLOB
+ */
+function drawLiquidBlob(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const baseR = 140 * intensity;
+
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < Math.PI * 2; i += 0.1) {
+    const offset = Math.sin(i * 3 + t * 2) * 20 + Math.cos(i * 5 - t) * 15;
+    const r = baseR + offset;
+    const x = cx + Math.cos(i) * r;
+    const y = cy + Math.sin(i) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  
+  const grad = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
+  grad.addColorStop(0, COLORS.navy);
+  grad.addColorStop(0.5, COLORS.cyan);
+  grad.addColorStop(1, COLORS.lime);
+  ctx.fillStyle = grad;
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.strokeStyle = COLORS.white;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * SPIRAL HELIX
+ */
+function drawHelix(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+
+  ctx.save();
+  for (let i = 0; i < 100; i++) {
+    const angle = i * 0.2 + t * 2;
+    const y = (i - 50) * 4;
+    const x = Math.cos(angle) * 80 * intensity;
+    const z = Math.sin(angle) * 80 * intensity;
+    
+    const perspective = 300 / (300 + z);
+    const px = cx + x * perspective;
+    const py = cy + y * perspective;
+    
+    ctx.beginPath();
+    ctx.arc(px, py, 2 * perspective, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
+    ctx.globalAlpha = (z + 80) / 160;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * MATRIX GRID
+ */
+function drawMatrixGrid(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  ctx.strokeStyle = `${COLORS.cyan}11`;
+  ctx.lineWidth = 0.5;
+
+  const gridSize = 40 * intensity;
+  const offset = (t * 20) % gridSize;
+
+  for (let x = offset; x < w; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  for (let y = offset; y < h; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  // Highlight occasional nodes
+  ctx.fillStyle = COLORS.cyan;
+  for (let i = 0; i < 10; i++) {
+     const rx = Math.floor(Math.random() * (w / gridSize)) * gridSize + offset;
+     const ry = Math.floor(Math.random() * (h / gridSize)) * gridSize + offset;
+     ctx.globalAlpha = Math.random() * 0.3;
+     ctx.fillRect(rx - 2, ry - 2, 4, 4);
+  }
+  ctx.restore();
+}
+
+/**
+ * DATA RAIN
+ */
+function drawDataRain(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, drops: any[]) {
+  ctx.save();
+  ctx.fillStyle = COLORS.cyan;
+  ctx.font = '10px monospace';
+  
+  drops.forEach((d, i) => {
+    d.y += (2 + Math.random() * 4) * intensity;
+    if (d.y > h) d.y = -20;
+    
+    const char = Math.random() > 0.5 ? '1' : '0';
+    ctx.globalAlpha = 0.4;
+    ctx.fillText(char, d.x, d.y);
+    
+    // Trail
+    const grad = ctx.createLinearGradient(d.x, d.y - 40, d.x, d.y);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(1, `${COLORS.cyan}44`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(d.x, d.y - 40, 1, 40);
+  });
+  ctx.restore();
+}
+
+/**
+ * GLOBAL CONNECT
+ */
+function drawGlobalConnect(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = 180 * intensity;
+
+  ctx.save();
+  // Earth Outline
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  ctx.stroke();
+
+  // Arcs
+  for (let i = 0; i < 5; i++) {
+    const ang = t * 0.5 + i;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.3, ang, 0, Math.PI, false);
+    ctx.strokeStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
+    ctx.globalAlpha = 0.2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * SYNAPTIC MESH
+ */
+function drawSynapticMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  ctx.save();
+  points.forEach((p, i) => {
+    const flicker = Math.sin(t * 3 + i) * 0.5 + 0.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * (1 + flicker * 0.5), 0, Math.PI * 2);
+    ctx.fillStyle = i % 10 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = 0.2 + flicker * 0.3;
+    ctx.fill();
+    
+    if (flicker > 0.8 && i % 5 === 0) {
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = COLORS.lime;
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
+/**
+ * TECH DOME
+ */
+function drawTechDome(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.2);
+
+  for (let i = 0; i < 12; i++) {
+    const r = (100 + i * 15) * intensity;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 1.5, false);
+    ctx.strokeStyle = i % 3 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = 0.1;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * CIRCUIT ORBIT
+ */
+function drawCircuitOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 4; i++) {
+    const r = (120 + i * 30) * intensity;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = `${COLORS.cyan}11`;
+    ctx.stroke();
+
+    const ang = t * (1 - i * 0.1);
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+
+    ctx.fillStyle = i === 1 ? COLORS.lime : COLORS.cyan;
+    ctx.beginPath();
+    ctx.rect(x - 4, y - 4, 8, 8);
+    ctx.fill();
+    
+    // Connector line to core
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.globalAlpha = 0.05;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * HEX SHIELD
+ */
+function drawHexShield(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const size = 20 * intensity;
+
+  ctx.save();
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  for (let i = -5; i < 5; i++) {
+    for (let j = -5; j < 5; j++) {
+      const x = cx + i * size * 1.75;
+      const y = cy + j * size * 2 + (i % 2 ? size : 0);
+      
+      const dist = Math.sqrt(Math.pow(x - cx, 2) + Math.pow(y - cy, 2));
+      const active = Math.sin(dist * 0.01 - t * 3) > 0.8;
+      
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (k * Math.PI) / 3;
+        const hx = x + Math.cos(ang) * size;
+        const hy = y + Math.sin(ang) * size;
+        if (k === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.globalAlpha = active ? 0.6 : 0.1;
+      if (active) {
+        ctx.fillStyle = COLORS.cyan;
+        ctx.fill();
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * STAR STREAKS
+ */
+function drawStarStreaks(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, stars: any[]) {
+  ctx.save();
+  stars.forEach(s => {
+    s.x += s.vx * 10 * intensity;
+    if (s.x > w) s.x = -100;
+    
+    const grad = ctx.createLinearGradient(s.x, s.y, s.x + 100, s.y);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(1, COLORS.cyan);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x + 80, s.y);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/**
+ * PULSE RADAR
+ */
+function drawPulseRadar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  
+  const sweep = (t * 2) % (Math.PI * 2);
+  
+  // Sweep
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 250 * intensity);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(1, `${COLORS.cyan}22`);
+  
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, 250 * intensity, sweep, sweep + 0.5);
+  ctx.fillStyle = COLORS.cyan;
+  ctx.globalAlpha = 0.2;
+  ctx.fill();
+
+  // Circles
+  ctx.strokeStyle = `${COLORS.cyan}33`;
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, i * 60 * intensity, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * CYBER RIBBON
+ */
+function drawCyberRibbon(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  for (let x = 0; x < w; x += 10) {
+    const y = h / 2 + Math.sin(x * 0.01 + t) * 50 * intensity + Math.cos(x * 0.005 - t * 0.5) * 30;
+    ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = COLORS.cyan;
+  ctx.lineWidth = 4;
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = COLORS.cyan;
+  ctx.stroke();
+  
+  // Ribbon 2
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  for (let x = 0; x < w; x += 10) {
+    const y = h / 2 + Math.cos(x * 0.012 + t * 0.8) * 40 * intensity;
+    ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = COLORS.lime;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * PIXEL STREAM
+ */
+function drawPixelStream(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, pixels: any[]) {
+  ctx.save();
+  pixels.forEach((p, i) => {
+    p.y -= (1 + Math.random()) * speed * 2;
+    if (p.y < -10) {
+      p.y = h + 10;
+      p.x = Math.random() * w;
+    }
+    
+    ctx.fillStyle = i % 8 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(p.x, p.y, 4, 4);
+    
+    if (i % 20 === 0) {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.fillRect(p.x, p.y, 6, 6);
+    }
+  });
+  ctx.restore();
+}
+
+/**
+ * ENGINE V8 PULSE
+ */
+function drawEngineV8(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  
+  // Central Core
+  const pulse = Math.sin(t * 8) * 0.1 + 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 60 * intensity * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = COLORS.cyan;
+  ctx.globalAlpha = 0.2;
+  ctx.fill();
+  
+  // Pistons/Cylinders
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + t;
+    const r = (100 + Math.sin(t * 10 + i) * 20) * intensity;
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    
+    ctx.beginPath();
+    ctx.rect(x - 10, y - 10, 20, 20);
+    ctx.strokeStyle = COLORS.lime;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = `${COLORS.cyan}22`;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * HOLOGRAM HUD
+ */
+function drawHologramHud(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  ctx.strokeStyle = COLORS.cyan;
+  ctx.fillStyle = COLORS.cyan;
+  ctx.font = '8px monospace';
+  ctx.globalAlpha = 0.4;
+
+  // Bracket Corners
+  const sz = 200 * intensity;
+  const bracket = 20;
+  
+  // TL
+  ctx.beginPath(); ctx.moveTo(cx - sz, cy - sz + bracket); ctx.lineTo(cx - sz, cy - sz); ctx.lineTo(cx - sz + bracket, cy - sz); ctx.stroke();
+  // TR
+  ctx.beginPath(); ctx.moveTo(cx + sz, cy - sz + bracket); ctx.lineTo(cx + sz, cy - sz); ctx.lineTo(cx + sz - bracket, cy - sz); ctx.stroke();
+  // BL
+  ctx.beginPath(); ctx.moveTo(cx - sz, cy + sz - bracket); ctx.lineTo(cx - sz, cy + sz); ctx.lineTo(cx - sz + bracket, cy + sz); ctx.stroke();
+  // BR
+  ctx.beginPath(); ctx.moveTo(cx + sz, cy + sz - bracket); ctx.lineTo(cx + sz, cy + sz); ctx.lineTo(cx + sz - bracket, cy + sz); ctx.stroke();
+
+  // Scanning Line
+  const scanY = cy - sz + ((t * 100) % (sz * 2));
+  ctx.beginPath();
+  ctx.moveTo(cx - sz, scanY);
+  ctx.lineTo(cx + sz, scanY);
+  ctx.strokeStyle = `${COLORS.lime}44`;
+  ctx.stroke();
+
+  ctx.fillText('SYSTEM_SYNC: ACTIVE', cx - sz + 10, cy - sz + 15);
+  ctx.fillText('V8_KERNEL_STABLE', cx - sz + 10, cy - sz + 25);
+  ctx.restore();
+}
+
+/**
+ * GENERIC FALLBACK MESH
+ */
+function drawGenericMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  ctx.save();
+  ctx.globalAlpha = 0.1;
+  ctx.strokeStyle = COLORS.cyan;
+  ctx.beginPath();
+  ctx.arc(w / 2, h / 2, 100 + Math.sin(t) * 20, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
