@@ -22,13 +22,13 @@ interface GlassProps extends React.HTMLAttributes<HTMLDivElement> {
 export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => {
     const intensityMap = {
-      low: "bg-background/15 backdrop-blur-sm",
-      medium: "bg-background/35 backdrop-blur-md",
-      high: "bg-background/65 backdrop-blur-xl",
+      low: "bg-background/25 backdrop-blur-sm",
+      medium: "bg-background/45 backdrop-blur-md",
+      high: "bg-background/75 backdrop-blur-xl",
     };
 
     const accentMap = {
-      none: "border-border/40 shadow-[0_10px_40px_rgba(var(--glass-shadow))]",
+      none: "border-border/40 shadow-[0_10px_40px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)]",
       cyan: "border-accent/40 shadow-[0_0_25px_rgba(var(--apn-cyan),0.08)]",
       lime: "border-success/40 shadow-[0_0_25px_rgba(var(--apn-lime),0.08)]",
       navy: "border-primary/40 shadow-[0_0_25px_rgba(var(--apn-navy),0.08)]",
@@ -62,8 +62,7 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
       intensity={intensity}
       accent={accent}
       className={cn(
-        "p-6 md:p-10 shadow-2xl hover:scale-[1.015] hover:bg-background/55 active:scale-[0.995]",
-        "shadow-[0_30px_60px_-15px_rgba(var(--glass-shadow))]",
+        "p-6 md:p-10 shadow-xl hover:scale-[1.01] hover:shadow-2xl transition-all duration-500",
         className
       )}
       {...props}
@@ -100,7 +99,7 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <header
       ref={ref}
       className={cn(
-        "sticky top-0 z-[100] w-full bg-background/75 backdrop-blur-2xl border-b border-border/40 px-6 py-5",
+        "sticky top-0 z-[100] w-full bg-background/80 backdrop-blur-2xl border-b border-border/30 px-6 py-5",
         "motion-reduce:backdrop-blur-none transition-all duration-300",
         className
       )}
@@ -120,7 +119,7 @@ export const GlassModal = React.forwardRef<HTMLDivElement, GlassProps>(
       ref={ref}
       intensity={intensity}
       className={cn(
-        "shadow-[0_50px_100px_-20px_rgba(var(--glass-shadow))]",
+        "shadow-[0_50px_100px_-20px_rgba(0,0,0,0.2)]",
         "animate-scale-in motion-reduce:animate-none",
         className
       )}

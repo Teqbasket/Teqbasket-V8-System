@@ -10,12 +10,15 @@
     --apn-lime: 75 74% 48%;    /* #A6D420 */
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
+    /* Soft off-white page background */
     --background: 210 40% 98%;
-    --foreground: 212 82% 10%; /* Dense Navy for headings */
+    /* Dense Navy for high-contrast headings */
+    --foreground: 212 82% 10%; 
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
 
+    /* Soft slate for section dividers and alternate backgrounds */
     --secondary: 214 32% 91%;
     --secondary-foreground: 212 82% 10%;
 
@@ -35,12 +38,14 @@
     --destructive-foreground: 210 40% 98%;
 
     --muted: 214 32% 88%;
-    --muted-foreground: 215 25% 27%; /* Slate gray for readable body text */
+    /* Professional charcoal-navy for readable body text */
+    --muted-foreground: 215 25% 27%; 
 
     --border: 214 32% 82%;
     --input: 214 32% 85%;
     --ring: var(--apn-navy);
 
+    /* Pure white cards for elevation pop */
     --card: 0 0% 100%;
     --card-foreground: 212 82% 10%;
 
@@ -54,17 +59,14 @@
   .dark {
     /* --- DARK MODE MESH (Technical Discovery) --- */
     --background: 222 47% 1%;
-    /* Brilliant near-white for major headings and primary emphasis */
     --foreground: 210 40% 98%;
     
-    /* High-contrast Technical Navy */
     --primary: 212 82% 35%; 
     --primary-foreground: 210 40% 98%;
 
     --secondary: 217 33% 10%;
     --secondary-foreground: 210 40% 98%;
 
-    /* Enhanced Cyan/Lime for Dark Mesh */
     --accent: 185 87% 50%;
     --accent-foreground: 222 47% 1%;
 
@@ -72,7 +74,6 @@
     --success-foreground: 222 47% 1%;
 
     --muted: 217 33% 15%;
-    /* Soft light-gray for high readability on body content */
     --muted-foreground: 215 20% 75%;
 
     --border: 217 33% 20%;
