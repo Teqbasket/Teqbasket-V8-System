@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { 
@@ -10,7 +10,8 @@ import {
   Code, 
   Database, 
   Cpu, 
-  Layers 
+  Layers,
+  Share2
 } from 'lucide-react';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
@@ -37,6 +38,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'LIQUID_BLOB': return <LiquidGlassBlob speed={speed} scale={intensity} />;
       case 'SPIRAL_PARTICLE_HELIX': return <SpiralParticleHelix speed={speed} intensity={intensity} />;
       case 'APN_ORBIT_RINGS': return <APNOrbitRings speed={speed} scale={intensity} />;
+      case 'DIGITAL_NETWORK_MESH': return <DigitalNetworkMesh speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -60,6 +62,106 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 04: DIGITAL NETWORK MESH
+ * Interconnected technical nodes with sparse clean lines.
+ */
+function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) {
+  const nodes = useMemo(() => [
+    { id: 1, x: 100, y: 100, isActive: false },
+    { id: 2, x: 300, y: 150, isActive: true },
+    { id: 3, x: 500, y: 120, isActive: false },
+    { id: 4, x: 200, y: 350, isActive: false },
+    { id: 5, x: 450, y: 400, isActive: true },
+    { id: 6, x: 150, y: 550, isActive: false },
+    { id: 7, x: 550, y: 500, isActive: false },
+    { id: 8, x: 350, y: 580, isActive: false },
+    { id: 9, x: 50, y: 300, isActive: false },
+    { id: 10, x: 550, y: 250, isActive: false },
+  ], []);
+
+  // Determine connections based on proximity threshold
+  const connections = useMemo(() => {
+    const lines = [];
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < 280) {
+          lines.push({ i, j, opacity: 1 - distance / 280 });
+        }
+      }
+    }
+    return lines;
+  }, [nodes]);
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+       {/* 🌌 Atmospheric Depth Glow */}
+       <motion.div
+        className="absolute w-[450px] h-[450px] bg-apn-navy/10 blur-[120px] rounded-full"
+        animate={{ opacity: [0.1, 0.25, 0.1] }}
+        transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      <motion.svg 
+        viewBox="0 0 600 600" 
+        className="w-full h-full overflow-visible"
+        animate={{
+          y: [0, -15, 0],
+          rotateX: [0, 5, 0],
+          rotateY: [0, -5, 0]
+        }}
+        transition={{ duration: 15 / speed, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {/* Connections Layer */}
+        {connections.map((line, idx) => (
+          <motion.line
+            key={idx}
+            x1={nodes[line.i].x}
+            y1={nodes[line.i].y}
+            x2={nodes[line.j].x}
+            y2={nodes[line.j].y}
+            stroke="hsl(var(--apn-cyan))"
+            strokeWidth="0.5"
+            strokeOpacity={line.opacity * 0.3}
+            animate={{ strokeDashoffset: [0, -20] }}
+            transition={{ duration: 5 / speed, repeat: Infinity, ease: "linear" }}
+            style={{ strokeDasharray: '4, 10' }}
+          />
+        ))}
+
+        {/* Nodes Layer */}
+        {nodes.map((node) => (
+          <g key={node.id}>
+            {node.isActive && (
+              <motion.circle
+                cx={node.x}
+                cy={node.y}
+                r="12"
+                fill="hsl(var(--apn-lime))"
+                fillOpacity="0.1"
+                animate={{ r: [12, 24, 12], opacity: [0.1, 0.3, 0.1] }}
+                transition={{ duration: 4 / speed, repeat: Infinity, ease: "easeInOut" }}
+              />
+            )}
+            <motion.circle
+              cx={node.x}
+              cy={node.y}
+              r={node.isActive ? 4 : 2}
+              fill={node.isActive ? "hsl(var(--apn-lime))" : "hsl(var(--apn-cyan))"}
+              className={cn(node.isActive ? "shadow-[0_0_15px_rgba(var(--apn-lime),0.5)]" : "opacity-60")}
+              animate={node.isActive ? { scale: [1, 1.3, 1] } : {}}
+              transition={{ duration: 2 / speed, repeat: Infinity }}
+            />
+          </g>
+        ))}
+      </motion.svg>
     </div>
   );
 }

@@ -6,6 +6,21 @@ import type { HeroAnimationPresetConfig } from '@/types/domain';
  */
 export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
   {
+    id: 'BRAND_VISUAL',
+    name: 'Corporate Brand Visual',
+    description: 'High-fidelity liquid-glass identity node.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Cpu',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: false,
+    supportsGlow: true
+  },
+  {
     id: 'LIQUID_BLOB',
     name: 'Liquid Glass Blob',
     description: 'Organic liquid glass node with deep navy base and cyan edge glow.',
@@ -51,18 +66,18 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
-    id: 'BRAND_VISUAL',
-    name: 'Corporate Brand Visual',
-    description: 'High-fidelity liquid-glass identity node.',
+    id: 'DIGITAL_NETWORK_MESH',
+    name: 'Digital Network Mesh',
+    description: 'Interconnected technical nodes symbolizing global infrastructure synchronization.',
     enabled: true,
-    type: 'CSS',
-    previewAsset: 'Cpu',
+    type: 'SVG',
+    previewAsset: 'Share2',
     desktopEnabled: true,
     mobileEnabled: true,
     defaultSpeed: 1.0,
     defaultIntensity: 1.0,
-    supportsLogo: true,
-    supportsParticles: false,
+    supportsLogo: false,
+    supportsParticles: true,
     supportsGlow: true
   },
   {

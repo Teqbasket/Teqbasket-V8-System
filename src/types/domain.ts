@@ -462,7 +462,8 @@ export type HeroAnimationPreset =
   | 'COSMIC_DUST'
   | 'ORBITAL_VORTEX'
   | 'SPIRAL_PARTICLE_HELIX'
-  | 'APN_ORBIT_RINGS';
+  | 'APN_ORBIT_RINGS'
+  | 'DIGITAL_NETWORK_MESH';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
