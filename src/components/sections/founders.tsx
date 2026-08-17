@@ -59,8 +59,10 @@ const DEFAULT_FOUNDERS: Founder[] = [
 ];
 
 /**
- * APN Personnel Pillars - Mobile Optimized Stacking
- * Precision rounded-square design with vertical responsive grid orchestration.
+ * APN Personnel Pillars - Accessible & Mobile Optimized
+ * 
+ * Precision identity cards with high-contrast role badges and 
+ * accessible social navigation nodes.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   const displayFounders = (!loading && founders.length > 0) ? founders.slice(0, 3) : DEFAULT_FOUNDERS;
@@ -81,7 +83,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full animate-fade-in-up">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full animate-fade-in-up" aria-label="APN Leadership Registry">
       {displayFounders.map((founder, idx) => (
         <motion.div
           key={founder.id}
@@ -93,7 +95,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             "group p-4 sm:p-5 md:p-6 flex flex-row items-center gap-4 sm:gap-6 rounded-[2rem] sm:rounded-[2.5rem] transition-all duration-500 shadow-lg h-auto",
             "bg-background/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
           )}>
-            <div className="relative shrink-0">
+            <div className="relative shrink-0" aria-hidden="true">
               <Avatar className="h-14 w-14 sm:h-20 sm:w-20 rounded-[1.2rem] sm:rounded-[1.5rem] border-2 border-primary/5 overflow-hidden">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                 <AvatarFallback className="font-black text-sm sm:text-base uppercase bg-primary/10 text-primary">
@@ -105,9 +107,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             
             <div className="flex-1 space-y-1.5 min-w-0">
               <div className="flex flex-col gap-1">
-                <h4 className="font-black text-xs sm:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
+                <h3 className="font-black text-xs sm:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
                   {founder.name}
-                </h4>
+                </h3>
                 <div className="flex">
                   <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-[0.2em] px-2 py-0.5 h-auto rounded-lg leading-none", getRoleStyles(founder.designation))}>
                     {founder.designation}
@@ -119,13 +121,19 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 "{founder.bio}"
               </p>
 
-              <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex items-center gap-2 pt-0.5" aria-label={`${founder.name} social links`}>
                 {['linkedin', 'github', 'twitter'].map((social) => {
                   const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
                   const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
                   if (!url) return null;
                   return (
-                    <Link key={social} href={url} target="_blank" className={cn("w-5 h-5 rounded-lg border flex items-center justify-center transition-all bg-background/50", getIconStyles(founder.designation))}>
+                    <Link 
+                      key={social} 
+                      href={url} 
+                      target="_blank" 
+                      aria-label={`${founder.name} ${social} profile`}
+                      className={cn("w-5 h-5 rounded-lg border flex items-center justify-center transition-all bg-background/50 focus-visible:ring-2 focus-visible:ring-primary outline-none", getIconStyles(founder.designation))}
+                    >
                       <Icon className="w-2.5 h-2.5" />
                     </Link>
                   );

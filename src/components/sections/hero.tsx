@@ -11,10 +11,10 @@ import { AssistantCard } from './assistant-card';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - Performance Optimized
+ * APN Neural Hero Origin - Performance Optimized & Accessible
  * 
- * Utilizing hardware-accelerated transforms for background liquid mesh.
- * Critical visual assets prioritized to ensure high Lighthouse LCP performance.
+ * Orchestrates a high-fidelity visual experience with strong ARIA safeguards,
+ * motion-safe guards, and keyboard-accessible conversion nodes.
  */
 interface HeroSectionProps {
   data?: any;
@@ -24,10 +24,13 @@ interface HeroSectionProps {
 
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
-    <section className="relative min-h-[600px] md:min-h-[650px] pt-24 md:pt-32 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden">
+    <section 
+      className="relative min-h-[600px] md:min-h-[650px] pt-24 md:pt-32 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
+      aria-label="APN WebWorks Hero Origin"
+    >
       
       {/* --- PHASE 1: ATMOSPHERIC LIQUID MESH --- */}
-      <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
+      <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none" aria-hidden="true">
         <motion.div 
           animate={{ 
             translateX: [0, 40, 0], 
@@ -49,8 +52,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           <div className="md:col-span-7 space-y-8 md:space-y-10 animate-fade-in-up text-center md:text-left flex flex-col justify-center">
             
             {/* Pulsing Identity Badge */}
-            <div className="inline-flex items-center self-center md:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl">
-              <ShieldCheck className="w-3 h-3 text-primary/60" />
+            <div className="inline-flex items-center self-center md:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl select-none">
+              <ShieldCheck className="w-3 h-3 text-primary/60" aria-hidden="true" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
@@ -67,14 +70,14 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-2">
-              <Link href="/bookings/new" className="w-full sm:w-auto">
+              <Link href="/bookings/new" className="w-full sm:w-auto" aria-label="Get a free quote for your project">
                 <button className="w-full sm:w-auto px-10 h-14 md:h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-xl hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
-                  <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" />
-                  <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
+                  <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" aria-hidden="true" />
+                  <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                   <span className="relative z-10">Get a Free Quote</span>
                 </button>
               </Link>
-              <Link href="/#solutions" className="w-full sm:w-auto">
+              <Link href="/#solutions" className="w-full sm:w-auto" aria-label="Explore our technical services">
                 <GlassButton className="w-full sm:w-auto px-10 h-14 md:h-16 bg-background/20 hover:bg-primary/10 text-foreground dark:text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500">
                   Explore Services
                 </GlassButton>

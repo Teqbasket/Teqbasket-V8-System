@@ -115,7 +115,7 @@
   }
 
   :focus-visible {
-    @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
+    @apply ring-4 ring-primary/40 ring-offset-4 ring-offset-background;
   }
 
   h1 {
@@ -147,7 +147,7 @@
       radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.08) 0, transparent 60%),
       radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.05) 0, transparent 60%),
       radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.05) 0, transparent 60%);
-    @apply animate-liquid will-change-transform;
+    @apply motion-safe:animate-liquid will-change-transform;
   }
 
   .dark .liquid-mesh {
@@ -160,40 +160,11 @@
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-foreground via-apn-cyan to-apn-lime animate-gradient-text;
   }
-  
+
   .animate-shine-pass {
+    @apply will-change-transform;
     animation: shine-pass 12s ease-in-out infinite;
-    will-change: transform, opacity;
   }
-}
-
-@keyframes gradient-text {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-@keyframes liquid {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(5px, -5px, 0) scale(1.02); }
-  66% { transform: translate3d(-5px, 5px, 0) scale(0.98); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-
-@keyframes shine-pass {
-  0% { transform: translate3d(-100%, 0, 0) skewX(-20deg); opacity: 0; }
-  20% { opacity: 0.3; }
-  40% { transform: translate3d(200%, 0, 0) skewX(-20deg); opacity: 0; }
-  100% { transform: translate3d(200%, 0, 0) skewX(-20deg); opacity: 0; }
-}
-
-.animate-gradient-text {
-  background-size: 200% auto;
-  animation: gradient-text 10s linear infinite;
-}
-
-.animate-liquid {
-  animation: liquid 25s ease-in-out infinite;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -206,13 +177,4 @@
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
   @apply bg-primary/20 rounded-full hover:bg-primary/40 transition-colors;
-}
-
-@keyframes fade-in-up {
-  0% { opacity: 0; transform: translate3d(0, 20px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.8s ease-out forwards;
 }

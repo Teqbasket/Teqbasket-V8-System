@@ -62,7 +62,6 @@ export default {
         text: 'hsl(var(--foreground))',
         focus: 'hsl(var(--ring))',
         glass: {
-          DEFAULT: 'hsl(var(--glass-bg))',
           border: 'hsl(var(--glass-border))',
           shadow: 'hsl(var(--glass-shadow))',
         },
@@ -97,12 +96,32 @@ export default {
         'scale-in': {
           '0%': { opacity: '0', transform: 'scale(0.95)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'liquid': {
+          '0%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+          '33%': { transform: 'translate3d(5px, -5px, 0) scale(1.02)' },
+          '66%': { transform: 'translate3d(-5px, 5px, 0) scale(0.98)' },
+          '100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+        },
+        'shine-pass': {
+          '0%': { transform: 'translate3d(-100%, 0, 0) skewX(-20deg)', opacity: '0' },
+          '20%': { opacity: '0.3' },
+          '40%': { transform: 'translate3d(200%, 0, 0) skewX(-20deg)', opacity: '0' },
+          '100%': { transform: 'translate3d(200%, 0, 0) skewX(-20deg)', opacity: '0' },
+        },
+        'gradient-text': {
+          '0%': { 'background-position': '0% 50%' },
+          '50%': { 'background-position': '100% 50%' },
+          '100%': { 'background-position': '0% 50%' },
         }
       },
       animation: {
         'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
         'fade-out-down': 'fade-out-down 0.3s ease-in forwards',
         'scale-in': 'scale-in 0.2s ease-out forwards',
+        'liquid': 'liquid 25s ease-in-out infinite',
+        'shine-pass': 'shine-pass 12s ease-in-out infinite',
+        'gradient-text': 'gradient-text 10s linear infinite',
       },
     },
   },
