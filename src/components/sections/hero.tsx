@@ -11,10 +11,10 @@ import { AssistantCard } from './assistant-card';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - V8.5 Mobile-Optimized Liquid Mesh
+ * APN Neural Hero Origin - V8.5 Mobile & Tablet Optimized Liquid Mesh
  * 
- * Forensicially recalibrated for absolute clarity on mobile terminals.
- * Ensures compact vertical rhythm and zero horizontal overflow.
+ * Forensicially recalibrated for absolute clarity on all terminal scales.
+ * Orchestrates a balanced two-column mesh on tablets (md breakpoint).
  */
 interface HeroSectionProps {
   data?: any;
@@ -43,30 +43,30 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
       <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-16 lg:mb-24">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-12 lg:gap-16 items-center mb-16 lg:mb-24">
           
           {/* Left Column: Mission Narrative */}
-          <div className="lg:col-span-7 space-y-8 md:space-y-10 animate-fade-in-up text-center lg:text-left flex flex-col justify-center">
+          <div className="md:col-span-7 space-y-8 md:space-y-10 animate-fade-in-up text-center md:text-left flex flex-col justify-center">
             
             {/* Pulsing Identity Badge */}
-            <div className="inline-flex items-center self-center lg:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl">
+            <div className="inline-flex items-center self-center md:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl">
               <ShieldCheck className="w-3 h-3 text-primary/60" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
             <div className="space-y-4 md:space-y-6 relative">
               <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
-                <span className="text-foreground dark:text-white">We Build</span> <br className="hidden lg:block" />
-                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
+                <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
+                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden md:block" />
                 <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime italic">Growing Businesses</span>
               </h1>
               
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight">
                 APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-2">
               <Link href="/bookings/new" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-10 h-14 md:h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-xl hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden">
                   <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
@@ -82,11 +82,11 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           </div>
 
           {/* Right Column: Visual Mesh Stacking */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end gap-12 lg:gap-16 mt-8 lg:mt-0 relative">
+          <div className="md:col-span-5 flex flex-col items-center md:items-end gap-12 lg:gap-16 mt-8 md:mt-0 relative">
              <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-125 transition-transform duration-700">
                 <BrandVisual />
              </div>
-             <div className="w-full flex justify-center lg:justify-end animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+             <div className="w-full flex justify-center md:justify-end animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
                 <AssistantCard />
              </div>
           </div>

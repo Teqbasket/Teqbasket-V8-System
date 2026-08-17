@@ -6,9 +6,9 @@ import { Cpu, ShieldCheck, Zap, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * APN High-Fidelity Brand Visual - Mobile Optimized
+ * APN High-Fidelity Brand Visual - Adaptive Scaling
  * 
- * Calibrated scale for mobile terminals to prevent horizontal registry overflow.
+ * Calibrated scale for mobile and tablet terminals to prevent horizontal registry overflow.
  * Features slow organic morphing and periodic shine passes.
  */
 export function BrandVisual() {
@@ -66,7 +66,7 @@ export function BrandVisual() {
           }}
           transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
           className={cn(
-            "relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96",
+            "relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 lg:w-96 lg:h-96",
             "bg-white/40 dark:bg-white/[0.05] backdrop-blur-3xl",
             "border border-white/40 dark:border-white/15 hover:border-primary/40",
             "shadow-2xl flex items-center justify-center group overflow-hidden transition-all duration-700",
