@@ -23,12 +23,11 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PAID: { variant: "success", dotColor: "bg-green-500" },
   STABILIZED: { variant: "success", dotColor: "bg-green-500" },
   APPROVED: { variant: "success", dotColor: "bg-green-500" },
-  success: { variant: "success", dotColor: "bg-green-500" },
+  SUCCESS: { variant: "success", dotColor: "bg-green-500" },
 
   // WARNING NODES
   WARNING: { variant: "warning", dotColor: "bg-orange-500" },
   PARTIALLY_PAID: { variant: "warning", dotColor: "bg-orange-500" },
-  warning: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -36,26 +35,24 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   CANCELLED: { variant: "destructive", dotColor: "bg-red-500" },
   VOID: { variant: "destructive", dotColor: "bg-red-500" },
   OVERDUE: { variant: "destructive", dotColor: "bg-red-500" },
-  error: { variant: "destructive", dotColor: "bg-red-500" },
+  ERROR: { variant: "destructive", dotColor: "bg-red-500" },
 
   // INFO / PROCESSING NODES
   PROCESSING: { variant: "info", dotColor: "bg-apn-cyan" },
   SENDING: { variant: "info", dotColor: "bg-apn-cyan" },
   VIEWED: { variant: "info", dotColor: "bg-apn-cyan" },
   SENT: { variant: "info", dotColor: "bg-apn-cyan" },
-  info: { variant: "info", dotColor: "bg-apn-cyan" },
-  processing: { variant: "info", dotColor: "bg-apn-cyan" },
+  INFO: { variant: "info", dotColor: "bg-apn-cyan" },
 
   // PENDING / DRAFT NODES
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
   DRAFT: { variant: "secondary", dotColor: "bg-muted-foreground" },
   TODO: { variant: "secondary", dotColor: "bg-muted-foreground" },
-  pending: { variant: "secondary", dotColor: "bg-muted-foreground" },
 };
 
 export function StatusIndicator({ status, label, className, showDot = true }: StatusIndicatorProps) {
   const normalizedStatus = status.toUpperCase();
-  const config = statusMapping[normalizedStatus] || statusMapping[status] || { variant: "secondary", dotColor: "bg-muted-foreground" };
+  const config = statusMapping[normalizedStatus] || { variant: "secondary", dotColor: "bg-muted-foreground" };
   
   return (
     <Badge 
@@ -67,7 +64,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            config.variant !== 'secondary' ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || normalizedStatus === 'PROCESSING') ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />
