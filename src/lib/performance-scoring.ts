@@ -4,7 +4,7 @@
  * Centralized logic mesh for calculating identity efficiency ratings.
  * Derived forensicially from measurable operational telemetry.
  */
-import { isAfter, isBefore, startOfDay } from 'date-fns';
+import { isAfter, isBefore, startOfDay, isWithinInterval } from 'date-fns';
 
 export interface PerformanceMetrics {
   totalTasks: number;
@@ -35,6 +35,7 @@ export interface UserRankInfo {
   score: number;
   overallRank: number;
   departmentRank: number;
+  metrics: PerformanceMetrics;
 }
 
 /**
@@ -106,10 +107,21 @@ export function synthesizeUserMetrics(
   uid: string,
   tasks: any[],
   projects: any[],
-  timeEntries: any[]
+  timeEntries: any[],
+  interval?: { start: Date; end: Date }
 ): PerformanceMetrics {
   const now = new Date();
-  const userTasks = tasks.filter(t => t.assignees?.includes(uid));
+  
+  // 1. Filter Tasks by Interval
+  const userTasks = tasks.filter(t => {
+    const isAssignee = t.assignees?.includes(uid);
+    if (!isAssignee) return false;
+    if (!interval) return true;
+    
+    const taskDate = t.createdAt?.toDate() || now;
+    return isWithinInterval(taskDate, interval);
+  });
+
   const completedTasks = userTasks.filter(t => ['DONE', 'APPROVED'].includes(t.status));
   const completedCount = completedTasks.length;
   
@@ -134,11 +146,21 @@ export function synthesizeUserMetrics(
   const totalUrgent = userTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
   const urgentCompleted = completedTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
   
+  // 2. Project Involvement
   const userProjects = projects.filter(p => p.team?.includes(uid));
   const activeProjs = userProjects.filter(p => !['COMPLETED', 'PUBLISHED', 'ARCHIVED', 'CANCELLED'].includes(p.status)).length;
   const completedProjs = userProjects.filter(p => ['COMPLETED', 'PUBLISHED'].includes(p.status)).length;
 
-  const userTime = timeEntries.filter(e => e.userId === uid);
+  // 3. Time Ingestion
+  const userTime = timeEntries.filter(e => {
+    const isUser = e.userId === uid;
+    if (!isUser) return false;
+    if (!interval) return true;
+    
+    const entryDate = new Date(e.date);
+    return isWithinInterval(entryDate, interval);
+  });
+
   const totalSeconds = userTime.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
   const avgCompletionHours = completedCount > 0 ? (totalSeconds / completedCount / 3600) : 0;
 
@@ -162,16 +184,18 @@ export function calculateRankings(
   staff: any[],
   tasks: any[],
   projects: any[],
-  timeEntries: any[]
+  timeEntries: any[],
+  interval?: { start: Date; end: Date }
 ): UserRankInfo[] {
   // 1. Calculate base scores for everyone
   const scoredStaff = staff.map(member => {
-    const metrics = synthesizeUserMetrics(member.uid || member.id, tasks, projects, timeEntries);
+    const metrics = synthesizeUserMetrics(member.uid || member.id, tasks, projects, timeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
     return {
       uid: member.uid || member.id,
       department: member.department,
-      score: synthesis.score
+      score: synthesis.score,
+      metrics
     };
   });
 
@@ -192,7 +216,8 @@ export function calculateRankings(
       uid: current.uid,
       score: current.score,
       overallRank,
-      departmentRank
+      departmentRank,
+      metrics: current.metrics
     };
   });
 }
