@@ -6,7 +6,7 @@
  */
 import { APN_PERMISSIONS, type ApnPermission } from '../security/permissions';
 
-export type PortalType = 'ROOT' | 'ADMIN' | 'CEO' | 'CTO' | 'CFO' | 'COO' | 'CORETEAM' | 'CLIENT';
+export type PortalType = 'ROOT' | 'ADMIN' | 'CEO' | 'CTO' | 'CFO' | 'COO' | 'CORETEAM' | 'CLIENT' | 'PERSONAL';
 
 export interface PortalConfig {
   key: PortalType;
@@ -81,6 +81,14 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     description: 'Identity-bound Client Access Node',
     requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
+  // Placeholder for individual team-member portals (Future Expansion)
+  PERSONAL: {
+    key: 'PERSONAL',
+    subdomain: '*', // Wildcard indicator
+    targetRoute: '/dashboard/hr/[id]', 
+    label: 'Identity Portal',
+    description: 'Personal Professional Identity Node'
+  }
 };
 
 /**
@@ -115,6 +123,16 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
 
   // 4. Portal Mapping Synchronization
   const portal = Object.values(PORTALS).find(p => p.subdomain === subdomain);
+  
+  // --- FUTURE SUBDOMAIN EXPANSION NODE ---
+  // If no system portal matches, we assume a potential Personal Portal (employeeId.apn...)
+  // This is where we will hook into the dynamic profile lookupmesh.
+  if (!portal && subdomain.startsWith('apn-emp-')) {
+    return {
+      ...PORTALS.PERSONAL,
+      subdomain: subdomain
+    };
+  }
   
   return portal || null;
 }

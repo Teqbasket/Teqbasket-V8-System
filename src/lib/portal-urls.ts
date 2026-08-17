@@ -39,6 +39,32 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
 }
 
 /**
+ * Personal Identity Propagation Node
+ * 
+ * Synthesizes absolute URLs for personal team portals using the stable employeeId.
+ * When TEAM_SUBDOMAIN_MODE is false, it forensicially maps to the path-based internal route.
+ */
+export function getPersonalPortalUrl(employeeId: string, internalUid: string, path: string = '/'): string {
+  const isProd = process.env.NODE_ENV === 'production';
+  const protocol = isProd ? 'https:' : 'http:';
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
+
+  let host = rootDomain;
+  if (!isProd) host = 'localhost:6000';
+
+  if (!useSubdomains) {
+    // Standard path-based routing using internal UID (Registry stable)
+    return `${protocol}//${host}/dashboard/hr/${internalUid}${path === '/' ? '' : path}`;
+  }
+
+  // Future-ready Subdomain routing using employeeId (Visual stable)
+  // Format: APN-EMP-2025-123456.apnwebworks.ca
+  const subdomain = employeeId.toLowerCase();
+  return `${protocol}//${subdomain}.${host}${path}`;
+}
+
+/**
  * Validates that a redirect URL is safe and belongs to the APN corporate mesh.
  * Prevents Open Redirect vulnerabilities.
  */

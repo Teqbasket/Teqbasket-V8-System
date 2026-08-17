@@ -92,7 +92,21 @@ export async function middleware(request: NextRequest) {
 
   // Perform internal rewrite if accessing a portal subdomain root (and mode is enabled)
   if (isPortalRoot) {
-    response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
+    /**
+     * DYNAMIC SUBDOMAIN RESOLUTION (FUTURE PROPAGATION NODE)
+     * 
+     * If the portal is 'PERSONAL', we would forensicially extract the employeeId from 
+     * the hostname and rewrite to the corresponding HR profile.
+     * 
+     * Example: apn-emp-123.apnwebworks.ca -> /dashboard/hr/internal_uid_here
+     * (Requires a server-side lookup mesh or encrypted cookie payload)
+     */
+    if (portal.key === 'PERSONAL') {
+       // Placeholder for registry-based ID mapping
+       response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
+    } else {
+       response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
+    }
   } else {
     response = NextResponse.next();
   }
