@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * APN Liquid-Glass Design System Primitives
  * 
  * Foundational components architected for the Business OS atmospheric mesh.
- * Implements clinical translucency, reduced-motion guards, and APN brand tokens.
+ * Implements clinical translucency, soft blurs, and glossy reflections.
  */
 
 interface GlassProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -22,23 +22,23 @@ interface GlassProps extends React.HTMLAttributes<HTMLDivElement> {
 export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => {
     const intensityMap = {
-      low: "bg-background/25 backdrop-blur-sm",
-      medium: "bg-background/55 backdrop-blur-md", // Increased opacity for better text contrast
-      high: "bg-background/85 backdrop-blur-xl", // Increased opacity for better text contrast
+      low: "bg-background/20 backdrop-blur-md",
+      medium: "bg-background/50 backdrop-blur-xl border-white/10", 
+      high: "bg-background/80 backdrop-blur-2xl border-white/20", 
     };
 
     const accentMap = {
-      none: "border-border shadow-[0_10px_40px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)]",
-      cyan: "border-accent/60 shadow-[0_0_25px_rgba(var(--apn-cyan),0.08)]",
-      lime: "border-success/60 shadow-[0_0_25px_rgba(var(--apn-lime),0.08)]",
-      navy: "border-primary/60 shadow-[0_0_25px_rgba(var(--apn-navy),0.08)]",
+      none: "border-border shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)]",
+      cyan: "border-accent/40 shadow-[0_0_40px_rgba(var(--apn-cyan),0.1)]",
+      lime: "border-success/40 shadow-[0_0_40px_rgba(var(--apn-lime),0.1)]",
+      navy: "border-primary/40 shadow-[0_0_40px_rgba(var(--apn-navy),0.1)]",
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          "rounded-[3rem] border transition-all duration-500",
+          "rounded-[3rem] border transition-all duration-700",
           "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
           intensityMap[intensity],
           accentMap[accent],
@@ -62,7 +62,8 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
       intensity={intensity}
       accent={accent}
       className={cn(
-        "p-6 md:p-10 shadow-xl hover:scale-[1.01] hover:shadow-2xl hover:border-primary/40 transition-all duration-500",
+        "p-8 md:p-12 shadow-2xl hover:shadow-3xl hover:border-primary/40 transition-all duration-700 relative overflow-hidden",
+        "before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/10 before:to-transparent before:pointer-events-none",
         className
       )}
       {...props}
@@ -80,7 +81,7 @@ export const GlassPanel = React.forwardRef<HTMLDivElement, GlassProps>(
     <div
       ref={ref}
       className={cn(
-        "bg-card/60 backdrop-blur-3xl border-r border-border shadow-2xl",
+        "bg-card/60 dark:bg-black/60 backdrop-blur-3xl border-r border-border shadow-2xl",
         "motion-reduce:backdrop-blur-none transition-all duration-500",
         className
       )}
@@ -99,8 +100,9 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <header
       ref={ref}
       className={cn(
-        "sticky top-0 z-[100] w-full bg-background/90 backdrop-blur-2xl border-b border-border px-6 py-5",
-        "motion-reduce:backdrop-blur-none transition-all duration-300",
+        "sticky top-0 z-[100] w-full bg-background/70 backdrop-blur-2xl border-b border-border px-6 py-5",
+        "motion-reduce:backdrop-blur-none transition-all duration-500",
+        "before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/30 before:to-transparent",
         className
       )}
       {...props}
@@ -108,26 +110,6 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
   )
 );
 GlassNav.displayName = "GlassNav";
-
-/**
- * GlassModal
- * Optimized surface for high-priority overlays and dialogs.
- */
-export const GlassModal = React.forwardRef<HTMLDivElement, GlassProps>(
-  ({ className, intensity = 'high', ...props }, ref) => (
-    <GlassSurface
-      ref={ref}
-      intensity={intensity}
-      className={cn(
-        "shadow-[0_50px_100px_-20px_rgba(0,0,0,0.2)]",
-        "animate-scale-in motion-reduce:animate-none",
-        className
-      )}
-      {...props}
-    />
-  )
-);
-GlassModal.displayName = "GlassModal";
 
 /**
  * GlassButton
@@ -144,6 +126,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
         "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-2xl hover:shadow-primary/30",
         "active:scale-[0.97] transition-all duration-500 shadow-xl",
         "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
+        "relative overflow-hidden before:absolute before:inset-0 before:bg-gradient-to-tr before:from-white/10 before:to-transparent before:opacity-0 hover:before:opacity-100 before:transition-opacity",
         className
       )}
       {...props}
@@ -151,25 +134,3 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
   )
 );
 GlassButton.displayName = "GlassButton";
-
-/**
- * GlassInput
- * Translucent form element for deep-mesh interfaces.
- */
-export const GlassInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => (
-    <input
-      ref={ref}
-      className={cn(
-        "w-full rounded-2xl border-2 border-border bg-background/60 backdrop-blur-xl px-6 py-4",
-        "text-sm font-bold text-foreground placeholder:text-muted-foreground/60",
-        "focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary/60",
-        "transition-all duration-500 shadow-inner",
-        "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
-        className
-      )}
-      {...props}
-    />
-  )
-);
-GlassInput.displayName = "GlassInput";
