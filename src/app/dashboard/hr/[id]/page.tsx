@@ -51,7 +51,9 @@ import {
   Download,
   Flame,
   ZapOff,
-  BarChart3
+  BarChart3,
+  Sparkles,
+  Info
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -68,6 +70,7 @@ import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass'
 import { format, isSameDay, startOfDay, subDays, eachDayOfInterval, isWeekend, isAfter, isBefore } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
+import { calculatePerformanceScore } from '@/lib/performance-scoring';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Dialog, 
@@ -77,6 +80,12 @@ import {
   DialogFooter,
   DialogDescription
 } from '@/components/ui/dialog';
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
@@ -113,7 +122,7 @@ export default function EmployeeHRDetail() {
     const completedCount = completedTasks.length;
     const pendingCount = tasks.filter(t => !['DONE', 'APPROVED', 'CANCELLED'].includes(t.status)).length;
     
-    // Calculate Overdue (Either already past due or completed after deadline)
+    // Calculate Overdue
     const overdueCount = tasks.filter(t => {
       if (!t.dueDate) return false;
       const due = new Date(t.dueDate);
@@ -132,6 +141,8 @@ export default function EmployeeHRDetail() {
     }).length;
 
     const onTimeRate = completedCount > 0 ? (onTimeCount / completedCount) * 100 : 0;
+    
+    const totalUrgent = tasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
     const urgentCompleted = completedTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
     
     const activeProjs = projects.filter(p => !['COMPLETED', 'PUBLISHED', 'ARCHIVED', 'CANCELLED'].includes(p.status)).length;
@@ -140,17 +151,25 @@ export default function EmployeeHRDetail() {
     const totalSeconds = timeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
     const avgCompletionHours = completedCount > 0 ? (totalSeconds / completedCount / 3600) : 0;
 
-    return {
+    const metrics = {
       totalTasks,
       completedCount,
-      pendingCount,
       overdueCount,
       onTimeRate,
       urgentCompleted,
+      totalUrgent,
       activeProjs,
       completedProjs,
-      totalSeconds,
       avgCompletionHours
+    };
+
+    const scoring = calculatePerformanceScore(metrics);
+
+    return {
+      ...metrics,
+      pendingCount,
+      totalSeconds,
+      scoring
     };
   }, [tasks, projects, timeEntries]);
 
@@ -178,14 +197,13 @@ export default function EmployeeHRDetail() {
   const handleDownloadCard = () => {
     toast({ title: "Initializing Export", description: "Standardizing ID card for digital propagation..." });
     setTimeout(() => {
-      window.print(); // Browser print defaults to PDF usually
+      window.print(); 
     }, 500);
   };
 
   const attendanceMesh = useMemo(() => {
     if (!timeEntries || !leaves) return [];
     
-    // Generate last 14 days for clinical attendance oversight
     const end = startOfDay(new Date());
     const start = subDays(end, 13);
     const interval = eachDayOfInterval({ start, end }).reverse();
@@ -208,7 +226,7 @@ export default function EmployeeHRDetail() {
         date: day,
         status,
         totalSeconds,
-        isOvertime: totalSeconds > 28800, // > 8h
+        isOvertime: totalSeconds > 28800, 
         hasCorrection: dayEntries.some(e => e.isManual),
         leaveType: approvedLeave?.type,
         entries: dayEntries
@@ -270,7 +288,7 @@ export default function EmployeeHRDetail() {
               </h1>
               <StatusIndicator 
                 status={hrProfile.isActive ? 'success' : 'error'} 
-                label={hrProfile.isActive ? 'ACTIVE NODE' : 'INACTIVE'} 
+                label={hrProfile.isActive ? 'ACTIVE NODE' : 'OFFLINE'} 
               />
             </div>
             <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/80">
@@ -304,7 +322,6 @@ export default function EmployeeHRDetail() {
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Master Identity Snapshot */}
             <div className="lg:col-span-2 space-y-8">
                <Card className="border-none glass-card p-10 space-y-10">
                   <div className="space-y-6">
@@ -344,57 +361,15 @@ export default function EmployeeHRDetail() {
                      </div>
                   </div>
                </Card>
-
-               {/* Mission Connectivity */}
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <Card className="border-none glass-card p-8">
-                     <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><Target className="w-4 h-4" /> Mission Hub (Projects)</h3>
-                     <div className="space-y-3">
-                        {projects.slice(0, 3).map((p: any) => (
-                          <div key={p.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-border/50">
-                             <span className="text-xs font-bold truncate max-w-[150px]">{p.title}</span>
-                             <Badge variant="outline" className="text-[8px] uppercase">{p.status}</Badge>
-                          </div>
-                        ))}
-                        {projects.length === 0 && <p className="text-xs text-muted-foreground italic">No projects assigned.</p>}
-                     </div>
-                  </Card>
-                  <Card className="border-none glass-card p-8">
-                     <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><ListTodo className="w-4 h-4" /> Activity Ledger (Tasks)</h3>
-                     <div className="space-y-3">
-                        {tasks.slice(0, 3).map((t: any) => (
-                          <div key={t.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-border/50">
-                             <span className="text-xs font-bold truncate max-w-[150px]">{t.title}</span>
-                             <StatusIndicator status={t.status === 'APPROVED' ? 'success' : 'pending'} label={t.status} showDot={false} />
-                          </div>
-                        ))}
-                        {tasks.length === 0 && <p className="text-xs text-muted-foreground italic">No active tasks.</p>}
-                     </div>
-                  </Card>
-               </div>
             </div>
 
-            {/* Operations Sidebar */}
             <div className="space-y-8">
                <GlassCard className="p-8 space-y-6">
                  <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Reporting Hierarchy</p>
-                   <div className="flex items-center gap-4 pt-3">
-                      <Avatar className="h-10 w-10"><AvatarFallback className="font-bold text-[10px]">M</AvatarFallback></Avatar>
-                      <div>
-                         <p className="text-sm font-black">{staffMember?.managerId ? staffMembers.find((s: any) => s.uid === staffMember.managerId)?.name : 'Registry Master'}</p>
-                         <p className="text-[9px] font-black uppercase text-primary">Direct Command</p>
-                      </div>
-                   </div>
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Efficiency Rating</p>
+                   <p className="text-4xl font-black text-primary">{performance.scoring.score}</p>
                  </div>
-               </GlassCard>
-
-               <GlassCard className="p-8 space-y-6">
-                 <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Onboarding Progress</p>
-                   <p className="text-xl font-black">{hrProfile.onboardingStatus.replace(/_/g, ' ')}</p>
-                 </div>
-                 <Progress value={hrProfile.onboardingStatus === 'COMPLETED' ? 100 : 40} className="h-1.5" />
+                 <Progress value={performance.scoring.score} className="h-1.5" />
                </GlassCard>
 
                <GlassCard className="p-8 space-y-6">
@@ -403,14 +378,6 @@ export default function EmployeeHRDetail() {
                    <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Logged</p>
                  </div>
                  <Timer className="w-6 h-6 text-accent" />
-               </GlassCard>
-
-               <GlassCard className="p-8 space-y-6 border-green-500/20 bg-green-500/5">
-                 <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase text-green-700 tracking-widest">Stability Status</p>
-                   <p className="text-xl font-black text-green-700">{hrProfile.isActive ? 'ACTIVE' : 'OFFLINE'}</p>
-                 </div>
-                 <ShieldCheck className="w-6 h-6 text-green-500" />
                </GlassCard>
             </div>
           </div>
@@ -435,7 +402,60 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         <TabsContent value="performance" className="animate-fade-in-up space-y-12">
-          {/* Main Performance Grid */}
+          {/* Executive Performance Scoring Widget */}
+          <GlassCard className="p-10 border-l-8 border-primary bg-primary/[0.02] relative overflow-hidden">
+             <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                <Award className="w-48 h-48" />
+             </div>
+             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 relative z-10">
+                <div className="space-y-4 flex-1">
+                   <div className="flex items-center gap-3">
+                      <Sparkles className="w-6 h-6 text-primary" />
+                      <h3 className="text-3xl font-black tracking-tighter uppercase">Identity Efficiency Rating</h3>
+                   </div>
+                   <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
+                      A high-fidelity objective measurement synthesized from real-time operational registries. This rating forensicially validates throughut, precision, and mission depth.
+                   </p>
+                   
+                   <div className="flex flex-wrap gap-4 pt-4">
+                      {performance.scoring.breakdown.map((f, i) => (
+                        <TooltipProvider key={i}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 cursor-help group hover:border-primary/40 transition-all">
+                                 <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
+                                 <p className="text-sm font-black">{Math.round(f.value)}%</p>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent className="glass-card border-primary/20 p-4 max-w-xs">
+                               <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Scoring Insight</p>
+                               <p className="text-xs font-medium leading-relaxed">{f.description}</p>
+                               <div className="mt-2 pt-2 border-t border-border/20 text-[9px] font-bold text-muted-foreground uppercase">Weight: {f.weight * 100}%</div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ))}
+                   </div>
+                </div>
+
+                <div className="flex flex-col items-center gap-4 bg-background/50 backdrop-blur-xl p-10 rounded-[3rem] border border-primary/20 shadow-2xl min-w-[240px]">
+                   <div className="relative">
+                      <svg className="w-32 h-32 transform -rotate-90">
+                        <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
+                        <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="364.4" strokeDashoffset={364.4 - (364.4 * performance.scoring.score) / 100} className="text-primary transition-all duration-1000 ease-out" />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                         <span className="text-4xl font-black tracking-tighter">{performance.scoring.score}</span>
+                      </div>
+                   </div>
+                   <div className="text-center">
+                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Global Rank</p>
+                      <p className="text-xs font-bold text-muted-foreground mt-1">Verified Node</p>
+                   </div>
+                </div>
+             </div>
+          </GlassCard>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <GlassCard className="p-8 border-l-4 border-primary">
               <Target className="w-8 h-8 text-primary mb-6" />
@@ -534,7 +554,7 @@ export default function EmployeeHRDetail() {
             <div className="space-y-2">
               <p className="text-xs font-black uppercase tracking-widest">Metric Standardization Notice</p>
               <p className="text-[10px] text-muted-foreground font-medium leading-relaxed uppercase tracking-wider">
-                Performance telemetry is generated forensicially from actual mission logs within the APN OS Registry. Metrics are updated in real-time upon every successful task stabilization and registry write.
+                Performance telemetry is generated forensicially from actual mission logs within the APN OS Registry. Metrics are updated in real-time upon every successful task stabilization and registry write. Scoring factors prioritize stabilization efficiency and temporal accuracy.
               </p>
             </div>
           </div>
@@ -673,4 +693,3 @@ export default function EmployeeHRDetail() {
     </div>
   );
 }
-
