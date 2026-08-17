@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -77,6 +76,9 @@ export default function Home() {
 
         {/* --- STRATEGIC PARTNER MESH --- */}
         <PartnerMarquee />
+
+        {/* --- PRICING & INVESTMENT MESH --- */}
+        <PricingShowcase />
       </div>
 
       {loadingSystems ? (
@@ -93,8 +95,6 @@ export default function Home() {
         techStack={techStack}
         loading={loadingProjects}
       />
-
-      <PricingShowcase packages={packages} loading={loadingPackages} />
 
       <ReadyToInnovate />
     </PublicLayoutShell>
