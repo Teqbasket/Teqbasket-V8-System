@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -33,72 +32,72 @@ interface FoundersSectionProps {
 }
 
 /**
- * APN Personnel Registry Mesh - Hero Bottom
- * High-fidelity capsule design for executive identity nodes.
+ * APN Personnel Registry Mesh - Ultra Compact Node
+ * Matches the requested horizontal pill design with role-specific color mesh.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   if (loading || founders.length === 0) return null;
 
-  // Logic Node: Resolve color protocol based on designation
   const getRoleStyles = (role: string) => {
     const r = role.toUpperCase();
-    if (r.includes('CFO')) return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-    if (r.includes('CTO')) return "bg-blue-500/10 text-blue-400 border-blue-500/20";
-    if (r.includes('COO')) return "bg-purple-500/10 text-purple-400 border-purple-500/20";
+    if (r.includes('CFO')) return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.1)]";
+    if (r.includes('CTO')) return "bg-blue-500/10 text-blue-400 border-blue-500/20 shadow-[0_0_10px_rgba(59,130,246,0.1)]";
+    if (r.includes('COO')) return "bg-purple-500/10 text-purple-400 border-purple-500/20 shadow-[0_0_10px_rgba(168,85,247,0.1)]";
     return "bg-primary/10 text-primary border-primary/20";
   };
 
   const getIconStyles = (role: string) => {
     const r = role.toUpperCase();
-    if (r.includes('CFO')) return "text-emerald-400 hover:bg-emerald-500/10";
-    if (r.includes('CTO')) return "text-blue-400 hover:bg-blue-500/10";
-    if (r.includes('COO')) return "text-purple-400 hover:bg-purple-500/10";
-    return "text-primary hover:bg-primary/10";
+    if (r.includes('CFO')) return "text-emerald-400/60 hover:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/10";
+    if (r.includes('CTO')) return "text-blue-400/60 hover:text-blue-400 hover:bg-blue-500/10 border-blue-500/10";
+    if (r.includes('COO')) return "text-purple-400/60 hover:text-purple-400 hover:bg-purple-500/10 border-purple-500/10";
+    return "text-primary/60 hover:text-primary hover:bg-primary/10 border-primary/10";
   };
 
   return (
-    <section className="pb-24 relative z-20 overflow-hidden">
-      <div className="max-w-[1400px] mx-auto px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section className="pb-16 relative z-20 overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {founders.slice(0, 3).map((founder, idx) => (
             <motion.div
               key={founder.id}
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1, duration: 0.6 }}
+              transition={{ delay: idx * 0.05, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-4 pr-8 flex flex-row items-center gap-5 rounded-[4rem] bg-[#051124]/60 border-white/5 hover:border-white/10 transition-all duration-500 shadow-2xl h-auto">
+              <GlassCard className="group p-3 pr-8 flex flex-row items-center gap-4 rounded-full bg-[#051124]/40 border-white/5 hover:border-white/10 transition-all duration-500 shadow-xl h-auto min-h-0">
                 {/* 👤 Identity Photo Node */}
                 <div className="relative shrink-0">
-                  <Avatar className="h-16 w-16 md:h-20 md:w-20 rounded-full border-2 border-white/10 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
+                  <Avatar className="h-12 w-12 md:h-14 md:w-14 rounded-full border border-white/10 overflow-hidden shadow-xl group-hover:scale-105 transition-transform duration-500">
                     <AvatarImage 
                       src={founder.photoURL || `https://picsum.photos/seed/${founder.id}/200/200`} 
                       className="object-cover" 
                     />
-                    <AvatarFallback className="font-black text-lg bg-primary/10 text-primary">
+                    <AvatarFallback className="font-black text-sm bg-primary/10 text-primary uppercase">
                       {founder.name.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                 </div>
                 
                 {/* 📝 Narrative Node */}
-                <div className="flex-1 space-y-2 min-w-0">
-                  <div className="space-y-1">
-                    <h4 className="font-black text-[13px] md:text-sm uppercase tracking-tight text-white truncate leading-none">
-                      {founder.name}
-                    </h4>
-                    <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border", getRoleStyles(founder.designation))}>
+                <div className="flex-1 space-y-0.5 min-w-0">
+                  <h4 className="font-black text-[11px] md:text-xs uppercase tracking-tight text-white truncate leading-none">
+                    {founder.name}
+                  </h4>
+                  
+                  <div className="pt-0.5 pb-1">
+                    <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.15em] px-2 py-0 h-4 rounded-full border leading-none", getRoleStyles(founder.designation))}>
                       {founder.designation}
                     </Badge>
                   </div>
 
-                  <p className="text-[10px] italic font-medium text-white/50 leading-tight line-clamp-1">
-                    "{founder.bio || "Operations expert ensuring smooth production nodes."}"
+                  <p className="text-[9px] italic font-medium text-white/40 leading-none truncate mb-1">
+                    " ""{founder.bio || "Operations expert ensuring smooth production nodes."}"
                   </p>
 
                   {/* Social Handshake Mesh */}
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex items-center gap-1.5">
                     {['linkedin', 'github', 'twitter'].map((social) => {
                       const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
                       const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
@@ -108,11 +107,11 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                           href={url || '#'} 
                           target="_blank" 
                           className={cn(
-                            "w-6 h-6 rounded-full border border-white/5 flex items-center justify-center transition-all",
+                            "w-5 h-5 rounded-full border flex items-center justify-center transition-all",
                             getIconStyles(founder.designation)
                           )}
                         >
-                          <Icon className="w-3 h-3" />
+                          <Icon className="w-2.5 h-2.5" />
                         </Link>
                       );
                     })}

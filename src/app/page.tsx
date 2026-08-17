@@ -66,10 +66,16 @@ export default function Home() {
     <PublicLayoutShell>
       <div className="relative">
         <HeroSection data={heroData as any} />
+        
+        {/* --- IDENTITY MESH --- */}
+        <FoundersSection founders={leadership} loading={loadingLeadership} />
+
+        {/* --- TECHNICAL & TELEMETRY MESH --- */}
         <ToolsMarquee />
         <StatsBar />
+        
+        {/* --- INNOVATION HUB --- */}
         <CoreCapabilities />
-        <FoundersSection founders={leadership} loading={loadingLeadership} />
       </div>
 
       {loadingSystems ? (
