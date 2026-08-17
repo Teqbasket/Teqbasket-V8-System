@@ -54,14 +54,14 @@ export default function Home() {
         {/* --- TECHNICAL & TELEMETRY MESH --- */}
         <ToolsMarquee />
         
+        {/* --- MISSION-CRITICAL MILESTONES --- */}
+        <StatsBar />
+
         {/* --- INNOVATION HUB --- */}
         <CoreCapabilities />
 
         {/* --- INDUSTRIES WE EMPOWER --- */}
         <IndustriesShowcase />
-
-        {/* --- MISSION-CRITICAL MILESTONES --- */}
-        <StatsBar />
 
         {/* --- READINESS MESH --- */}
         <RequirementsShowcase />
