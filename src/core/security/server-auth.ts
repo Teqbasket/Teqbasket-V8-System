@@ -19,6 +19,11 @@ export async function getVerifiedUid(): Promise<string | null> {
      * checkRevoked: true ensures that if a session is killed in the Firebase 
      * Console or via administrative override, access is immediately blocked.
      */
+    if (!adminAuth) {
+      console.warn('[SECURITY KERNEL] Admin Auth Offline. UID resolution impossible.');
+      return null;
+    }
+
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
     return decodedClaims.uid;
   } catch (error) {

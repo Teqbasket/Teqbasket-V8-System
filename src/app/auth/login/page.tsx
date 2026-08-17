@@ -32,75 +32,77 @@ export default function LoginPage() {
   const handleSessionSync = async (user: any) => {
     try {
       const idToken = await user.getIdToken();
+      
+      // 1. Sync Session Cookie with API
       const res = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
       });
       
-      if (res.ok) {
-        // Record success and resolve profile
-        const successData = await reportAuthSuccess(user.uid);
-        
-        // Determine redirect target
-        const currentHost = window.location.hostname;
-        const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-        const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}`;
-        const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
-        const isProd = process.env.NODE_ENV === 'production';
+      if (!res.ok) throw new Error('Registry synchronization failed.');
 
-        let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) ? redirectParam : '/dashboard';
+      // 2. Resolve Role-Based Metadata
+      const successData = await reportAuthSuccess(user.uid);
+      
+      // 3. Determine Redirect Node
+      const currentHost = window.location.hostname;
+      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}`;
+      const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
+      const isProd = process.env.NODE_ENV === 'production';
 
-        // SUBDOMAIN HANDSHAKE: Only trigger if explicitly enabled and on the root host in prod
-        if (isProd && useSubdomains && isRoot && finalRedirect === '/dashboard') {
-          const targetPortal = getDefaultPortalForRoles(successData.roles || []);
-          if (targetPortal.key !== 'ROOT') {
-            const { protocol, host } = window.location;
-            finalRedirect = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
-          }
+      let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) ? redirectParam : '/dashboard';
+
+      // SUBDOMAIN HANDSHAKE: Only trigger if explicitly enabled and on the root host in prod
+      if (isProd && useSubdomains && isRoot && finalRedirect === '/dashboard') {
+        const targetPortal = getDefaultPortalForRoles(successData.roles || []);
+        if (targetPortal.key !== 'ROOT') {
+          const { protocol, host } = window.location;
+          finalRedirect = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
         }
+      }
 
-        if (successData.mfaEnabled) {
-          router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
-        } else {
-          /**
-           * STABILIZATION REDIRECT:
-           * We utilize window.location.href for the final dashboard entry to force a clean 
-           * full-page load. This ensuring session cookies are definitively recognized.
-           */
-          console.log(`[AUTH] Handshake complete. Navigating to: ${finalRedirect}`);
-          window.location.href = finalRedirect;
-        }
+      console.log(`[AUTH] Handshake Stabilized. Final Redirection: ${finalRedirect}`);
+
+      if (successData.mfaEnabled) {
+        window.location.href = `/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`;
       } else {
-        throw new Error('Registry synchronization timeout.');
+        /**
+         * STABILIZATION REDIRECT:
+         * We utilize window.location.href to force a clean full-page load.
+         * This ensures session cookies are recognized by middleware immediately.
+         */
+        window.location.href = finalRedirect;
       }
     } catch (e: any) {
       console.error('[AUTH] Session sync failure:', e.message);
-      throw e;
+      toast({ variant: "destructive", title: "Sync Anomaly", description: "Identity node failed to stabilize. Try again." });
     }
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email || !password) return;
     setIsLoading(true);
     
     try {
-      // 1. Check Lock Status
+      // 1. Check Registry Lock
       const lockStatus = await checkAccountLock(email);
       if (lockStatus.locked) {
         toast({
           title: "Account Locked",
-          description: `Security Kernel active. This account is locked until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
+          description: `Security Kernel active. Node locked until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
           variant: "destructive",
         });
         setIsLoading(false);
         return;
       }
 
-      // 2. Attempt Handshake
+      // 2. Execute Auth Handshake
       const { user } = await signInWithEmailAndPassword(auth, email, password);
       
-      // 3. Sync session cookies
+      // 3. Propagate Session
       await handleSessionSync(user);
 
     } catch (error: any) {
@@ -109,13 +111,11 @@ export default function LoginPage() {
         userAgent: typeof window !== 'undefined' ? navigator.userAgent : 'Server',
       });
 
-      // SECURITY: Generic error message to prevent account enumeration
       toast({
         title: "Access Denied",
-        description: "The identity provided could not be verified. Please check your credentials.",
+        description: "The identity provided could not be verified. Check credentials.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };

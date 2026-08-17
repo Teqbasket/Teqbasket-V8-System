@@ -6,17 +6,14 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Edge Security & Routing Mesh
  * 
- * 1. Subdomain Rewriting: Maps portals (admin, ceo, etc.) to internal routes.
- * 2. Identity Guard: Enforces authentication via shared apex session cookies.
- * 3. Cache Guard: Prevents edge caching for private authenticated portals.
+ * Orchestrates clinical session detection and portal resolution.
+ * Hardened for Localhost Testing and Production Subdomain Mesh.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hostname = request.headers.get('host') || '';
   
   // --- PHASE 1: BYPASS & ASSET FILTERING ---
-  
-  // Skip internal next.js nodes, api routes, and static assets
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
@@ -25,61 +22,54 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // --- PHASE 2: IDENTITY DETECTION ---
+  const session = request.cookies.get('__session')?.value;
+  const isAuthPage = pathname.startsWith('/auth');
+  const isDashboardPath = pathname.startsWith('/dashboard');
+
+  // Log detection for local debugging
+  if (process.env.NODE_ENV === 'development') {
+    // console.log(`[MIDDLEWARE] Path: ${pathname} | Session: ${!!session}`);
+  }
+
+  // --- PHASE 3: ACCESS CONTROL & REDIRECTION ---
+
+  // 1. Unauthenticated users trying to access dashboard
+  if (isDashboardPath && !session) {
+    const loginUrl = new URL('/auth/login', request.url);
+    const searchParams = request.nextUrl.search;
+    const target = pathname + searchParams;
+    loginUrl.searchParams.set('redirect', target);
+    
+    console.log(`[MIDDLEWARE] Unauthenticated access to ${pathname}. Redirecting to Login.`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // 2. Authenticated users visiting login/onboarding nodes
+  if (isAuthPage && session) {
+    // Avoid loop if already on dashboard or going to a specific sub-auth path
+    if (pathname === '/auth/login' || pathname === '/auth/accept-invite') {
+      console.log(`[MIDDLEWARE] Authenticated user on auth page. Redirecting to Hub.`);
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+  }
+
+  // --- PHASE 4: PORTAL RESOLUTION ---
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
-  // --- PHASE 1.5: SUBDOMAIN MODE ENFORCEMENT ---
-  // If subdomains are disabled but the user is on one, redirect to current hostname (localhost)
+  // If subdomains are disabled but the user is on one, redirect to current host's target route
   if (!useSubdomains && portal && portal.subdomain !== '') {
     const targetPath = pathname === '/' ? portal.targetRoute : pathname;
     const url = request.nextUrl.clone();
-    
-    // Maintain current host (e.g. localhost) but shift path
     url.pathname = targetPath;
     return NextResponse.redirect(url);
   }
 
-  const isDashboardPath = pathname.startsWith('/dashboard');
   const isPortalRoot = useSubdomains && portal && portal.subdomain !== '' && pathname === '/';
-
-  // --- PHASE 2: IDENTITY GUARD ---
-
-  // Standard session cookie required by Firebase Admin SDK
-  const session = request.cookies.get('__session')?.value;
-
-  // Allow public onboarding nodes
-  const isPublicAuthNode = [
-    '/auth/accept-invite',
-    '/auth/reset-password',
-    '/auth/forgot-password',
-    '/auth/login',
-    '/auth/bootstrap',
-    '/auth/otp'
-  ].includes(pathname);
-
-  if (isPublicAuthNode) {
-    return NextResponse.next();
-  }
-
-  // Protect dashboard paths and portal targets
-  if (isDashboardPath || isPortalRoot) {
-    if (!session) {
-      const loginUrl = new URL('/auth/login', request.url);
-      
-      // Preserve deep-link destination for post-handshake redirection
-      const searchParams = request.nextUrl.search;
-      const target = pathname + searchParams;
-      loginUrl.searchParams.set('redirect', target);
-      
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  // --- PHASE 3: RESPONSE & CACHE ORCHESTRATION ---
 
   let response: NextResponse;
 
-  // Perform internal rewrite if accessing a portal subdomain root (and mode is enabled)
   if (isPortalRoot) {
     response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
   } else {
@@ -88,8 +78,7 @@ export async function middleware(request: NextRequest) {
 
   /**
    * PRIVATE PORTAL CACHE GUARD
-   * 
-   * Forensicially prevents edge caching for all authenticated portals and dashboard routes.
+   * Forensicially prevents edge caching for all private dashboard routes.
    */
   if (isDashboardPath || isPortalRoot) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');

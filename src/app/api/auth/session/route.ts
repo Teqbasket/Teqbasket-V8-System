@@ -8,7 +8,7 @@ import * as admin from 'firebase-admin';
  * APN Business OS - Session Synchronization Node
  * 
  * Orchestrates the secure exchange of short-lived ID tokens for high-fidelity 
- * session cookies scoped to the corporate apex domain for Subdomain SSO.
+ * session cookies. Supports Localhost (HTTP) and Production (HTTPS) meshes.
  */
 export async function POST(request: Request) {
   try {
@@ -32,21 +32,21 @@ export async function POST(request: Request) {
       const cookieStore = await cookies();
       
       /**
-       * APEX DOMAIN STABILIZATION:
-       * Only scope to the root domain if we are actually ON the root domain.
-       * This prevents cookie rejection on localhost or proxy URLs.
+       * LOCALHOST & DOMAIN STABILIZATION:
+       * In development, we must NOT use 'secure: true' if using plain HTTP.
+       * We also must NOT set a domain like .apnwebworks.ca on localhost.
        */
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+      const isProd = process.env.NODE_ENV === 'production';
       const isRootHost = host.includes(rootDomain);
-      const isSecure = protocol === 'https';
       
-      // Scoping to .domain.com allows all subdomains to access the node. 
-      // On localhost/proxy, we use undefined to bind to the current hostname.
-      const cookieDomain = isRootHost ? `.${rootDomain}` : undefined;
+      // Clinical determination of security flags
+      const isSecure = protocol === 'https' || isProd;
+      const cookieDomain = (isProd && isRootHost) ? `.${rootDomain}` : undefined;
 
-      console.log(`[AUTH SESSION] Syncing node for ${decodedToken.email} on ${host} (Secure: ${isSecure})`);
+      console.log(`[AUTH SESSION] Syncing Node: ${decodedToken.email} | Host: ${host} | Secure: ${isSecure} | Domain: ${cookieDomain || 'LOCAL'}`);
 
-      // Primary Server-Side Token (Required by Firebase App Hosting)
+      // Primary Server-Side Token
       cookieStore.set('__session', sessionCookie, {
         maxAge: expiresIn / 1000,
         httpOnly: true,
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         domain: cookieDomain,
       });
 
-      // Secondary JS-Readable Sync Flag (Prevents client-side redirection loops)
+      // Secondary Sync Flag (Prevents client-side fetch loops)
       cookieStore.set('__apn_session_active', 'true', {
         maxAge: expiresIn / 1000,
         httpOnly: false, 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         domain: cookieDomain,
       });
 
-      // 3. Stabilize Session Registry for Administrative Oversight
+      // 3. Stabilize Session Registry
       if (adminDb) {
         const sessionId = crypto.randomUUID(); 
         await adminDb.collection('sessions').doc(sessionId).set({
@@ -97,12 +97,13 @@ export async function DELETE() {
   const headerList = await headers();
   const host = headerList.get('host') || '';
   const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const isProd = process.env.NODE_ENV === 'production';
   const isRootHost = host.includes(rootDomain);
-  const cookieDomain = isRootHost ? `.${rootDomain}` : undefined;
+  const cookieDomain = (isProd && isRootHost) ? `.${rootDomain}` : undefined;
   
   const cookieStore = await cookies();
   
-  // Clinical purge of all identity cookies from the host/apex domain
+  // Clinical purge
   cookieStore.delete({ name: '__session', domain: cookieDomain, path: '/' });
   cookieStore.delete({ name: '__apn_session_active', domain: cookieDomain, path: '/' });
   cookieStore.delete({ name: '__apn_mfa_verified', domain: cookieDomain, path: '/' });
