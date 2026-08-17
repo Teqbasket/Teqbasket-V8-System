@@ -98,6 +98,10 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   }
 }
 
+/**
+ * Updates clinical HR parameters.
+ * STRICT PROTOCOL: Only authorized officers can modify sensitive identity fields.
+ */
 export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
   try {
     const actorUid = await getVerifiedUid();
@@ -106,15 +110,18 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized HR access attempt.');
 
-    // Enforce data logic if name components change
+    // Logic node: Resolve current state to maintain name synchronization
     if (data.firstName || data.lastName) {
       const current = await adminDb.collection('hr_employees').doc(targetUid).get();
       const existingData = current.data() as HREmployeeProfile;
       data.name = `${data.firstName || existingData.firstName} ${data.lastName || existingData.lastName}`.trim();
     }
 
+    // --- COMPENSATION GUARD ---
+    // Clinically scrub compensation data if actor lacks FINANCE_READ rights
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
     if (data.compensation && !hasFinancePerm) {
+      console.warn(`[HR KERNEL] Sensitive block: Compensation data scrubbed from update by unauthorized actor ${actorUid}`);
       delete data.compensation;
     }
 
@@ -123,6 +130,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
+    // Use set with merge to ensure non-existent profiles (rare) are initialized safely
     await adminDb.collection('hr_employees').doc(targetUid).set(updatePayload, { merge: true });
 
     await logAuditEvent({

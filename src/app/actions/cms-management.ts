@@ -23,6 +23,24 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized access to CMS management.');
 
+    // --- TECHNICAL VALIDATION MESH ---
+    // If this is a pricing node, validate numeric inputs strictly on the server
+    if (data.category === 'PACKAGES' && data.metadata) {
+      const meta = data.metadata;
+      if (meta.basePrice && isNaN(parseFloat(meta.basePrice.toString()))) {
+        throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
+      }
+      
+      // Validate Country Override Ledger
+      if (meta.countryPrices) {
+        Object.entries(meta.countryPrices).forEach(([loc, price]) => {
+          if (price && isNaN(parseFloat(price.toString()))) {
+            throw new Error(`Capital Anomaly: Price for region ${loc} is malformed.`);
+          }
+        });
+      }
+    }
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const collectionName = 'managed_content';
     const docId = data.id || adminDb.collection(collectionName).doc().id;
@@ -73,6 +91,9 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
     const userDoc = await adminDb.collection('users').doc(adminUid).get();
     const authorEmail = userDoc.data()?.email || 'system-admin';
 
@@ -117,6 +138,9 @@ export async function rollbackNode(nodeId: string, versionId: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const versionDoc = await adminDb.collection('managed_content').doc(nodeId).collection('history').doc(versionId).get();
     if (!versionDoc.exists) throw new Error('Version node not found in registry history.');
