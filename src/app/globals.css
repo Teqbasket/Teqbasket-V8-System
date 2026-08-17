@@ -53,34 +53,36 @@
 
   .dark {
     /* --- DARK MODE MESH (Technical Discovery) --- */
-    --background: 212 82% 4%;
+    --background: 222 47% 1%;
+    /* Near-white for major headings */
     --foreground: 210 40% 98%;
     
     --primary: 212 82% 18%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 215 25% 10%;
+    --secondary: 217 33% 10%;
     --secondary-foreground: 210 40% 98%;
 
     --accent: 185 87% 40%;
-    --accent-foreground: 212 82% 4%;
+    --accent-foreground: 222 47% 1%;
 
     --success: 75 74% 48%;
-    --success-foreground: 212 82% 4%;
+    --success-foreground: 222 47% 1%;
 
-    --muted: 212 40% 15%;
-    --muted-foreground: 212 20% 65%;
+    --muted: 217 33% 12%;
+    /* Soft readable light-gray for body text */
+    --muted-foreground: 215 20% 75%;
 
-    --border: 212 40% 18%;
-    --input: 212 40% 18%;
-    --ring: 212 82% 18%;
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+    --ring: 185 87% 40%;
 
-    --card: 212 82% 6%;
+    --card: 222 47% 2%;
     --card-foreground: 210 40% 98%;
 
-    --glass-bg: 212 82% 6% / 0.75;
-    --glass-border: 212 40% 30% / 0.5;
-    --glass-shadow: 0 0% 0% / 0.6;
+    --glass-bg: 222 47% 2% / 0.75;
+    --glass-border: 217 33% 30% / 0.5;
+    --glass-shadow: 0 0% 0% / 0.8;
   }
 }
 
