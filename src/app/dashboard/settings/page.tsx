@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Users, 
   Settings2, 
@@ -26,7 +26,12 @@ import {
   RotateCcw,
   Camera,
   Upload,
-  X
+  X,
+  UserPlus,
+  Target,
+  Trophy,
+  Contact,
+  Fingerprint
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -93,6 +98,13 @@ export default function SystemSettings() {
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [photoURL, setPhotoURL] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
+  
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    designation: '',
+    department: ''
+  });
 
   // Invitation Form State
   const [newInvite, setNewInvite] = useState({
@@ -103,6 +115,7 @@ export default function SystemSettings() {
   });
 
   const { data: team, loading } = useQueryMesh<any>('staff_members');
+  const { data: hrProfiles } = useQueryMesh<any>('hr_employees');
   const { data: invitations } = useQueryMesh<any>('invitations');
 
   const handleSendInvite = async () => {
@@ -151,10 +164,17 @@ export default function SystemSettings() {
   };
 
   const handleManageUser = (member: any) => {
+    const hr = hrProfiles.find(p => p.id === member.id);
     setSelectedUser(member);
     setOverrides(member.permissions || []);
     setUserRoles(member.roles || []);
     setPhotoURL(member.photoURL || '');
+    setProfileForm({
+      firstName: hr?.firstName || '',
+      lastName: hr?.lastName || '',
+      designation: member.designation || '',
+      department: hr?.department || 'GENERAL_OPS'
+    });
     setUploadProgress(0);
     setIsManageDialogOpen(true);
   };
@@ -194,7 +214,13 @@ export default function SystemSettings() {
     try {
       const p1 = updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
       const p2 = updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
-      const p3 = updateHRParameters(selectedUser.id, { photoURL } as any);
+      const p3 = updateHRParameters(selectedUser.id, { 
+        photoURL,
+        firstName: profileForm.firstName,
+        lastName: profileForm.lastName,
+        department: profileForm.department,
+        role: profileForm.designation
+      } as any);
       
       const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
       
@@ -223,6 +249,22 @@ export default function SystemSettings() {
     }
   };
 
+  const handleToggleActive = async (member: any) => {
+    if (!currentUser) return;
+    setIsProcessing(member.id);
+    try {
+      if (member.status === 'suspended') {
+        await reactivateUserNode(currentUser.uid, member.id);
+        toast({ title: "Node Reactivated", description: "Identity presence restored to mesh." });
+      } else {
+        await deactivateUserNode(currentUser.uid, member.id);
+        toast({ title: "Node Deactivated", description: "Identity access has been terminated." });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -237,14 +279,14 @@ export default function SystemSettings() {
         <div className="flex gap-4">
           {hasPermission(APN_PERMISSIONS.USERS_CREATE) && (
             <Button onClick={() => setIsInviteDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl">
-              <Send className="w-5 h-5" /> Dispatch Invitation
+              <UserPlus className="w-5 h-5" /> Dispatch Invitation
             </Button>
           )}
         </div>
       </div>
 
       <Tabs defaultValue="personnel" className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
+        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
           <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
             Personnel Mesh
           </TabsTrigger>
@@ -262,7 +304,7 @@ export default function SystemSettings() {
                 <div className="space-y-2">
                   {team.map((member: any) => (
                     <div key={member.id} className={cn(
-                      "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
+                      "group flex flex-col xl:flex-row items-start xl:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
                       member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
                     )}>
                       <div className="flex items-center gap-6">
@@ -284,7 +326,7 @@ export default function SystemSettings() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 mt-4 sm:mt-0">
+                      <div className="flex flex-wrap items-center gap-3 mt-4 xl:mt-0">
                         {member.status === 'pending_approval' && (
                           <Button 
                             variant="default" 
@@ -298,25 +340,42 @@ export default function SystemSettings() {
                           </Button>
                         )}
                         
-                        <Link href={`/dashboard/hr/${member.id}`}>
-                           <Button variant="ghost" size="sm" className="text-[10px] font-black uppercase tracking-widest gap-2 border border-border/30 rounded-xl">
-                              <LayoutDashboard className="w-3.5 h-3.5 text-primary" /> HR Profile
-                           </Button>
-                        </Link>
+                        <div className="flex gap-2">
+                           <Link href={`/dashboard/hr/${member.id}`}>
+                              <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 border border-border/30 hover:bg-primary/5 hover:text-primary transition-all">
+                                 <Contact className="w-3.5 h-3.5" /> Team Card
+                              </Button>
+                           </Link>
+                           <Link href={`/dashboard/hr/${member.id}?tab=performance`}>
+                              <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 border border-border/30 hover:bg-accent/5 hover:text-accent transition-all">
+                                 <Trophy className="w-3.5 h-3.5" /> Performance
+                              </Button>
+                           </Link>
+                        </div>
+
+                        <div className="h-6 w-[1px] bg-border/50 mx-1" />
                         
-                        <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="text-[10px] font-black uppercase tracking-widest gap-2 rounded-xl">
-                          <Settings2 className="w-3.5 h-3.5" /> Security
+                        <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/50">
+                          <Settings2 className="w-3.5 h-3.5" /> Manage Node
                         </Button>
                         
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10"><MoreVertical className="w-4 h-4" /></Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Identity Ops</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-2">
+                          <DropdownMenuContent align="end" className="w-64 glass-card rounded-2xl p-2">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Security & Presence</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-3">
                               {member.lockedUntil ? <Unlock className="w-4 h-4 text-primary" /> : <Lock className="w-4 h-4 text-destructive" />}
-                              {member.lockedUntil ? 'Release Node' : 'Isolate Node'}
+                              {member.lockedUntil ? 'Release Node' : 'Isolate Node (Lock)'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleActive(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-3">
+                               {member.status === 'suspended' ? <Fingerprint className="w-4 h-4 text-primary" /> : <UserMinus className="w-4 h-4 text-destructive" />}
+                               {member.status === 'suspended' ? 'Reactivate Member' : 'Deactivate Member'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator className="bg-border/30" />
+                            <DropdownMenuItem className="rounded-xl px-4 py-2 text-xs font-bold gap-3 text-destructive focus:text-destructive">
+                               <Trash2 className="w-4 h-4" /> Purge Registry Node
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -444,6 +503,31 @@ export default function SystemSettings() {
           </DialogHeader>
           
           <div className="py-8 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             {/* Master Profile Sync Mesh */}
+             <div className="space-y-6">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Target className="w-4 h-4" /> Master Profile Sync
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">First Name</Label>
+                      <Input value={profileForm.firstName} onChange={e => setProfileForm({...profileForm, firstName: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Last Name</Label>
+                      <Input value={profileForm.lastName} onChange={e => setProfileForm({...profileForm, lastName: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Corporate Designation</Label>
+                      <Input value={profileForm.designation} onChange={e => setProfileForm({...profileForm, designation: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Department</Label>
+                      <Input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                </div>
+             </div>
+
              {/* Photo Management Mesh */}
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
@@ -483,7 +567,7 @@ export default function SystemSettings() {
                       </div>
                       {photoURL && (
                         <Button variant="ghost" onClick={() => setPhotoURL('')} className="h-8 px-4 rounded-xl text-destructive hover:bg-destructive/10 text-[9px] font-black uppercase tracking-widest gap-2">
-                           <X className="w-3 h-3" /> Purge Asset
+                           <X className="w-3.5 h-3.5" /> Purge Asset
                         </Button>
                       )}
                    </div>

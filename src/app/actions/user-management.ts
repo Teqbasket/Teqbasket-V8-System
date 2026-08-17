@@ -411,7 +411,27 @@ export async function updateUserPermissions(adminUid: string, targetUid: string,
 
 export async function deactivateUserNode(adminUid: string, targetUid: string) {
   try {
-    await adminDb.collection('users').doc(targetUid).update({ status: 'suspended' });
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const batch = adminDb.batch();
+
+    batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
+    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: false, updatedAt: timestamp });
+
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'hr-command',
+      action: 'IDENTITY_DEACTIVATED',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success'
+    });
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -420,7 +440,27 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
 
 export async function reactivateUserNode(adminUid: string, targetUid: string) {
   try {
-    await adminDb.collection('users').doc(targetUid).update({ status: 'active' });
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const batch = adminDb.batch();
+
+    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });
+    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: timestamp });
+    batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: true, updatedAt: timestamp });
+
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'hr-command',
+      action: 'IDENTITY_REACTIVATED',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success'
+    });
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
