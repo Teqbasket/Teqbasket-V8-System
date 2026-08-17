@@ -63,10 +63,11 @@ export default function Home() {
 
         {/* --- TECHNICAL & TELEMETRY MESH --- */}
         <ToolsMarquee />
-        <StatsBar />
         
         {/* --- INNOVATION HUB --- */}
         <CoreCapabilities />
+
+        <StatsBar />
 
         {/* --- INDUSTRIES WE EMPOWER --- */}
         <IndustriesShowcase />

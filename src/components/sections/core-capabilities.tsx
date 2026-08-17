@@ -89,7 +89,7 @@ const CAPABILITIES = [
 
 export function CoreCapabilities() {
   return (
-    <section className="py-24 relative overflow-hidden" id="capabilities">
+    <section className="pt-10 pb-24 relative overflow-hidden" id="capabilities">
       <div className="max-w-[1440px] mx-auto px-6">
         
         {/* Header Node */}
