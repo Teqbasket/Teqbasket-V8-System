@@ -90,7 +90,7 @@ const INDUSTRY_VERTICALS = [
 
 export function IndustriesShowcase() {
   return (
-    <section className="py-24 relative overflow-hidden" id="industries">
+    <section className="pt-10 pb-24 relative overflow-hidden" id="industries">
       <div className="max-w-[1440px] mx-auto px-6">
         
         {/* Header Node */}

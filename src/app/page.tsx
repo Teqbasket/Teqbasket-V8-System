@@ -67,10 +67,11 @@ export default function Home() {
         {/* --- INNOVATION HUB --- */}
         <CoreCapabilities />
 
-        <StatsBar />
-
         {/* --- INDUSTRIES WE EMPOWER --- */}
         <IndustriesShowcase />
+
+        {/* --- MISSION-CRITICAL MILESTONES --- */}
+        <StatsBar />
 
         {/* --- READINESS MESH --- */}
         <RequirementsShowcase />
