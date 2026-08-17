@@ -4,6 +4,7 @@ import './globals.css';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from '@/components/ui/toaster';
 import { AudioProvider } from '@/components/audio-provider';
+import { CurrencyProvider } from '@/components/currency-context';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -27,11 +28,13 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AudioProvider>
-            {children}
-            <Toaster />
-            <FirebaseErrorListener />
-          </AudioProvider>
+          <CurrencyProvider>
+            <AudioProvider>
+              {children}
+              <Toaster />
+              <FirebaseErrorListener />
+            </AudioProvider>
+          </CurrencyProvider>
         </ThemeProvider>
       </body>
     </html>

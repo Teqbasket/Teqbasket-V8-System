@@ -17,6 +17,27 @@ export const COUNTRY_CURRENCY_MAP: Record<string, string> = {
   'ES': 'EUR',
 };
 
+/**
+ * Reverse mapping for resolving manual overrides based on selected currency.
+ */
+export const CURRENCY_TO_COUNTRY_MAP: Record<string, string> = {
+  'CAD': 'CA',
+  'USD': 'US',
+  'LKR': 'LK',
+  'INR': 'IN',
+  'GBP': 'GB',
+  'EUR': 'DE',
+};
+
+export const SUPPORTED_CURRENCIES = [
+  { code: 'USD', label: 'US Dollar', symbol: '$' },
+  { code: 'CAD', label: 'CA Dollar', symbol: '$' },
+  { code: 'GBP', label: 'Pound Sterling', symbol: '£' },
+  { code: 'EUR', label: 'Euro', symbol: '€' },
+  { code: 'INR', label: 'Indian Rupee', symbol: '₹' },
+  { code: 'LKR', label: 'Sri Lankan Rupee', symbol: 'Rs.' },
+];
+
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   'USD': '$',
   'CAD': '$',

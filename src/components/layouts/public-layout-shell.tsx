@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { GlassNav, GlassButton } from '@/components/shared/glass';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { PublicFooter } from './public-footer';
+import { CurrencySelector } from '@/components/pricing/currency-selector';
 
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -74,6 +75,8 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex items-center gap-4">
+              <CurrencySelector />
+              
               <Link href="/auth/login">
                 <GlassButton className="px-5 h-10 bg-white/5 text-white border-white/10 text-[9px] gap-2 rounded-xl">
                   <User className="w-3.5 h-3.5" />
