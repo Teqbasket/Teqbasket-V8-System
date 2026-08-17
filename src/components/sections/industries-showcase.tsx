@@ -104,7 +104,7 @@ export function IndustriesShowcase() {
         </div>
 
         {/* Industry Grid Mesh */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-8">
           {INDUSTRY_VERTICALS.map((item, idx) => (
             <motion.div
               key={item.title}
@@ -113,9 +113,9 @@ export function IndustriesShowcase() {
               transition={{ delay: idx * 0.05, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
+              <GlassCard className="group p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
                 {/* 🌀 Icon Node */}
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500 shadow-inner">
                   <item.icon className="w-6 h-6 text-primary" />
                 </div>
 
@@ -130,8 +130,8 @@ export function IndustriesShowcase() {
                 </div>
 
                 {/* 🔘 Interactive Gateway Node */}
-                <div className="w-8 h-8 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500">
-                   <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
+                <div className="w-10 h-10 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500 shadow-lg">
+                   <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
                 </div>
               </GlassCard>
             </motion.div>

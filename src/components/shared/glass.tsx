@@ -38,7 +38,7 @@ export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
       <div
         ref={ref}
         className={cn(
-          "rounded-[2.5rem] border transition-all duration-500",
+          "rounded-[3rem] border transition-all duration-500",
           "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
           intensityMap[intensity],
           accentMap[accent],
@@ -62,7 +62,7 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
       intensity={intensity}
       accent={accent}
       className={cn(
-        "p-6 md:p-10 shadow-xl hover:scale-[1.01] hover:shadow-2xl transition-all duration-500",
+        "p-6 md:p-10 shadow-xl hover:scale-[1.01] hover:shadow-2xl hover:border-primary/20 transition-all duration-500",
         className
       )}
       {...props}

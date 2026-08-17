@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BookingModal } from '@/components/modals/booking-modal';
+import { Badge } from '@/components/ui/badge';
 
 const PACKAGES = [
   {
@@ -211,51 +212,51 @@ export function PricingShowcase() {
         </div>
 
         {/* Pricing Grid Mesh */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10">
           {PACKAGES.map((pkg) => (
             <div 
               key={pkg.id}
               onClick={() => handleSelect(pkg.id)}
-              className="group flex flex-col bg-card rounded-[2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] border border-border/40 hover:shadow-2xl hover:-translate-y-1 transition-all duration-700 cursor-pointer overflow-hidden"
+              className="group flex flex-col bg-card rounded-[3rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] border border-border/40 hover:shadow-2xl hover:-translate-y-2 transition-all duration-700 cursor-pointer overflow-hidden"
             >
               {/* Colored Header Node */}
-              <div className={cn("p-4 flex items-center gap-4 text-white", pkg.color)}>
-                 <div className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-[10px]">
+              <div className={cn("p-6 flex items-center gap-4 text-white", pkg.color)}>
+                 <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-xs shadow-lg">
                     {pkg.number}
                  </div>
-                 <h3 className="font-black text-[10px] uppercase tracking-widest truncate leading-none">{pkg.title}</h3>
+                 <h3 className="font-black text-xs uppercase tracking-widest truncate leading-none">{pkg.title}</h3>
               </div>
 
               {/* Price Content Node */}
-              <div className="p-6 md:p-8 flex flex-col flex-1">
-                 <div className="text-center mb-6">
-                    <p className="text-[7px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-1">STARTING FROM</p>
+              <div className="p-8 md:p-10 flex flex-col flex-1 bg-card">
+                 <div className="text-center mb-8">
+                    <p className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-1">STARTING FROM</p>
                     <div className="flex items-center justify-center gap-1">
-                       {pkg.price !== 'Contact' && <span className="text-2xl font-black text-primary">$</span>}
-                       <span className="text-4xl font-black tracking-tighter text-foreground">{pkg.price}</span>
-                       <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mt-3 ml-0.5">CAD</span>
+                       {pkg.price !== 'Contact' && <span className="text-3xl font-black text-primary">$</span>}
+                       <span className="text-5xl font-black tracking-tighter text-foreground font-headline">{pkg.price}</span>
+                       <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-4 ml-1">CAD</span>
                     </div>
                  </div>
 
                  {/* Feature Ledger */}
-                 <div className="space-y-2.5 flex-1">
+                 <div className="space-y-3.5 flex-1">
                     {pkg.features.map((feat, i) => (
-                      <div key={i} className="flex items-start gap-2.5">
+                      <div key={i} className="flex items-start gap-3">
                          <div className={cn("mt-0.5 rounded-sm p-0.5 shrink-0", pkg.textColor, "bg-current bg-opacity-10")}>
-                            <Check className="w-2 h-2" strokeWidth={5} />
+                            <Check className="w-2.5 h-2.5" strokeWidth={5} />
                          </div>
-                         <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-tight">{feat}</span>
+                         <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-tight">{feat}</span>
                       </div>
                     ))}
                  </div>
 
                  {/* Bottom Handshake Node */}
-                 <div className="pt-6 flex justify-center">
+                 <div className="pt-10 flex justify-center">
                     <div className={cn(
-                      "w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-500 group-hover:scale-110",
+                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl transition-all duration-500 group-hover:scale-110",
                       pkg.color, "text-white shadow-current/20"
                     )}>
-                       <pkg.icon className="w-4 h-4" />
+                       <pkg.icon className="w-5 h-5" />
                     </div>
                  </div>
               </div>

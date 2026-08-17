@@ -83,7 +83,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full animate-fade-in-up delay-300">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full animate-fade-in-up delay-300">
       {displayFounders.map((founder, idx) => (
         <motion.div
           key={founder.id}
@@ -91,39 +91,39 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8 + (idx * 0.1), duration: 0.6 }}
         >
-          <GlassCard className="group p-3 md:p-4 flex flex-row items-center gap-3 md:gap-4 rounded-[2rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-2xl h-auto min-h-0">
+          <GlassCard className="group p-5 md:p-6 flex flex-row items-center gap-5 md:gap-6 rounded-[2.5rem] bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-2xl h-auto min-h-0">
             {/* 👤 Identity Photo Node */}
             <div className="relative shrink-0">
-              <Avatar className="h-12 w-12 md:h-14 md:w-14 rounded-[1rem] border-2 border-primary/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
+              <Avatar className="h-16 w-16 md:h-20 md:w-20 rounded-[1.5rem] border-2 border-primary/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
                 <AvatarImage 
                   src={founder.photoURL} 
                   className="object-cover" 
                 />
-                <AvatarFallback className="font-black text-xs bg-primary/10 text-primary uppercase">
+                <AvatarFallback className="font-black text-base bg-primary/10 text-primary uppercase">
                   {founder.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
+              <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-background" />
             </div>
             
             {/* 📝 Narrative Node */}
-            <div className="flex-1 space-y-0.5 min-w-0">
-              <h4 className="font-black text-[10px] md:text-xs uppercase tracking-tight text-foreground truncate leading-none">
+            <div className="flex-1 space-y-1.5 min-w-0">
+              <h4 className="font-black text-xs md:text-sm uppercase tracking-tight text-foreground truncate leading-none font-headline">
                 {founder.name}
               </h4>
               
               <div className="py-0.5">
-                <Badge variant="outline" className={cn("text-[6px] md:text-[7px] font-black uppercase tracking-[0.15em] px-2 py-0 h-auto rounded-md border leading-none", getRoleStyles(founder.designation))}>
+                <Badge variant="outline" className={cn("text-[7px] md:text-[8px] font-black uppercase tracking-[0.2em] px-2.5 py-0.5 h-auto rounded-lg border leading-none", getRoleStyles(founder.designation))}>
                   {founder.designation}
                 </Badge>
               </div>
 
-              <p className="text-[8px] md:text-[9px] italic font-medium text-muted-foreground leading-tight line-clamp-1">
+              <p className="text-[9px] md:text-[10px] italic font-medium text-muted-foreground leading-tight line-clamp-2">
                 "{founder.bio}"
               </p>
 
               {/* Social Handshake Mesh */}
-              <div className="flex items-center gap-1.5 pt-0.5">
+              <div className="flex items-center gap-2 pt-1">
                 {['linkedin', 'github', 'twitter'].map((social) => {
                   const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
                   const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
@@ -133,11 +133,11 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                       href={url || '#'} 
                       target="_blank" 
                       className={cn(
-                        "w-4 h-4 rounded-md border flex items-center justify-center transition-all",
+                        "w-5 h-5 rounded-lg border flex items-center justify-center transition-all",
                         getIconStyles(founder.designation)
                       )}
                     >
-                      <Icon className="w-2 h-2" />
+                      <Icon className="w-3 h-3" />
                     </Link>
                   );
                 })}
