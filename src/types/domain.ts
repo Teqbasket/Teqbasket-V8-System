@@ -461,7 +461,8 @@ export type HeroAnimationPreset =
   | 'HEX_FLOW'
   | 'COSMIC_DUST'
   | 'ORBITAL_VORTEX'
-  | 'SPIRAL_PARTICLE_HELIX';
+  | 'SPIRAL_PARTICLE_HELIX'
+  | 'APN_ORBIT_RINGS';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;

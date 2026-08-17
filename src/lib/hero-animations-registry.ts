@@ -36,6 +36,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'APN_ORBIT_RINGS',
+    name: 'APN Orbit Rings',
+    description: 'Multi-layered orbital mesh with central identity node and beacon points.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Orbit',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: true,
+    supportsGlow: true
+  },
+  {
     id: 'BRAND_VISUAL',
     name: 'Corporate Brand Visual',
     description: 'High-fidelity liquid-glass identity node.',

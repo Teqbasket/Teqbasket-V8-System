@@ -36,6 +36,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'BRAND_VISUAL': return <BrandVisual />;
       case 'LIQUID_BLOB': return <LiquidGlassBlob speed={speed} scale={intensity} />;
       case 'SPIRAL_PARTICLE_HELIX': return <SpiralParticleHelix speed={speed} intensity={intensity} />;
+      case 'APN_ORBIT_RINGS': return <APNOrbitRings speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -59,6 +60,70 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET: APN ORBIT RINGS
+ */
+function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center">
+      {/* 🌌 Atmospheric Background Glow */}
+      <motion.div
+        className="absolute w-[400px] h-[400px] bg-apn-navy/10 dark:bg-apn-navy/20 blur-[100px] rounded-full"
+        animate={{ opacity: [0.2, 0.4, 0.2], scale: [0.9, 1.1, 0.9] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      {/* 🛸 Orbital Rings Mesh */}
+      {[1, 2, 3].map((i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full border border-primary/20"
+          style={{ 
+            width: 180 + (i * 60), 
+            height: 180 + (i * 60),
+            borderColor: i % 2 === 0 ? 'hsla(var(--apn-lime), 0.15)' : 'hsla(var(--apn-cyan), 0.15)'
+          }}
+          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
+          transition={{ duration: (20 + i * 8) / speed, repeat: Infinity, ease: "linear" }}
+        >
+          {/* Orbital Accent Node (Beacon) */}
+          <div className={cn(
+            "absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full shadow-[0_0_15px_rgba(255,255,255,0.4)]",
+            i % 2 === 0 ? "bg-apn-lime" : "bg-apn-cyan"
+          )} />
+        </motion.div>
+      ))}
+
+      {/* ✨ Digital Dust Particles */}
+      {Array.from({ length: 15 }).map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute w-1 h-1 bg-white/20 rounded-full"
+          initial={{ 
+            x: (Math.random() - 0.5) * 500, 
+            y: (Math.random() - 0.5) * 500 
+          }}
+          animate={{ 
+            opacity: [0, 0.6, 0],
+            scale: [0.5, 1.2, 0.5]
+          }}
+          transition={{ 
+            duration: (4 + Math.random() * 6) / speed, 
+            repeat: Infinity, 
+            delay: Math.random() * 12,
+            ease: "easeInOut"
+          }}
+        />
+      ))}
+
+      {/* 🛡️ Center Identity Node - Non-distorting scaled BrandVisual */}
+      <div className="relative z-10 scale-[0.75] sm:scale-[0.85]">
+        <BrandVisual />
+      </div>
     </div>
   );
 }
