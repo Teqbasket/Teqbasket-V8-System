@@ -199,5 +199,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: false,
     supportsParticles: true,
     supportsGlow: true
+  },
+  {
+    id: 'CYBER_RIBBON',
+    name: 'Cyber Ribbon',
+    description: 'Elegant flowing ribbon with brand-aligned technical highlights.',
+    enabled: true,
+    type: 'SVG',
+    previewAsset: 'Zap',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: false,
+    supportsGlow: true
   }
 ];
