@@ -9,9 +9,9 @@
     --apn-cyan: 185 87% 35%;   /* Hardened for Light Mode Text Contrast */
     --apn-lime: 75 74% 40%;    /* Hardened for Light Mode Text Contrast */
 
-    /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
+    /* --- LIGHT MODE MESH (Premium Paper-Glass) --- */
     --background: 210 40% 98%;
-    --foreground: 212 82% 10%; 
+    --foreground: 212 82% 10%; /* Strong Navy */
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
@@ -35,7 +35,7 @@
     --destructive-foreground: 210 40% 98%;
 
     --muted: 214 32% 92%;
-    --muted-foreground: 215 20% 40%; /* Hardened Contrast Ratio 4.5:1+ */
+    --muted-foreground: 215 20% 45%; /* High-contrast Gray */
 
     --border: 214 32% 82%;
     --input: 214 32% 85%;
@@ -44,9 +44,9 @@
     --card: 0 0% 100%;
     --card-foreground: 212 82% 10%;
 
-    --glass-bg: 0 0% 100% / 0.75;
-    --glass-border: 214 32% 80% / 0.5;
-    --glass-shadow: 212 82% 10% / 0.05;
+    --glass-bg: 0 0% 100% / 0.55;
+    --glass-border: 214 32% 80% / 0.4;
+    --glass-shadow: 212 82% 10% / 0.08;
     
     --radius: 3rem;
   }
@@ -56,7 +56,7 @@
     --background: 222 47% 2%;
     --foreground: 210 40% 98%;
     
-    --primary: 212 82% 55%; /* Increased Luminance for dark background */
+    --primary: 212 82% 55%; 
     --primary-foreground: 210 40% 98%;
 
     --secondary: 222 47% 10%;
@@ -78,7 +78,7 @@
     --info-foreground: 222 47% 2%;
 
     --muted: 222 47% 14%;
-    --muted-foreground: 215 15% 65%; /* Softened but high contrast */
+    --muted-foreground: 215 15% 65%;
 
     --border: 217 33% 18%;
     --input: 222 47% 15%;
@@ -99,8 +99,8 @@
   body { 
     @apply bg-background text-foreground font-sans antialiased leading-relaxed selection:bg-primary/20 transition-colors duration-500;
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.08) 0, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.03) 0, transparent 50%);
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.04) 0, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.02) 0, transparent 50%);
   }
 
   .dark body {
@@ -118,7 +118,6 @@
     @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 
-  /* --- TYPOGRAPHY HIERARCHY KERNEL --- */
   h1 {
     @apply text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[0.95] font-headline text-foreground;
   }
@@ -145,9 +144,9 @@
   
   .liquid-mesh {
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 60%),
-      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.1) 0, transparent 60%),
-      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.1) 0, transparent 60%);
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.08) 0, transparent 60%),
+      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.05) 0, transparent 60%),
+      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.05) 0, transparent 60%);
     @apply animate-liquid;
   }
 

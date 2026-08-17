@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 /**
  * APN Neural Hero Origin - V8.5 Liquid-Glass Calibration
  * 
- * Optimized for Dark Mode with high-fidelity contrast guards 
+ * Optimized for Light and Dark Modes with high-fidelity contrast guards 
  * and professional atmospheric meshes.
  */
 interface HeroSectionProps {
@@ -25,7 +25,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section className="relative min-h-[650px] pt-32 pb-12 px-6 flex flex-col items-center justify-center overflow-hidden">
       
-      {/* --- PHASE 1: DARK-MODE OPTIMIZED LIQUID ATMOSPHERE --- */}
+      {/* --- PHASE 1: ATMOSPHERIC LIQUID MESH --- */}
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
         {/* Navy Anchor Node - Background Center-Right */}
         <motion.div 
@@ -35,7 +35,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.05, 1]
           }}
           transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/10 dark:bg-primary/15 blur-[130px]" 
+          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[130px]" 
         />
         
         {/* Cyan Discovery Node - Top-Right */}
@@ -46,7 +46,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.1, 1]
           }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/8 dark:bg-apn-cyan/12 blur-[110px]" 
+          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/4 dark:bg-apn-cyan/12 blur-[110px]" 
         />
         
         {/* Lime Growth Node - Bottom-Right */}
@@ -57,11 +57,11 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             scale: [1, 1.08, 1]
           }}
           transition={{ duration: 35, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/5 dark:bg-apn-lime/10 blur-[120px]" 
+          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/4 dark:bg-apn-lime/10 blur-[120px]" 
         />
 
         {/* Glossy Reflection Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.04] dark:via-white/[0.01] dark:to-white/[0.02]" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.05] to-white/[0.1] dark:via-white/[0.01] dark:to-white/[0.02]" />
       </div>
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
@@ -72,13 +72,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           <div className="lg:col-span-7 space-y-10 animate-fade-in-up text-center lg:text-left flex flex-col justify-center">
             
             {/* Pulsing Identity Badge */}
-            <div className="inline-flex items-center self-center lg:self-start gap-2.5 rounded-full border border-primary/20 bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl shadow-primary/5">
+            <div className="inline-flex items-center self-center lg:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl shadow-primary/5">
               <ShieldCheck className="w-3 h-3 text-primary/60" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
             <div className="space-y-6 relative">
-              {/* Text-Lens Protection - Optimized for Dark Theme Visibility */}
+              {/* Text-Lens Protection */}
               <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
               
               <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
@@ -101,7 +101,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 </button>
               </Link>
               <Link href="/#solutions" className="w-full sm:w-auto">
-                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-white/5 hover:bg-primary/10 border-white/20 hover:border-primary/40 text-foreground dark:text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500 hover:-translate-y-1 shadow-xl focus-visible:ring-4 focus-visible:ring-primary/20">
+                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-background/20 hover:bg-primary/10 border-border/40 hover:border-primary/40 text-foreground dark:text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500 hover:-translate-y-1 shadow-xl focus-visible:ring-4 focus-visible:ring-primary/20">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center pl-0.5 group-hover:scale-110 transition-transform duration-500">
                      <Play className="w-3.5 h-3.5 fill-primary text-primary" />
                   </div>

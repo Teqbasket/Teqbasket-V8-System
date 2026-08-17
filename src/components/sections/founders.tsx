@@ -60,15 +60,13 @@ const DEFAULT_FOUNDERS: Founder[] = [
 
 /**
  * APN Personnel Pillars - Optimized for Embedding inside Hero
- * Precision rounded-square design with ultra-compact vertical footprint.
- * Utilizes the high-fidelity Liquid-Glass standard.
+ * Precision rounded-square design with high-fidelity Light/Dark mode support.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   const displayFounders = (!loading && founders.length > 0) ? founders.slice(0, 3) : DEFAULT_FOUNDERS;
 
   const getRoleStyles = (role: string) => {
     const r = role.toUpperCase();
-    // STRICT APN COLOR SYSTEM: Navy (CEO), Cyan (CTO), Lime (COO)
     if (r.includes('CEO') || r.includes('OWNER')) return "bg-primary/10 text-primary border-primary/20";
     if (r.includes('CTO')) return "bg-apn-cyan/10 text-apn-cyan border-apn-cyan/20";
     if (r.includes('COO')) return "bg-apn-lime/10 text-apn-lime border-apn-lime/20";
@@ -92,8 +90,8 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           transition={{ delay: 0.8 + (idx * 0.1), duration: 0.6 }}
         >
           <GlassCard className={cn(
-            "group p-5 md:p-6 flex flex-row items-center gap-5 md:gap-6 rounded-[2.5rem] transition-all duration-500 shadow-2xl h-auto min-h-0",
-            "bg-[#082A52]/5 dark:bg-white/[0.03] border-white/20 dark:border-white/10 hover:border-primary/40"
+            "group p-5 md:p-6 flex flex-row items-center gap-5 md:gap-6 rounded-[2.5rem] transition-all duration-500 shadow-xl md:shadow-2xl h-auto min-h-0",
+            "bg-background/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 shadow-primary/5"
           )}>
             {/* 👤 Identity Photo Node */}
             <div className="relative shrink-0">
