@@ -7,6 +7,7 @@ export * from './domain';
 
 export type APN_ID_TYPE = 
   | 'CL'   // Client
+  | 'EMP'  // Employee
   | 'PRJ'  // Project
   | 'TSK'  // Task
   | 'BKG'  // Booking

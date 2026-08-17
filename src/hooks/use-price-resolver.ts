@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -39,7 +38,7 @@ export function usePriceResolver(
   const { selectedCurrency, detectedCountry, isLoading: contextLoading } = useCurrency();
   
   const [resolved, setResolved] = useState<ResolvedPrice>({
-    amount: basePrice,
+    amount: isNaN(basePrice) ? 0 : basePrice,
     currency: baseCurrency,
     symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
     mode: pricingMode,
@@ -51,6 +50,8 @@ export function usePriceResolver(
     if (contextLoading && !simulation) return;
 
     async function resolve() {
+      const fallbackAmount = isNaN(basePrice) ? 0 : basePrice;
+
       try {
         // Resolve target environment nodes
         const activeCurrency = simulation?.simulateCurrency || selectedCurrency;
@@ -88,7 +89,7 @@ export function usePriceResolver(
           // If selection matches base, skip conversion fetch
           if (activeCurrency === baseCurrency) {
             setResolved({
-              amount: basePrice,
+              amount: fallbackAmount,
               currency: baseCurrency,
               symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
               mode: 'AUTO_CONVERSION',
@@ -104,7 +105,7 @@ export function usePriceResolver(
 
           if (rateData.error) throw new Error(rateData.error);
           
-          const result = convertWithRates(basePrice, baseCurrency, activeCurrency, rateData.rates);
+          const result = convertWithRates(fallbackAmount, baseCurrency, activeCurrency, rateData.rates);
           
           setResolved({
             amount: result.amount,
@@ -123,7 +124,7 @@ export function usePriceResolver(
         // CLINICAL FALLBACK: Stabilize on Base Registry Node
         const activeCurrency = simulation?.simulateCurrency || selectedCurrency;
         setResolved({
-          amount: basePrice,
+          amount: fallbackAmount,
           currency: baseCurrency,
           symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
           mode: pricingMode,

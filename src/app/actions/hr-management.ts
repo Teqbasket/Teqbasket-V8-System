@@ -22,13 +22,17 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     
     // Check for existing profile only to avoid overwriting completed status
     const existing = await hrRef.get();
-    if (existing.exists && existing.data()?.onboardingStatus === 'COMPLETED') {
+    const existingData = existing.data();
+    
+    if (existing.exists && existingData?.onboardingStatus === 'COMPLETED') {
       return { success: true, message: 'HR Profile already stabilized.' };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
-    const employeeId = generateAPNId('CL', serial).replace('CL', 'EMP'); 
+    
+    // Maintain the employeeId if it was already generated in a previous node
+    const employeeId = existingData?.employeeId || generateAPNId('EMP', serial);
 
     // Split name into first/last for the master registry
     const nameParts = (userData.name || userData.displayName || 'Unnamed Officer').split(' ');

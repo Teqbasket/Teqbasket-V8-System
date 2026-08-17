@@ -1,4 +1,3 @@
-
 /**
  * APN ID Generator Kernel
  * Generates human-readable, unique identifiers for the Business OS ecosystem.
@@ -7,6 +6,7 @@
 
 export type APN_ID_TYPE = 
   | 'CL'   // Client
+  | 'EMP'  // Employee/Staff
   | 'PRJ'  // Project
   | 'TSK'  // Task
   | 'BKG'  // Booking
@@ -33,6 +33,6 @@ export function generateAPNId(type: APN_ID_TYPE, serial: number): string {
  * Validates if a string follows the APN HRID format.
  */
 export function isValidAPNId(id: string): boolean {
-  const regex = /^APN-(CL|PRJ|TSK|BKG|INV|AGR|PAY|REV|EXP|INC|DOM|DOC)-\d{4}-\d{6}$/;
+  const regex = /^APN-(CL|EMP|PRJ|TSK|BKG|INV|AGR|PAY|REV|EXP|INC|DOM|DOC)-\d{4}-\d{6}$/;
   return regex.test(id);
 }
