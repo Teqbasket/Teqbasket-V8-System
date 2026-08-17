@@ -43,6 +43,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'FLOATING_TECH_PARTICLES': return <FloatingTechParticles speed={speed} scale={intensity} />;
       case 'NEON_ENERGY_WAVES': return <NeonEnergyWaves speed={speed} scale={intensity} />;
       case 'GLASS_ORB': return <GlassOrb speed={speed} scale={intensity} />;
+      case 'LIGHT_TRAILS': return <LightTrails speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -71,13 +72,87 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
 }
 
 /**
+ * PRESET 08: LIGHT TRAILS
+ */
+function LightTrails({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+       {/* 🌌 Atmospheric Depth Glow */}
+       <motion.div
+        className="absolute w-[500px] h-[500px] bg-apn-navy/20 blur-[120px] rounded-full"
+        animate={{ opacity: [0.1, 0.3, 0.1] }}
+        transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      <motion.svg 
+        viewBox="0 0 800 600" 
+        className="w-full h-full overflow-visible opacity-60"
+        initial={{ rotate: 0 }}
+        animate={{ rotate: [0, 5, -5, 0] }}
+        transition={{ duration: 20 / speed, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <defs>
+          <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <filter id="glow-lime" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        {/* Trail 1: Cyan Primary */}
+        <motion.path
+          d="M100,500 C200,100 600,100 700,500"
+          fill="none"
+          stroke="hsl(var(--apn-cyan))"
+          strokeWidth="2"
+          strokeLinecap="round"
+          filter="url(#glow-cyan)"
+          animate={{ 
+            strokeDasharray: ["0, 1000", "1000, 0"],
+            strokeDashoffset: [1000, 0] 
+          }}
+          transition={{ duration: 4 / speed, repeat: Infinity, ease: "easeInOut" }}
+        />
+
+        {/* Trail 2: Lime Secondary */}
+        <motion.path
+          d="M700,100 C600,500 200,500 100,100"
+          fill="none"
+          stroke="hsl(var(--apn-lime))"
+          strokeWidth="2"
+          strokeLinecap="round"
+          filter="url(#glow-lime)"
+          animate={{ 
+            strokeDasharray: ["0, 1000", "1000, 0"],
+            strokeDashoffset: [-1000, 0] 
+          }}
+          transition={{ duration: 5 / speed, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        />
+        
+        {/* Subtle Tertiary Connectors */}
+        <motion.path
+          d="M300,300 L500,300"
+          fill="none"
+          stroke="white"
+          strokeWidth="0.5"
+          strokeOpacity="0.2"
+          animate={{ opacity: [0, 0.4, 0] }}
+          transition={{ duration: 3 / speed, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </motion.svg>
+    </div>
+  );
+}
+
+/**
  * PRESET 07: GLASS ORB
- * Transparent glossy orb with navy interior and lime edge accents.
  */
 function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 flex items-center justify-center">
-      {/* 🌌 Atmospheric Backdrop Glow */}
       <motion.div
         className="absolute inset-0 bg-apn-navy/20 blur-[80px] rounded-full"
         animate={{ 
@@ -86,8 +161,6 @@ function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
         }}
         transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-
-      {/* 🔮 The Glass Orb Node */}
       <motion.div
         className={cn(
           "relative w-full h-full rounded-full shadow-2xl overflow-hidden",
@@ -101,21 +174,14 @@ function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
         }}
         transition={{ duration: 6 / speed, repeat: Infinity, ease: "easeInOut" }}
       >
-        {/* Gloss / Reflection Layer */}
         <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/10 pointer-events-none" />
-        
-        {/* Technical Highlights */}
         <div className="absolute top-[15%] left-[15%] w-[30%] h-[30%] bg-apn-cyan/20 blur-2xl rounded-full" />
         <div className="absolute bottom-[20%] right-[20%] w-[20%] h-[20%] bg-apn-cyan/10 blur-xl rounded-full" />
-
-        {/* Dynamic Shine Pass */}
         <motion.div
           className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg]"
           animate={{ x: ['-200%', '200%'] }}
           transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut", repeatDelay: 3 }}
         />
-
-        {/* Center Identity Node - Scaled for internal containment */}
         <div className="relative z-20 scale-75 sm:scale-90 transition-transform duration-700">
            <BrandVisual />
         </div>
@@ -126,18 +192,15 @@ function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
 
 /**
  * PRESET 06: NEON ENERGY WAVES
- * Layered SVG waves oscillating in brand colors.
  */
 function NeonEnergyWaves({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-visible">
-      {/* 🌌 Atmospheric Depth Glow */}
       <motion.div
         className="absolute w-[500px] h-[500px] bg-apn-navy/15 blur-[120px] rounded-full"
         animate={{ opacity: [0.15, 0.3, 0.15] }}
         transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-
       <div className="relative w-full h-full">
         {[
           { color: 'hsl(var(--apn-cyan))', delay: 0, opacity: 0.4, width: 2 },
@@ -178,7 +241,6 @@ function NeonEnergyWaves({ speed, scale }: { speed: number, scale: number }) {
 
 /**
  * PRESET 05: FLOATING TECH PARTICLES
- * Sparse field of drifting technical particles in brand colors.
  */
 function FloatingTechParticles({ speed, scale }: { speed: number, scale: number }) {
   const particles = useMemo(() => Array.from({ length: 20 }).map((_, i) => ({
@@ -194,7 +256,6 @@ function FloatingTechParticles({ speed, scale }: { speed: number, scale: number 
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-visible select-none">
-       {/* 🌌 Atmospheric Backdrop */}
        <motion.div
         className="absolute w-[450px] h-[450px] bg-apn-navy/10 blur-[120px] rounded-full"
         animate={{ 
@@ -203,7 +264,6 @@ function FloatingTechParticles({ speed, scale }: { speed: number, scale: number 
         }}
         transition={{ duration: 15 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-
       <div className="relative w-full h-full">
         {particles.map((p) => (
           <motion.div
@@ -245,7 +305,6 @@ function FloatingTechParticles({ speed, scale }: { speed: number, scale: number 
 
 /**
  * PRESET 04: DIGITAL NETWORK MESH
- * Interconnected technical nodes with sparse clean lines.
  */
 function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) {
   const nodes = useMemo(() => [
@@ -261,7 +320,6 @@ function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) 
     { id: 10, x: 550, y: 250, isActive: false },
   ], []);
 
-  // Determine connections based on proximity threshold
   const connections = useMemo(() => {
     const lines = [];
     for (let i = 0; i < nodes.length; i++) {
@@ -279,13 +337,11 @@ function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) 
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-visible">
-       {/* 🌌 Atmospheric Depth Glow */}
        <motion.div
         className="absolute w-[450px] h-[450px] bg-apn-navy/10 blur-[120px] rounded-full"
         animate={{ opacity: [0.1, 0.25, 0.1] }}
         transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-
       <motion.svg 
         viewBox="0 0 600 600" 
         className="w-full h-full overflow-visible"
@@ -296,7 +352,6 @@ function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) 
         }}
         transition={{ duration: 15 / speed, repeat: Infinity, ease: "easeInOut" }}
       >
-        {/* Connections Layer */}
         {connections.map((line, idx) => (
           <motion.line
             key={idx}
@@ -312,8 +367,6 @@ function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) 
             style={{ strokeDasharray: '4, 10' }}
           />
         ))}
-
-        {/* Nodes Layer */}
         {nodes.map((node) => (
           <g key={node.id}>
             {node.isActive && (
@@ -349,14 +402,11 @@ function DigitalNetworkMesh({ speed, scale }: { speed: number, scale: number }) 
 function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-full h-full flex items-center justify-center">
-      {/* 🌌 Atmospheric Background Glow */}
       <motion.div
         className="absolute w-[400px] h-[400px] bg-apn-navy/10 dark:bg-apn-navy/20 blur-[100px] rounded-full"
         animate={{ opacity: [0.2, 0.4, 0.2], scale: [0.9, 1.1, 0.9] }}
         transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-      
-      {/* 🛸 Orbital Rings Mesh */}
       {[1, 2, 3].map((i) => (
         <motion.div
           key={i}
@@ -369,15 +419,12 @@ function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
           animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
           transition={{ duration: (20 + i * 8) / speed, repeat: Infinity, ease: "linear" }}
         >
-          {/* Orbital Accent Node (Beacon) */}
           <div className={cn(
             "absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full shadow-[0_0_15px_rgba(255,255,255,0.4)]",
             i % 2 === 0 ? "bg-apn-lime" : "bg-apn-cyan"
           )} />
         </motion.div>
       ))}
-
-      {/* ✨ Digital Dust Particles */}
       {Array.from({ length: 15 }).map((_, i) => (
         <motion.div
           key={i}
@@ -398,8 +445,6 @@ function APNOrbitRings({ speed, scale }: { speed: number, scale: number }) {
           }}
         />
       ))}
-
-      {/* 🛡️ Center Identity Node - Non-distorting scaled BrandVisual */}
       <div className="relative z-10 scale-[0.75] sm:scale-[0.85]">
         <BrandVisual />
       </div>
@@ -463,18 +508,15 @@ function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
 
 /**
  * PRESET 02: SPIRAL PARTICLE HELIX
- * High-fidelity vertical double helix with dotted particle paths.
  */
 function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: number }) {
   return (
     <div className="relative w-full h-[500px] flex items-center justify-center perspective-1000">
-      {/* 🌌 Atmospheric Glow Mesh */}
       <motion.div 
         className="absolute w-[300px] h-[400px] bg-apn-navy/20 blur-[100px] rounded-full"
         animate={{ opacity: [0.2, 0.4, 0.2] }}
         transition={{ duration: 5 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-      
       <motion.div
         className="relative w-64 h-full"
         animate={{ rotateY: 360 }}
@@ -487,8 +529,6 @@ function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: n
               <feComposite in="SourceGraphic" in2="blur" operator="over" />
             </filter>
           </defs>
-
-          {/* 💠 Cyan Helix Path */}
           <motion.path
             d="M100,0 Q180,150 100,300 Q20,450 100,600"
             fill="none"
@@ -500,8 +540,6 @@ function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: n
             animate={{ strokeDashoffset: [0, -100] }}
             transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
           />
-
-          {/* 💠 Lime Helix Path */}
           <motion.path
             d="M100,0 Q20,150 100,300 Q180,450 100,600"
             fill="none"
@@ -513,15 +551,9 @@ function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: n
             animate={{ strokeDashoffset: [0, 100] }}
             transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
           />
-
-          {/* Core Support Lights */}
           <circle cx="100" cy="300" r="4" fill="hsl(var(--apn-cyan))" className="opacity-40 animate-pulse" />
-          <circle cx="100" cy="150" r="2" fill="white" className="opacity-20" />
-          <circle cx="100" cy="450" r="2" fill="white" className="opacity-20" />
         </svg>
       </motion.div>
-
-      {/* Floating Spark Mesh */}
       <div className="absolute inset-0 pointer-events-none">
         {Array.from({ length: 12 }).map((_, i) => (
           <motion.div
@@ -580,41 +612,18 @@ function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
           animate={{ rotate: 360, scale: [1, 1.1, 1] }}
           transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
         />
-        <motion.ellipse
-          cx="300" cy="300" rx="150" ry="250"
-          stroke="hsl(var(--apn-cyan))"
-          strokeWidth="1"
-          strokeOpacity="0.2"
-          fill="none"
-          animate={{ rotate: -360 }}
-          transition={{ duration: 30 / speed, repeat: Infinity, ease: "linear" }}
-        />
       </svg>
-
       {icons.map((item, i) => (
         <motion.div
           key={i}
-          className={cn(
-            "absolute p-4 glass-card border-white/10 rounded-2xl shadow-2xl",
-            item.color
-          )}
+          className={cn("absolute p-4 glass-card border-white/10 rounded-2xl shadow-2xl", item.color)}
           initial={{ x: item.x, y: item.y }}
-          animate={{ 
-            y: [item.y, item.y - 20, item.y],
-            rotate: [0, 5, -5, 0]
-          }}
-          transition={{ 
-            duration: (4 + i) / speed, 
-            repeat: Infinity, 
-            ease: "easeInOut",
-            delay: i * 0.2
-          }}
+          animate={{ y: [item.y, item.y - 20, item.y], rotate: [0, 5, -5, 0] }}
+          transition={{ duration: (4 + i) / speed, repeat: Infinity, ease: "easeInOut", delay: i * 0.2 }}
         >
           <item.Icon className="w-6 h-6" />
         </motion.div>
       ))}
-
-      <div className="w-1 h-1 bg-white rounded-full shadow-[0_0_100px_40px_rgba(13,175,190,0.2)]" />
     </div>
   );
 }
@@ -636,10 +645,7 @@ function NeuralMesh({ speed, scale }: { speed: number, scale: number }) {
           key={i}
           className="absolute w-1.5 h-1.5 bg-primary/40 rounded-full"
           initial={{ x: p.x, y: p.y }}
-          animate={{
-            x: [p.x, (Math.random() * 100) + "%", (Math.random() * 100) + "%"],
-            y: [p.y, (Math.random() * 100) + "%", (Math.random() * 100) + "%"],
-          }}
+          animate={{ x: [p.x, (Math.random() * 100) + "%", (Math.random() * 100) + "%"], y: [p.y, (Math.random() * 100) + "%", (Math.random() * 100) + "%"] }}
           transition={{ duration: p.d, repeat: Infinity, ease: "linear" }}
         />
       ))}
@@ -650,16 +656,7 @@ function NeuralMesh({ speed, scale }: { speed: number, scale: number }) {
 function CyberGrid({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-full h-full [perspective:1000px] flex items-center justify-center">
-      <motion.div 
-        className="absolute w-[200%] h-[200%] opacity-20"
-        style={{
-          backgroundImage: `linear-gradient(to right, hsl(var(--apn-cyan)) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--apn-cyan)) 1px, transparent 1px)`,
-          backgroundSize: '50px 50px',
-          rotateX: 60
-        }}
-        animate={{ y: [0, -50] }}
-        transition={{ duration: 3 / speed, repeat: Infinity, ease: "linear" }}
-      />
+      <motion.div className="absolute w-[200%] h-[200%] opacity-20" style={{ backgroundImage: `linear-gradient(to right, hsl(var(--apn-cyan)) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--apn-cyan)) 1px, transparent 1px)`, backgroundSize: '50px 50px', rotateX: 60 }} animate={{ y: [0, -50] }} transition={{ duration: 3 / speed, repeat: Infinity, ease: "linear" }} />
     </div>
   );
 }
@@ -668,18 +665,7 @@ function OrbitalSynch({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       {[1, 2, 3].map((i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full border border-primary/20"
-          style={{ width: i * 80, height: i * 80 }}
-          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-          transition={{ duration: (12 + i * 4) / speed, repeat: Infinity, ease: "linear" }}
-        >
-          <div className={cn(
-            "absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full",
-            i === 1 ? "bg-apn-cyan" : i === 2 ? "bg-apn-lime" : "bg-apn-navy"
-          )} />
-        </motion.div>
+        <motion.div key={i} className="absolute rounded-full border border-primary/20" style={{ width: i * 80, height: i * 80 }} animate={{ rotate: i % 2 === 0 ? 360 : -360 }} transition={{ duration: (12 + i * 4) / speed, repeat: Infinity, ease: "linear" }}><div className={cn("absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full", i === 1 ? "bg-apn-cyan" : i === 2 ? "bg-apn-lime" : "bg-apn-navy")} /></motion.div>
       ))}
     </div>
   );
@@ -687,99 +673,28 @@ function OrbitalSynch({ speed, scale }: { speed: number, scale: number }) {
 
 function DataAscent({ speed, scale }: { speed: number, scale: number }) {
   return (
-    <div className="relative w-full h-full">
-      {Array.from({ length: 20 }).map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute w-1 h-4 bg-gradient-to-t from-transparent to-apn-cyan/40 rounded-full"
-          initial={{ x: `${Math.random() * 100}%`, y: "110%", opacity: 0 }}
-          animate={{ y: "-20%", opacity: [0, 1, 0] }}
-          transition={{ duration: (4 + Math.random() * 4) / speed, repeat: Infinity, delay: Math.random() * 5, ease: "linear" }}
-        />
-      ))}
-    </div>
+    <div className="relative w-full h-full">{Array.from({ length: 20 }).map((_, i) => (<motion.div key={i} className="absolute w-1 h-4 bg-gradient-to-t from-transparent to-apn-cyan/40 rounded-full" initial={{ x: `${Math.random() * 100}%`, y: "110%", opacity: 0 }} animate={{ y: "-20%", opacity: [0, 1, 0] }} transition={{ duration: (4 + Math.random() * 4) / speed, repeat: Infinity, delay: Math.random() * 5, ease: "linear" }} />))}</div>
   );
 }
 
 function V8Engine({ speed, scale }: { speed: number, scale: number }) {
   return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      <motion.div 
-        className="w-48 h-48 sm:w-64 sm:h-64 border-8 border-dashed border-primary/10 rounded-full flex items-center justify-center"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}
-      >
-        <Zap className="w-12 h-12 text-apn-lime opacity-40" />
-      </motion.div>
-    </div>
+    <div className="relative w-full h-full flex items-center justify-center"><motion.div className="w-48 h-48 sm:w-64 sm:h-64 border-8 border-dashed border-primary/10 rounded-full flex items-center justify-center" animate={{ rotate: 360 }} transition={{ duration: 20 / speed, repeat: Infinity, ease: "linear" }}><Zap className="w-12 h-12 text-apn-lime opacity-40" /></motion.div></div>
   );
 }
 
 function PrismShift({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <motion.div
-      className="absolute inset-0 blur-[120px]"
-      animate={{
-        background: [
-          "radial-gradient(circle, hsla(var(--apn-navy), 0.3) 0%, transparent 70%)",
-          "radial-gradient(circle, hsla(var(--apn-cyan), 0.3) 0%, transparent 70%)",
-          "radial-gradient(circle, hsla(var(--apn-lime), 0.3) 0%, transparent 70%)",
-          "radial-gradient(circle, hsla(var(--apn-navy), 0.3) 0%, transparent 70%)",
-        ]
-      }}
-      transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
+  return (<motion.div className="absolute inset-0 blur-[120px]" animate={{ background: ["radial-gradient(circle, hsla(var(--apn-navy), 0.3) 0%, transparent 70%)", "radial-gradient(circle, hsla(var(--apn-cyan), 0.3) 0%, transparent 70%)", "radial-gradient(circle, hsla(var(--apn-lime), 0.3) 0%, transparent 70%)", "radial-gradient(circle, hsla(var(--apn-navy), 0.3) 0%, transparent 70%)"] }} transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }} />);
 }
 
 function RadarOversight({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      <div className="absolute w-64 h-64 sm:w-80 sm:h-80 border border-primary/20 rounded-full" />
-      <motion.div 
-        className="absolute w-[400px] h-[400px] bg-gradient-to-tr from-apn-cyan/20 to-transparent rounded-full origin-center"
-        style={{ clipPath: 'polygon(50% 50%, 100% 0, 100% 100%)' }}
-        animate={{ rotate: 360 }}
-        transition={{ duration: 4 / speed, repeat: Infinity, ease: "linear" }}
-      />
-    </div>
-  );
+  return (<div className="relative w-full h-full flex items-center justify-center"><div className="absolute w-64 h-64 sm:w-80 sm:h-80 border border-primary/20 rounded-full" /><motion.div className="absolute w-[400px] h-[400px] bg-gradient-to-tr from-apn-cyan/20 to-transparent rounded-full origin-center" style={{ clipPath: 'polygon(50% 50%, 100% 0, 100% 100%)' }} animate={{ rotate: 360 }} transition={{ duration: 4 / speed, repeat: Infinity, ease: "linear" }} /></div>);
 }
 
 function HexFlow({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="absolute inset-0 opacity-10"
-      style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill-opacity='0.1' fill='%230DAFBE'/%3E%3C/svg%3E")`,
-        backgroundSize: '80px 80px'
-      }}
-    >
-      <motion.div 
-        className="w-full h-full bg-gradient-to-b from-transparent via-apn-lime/40 to-transparent"
-        animate={{ y: ['-100%', '100%'] }}
-        transition={{ duration: 15 / speed, repeat: Infinity, ease: "linear" }}
-      />
-    </div>
-  );
+  return (<div className="absolute inset-0 opacity-10" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill-opacity='0.1' fill='%230DAFBE'/%3E%3C/svg%3E")`, backgroundSize: '80px 80px' }}><motion.div className="w-full h-full bg-gradient-to-b from-transparent via-apn-lime/40 to-transparent" animate={{ y: ['-100%', '100%'] }} transition={{ duration: 15 / speed, repeat: Infinity, ease: "linear" }} /></div>);
 }
 
 function CosmicDust({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      {Array.from({ length: 50 }).map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute bg-apn-cyan/30 rounded-full"
-          style={{ 
-            width: Math.random() * 3, 
-            height: Math.random() * 3,
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-          }}
-          animate={{ scale: [1, 2, 1], opacity: [0.1, 0.4, 0.1] }}
-          transition={{ duration: (2 + Math.random() * 3) / speed, repeat: Infinity, delay: Math.random() * 5 }}
-        />
-      ))}
-    </div>
-  );
+  return (<div className="relative w-full h-full overflow-hidden">{Array.from({ length: 50 }).map((_, i) => (<motion.div key={i} className="absolute bg-apn-cyan/30 rounded-full" style={{ width: Math.random() * 3, height: Math.random() * 3, left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%` }} animate={{ scale: [1, 2, 1], opacity: [0.1, 0.4, 0.1] }} transition={{ duration: (2 + Math.random() * 3) / speed, repeat: Infinity, delay: Math.random() * 5 }} />))}</div>);
 }

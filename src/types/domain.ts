@@ -466,7 +466,8 @@ export type HeroAnimationPreset =
   | 'DIGITAL_NETWORK_MESH'
   | 'FLOATING_TECH_PARTICLES'
   | 'NEON_ENERGY_WAVES'
-  | 'GLASS_ORB';
+  | 'GLASS_ORB'
+  | 'LIGHT_TRAILS';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
