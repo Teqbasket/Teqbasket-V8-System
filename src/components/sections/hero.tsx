@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * APN Neural Hero Origin - V8.5 Liquid-Glass Calibration
  * 
  * Optimized for Light and Dark Modes with high-fidelity contrast guards 
- * and professional atmospheric meshes.
+ * and professional atmospheric meshes. Includes slow liquid background movement.
  */
 interface HeroSectionProps {
   data?: any;
@@ -30,34 +30,51 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         {/* Navy Anchor Node - Background Center-Right */}
         <motion.div 
           animate={{ 
-            x: [0, 40, 0], 
-            y: [0, -20, 0],
-            scale: [1, 1.05, 1]
+            x: [0, 60, 0], 
+            y: [0, -30, 0],
+            scale: [1, 1.1, 1],
+            opacity: [0.05, 0.1, 0.05]
           }}
-          transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[130px]" 
+          transition={{ 
+            duration: 45, 
+            repeat: Infinity, 
+            ease: "easeInOut" 
+          }}
+          className="absolute top-[20%] right-[10%] w-[60%] h-[70%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[150px]" 
         />
         
         {/* Cyan Discovery Node - Top-Right */}
         <motion.div 
           animate={{ 
-            x: [0, -30, 0], 
-            y: [0, 40, 0],
-            scale: [1, 1.1, 1]
+            x: [0, -40, 0], 
+            y: [0, 60, 0],
+            scale: [1.1, 1.2, 1.1],
+            opacity: [0.04, 0.08, 0.04]
           }}
-          transition={{ duration: 30, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/4 dark:bg-apn-cyan/12 blur-[110px]" 
+          transition={{ 
+            duration: 55, 
+            repeat: Infinity, 
+            ease: "easeInOut", 
+            delay: 2 
+          }}
+          className="absolute -top-[10%] -right-[5%] w-[50%] h-[60%] rounded-full bg-apn-cyan/4 dark:bg-apn-cyan/12 blur-[120px]" 
         />
         
         {/* Lime Growth Node - Bottom-Right */}
         <motion.div 
           animate={{ 
-            x: [0, 20, 0], 
-            y: [0, -40, 0],
-            scale: [1, 1.08, 1]
+            x: [0, 40, 0], 
+            y: [0, -60, 0],
+            scale: [1, 1.15, 1],
+            opacity: [0.04, 0.06, 0.04]
           }}
-          transition={{ duration: 35, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/4 dark:bg-apn-lime/10 blur-[120px]" 
+          transition={{ 
+            duration: 65, 
+            repeat: Infinity, 
+            ease: "easeInOut", 
+            delay: 4 
+          }}
+          className="absolute bottom-[10%] right-[5%] w-[45%] h-[55%] rounded-full bg-apn-lime/4 dark:bg-apn-lime/10 blur-[130px]" 
         />
 
         {/* Glossy Reflection Overlay */}
@@ -78,8 +95,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-6 relative">
-              {/* Text-Lens Protection */}
-              <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
+              {/* Text-Lens Protection - subtle backdrop blur to guard contrast against moving blobs */}
+              <div className="absolute -inset-8 bg-background/5 backdrop-blur-[4px] rounded-[3rem] -z-10" />
               
               <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
                 <span className="text-foreground drop-shadow-sm dark:text-white">We Build</span> <br className="hidden lg:block" />

@@ -160,6 +160,10 @@
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-foreground via-apn-cyan to-apn-lime animate-gradient-text;
   }
+  
+  .animate-shine-pass {
+    animation: shine-pass 12s ease-in-out infinite;
+  }
 }
 
 @keyframes gradient-text {
@@ -173,6 +177,13 @@
   33% { transform: scale(1.05) translate(5px, -5px); }
   66% { transform: scale(0.95) translate(-5px, 5px); }
   100% { transform: scale(1) translate(0px, 0px); }
+}
+
+@keyframes shine-pass {
+  0% { transform: translateX(-100%) skewX(-20deg); opacity: 0; }
+  20% { opacity: 0.3; }
+  40% { transform: translateX(200%) skewX(-20deg); opacity: 0; }
+  100% { transform: translateX(200%) skewX(-20deg); opacity: 0; }
 }
 
 .animate-gradient-text {

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * APN High-Fidelity Brand Visual - Liquid Glass Edition
  * 
  * Optimized for both Light and Dark Modes with sophisticated surface 
- * reflections and vibrant orbital handshakes.
+ * reflections and vibrant orbital handshakes. Features slow organic morphing.
  */
 export function BrandVisual() {
   return (
@@ -55,7 +55,17 @@ export function BrandVisual() {
       {/* --- PHASE 3: THE LIQUID GLASS CONTAINER --- */}
       <motion.div 
         whileHover={{ scale: 1.05, rotateY: 8, rotateX: -8 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        animate={{
+          y: [0, -10, 0],
+          rotate: [0, 1, -1, 0]
+        }}
+        transition={{ 
+          y: { duration: 15, repeat: Infinity, ease: "easeInOut" },
+          rotate: { duration: 20, repeat: Infinity, ease: "easeInOut" },
+          scale: { duration: 0.8 },
+          rotateY: { duration: 0.8 },
+          rotateX: { duration: 0.8 }
+        }}
         className="relative z-20 perspective-1000"
       >
         {/* Main Organic Liquid Shape */}
@@ -67,7 +77,7 @@ export function BrandVisual() {
               "40% 60% 70% 30% / 40% 50% 60% 50%"
             ]
           }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
           className={cn(
             "relative w-72 h-72 md:w-96 md:h-96",
             "bg-white/40 dark:bg-white/[0.05] backdrop-blur-3xl",
@@ -80,6 +90,9 @@ export function BrandVisual() {
         >
           {/* Subtle Glossy Reflection Overlay */}
           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.1] to-white/[0.2] dark:via-white/[0.05] dark:to-white/[0.1] pointer-events-none" />
+          
+          {/* Liquid Shine Pass Node */}
+          <div className="absolute inset-0 pointer-events-none motion-safe:animate-shine-pass bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full" />
           
           {/* Internal Liquid Mesh */}
           <div className="absolute inset-4 rounded-full bg-primary/5 dark:bg-primary/5 blur-2xl" />
@@ -99,7 +112,7 @@ export function BrandVisual() {
 
           {/* Sentinel Status Nodes */}
           <div className="absolute top-12 left-12 flex items-center gap-2 px-4 py-1.5 bg-background/60 dark:bg-white/10 backdrop-blur-md rounded-full border border-border/40 dark:border-white/20 shadow-xl">
-             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.6)]" />
+             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_100px_rgba(34,197,94,0.6)]" />
              <span className="text-[8px] font-black uppercase tracking-widest text-foreground dark:text-white">System Active</span>
           </div>
           
