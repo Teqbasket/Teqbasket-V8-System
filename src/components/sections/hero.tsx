@@ -38,7 +38,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               <span className="text-apn-lime italic mt-2">Growing Businesses</span>
             </h1>
             
-            <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
+            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
               APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, e-commerce solutions, business portals, and reliable IT support.
             </p>
 

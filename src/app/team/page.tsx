@@ -73,7 +73,7 @@ export default function PublicTeamPage() {
           <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-gradient leading-[0.85]">
             High-Fidelity Talent.
           </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
+          <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto font-medium leading-relaxed">
             The elite orchestrators defining the future of global operational intelligence and planetary-scale production.
           </p>
         </section>
@@ -137,7 +137,7 @@ export default function PublicTeamPage() {
                             <h3 className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{member.name}</h3>
                             <p className="text-xs font-black uppercase tracking-[0.3em] text-primary/80">{member.designation}</p>
                           </div>
-                          <p className="text-sm text-muted-foreground font-medium leading-relaxed line-clamp-3">
+                          <p className="text-base text-muted-foreground font-medium leading-relaxed line-clamp-4">
                             {member.bio || "This identity node is currently synchronizing professional narrative with the global mesh."}
                           </p>
                           <Link 
@@ -160,7 +160,7 @@ export default function PublicTeamPage() {
       </main>
 
       <footer className="py-24 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
-        <div className="max-w-7xl mx-auto px-6 text-center space-y-10">
+        <div className="max-w-7xl auto px-6 text-center space-y-10">
           <div className="flex items-center justify-center gap-3">
             <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center shadow-lg">
               <Cpu className="text-primary-foreground w-5 h-5" />

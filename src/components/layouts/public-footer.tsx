@@ -65,7 +65,7 @@ export function PublicFooter() {
                 <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Ecosystem Hub</span>
               </div>
             </Link>
-            <p className="text-muted-foreground text-sm font-medium leading-relaxed max-w-sm">
+            <p className="text-base font-medium text-muted-foreground leading-relaxed max-w-sm">
               {config?.description || "High-fidelity integrated ecosystem for global enterprise management and mission-critical production nodes."}
             </p>
             

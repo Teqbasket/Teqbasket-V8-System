@@ -28,7 +28,7 @@ export function ReadyToInnovate() {
             <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground leading-none">
               Ready to Innovate?
             </h2>
-            <p className="text-sm md:text-base text-muted-foreground font-medium leading-relaxed max-w-lg">
+            <p className="text-base md:text-lg text-muted-foreground font-medium leading-relaxed max-w-lg">
               Initialize a clinical technical audit and stabilize your operational roadmap for planetary scale.
             </p>
           </div>
