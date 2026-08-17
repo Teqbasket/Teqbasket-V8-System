@@ -32,60 +32,48 @@ export interface ExchangeRateData {
   timestamp: number;
 }
 
-let rateCache: { data: ExchangeRateData; expiry: number } | null = null;
-const CACHE_DURATION = 3600000; // 1 Hour
-
 /**
- * Synchronizes with the global exchange rate mesh.
+ * Professional Rounding Mesh
+ * Defines consistent rules for regional capital display.
  */
-export async function getExchangeRates(base: string = 'USD'): Promise<ExchangeRateData | null> {
-  const now = Date.now();
-  if (rateCache && rateCache.expiry > now && rateCache.data.base === base) {
-    return rateCache.data;
+export function formatCurrencyValue(amount: number, currency: string): number {
+  // 1. High-value whole-unit currencies
+  if (['LKR', 'INR', 'JPY'].includes(currency)) {
+    return Math.round(amount);
   }
-
-  try {
-    const response = await fetch(`https://open.er-api.com/v6/latest/${base}`);
-    const data = await response.json();
-    
-    if (data.result === 'success') {
-      rateCache = {
-        data: {
-          rates: data.rates,
-          base: data.base_code,
-          timestamp: data.time_last_update_unix
-        },
-        expiry: now + CACHE_DURATION
-      };
-      return rateCache.data;
-    }
-    return null;
-  } catch (error) {
-    console.error('[CURRENCY MESH] Rate Sync Failure:', error);
-    return null;
-  }
+  
+  // 2. Standard 2-decimal currencies (Western Mesh)
+  // We round to 2 decimals but enforce .00 if needed in the UI
+  return Math.round(amount * 100) / 100;
 }
 
 /**
  * Forensicially converts a base value to target currency.
+ * Consumed by components that have fetched rates from the internal gateway.
  */
-export async function convertPrice(
+export function convertWithRates(
   amount: number, 
   from: string, 
-  to: string
-): Promise<{ amount: number; currency: string; symbol: string }> {
+  to: string,
+  rates: Record<string, number>
+): { amount: number; currency: string; symbol: string } {
   if (from === to) {
     return { amount, currency: to, symbol: CURRENCY_SYMBOLS[to] || to };
   }
 
-  const rates = await getExchangeRates(from);
-  if (!rates || !rates.rates[to]) {
+  // Use USD as the intermediate pivot if necessary, or calculate direct cross-rate
+  // er-api.com returns rates relative to base.
+  const rate = rates[to];
+  
+  if (!rate) {
+    console.warn(`[CURRENCY MESH] Rate for ${to} not found in current payload.`);
     return { amount, currency: from, symbol: CURRENCY_SYMBOLS[from] || from };
   }
 
-  const converted = amount * rates.rates[to];
+  const converted = amount * rate;
+  
   return {
-    amount: Math.round(converted), // Registry standard: Whole units or rounded decimals
+    amount: formatCurrencyValue(converted, to),
     currency: to,
     symbol: CURRENCY_SYMBOLS[to] || to
   };
