@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   Users, 
   Settings2, 
@@ -23,7 +23,10 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  RotateCcw
+  RotateCcw,
+  Camera,
+  Upload,
+  X
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -41,6 +44,7 @@ import {
   approveStaffMember,
   resendInvitation
 } from '@/app/actions/user-management';
+import { updateHRParameters } from '@/app/actions/hr-management';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -66,11 +70,19 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { storage } from '@/core/firebase/client';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+
+const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 
 export default function SystemSettings() {
   const { hasPermission } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
@@ -79,6 +91,8 @@ export default function SystemSettings() {
   // Management State
   const [overrides, setOverrides] = useState<string[]>([]);
   const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [photoURL, setPhotoURL] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // Invitation Form State
   const [newInvite, setNewInvite] = useState({
@@ -140,7 +154,38 @@ export default function SystemSettings() {
     setSelectedUser(member);
     setOverrides(member.permissions || []);
     setUserRoles(member.roles || []);
+    setPhotoURL(member.photoURL || '');
+    setUploadProgress(0);
     setIsManageDialogOpen(true);
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedUser) return;
+
+    if (file.size > MAX_PHOTO_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Identity photo exceeds 2MB clinical limit." });
+      return;
+    }
+
+    const storagePath = `profile/${selectedUser.id}/avatar`;
+    const storageRef = ref(storage, storagePath);
+    const uploadTask = uploadBytesResumable(storageRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+      },
+      (error) => {
+        toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+      },
+      async () => {
+        const url = await getDownloadURL(uploadTask.snapshot.ref);
+        setPhotoURL(url);
+        setUploadProgress(0);
+        toast({ title: "Photo Synchronized", description: "Handshake complete. Save changes to stabilize." });
+      }
+    );
   };
 
   const handleUpdateUserRegistry = async () => {
@@ -149,9 +194,11 @@ export default function SystemSettings() {
     try {
       const p1 = updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
       const p2 = updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
-      const [r1, r2] = await Promise.all([p1, p2]);
+      const p3 = updateHRParameters(selectedUser.id, { photoURL } as any);
       
-      if (r1.success && r2.success) {
+      const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+      
+      if (r1.success && r2.success && r3.success) {
         toast({ title: "Registry Synchronized", description: "Identity parameters updated." });
         setIsManageDialogOpen(false);
       }
@@ -219,9 +266,9 @@ export default function SystemSettings() {
                       member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
                     )}>
                       <div className="flex items-center gap-6">
-                        <Avatar className={cn("h-14 w-14 border-2", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
-                          <AvatarImage src={member.photoURL} />
-                          <AvatarFallback className="font-black">{member.name?.charAt(0) || 'U'}</AvatarFallback>
+                        <Avatar className={cn("h-14 w-14 border-2 rounded-xl", member.lockedUntil ? "border-destructive/40" : "border-primary/10")}>
+                          <AvatarImage src={member.photoURL} className="object-cover" />
+                          <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0) || 'U'}</AvatarFallback>
                         </Avatar>
                         <div>
                           <div className="flex items-center gap-3">
@@ -387,7 +434,7 @@ export default function SystemSettings() {
 
       {/* Manage User Security Dialog */}
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                <Shield className="w-8 h-8 text-primary" />
@@ -397,8 +444,54 @@ export default function SystemSettings() {
           </DialogHeader>
           
           <div className="py-8 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             {/* Photo Management Mesh */}
+             <div className="space-y-6">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Camera className="w-4 h-4" /> Identity Photo Mesh
+                </h4>
+                <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                   <div className="relative group">
+                      <Avatar className="h-32 w-32 border-4 border-background shadow-2xl rounded-[2rem] overflow-hidden">
+                         <AvatarImage src={photoURL} className="object-cover" />
+                         <AvatarFallback className="text-4xl font-black bg-primary/5 text-primary">{selectedUser?.name?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      {uploadProgress > 0 && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-[2rem] z-20">
+                           <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                        </div>
+                      )}
+                      <button 
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                      >
+                         <Upload className="w-5 h-5" />
+                      </button>
+                      <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        accept="image/*" 
+                        onChange={handlePhotoUpload} 
+                      />
+                   </div>
+                   <div className="flex-1 space-y-3">
+                      <div className="space-y-1">
+                         <p className="text-sm font-black">Digital ID Asset</p>
+                         <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                            Upload a professional corporate photo. This asset is forensicially linked to the Team ID Card.
+                         </p>
+                      </div>
+                      {photoURL && (
+                        <Button variant="ghost" onClick={() => setPhotoURL('')} className="h-8 px-4 rounded-xl text-destructive hover:bg-destructive/10 text-[9px] font-black uppercase tracking-widest gap-2">
+                           <X className="w-3 h-3" /> Purge Asset
+                        </Button>
+                      )}
+                   </div>
+                </div>
+             </div>
+
              {/* Role Mesh Management */}
-            <div className="space-y-4">
+            <div className="space-y-4 pt-10 border-t border-border/20">
                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                  <Users className="w-4 h-4" /> Global Role Mesh
                </h4>

@@ -65,8 +65,8 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
       {/* 👤 IDENTITY PHOTO NODE */}
       <div className="relative mb-8 group">
         <div className="absolute -inset-4 bg-primary/20 blur-2xl rounded-full opacity-50 group-hover:opacity-100 transition-opacity" />
-        <Avatar className="h-40 w-40 border-4 border-slate-800 rounded-[2.5rem] relative z-10 shadow-2xl">
-          <AvatarImage src={profile.photoURL} className="object-cover" />
+        <Avatar className="h-44 w-44 border-4 border-slate-800 rounded-[3rem] relative z-10 shadow-2xl">
+          <AvatarImage src={profile.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
           <AvatarFallback className="bg-slate-900 text-primary text-4xl font-black">
             {profile.name?.charAt(0)}
           </AvatarFallback>
