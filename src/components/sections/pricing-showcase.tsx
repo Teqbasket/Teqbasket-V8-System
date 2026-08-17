@@ -18,7 +18,7 @@ import type { ManagedStatus, PricingMode } from '@/types/domain';
 interface Package {
   id: string;
   name: string;
-  price: string; // Legacy field
+  price: string; // Legacy field for static fallback
   period: string;
   description: string;
   features: string[];
@@ -31,6 +31,10 @@ interface Package {
     baseCurrency?: string;
     pricingMode?: PricingMode;
     countryPrices?: Record<string, string>;
+    period?: string;
+    features?: string[];
+    ctaText?: string;
+    isPopular?: boolean;
   };
 }
 
@@ -79,61 +83,68 @@ export function PricingShowcase({ packages, loading }: PricingShowcaseProps) {
 
         {/* Pricing Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {packages.map((pkg) => (
-            <GlassCard 
-              key={pkg.id} 
-              className={cn(
-                "relative p-10 flex flex-col border-primary/5 hover:border-primary/20 transition-all duration-700",
-                pkg.isPopular ? "border-primary/30 shadow-primary/20 scale-[1.03] z-10" : ""
-              )}
-            >
-              {pkg.isPopular && (
-                <div className="absolute -top-5 left-1/2 -translate-x-1/2 px-6 py-2 bg-primary text-primary-foreground text-[8px] font-black uppercase tracking-[0.3em] rounded-full shadow-2xl">
-                  Executive Recommendation
-                </div>
-              )}
-
-              <div className="space-y-4 mb-10">
-                <h3 className="text-3xl font-black tracking-tighter">{pkg.name}</h3>
-                <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">
-                  {pkg.description}
-                </p>
-              </div>
-
-              <div className="mb-10">
-                <PriceDisplay 
-                  basePrice={parseFloat(pkg.metadata?.basePrice?.toString() || '0')}
-                  baseCurrency={pkg.metadata?.baseCurrency || 'USD'}
-                  pricingMode={pkg.metadata?.pricingMode || 'AUTO_CONVERSION'}
-                  countryPrices={pkg.metadata?.countryPrices}
-                />
-                <span className="text-muted-foreground font-black text-[10px] uppercase tracking-[0.2em] ml-2">{pkg.period}</span>
-              </div>
-
-              <div className="space-y-5 flex-1 mb-10">
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/70 border-b border-primary/10 pb-2 w-fit">Registry Capabilities</p>
-                <ul className="space-y-4">
-                  {pkg.features?.map((feat, i) => (
-                    <li key={i} className="flex items-start gap-3 text-xs font-bold leading-tight">
-                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                      {feat}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <GlassButton 
-                onClick={() => handleGetStarted(pkg.id)}
+          {packages.map((pkg) => {
+            const meta = pkg.metadata || {};
+            const isPopular = meta.isPopular ?? pkg.isPopular;
+            const features = meta.features ?? pkg.features ?? [];
+            const period = meta.period ?? pkg.period;
+            
+            return (
+              <GlassCard 
+                key={pkg.id} 
                 className={cn(
-                  "w-full h-14 rounded-2xl text-[10px] shadow-2xl",
-                  pkg.isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5"
+                  "relative p-10 flex flex-col border-primary/5 hover:border-primary/20 transition-all duration-700",
+                  isPopular ? "border-primary/30 shadow-primary/20 scale-[1.03] z-10" : ""
                 )}
               >
-                {pkg.ctaText || 'Initialize Discovery'}
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </GlassButton>
-            </GlassCard>
-          ))}
+                {isPopular && (
+                  <div className="absolute -top-5 left-1/2 -translate-x-1/2 px-6 py-2 bg-primary text-primary-foreground text-[8px] font-black uppercase tracking-[0.3em] rounded-full shadow-2xl">
+                    Executive Recommendation
+                  </div>
+                )}
+
+                <div className="space-y-4 mb-10">
+                  <h3 className="text-3xl font-black tracking-tighter">{pkg.name}</h3>
+                  <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">
+                    {pkg.description}
+                  </p>
+                </div>
+
+                <div className="mb-10">
+                  <PriceDisplay 
+                    basePrice={parseFloat(meta.basePrice?.toString() || '0')}
+                    baseCurrency={meta.baseCurrency || 'USD'}
+                    pricingMode={meta.pricingMode || 'AUTO_CONVERSION'}
+                    countryPrices={meta.countryPrices}
+                  />
+                  <span className="text-muted-foreground font-black text-[10px] uppercase tracking-[0.2em] ml-2">{period}</span>
+                </div>
+
+                <div className="space-y-5 flex-1 mb-10">
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/70 border-b border-primary/10 pb-2 w-fit">Registry Capabilities</p>
+                  <ul className="space-y-4">
+                    {features.map((feat, i) => (
+                      <li key={i} className="flex items-start gap-3 text-xs font-bold leading-tight">
+                        <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        {feat}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <GlassButton 
+                  onClick={() => handleGetStarted(pkg.id)}
+                  className={cn(
+                    "w-full h-14 rounded-2xl text-[10px] shadow-2xl",
+                    isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5"
+                  )}
+                >
+                  {meta.ctaText || pkg.ctaText || 'Initialize Discovery'}
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </GlassButton>
+              </GlassCard>
+            );
+          })}
         </div>
 
         {/* Global Assurance */}
