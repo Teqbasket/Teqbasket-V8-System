@@ -6,10 +6,10 @@ import { Cpu, ShieldCheck, Zap, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * APN High-Fidelity Brand Visual - Adaptive Scaling
+ * APN High-Fidelity Brand Visual - Performance Optimized
  * 
- * Calibrated scale for mobile and tablet terminals to prevent horizontal registry overflow.
- * Features slow organic morphing and periodic shine passes.
+ * Utilizes hardware-accelerated transforms and opacity.
+ * Morphs organic liquid geometry over long temporal cycles for low CPU impact.
  */
 export function BrandVisual() {
   return (
@@ -19,19 +19,19 @@ export function BrandVisual() {
       <div className="absolute inset-0 -z-10">
         <motion.div 
           animate={{ 
-            scale: [1, 1.2, 1],
-            opacity: [0.05, 0.15, 0.05]
+            scale: [1, 1.15, 1],
+            opacity: [0.05, 0.12, 0.05]
           }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-[20%] left-[20%] w-[60%] h-[60%] bg-apn-lime/20 blur-[60px] md:blur-[100px] rounded-full" 
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-[20%] left-[20%] w-[60%] h-[60%] bg-apn-lime/20 blur-[60px] md:blur-[80px] rounded-full will-change-transform" 
         />
         <motion.div 
           animate={{ 
             scale: [1.1, 1, 1.1],
-            opacity: [0.1, 0.2, 0.1]
+            opacity: [0.08, 0.15, 0.08]
           }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute inset-0 bg-apn-cyan/15 blur-[80px] md:blur-[120px] rounded-full" 
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="absolute inset-0 bg-apn-cyan/15 blur-[80px] md:blur-[100px] rounded-full will-change-transform" 
         />
       </div>
 
@@ -39,22 +39,22 @@ export function BrandVisual() {
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <motion.div 
           animate={{ rotate: 360 }}
-          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
-          className="absolute w-[98%] h-[95%] rounded-[40%] border border-primary/10 border-dashed" 
+          transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+          className="absolute w-[98%] h-[95%] rounded-[40%] border border-primary/10 border-dashed will-change-transform" 
         />
       </div>
 
       {/* --- PHASE 3: LIQUID GLASS CONTAINER --- */}
       <motion.div 
         animate={{
-          y: [0, -10, 0],
-          rotate: [0, 1, -1, 0]
+          y: [0, -8, 0],
+          rotate: [0, 0.5, -0.5, 0]
         }}
         transition={{ 
           y: { duration: 15, repeat: Infinity, ease: "easeInOut" },
           rotate: { duration: 20, repeat: Infinity, ease: "easeInOut" }
         }}
-        className="relative z-20"
+        className="relative z-20 will-change-transform"
       >
         <motion.div 
           animate={{
@@ -70,7 +70,7 @@ export function BrandVisual() {
             "bg-white/40 dark:bg-white/[0.05] backdrop-blur-3xl",
             "border border-white/40 dark:border-white/15 hover:border-primary/40",
             "shadow-2xl flex items-center justify-center group overflow-hidden transition-all duration-700",
-            "border-t-white/60 dark:border-t-white/30"
+            "border-t-white/60 dark:border-t-white/30 will-change-[border-radius,transform]"
           )}
         >
           {/* Shine Pass Node */}
@@ -96,9 +96,9 @@ export function BrandVisual() {
 
         {/* Tactical Floating Elements */}
         <motion.div 
-          animate={{ y: [0, -8, 0] }}
+          animate={{ y: [0, -6, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-2 -right-2 p-4 glass-card border-primary/20 rounded-2xl shadow-xl z-40 backdrop-blur-2xl"
+          className="absolute -top-2 -right-2 p-4 glass-card border-primary/20 rounded-2xl shadow-xl z-40 backdrop-blur-2xl will-change-transform"
         >
            <Zap className="w-5 h-5 text-apn-lime fill-apn-lime" />
         </motion.div>

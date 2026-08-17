@@ -11,10 +11,10 @@ import { AssistantCard } from './assistant-card';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - V8.5 Mobile & Tablet Optimized Liquid Mesh
+ * APN Neural Hero Origin - Performance Optimized
  * 
- * Forensicially recalibrated for absolute clarity on all terminal scales.
- * Orchestrates a balanced two-column mesh on tablets (md breakpoint).
+ * Utilizing hardware-accelerated transforms for background liquid mesh.
+ * Critical visual assets prioritized to ensure high Lighthouse LCP performance.
  */
 interface HeroSectionProps {
   data?: any;
@@ -30,13 +30,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
         <motion.div 
           animate={{ 
-            x: [0, 60, 0], 
-            y: [0, -30, 0],
-            scale: [1, 1.1, 1],
-            opacity: [0.05, 0.1, 0.05]
+            translateX: [0, 40, 0], 
+            translateY: [0, -20, 0],
+            scale: [1, 1.05, 1],
+            opacity: [0.04, 0.08, 0.04]
           }}
           transition={{ duration: 45, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] right-[10%] w-[60%] h-[70%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[100px] md:blur-[150px]" 
+          className="absolute top-[20%] right-[10%] w-[60%] h-[70%] rounded-full bg-primary/5 dark:bg-primary/15 blur-[80px] md:blur-[120px] will-change-transform" 
         />
         <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.05] to-white/[0.1] dark:via-white/[0.01] dark:to-white/[0.02]" />
       </div>
@@ -68,7 +68,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
             <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-2">
               <Link href="/bookings/new" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto px-10 h-14 md:h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-xl hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden">
+                <button className="w-full sm:w-auto px-10 h-14 md:h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-xl hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
+                  <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" />
                   <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
                   <span className="relative z-10">Get a Free Quote</span>
                 </button>
@@ -83,7 +84,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
           {/* Right Column: Visual Mesh Stacking */}
           <div className="md:col-span-5 flex flex-col items-center md:items-end gap-12 lg:gap-16 mt-8 md:mt-0 relative">
-             <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-125 transition-transform duration-700">
+             <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-125 transition-transform duration-700 will-change-transform">
                 <BrandVisual />
              </div>
              <div className="w-full flex justify-center md:justify-end animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
