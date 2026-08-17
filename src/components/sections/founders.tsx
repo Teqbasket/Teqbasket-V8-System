@@ -68,6 +68,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
 
   const getRoleStyles = (role: string) => {
     const r = role.toUpperCase();
+    // STRICT APN COLOR SYSTEM: Navy (CEO), Cyan (CTO), Lime (COO)
     if (r.includes('CEO') || r.includes('OWNER')) return "bg-primary/10 text-primary border-primary/20";
     if (r.includes('CTO')) return "bg-apn-cyan/10 text-apn-cyan border-apn-cyan/20";
     if (r.includes('COO')) return "bg-apn-lime/10 text-apn-lime border-apn-lime/20";

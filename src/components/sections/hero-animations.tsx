@@ -76,7 +76,7 @@ function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
   const icons = [
     { Icon: Zap, color: 'text-apn-lime', x: 220, y: -180 },
     { Icon: Code, color: 'text-apn-cyan', x: -180, y: -120 },
-    { Icon: Globe, color: 'text-green-500', x: 200, y: 0 },
+    { Icon: Globe, color: 'text-apn-cyan', x: 200, y: 0 },
     { Icon: Database, color: 'text-apn-cyan', x: -150, y: 150 },
     { Icon: Shield, color: 'text-apn-lime', x: 180, y: 180 },
     { Icon: Cpu, color: 'text-apn-lime', x: 50, y: 280 },
