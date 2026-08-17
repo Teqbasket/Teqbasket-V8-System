@@ -34,26 +34,26 @@ interface FoundersSectionProps {
 const DEFAULT_FOUNDERS: Founder[] = [
   {
     id: 'f1',
-    name: 'AMILA P. NIRMAL',
+    name: 'Jeeva Anujan',
     designation: 'FOUNDER & CEO',
     bio: 'Strategic orchestrator of the APN Business OS mesh.',
-    photoURL: 'https://picsum.photos/seed/amila/200/200',
+    photoURL: 'https://picsum.photos/seed/jeeva/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   },
   {
     id: 'f2',
-    name: 'TECHNICAL OFFICER',
+    name: 'Nipun Atapattu',
     designation: 'CTO',
     bio: 'Lead architect of V8 technical discovery cycles.',
-    photoURL: 'https://picsum.photos/seed/cto/200/200',
+    photoURL: 'https://picsum.photos/seed/nipun/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   },
   {
     id: 'f3',
-    name: 'OPERATIONS LEAD',
+    name: 'Princepuneet Singh',
     designation: 'COO',
     bio: 'Ensuring zero-latency production node delivery.',
-    photoURL: 'https://picsum.photos/seed/coo/200/200',
+    photoURL: 'https://picsum.photos/seed/prince/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   }
 ];
