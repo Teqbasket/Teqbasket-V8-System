@@ -72,7 +72,7 @@ export function AssistantCard() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.7 + (i * 0.1), duration: 0.5 }}
-                className="w-full group flex items-center justify-between p-3 bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-apn-cyan/40 rounded-2xl transition-all duration-500 active:scale-[0.98] shadow-lg hover:shadow-[0_0_25px_rgba(13,175,190,0.2)] relative overflow-hidden min-h-[56px]"
+                className="w-full group flex items-center justify-between p-3 bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-apn-cyan/40 rounded-2xl transition-all duration-500 hover:-translate-y-1 active:scale-[0.98] shadow-lg hover:shadow-[0_10px_30px_-10px_rgba(13,175,190,0.3)] relative overflow-hidden min-h-[56px]"
               >
                 {/* Subtle internal shine on hover */}
                 <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/[0.03] to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />

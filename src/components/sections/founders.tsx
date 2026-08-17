@@ -91,7 +91,8 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
         >
           <GlassCard className={cn(
             "group p-5 md:p-6 flex flex-row items-center gap-5 md:gap-6 rounded-[2.5rem] transition-all duration-500 shadow-xl md:shadow-2xl h-auto min-h-0",
-            "bg-background/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 shadow-primary/5"
+            "bg-background/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1 hover:shadow-primary/10 shadow-primary/5",
+            "hover:shadow-[0_10px_30px_-10px_rgba(13,175,190,0.2)]"
           )}>
             {/* 👤 Identity Photo Node */}
             <div className="relative shrink-0">
@@ -110,7 +111,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             {/* 📝 Narrative Node */}
             <div className="flex-1 space-y-1.5 min-w-0">
               <div className="flex flex-col gap-1">
-                <h4 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
+                <h4 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline text-primary dark:text-foreground">
                   {founder.name}
                 </h4>
                 <div className="flex">

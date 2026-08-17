@@ -54,7 +54,7 @@ export function BrandVisual() {
 
       {/* --- PHASE 3: THE LIQUID GLASS CONTAINER --- */}
       <motion.div 
-        whileHover={{ scale: 1.05, rotateY: 8, rotateX: -8 }}
+        whileHover={{ y: -8 }}
         animate={{
           y: [0, -10, 0],
           rotate: [0, 1, -1, 0]
@@ -62,9 +62,7 @@ export function BrandVisual() {
         transition={{ 
           y: { duration: 15, repeat: Infinity, ease: "easeInOut" },
           rotate: { duration: 20, repeat: Infinity, ease: "easeInOut" },
-          scale: { duration: 0.8 },
-          rotateY: { duration: 0.8 },
-          rotateX: { duration: 0.8 }
+          scale: { duration: 0.8 }
         }}
         className="relative z-20 perspective-1000"
       >
@@ -81,9 +79,10 @@ export function BrandVisual() {
           className={cn(
             "relative w-72 h-72 md:w-96 md:h-96",
             "bg-white/40 dark:bg-white/[0.05] backdrop-blur-3xl",
-            "border border-white/40 dark:border-white/15",
+            "border border-white/40 dark:border-white/15 hover:border-primary/40",
             "shadow-[0_50px_100px_-20px_rgba(0,0,0,0.1)] dark:shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]",
-            "flex items-center justify-center group overflow-hidden",
+            "hover:shadow-[0_40px_80px_-20px_rgba(13,175,190,0.3)]",
+            "flex items-center justify-center group overflow-hidden transition-all duration-700",
             "border-t-white/60 dark:border-t-white/30 border-l-white/30",
             "shadow-[inset_0_0_40px_rgba(13,175,190,0.05)] dark:shadow-[inset_0_0_40px_rgba(13,175,190,0.15)]"
           )}
@@ -99,13 +98,13 @@ export function BrandVisual() {
 
           {/* THE APN LOGO NODE */}
           <div className="relative flex flex-col items-center gap-6 z-30">
-            <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-[2.5rem] flex items-center justify-center shadow-2xl shadow-primary/40 group-hover:scale-110 transition-transform duration-700 relative overflow-hidden border border-white/10">
+            <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-[2.5rem] flex items-center justify-center shadow-2xl shadow-primary/40 group-hover:scale-105 transition-transform duration-700 relative overflow-hidden border border-white/10">
                <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent opacity-40" />
                <Cpu className="w-12 h-12 md:w-16 md:h-16 text-white relative z-10" />
             </div>
             
             <div className="text-center space-y-1">
-               <h3 className="font-black text-2xl md:text-3xl tracking-tighter uppercase leading-none font-headline text-primary dark:text-white drop-shadow-sm">APN WebWorks</h3>
+               <h3 className="font-black text-2xl md:text-3xl tracking-tighter uppercase leading-none font-headline text-primary dark:text-white drop-shadow-sm transition-colors group-hover:text-primary">APN WebWorks</h3>
                <p className="text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em]">IT Solutions Mesh</p>
             </div>
           </div>
@@ -117,7 +116,7 @@ export function BrandVisual() {
           </div>
           
           <div className="absolute bottom-12 right-12">
-             <ShieldCheck className="w-8 h-8 text-primary/20 dark:text-white/20 group-hover:opacity-60 transition-opacity drop-shadow-2xl" />
+             <ShieldCheck className="w-8 h-8 text-primary/20 dark:text-white/20 group-hover:opacity-60 group-hover:text-primary transition-all duration-500 drop-shadow-2xl" />
           </div>
         </motion.div>
 
@@ -125,7 +124,7 @@ export function BrandVisual() {
         <motion.div 
           animate={{ y: [0, -12, 0], rotate: [0, 5, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-4 -right-4 p-5 glass-card border-primary/20 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
+          className="absolute -top-4 -right-4 p-5 glass-card border-primary/20 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl hover:scale-110 transition-transform"
         >
            <Zap className="w-6 h-6 text-apn-lime fill-apn-lime drop-shadow-[0_0_10px_rgba(166,212,32,0.4)]" />
         </motion.div>
@@ -133,7 +132,7 @@ export function BrandVisual() {
         <motion.div 
           animate={{ y: [0, 12, 0], rotate: [0, -5, 0] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -bottom-4 -left-4 p-5 glass-card border-primary/20 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl"
+          className="absolute -bottom-4 -left-4 p-5 glass-card border-primary/20 rounded-2xl shadow-2xl z-40 backdrop-blur-2xl hover:scale-110 transition-transform"
         >
            <Globe className="w-6 h-6 text-apn-cyan drop-shadow-[0_0_10px_rgba(13,175,190,0.4)]" />
         </motion.div>
