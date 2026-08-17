@@ -25,9 +25,27 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
+
+  // --- PHASE 1.5: SUBDOMAIN MODE ENFORCEMENT ---
+  // If subdomains are disabled but the user is on one, redirect to root domain equivalent
+  if (!useSubdomains && portal && portal.subdomain !== '') {
+    const targetPath = pathname === '/' ? portal.targetRoute : pathname;
+    const url = request.nextUrl.clone();
+    url.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    url.pathname = targetPath;
+    
+    // Maintain local dev compatibility
+    if (process.env.NODE_ENV !== 'production' && hostname.includes('localhost')) {
+      url.port = '6000';
+    }
+    
+    return NextResponse.redirect(url);
+  }
+
   const isDashboardPath = pathname.startsWith('/dashboard');
-  const isPortalRoot = portal && portal.subdomain !== '' && pathname === '/';
+  const isPortalRoot = useSubdomains && portal && portal.subdomain !== '' && pathname === '/';
 
   // --- PHASE 2: IDENTITY GUARD ---
 
@@ -51,6 +69,14 @@ export async function middleware(request: NextRequest) {
     if (!session) {
       const loginUrl = new URL('/auth/login', request.url);
       
+      // Ensure login is on the root domain if subdomains are off
+      if (!useSubdomains) {
+        loginUrl.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
+        if (process.env.NODE_ENV !== 'production' && hostname.includes('localhost')) {
+          loginUrl.port = '6000';
+        }
+      }
+      
       // Preserve deep-link destination for post-handshake redirection
       const searchParams = request.nextUrl.search;
       const target = pathname + searchParams;
@@ -64,7 +90,7 @@ export async function middleware(request: NextRequest) {
 
   let response: NextResponse;
 
-  // Perform internal rewrite if accessing a portal subdomain root
+  // Perform internal rewrite if accessing a portal subdomain root (and mode is enabled)
   if (isPortalRoot) {
     response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
   } else {

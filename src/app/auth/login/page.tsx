@@ -43,9 +43,10 @@ export default function LoginPage() {
       // Determine if we should perform a "Smart Redirect" to a portal subdomain
       const currentHost = window.location.hostname;
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}` || currentHost === 'localhost';
+      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}` || currentHost === 'localhost' || currentHost === '127.0.0.1';
+      const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
 
-      if (isRoot && (redirect === '/dashboard' || redirect === '/')) {
+      if (useSubdomains && isRoot && (redirect === '/dashboard' || redirect === '/')) {
         const targetPortal = getDefaultPortalForRoles(successData.roles || []);
         if (targetPortal.key !== 'ROOT') {
           const { protocol, host } = window.location;

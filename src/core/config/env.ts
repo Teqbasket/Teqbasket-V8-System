@@ -13,6 +13,7 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_APP_ID: z.string().min(1, "Firebase App ID is required"),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('apnwebworks.ca'),
+  NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE: z.string().optional().default('false'),
 });
 
 const serverEnvSchema = z.object({
@@ -49,6 +50,7 @@ const processEnv = {
   NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+  NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE: process.env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE,
   ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET,
   FIREBASE_ADMIN_PROJECT_ID: process.env.FIREBASE_ADMIN_PROJECT_ID,
   FIREBASE_ADMIN_CLIENT_EMAIL: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,

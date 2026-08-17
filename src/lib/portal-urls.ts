@@ -16,9 +16,9 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
   const isProd = process.env.NODE_ENV === 'production';
   const protocol = isProd ? 'https:' : 'http:';
 
-  // Subdomain resolution: ROOT portal uses Apex domain, others use specific subdomains
-  const subdomainPrefix = portal.subdomain ? `${portal.subdomain}.` : '';
-  
+  // Subdomain mode check
+  const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
+
   // Host resolution: Standardize on root domain or localhost:6000
   let host = rootDomain;
   if (!isProd) {
@@ -26,6 +26,15 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
   }
 
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
+
+  // If subdomains are disabled, or it's the root portal, use path-based routing on root domain
+  if (!useSubdomains || portal.key === 'ROOT' || !portal.subdomain) {
+    // If the path is root (/), we default to the portal's target route for administrative sections
+    const targetPath = (path === '/' && portal.key !== 'ROOT') ? portal.targetRoute : cleanPath;
+    return `${protocol}//${host}${targetPath}`;
+  }
+
+  const subdomainPrefix = `${portal.subdomain}.`;
   return `${protocol}//${subdomainPrefix}${host}${cleanPath}`;
 }
 
