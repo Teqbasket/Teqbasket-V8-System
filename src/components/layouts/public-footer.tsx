@@ -22,6 +22,7 @@ import { GlassSurface } from '@/components/shared/glass';
 /**
  * APN Global Public Footer
  * Synchronized with the CMS registry for real-time identity and contact updates.
+ * Recalibrated for absolute clarity in both Light and Dark themes.
  */
 export function PublicFooter() {
   const { data: config } = useDocMesh<any>('managed_content', 'footer-configuration');
@@ -47,8 +48,9 @@ export function PublicFooter() {
   };
 
   return (
-    <footer className="relative pt-32 pb-12 border-t border-border/30 bg-background/50 backdrop-blur-3xl overflow-hidden">
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-10" />
+    <footer className="relative pt-32 pb-12 border-t border-border/30 bg-background/80 dark:bg-black/40 backdrop-blur-3xl overflow-hidden">
+      {/* Subtle Atmospheric Watermark */}
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-5 dark:opacity-10" />
       
       <div className="max-w-7xl mx-auto px-6 space-y-24">
         {/* Main Grid Mesh */}
@@ -61,8 +63,8 @@ export function PublicFooter() {
                 <Cpu className="text-primary-foreground w-7 h-7" />
               </div>
               <div className="flex flex-col">
-                <span className="font-black text-2xl tracking-tighter leading-none">APN WebWorks</span>
-                <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Ecosystem Hub</span>
+                <span className="font-black text-2xl tracking-tighter leading-none text-foreground font-headline">APN WebWorks</span>
+                <span className="text-[10px] font-black text-primary dark:text-apn-cyan uppercase tracking-[0.3em] mt-1">Ecosystem Hub</span>
               </div>
             </Link>
             <p className="text-base font-medium text-muted-foreground leading-relaxed max-w-sm">
@@ -71,15 +73,14 @@ export function PublicFooter() {
             
             <div className="flex gap-4">
                {['linkedin', 'twitter', 'github'].map((social) => {
-                 const url = config?.socials?.[social];
-                 if (!url) return null;
+                 const url = config?.socials?.[social] || '#';
                  const Icon = social === 'linkedin' ? Linkedin : social === 'twitter' ? Twitter : Github;
                  return (
                    <Link 
                     key={social} 
                     href={url} 
                     target="_blank" 
-                    className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/20 transition-all shadow-sm"
+                    className="w-10 h-10 rounded-xl bg-primary/5 dark:bg-white/5 border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all shadow-sm"
                    >
                      <Icon className="w-4 h-4" />
                    </Link>
@@ -90,11 +91,11 @@ export function PublicFooter() {
 
           {/* Column 2: Ecosystem */}
           <div className="lg:col-span-2 space-y-8">
-            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Ecosystem</h4>
+            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Ecosystem</h4>
             <ul className="space-y-4">
               {FOOTER_LINKS.ecosystem.map((link) => (
                 <li key={link.label}>
-                  <Link href={link.href} className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 group/link">
+                  <Link href={link.href} className="text-sm font-bold text-muted-foreground hover:text-primary transition-all flex items-center gap-2 group/link">
                      {link.label}
                      <ChevronRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover/link:opacity-100 group-hover/link:translate-x-0 transition-all" />
                   </Link>
@@ -105,11 +106,11 @@ export function PublicFooter() {
 
           {/* Column 3: Intelligence */}
           <div className="lg:col-span-2 space-y-8">
-            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Intelligence</h4>
+            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Intelligence</h4>
             <ul className="space-y-4">
               {FOOTER_LINKS.intelligence.map((link) => (
                 <li key={link.label}>
-                  <Link href={link.href} className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 group/link">
+                  <Link href={link.href} className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors">
                      {link.label}
                   </Link>
                 </li>
@@ -119,33 +120,33 @@ export function PublicFooter() {
 
           {/* Column 4: Contact Handshake */}
           <div className="lg:col-span-4 space-y-8">
-            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Technical Discovery</h4>
+            <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Technical Discovery</h4>
             <div className="space-y-6">
               <a href={`mailto:${config?.email || 'hello@apnwebworks.ca'}`} className="flex items-center gap-4 group cursor-pointer">
-                <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:bg-primary/10 transition-all">
+                <div className="w-10 h-10 rounded-xl bg-primary/5 dark:bg-white/5 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
                   <Mail className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-0.5">Email Node</p>
-                   <p className="text-sm font-bold group-hover:text-primary transition-colors">{config?.email || 'hello@apnwebworks.ca'}</p>
+                   <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{config?.email || 'hello@apnwebworks.ca'}</p>
                 </div>
               </a>
               
               <div className="flex items-center gap-4 group cursor-pointer">
-                <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:bg-primary/10 transition-all">
+                <div className="w-10 h-10 rounded-xl bg-primary/5 dark:bg-white/5 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
                   <Globe className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-0.5">Headquarters</p>
-                   <p className="text-sm font-bold">Toronto, Ontario, Canada</p>
+                   <p className="text-sm font-bold text-foreground">Toronto, Ontario, Canada</p>
                 </div>
               </div>
             </div>
             
             <Link href="/bookings/new">
-               <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-center justify-between hover:bg-primary/10 transition-all">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">Initialize Audit</span>
-                  <ArrowUpRight className="w-4 h-4 text-primary" />
+               <div className="p-4 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/20 flex items-center justify-between hover:bg-primary/10 dark:hover:bg-primary/20 transition-all cursor-pointer group">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">Initialize Technical Audit</span>
+                  <ArrowUpRight className="w-4 h-4 text-primary group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                </div>
             </Link>
           </div>
@@ -153,7 +154,7 @@ export function PublicFooter() {
 
         {/* Lower Sub-Footer Mesh */}
         <div className="pt-16 border-t border-border/20 flex flex-col md:flex-row justify-between items-center gap-10">
-           <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] order-2 md:order-1">
+           <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] order-2 md:order-1 text-center md:text-left">
              &copy; {new Date().getFullYear()} APN GLOBAL • FORENSIC BUSINESS OS • ALL RIGHTS RESERVED
            </p>
            
@@ -169,9 +170,9 @@ export function PublicFooter() {
              ))}
            </div>
 
-           <div className="order-3 flex items-center gap-3 px-4 py-2 bg-secondary/10 rounded-full border border-border/50 select-none opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0 transition-all">
-              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-              <span className="text-[8px] font-black uppercase tracking-[0.3em]">Identity Protected Mesh</span>
+           <div className="order-3 flex items-center gap-3 px-5 py-2.5 bg-secondary/10 dark:bg-white/5 rounded-full border border-border/50 select-none opacity-60 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-500">
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              <span className="text-[8px] font-black uppercase tracking-[0.3em] text-foreground">Identity Protected Mesh</span>
            </div>
         </div>
       </div>
