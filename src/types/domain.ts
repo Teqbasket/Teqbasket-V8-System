@@ -474,7 +474,26 @@ export type HeroAnimationPreset =
   | 'NETWORK_NODE_ORBIT'
   | 'CYBER_RIBBON'
   | 'ENERGY_RING_STACK'
-  | 'PIXEL_STREAM';
+  | 'PIXEL_STREAM'
+  | 'GLOBAL_CONNECT'
+  | 'DIGITAL_SENTINEL'
+  | 'QUANTUM_ORBIT'
+  | 'MATRIX_GRID'
+  | 'STAR_STREAKS'
+  | 'PULSE_RADAR'
+  | 'FLOATING_LAYERS'
+  | 'HEX_SHIELD'
+  | 'DATA_RAIN'
+  | 'LIQUID_METAL'
+  | 'GEOMETRIC_CORE'
+  | 'WAVE_INTERFERENCE'
+  | 'ENGINE_V8'
+  | 'SATELLITE_SWARM'
+  | 'FIBER_OPTIC'
+  | 'CIRCUIT_PATH'
+  | 'HOLOGRAM_HUD'
+  | 'SONAR_SCAN'
+  | 'PARTICLE_STORM';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
