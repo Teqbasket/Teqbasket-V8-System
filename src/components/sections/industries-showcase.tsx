@@ -1,160 +1,143 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
 import { 
-  Briefcase, 
-  ChevronRight, 
-  ArrowRight, 
-  ShieldCheck, 
-  Info,
-  Zap,
-  Target,
-  Building2,
-  Stethoscope,
-  ShoppingCart,
-  GraduationCap,
-  Hammer
+  HeartPulse, 
+  Scale, 
+  Home, 
+  ShoppingCart, 
+  HardHat, 
+  Factory, 
+  Truck, 
+  Utensils, 
+  GraduationCap, 
+  Flower2, 
+  Landmark, 
+  Droplets,
+  ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassSurface } from '@/components/shared/glass';
-import { Badge } from '@/components/ui/badge';
-import type { ManagedContentNode } from '@/types/domain';
+import { GlassCard } from '@/components/shared/glass';
 
-const ICON_MAP: Record<string, any> = {
-  Building2, Stethoscope, ShoppingCart, GraduationCap, Hammer, Briefcase, Zap, Target
-};
+/**
+ * APN Industries Mesh - High Fidelity Reconstruction
+ * Matches the 12-node grid from the provided design.
+ */
 
-interface IndustriesShowcaseProps {
-  industries: ManagedContentNode[];
-}
+const INDUSTRY_VERTICALS = [
+  { 
+    title: 'HEALTHCARE & MEDICAL', 
+    desc: 'Patient portals, appointment systems, and data management.', 
+    icon: HeartPulse 
+  },
+  { 
+    title: 'LEGAL & LAW FIRMS', 
+    desc: 'Professional websites, client portals, and case management.', 
+    icon: Scale 
+  },
+  { 
+    title: 'REAL ESTATE', 
+    desc: 'Property listings, advanced search, and lead management.', 
+    icon: Home 
+  },
+  { 
+    title: 'RETAIL & ECOMMERCE', 
+    desc: 'Online stores, inventory management, and secure payments.', 
+    icon: ShoppingCart 
+  },
+  { 
+    title: 'CONSTRUCTION & CONTRACTORS', 
+    desc: 'Project showcases, quote requests, and lead generation.', 
+    icon: HardHat 
+  },
+  { 
+    title: 'MANUFACTURING & INDUSTRY', 
+    desc: 'Custom solutions for production, supply chain and automation.', 
+    icon: Factory 
+  },
+  { 
+    title: 'TRANSPORTATION & LOGISTICS', 
+    desc: 'Fleet management, shipment tracking, and route optimization.', 
+    icon: Truck 
+  },
+  { 
+    title: 'RESTAURANTS & FOOD SERVICES', 
+    desc: 'Online ordering, table reservations, and digital menus.', 
+    icon: Utensils 
+  },
+  { 
+    title: 'EDUCATION & TRAINING', 
+    desc: 'LMS platforms, online courses, and student portals.', 
+    icon: GraduationCap 
+  },
+  { 
+    title: 'BEAUTY & WELLNESS', 
+    desc: 'Salon & spa websites, appointment booking, and loyalty.', 
+    icon: Flower2 
+  },
+  { 
+    title: 'FINANCIAL SERVICES & INSURANCE', 
+    desc: 'Secure websites, client portals, and tracking solutions.', 
+    icon: Landmark 
+  },
+  { 
+    title: 'CLEANING SERVICES', 
+    desc: 'Service booking, index quotes, and staff management.', 
+    icon: Droplets 
+  }
+];
 
-export function IndustriesShowcase({ industries }: IndustriesShowcaseProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const hoverTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const handleMouseEnter = (id: string) => {
-    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
-    hoverTimeout.current = setTimeout(() => {
-      setHoveredId(id);
-    }, 300);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
-    setHoveredId(null);
-  };
-
-  const handleTouch = (id: string) => {
-    setActiveId(activeId === id ? null : id);
-  };
-
-  if (industries.length === 0) return null;
-
+export function IndustriesShowcase() {
   return (
-    <section className="py-32 relative overflow-hidden" id="industries-mesh">
-      <div className="max-w-7xl mx-auto px-6 space-y-20">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row items-end justify-between gap-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em]">
-               <Briefcase className="w-3 h-3" /> Strategic Verticals
-            </div>
-            <h2 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Industries We Improve</h2>
-          </div>
-          <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">
-            High-fidelity technical discovery and operational stabilization for global market sectors.
-          </p>
+    <section className="py-24 relative overflow-hidden" id="industries">
+      <div className="max-w-[1440px] mx-auto px-6">
+        
+        {/* Header Node */}
+        <div className="text-center space-y-4 mb-20 animate-fade-in-up">
+           <p className="text-[10px] font-black uppercase tracking-[0.5em] text-apn-lime">
+              INDUSTRIES WE EMPOWER
+           </p>
+           <h2 className="text-3xl md:text-5xl font-black italic tracking-tighter text-white uppercase leading-tight max-w-4xl mx-auto">
+              POWERING GROWTH AND SUCCESS FOR BUSINESSES IN EVERY INDUSTRY.
+           </h2>
         </div>
 
         {/* Industry Grid Mesh */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {industries.map((industry) => {
-            const IconComp = ICON_MAP[industry.icon || 'Briefcase'] || Briefcase;
-            const isHovered = hoveredId === industry.id;
-            const isActive = activeId === industry.id;
-            const capabilities = (industry.metadata?.capabilities as string[]) || [];
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
+          {INDUSTRY_VERTICALS.map((item, idx) => (
+            <motion.div
+              key={item.title}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05, duration: 0.5 }}
+              viewport={{ once: true }}
+            >
+              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-[#051124]/40 border-white/5 hover:border-primary/30 hover:bg-primary/5 transition-all duration-500 shadow-xl">
+                {/* 🌀 Icon Node */}
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-all duration-500">
+                  <item.icon className="w-6 h-6 text-primary" />
+                </div>
 
-            return (
-              <div 
-                key={industry.id} 
-                className="relative perspective-1000"
-                onMouseEnter={() => handleMouseEnter(industry.id)}
-                onMouseLeave={handleMouseLeave}
-                onClick={() => handleTouch(industry.id)}
-              >
-                <GlassCard className={cn(
-                  "p-10 h-full flex flex-col border-primary/5 hover:border-primary/20 transition-all duration-700 cursor-pointer",
-                  (isHovered || isActive) ? "shadow-primary/10 -translate-y-2" : ""
-                )}>
-                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-8 bg-primary/5 shadow-inner border border-primary/10">
-                    <IconComp className="w-7 h-7 text-primary" />
-                  </div>
+                {/* 📝 Narrative Node */}
+                <div className="space-y-3 flex-1">
+                  <h3 className="text-[11px] font-black uppercase tracking-widest text-white leading-tight">
+                    {item.title}
+                  </h3>
+                  <p className="text-[10px] font-medium text-white/40 leading-relaxed max-w-[160px] mx-auto">
+                    {item.desc}
+                  </p>
+                </div>
 
-                  <div className="space-y-4 flex-1">
-                    <h3 className="text-2xl font-black tracking-tight">{industry.title}</h3>
-                    <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">
-                      {industry.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-8 mt-8 border-t border-border/10 flex items-center justify-between">
-                    <Link href={`/industries/${industry.slug}`} className="text-[9px] font-black uppercase tracking-[0.2em] text-primary hover:gap-3 transition-all flex items-center gap-2">
-                       Explore Vertical <ArrowRight className="w-3 h-3" />
-                    </Link>
-                    <ShieldCheck className={cn("w-5 h-5 transition-all duration-500", (isHovered || isActive) ? "text-primary opacity-100" : "text-primary/10")} />
-                  </div>
-
-                  {/* Desktop Hover Detail Popover */}
-                  <AnimatePresence>
-                    {(isHovered || isActive) && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute z-[60] top-0 left-0 w-full h-full p-8 pointer-events-none"
-                      >
-                         <GlassSurface intensity="high" className="w-full h-full p-8 flex flex-col justify-between border-primary/30 shadow-2xl bg-background/95">
-                            <div className="space-y-6">
-                               <div className="space-y-2">
-                                  <Badge variant="outline" className="text-[8px] font-black tracking-[0.2em] text-primary border-primary/30">SECTOR CAPABILITIES</Badge>
-                                  <h4 className="text-lg font-black tracking-tight leading-none">{industry.title} Node</h4>
-                               </div>
-                               <div className="space-y-3">
-                                  {capabilities.length > 0 ? capabilities.map((cap, i) => (
-                                    <div key={i} className="flex items-center gap-3">
-                                       <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                       <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-wide">{cap}</span>
-                                    </div>
-                                  )) : (
-                                    <p className="text-[10px] font-medium text-muted-foreground italic">Technical discovery in progress...</p>
-                                  )}
-                               </div>
-                            </div>
-                            <div className="flex items-center gap-3 text-[8px] font-black uppercase tracking-widest text-primary/60">
-                               <Zap className="w-3 h-3" /> Operational Stabilization Mesh
-                            </div>
-                         </GlassSurface>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </GlassCard>
-              </div>
-            );
-          })}
+                {/* 🔘 Interactive Gateway Node */}
+                <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-primary/20 group-hover:border-primary/40 transition-all duration-500">
+                   <ArrowUpRight className="w-3.5 h-3.5 text-white/20 group-hover:text-primary transition-colors" />
+                </div>
+              </GlassCard>
+            </motion.div>
+          ))}
         </div>
 
-        {/* Global Catalog Link */}
-        <div className="flex justify-center pt-10">
-          <Link href="/industries">
-             <button className="inline-flex items-center gap-4 px-10 py-4 bg-secondary/10 hover:bg-secondary/20 border border-border/50 rounded-2xl text-[10px] font-black uppercase tracking-[0.4em] transition-all group">
-                Browse Full Industry Registry
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />
-             </button>
-          </Link>
-        </div>
       </div>
     </section>
   );

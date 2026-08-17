@@ -25,11 +25,6 @@ export default function Home() {
     [where('category', '==', 'SYSTEM'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
   );
 
-  const { data: industries } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [where('category', '==', 'INDUSTRY'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
-  );
-
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
 
   const { data: requirements } = useQueryMesh<ManagedContentNode>(
@@ -76,6 +71,9 @@ export default function Home() {
         
         {/* --- INNOVATION HUB --- */}
         <CoreCapabilities />
+
+        {/* --- INDUSTRIES WE EMPOWER --- */}
+        <IndustriesShowcase />
       </div>
 
       {loadingSystems ? (
@@ -85,8 +83,6 @@ export default function Home() {
       )}
 
       <AssistantOrbit config={assistantData as any} services={services} />
-
-      <IndustriesShowcase industries={industries} />
 
       <ProjectsShowcase 
         recentProjects={eligibleProjects.recent} 
