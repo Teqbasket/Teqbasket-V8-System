@@ -51,6 +51,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'AI_PULSE_CORE': return <AIPulseCore speed={speed} scale={intensity} />;
       case 'NETWORK_NODE_ORBIT': return <NetworkNodeOrbit speed={speed} scale={intensity} />;
       case 'CYBER_RIBBON': return <CyberRibbon speed={speed} scale={intensity} />;
+      case 'ENERGY_RING_STACK': return <EnergyRingStack speed={speed} scale={intensity} />;
       default: return <BrandVisual />;
     }
   };
@@ -912,6 +913,53 @@ function CyberRibbon({ speed, scale }: { speed: number, scale: number }) {
           style={{ strokeDasharray: '4, 12' }}
         />
       </motion.svg>
+    </div>
+  );
+}
+
+/**
+ * PRESET 14: ENERGY RING STACK
+ */
+function EnergyRingStack({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center perspective-1000">
+      {/* 🌌 Foundation Atmospheric Node */}
+      <motion.div
+        className="absolute w-[400px] h-[400px] bg-apn-navy/15 blur-[120px] rounded-full"
+        animate={{ opacity: [0.1, 0.25, 0.1] }}
+        transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      <div className="relative flex flex-col items-center justify-center space-y-[-110px] preserve-3d">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <motion.div
+            key={i}
+            className={cn(
+              "w-64 h-64 md:w-80 md:h-80 rounded-full border-2 border-dashed shadow-2xl",
+              i % 2 === 0 ? "border-apn-cyan/25" : "border-apn-lime/25"
+            )}
+            animate={{
+              rotateZ: i % 2 === 0 ? 360 : -360,
+              y: [i * 10, i * 10 - 30, i * 10],
+              rotateX: [60, 65, 60],
+              scale: [1, 1.05, 1],
+              opacity: [0.4, 0.6, 0.4]
+            }}
+            transition={{
+              rotateZ: { duration: (30 + i * 10) / speed, repeat: Infinity, ease: "linear" },
+              y: { duration: (6 + i) / speed, repeat: Infinity, ease: "easeInOut" },
+              rotateX: { duration: 8 / speed, repeat: Infinity, ease: "easeInOut" },
+              scale: { duration: 10 / speed, repeat: Infinity, ease: "easeInOut" },
+              opacity: { duration: 4 / speed, repeat: Infinity, ease: "easeInOut" }
+            }}
+            style={{
+              boxShadow: i % 2 === 0 
+                ? '0 0 30px hsla(var(--apn-cyan), 0.05)' 
+                : '0 0 30px hsla(var(--apn-lime), 0.05)'
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

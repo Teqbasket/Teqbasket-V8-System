@@ -214,5 +214,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: false,
     supportsParticles: false,
     supportsGlow: true
+  },
+  {
+    id: 'ENERGY_RING_STACK',
+    name: 'Energy Ring Stack',
+    description: 'Vertical stack of rotating energy rings with alternating highlights.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Layers',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: false,
+    supportsGlow: true
   }
 ];
