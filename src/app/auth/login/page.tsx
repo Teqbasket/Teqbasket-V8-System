@@ -8,7 +8,7 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 import { env } from '@/core/config/env';
