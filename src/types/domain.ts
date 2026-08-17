@@ -120,6 +120,7 @@ export interface HREmployeeProfile extends BaseEntity {
   phone?: string;
   department: string;
   role: string; // Job Title
+  rank?: string; // Grade or Rank
   employmentType: EmploymentType;
   startDate: any; // Join Date
   probationEndDate?: any;

@@ -28,7 +28,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
-    const employeeId = generateAPNId('DOC', serial).replace('DOC', 'EMP'); 
+    const employeeId = generateAPNId('CL', serial).replace('CL', 'EMP'); 
 
     // Split name into first/last for the master registry
     const nameParts = (userData.name || userData.displayName || 'Unnamed Officer').split(' ');
@@ -47,6 +47,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       officialEmail: userData.email,
       department: userData.department || 'GENERAL_OPS',
       role: userData.designation || 'AGENT',
+      rank: userData.rank || 'OFFICER',
       employmentType: userData.employmentType || 'FULL_TIME',
       startDate: timestamp,
       contractStatus: 'ACTIVE',

@@ -44,7 +44,9 @@ import {
   Lock,
   Phone,
   Target,
-  ListTodo
+  ListTodo,
+  Contact,
+  Printer
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -72,6 +74,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { TeamIdCard } from '@/components/team/team-id-card';
 import type { HREmployeeProfile } from '@/types/domain';
 
 export default function EmployeeHRDetail() {
@@ -171,6 +174,7 @@ export default function EmployeeHRDetail() {
 
   const tabs = [
     { id: 'overview', label: 'Master Profile', icon: User },
+    { id: 'card', label: 'Digital ID Card', icon: Contact },
     { id: 'employment', label: 'Employment', icon: Briefcase },
     { id: 'attendance', label: 'Attendance', icon: HeartPulse },
     { id: 'leave', label: 'Leave', icon: Calendar },
@@ -345,6 +349,24 @@ export default function EmployeeHRDetail() {
                </GlassCard>
             </div>
           </div>
+        </TabsContent>
+
+        <TabsContent value="card" className="animate-fade-in-up space-y-12 flex flex-col items-center">
+           <div className="text-center space-y-4 max-w-xl">
+              <h3 className="text-3xl font-black tracking-tight">Identity Token</h3>
+              <p className="text-muted-foreground font-medium">Professional identification node forensicially linked to the corporate registry.</p>
+           </div>
+           
+           <TeamIdCard profile={hrProfile} />
+
+           <div className="flex gap-4">
+              <Button variant="outline" className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest" onClick={() => window.print()}>
+                 <Printer className="w-4 h-4" /> Print Artifact
+              </Button>
+              <Button className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest shadow-2xl">
+                 <Download className="w-4 h-4" /> Export Digital Node
+              </Button>
+           </div>
         </TabsContent>
 
         <TabsContent value="attendance" className="animate-fade-in-up space-y-8">
