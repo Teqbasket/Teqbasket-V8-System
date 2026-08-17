@@ -8,6 +8,7 @@ import { HeroSection } from '@/components/sections/hero';
 import { CoreCapabilities } from '@/components/sections/core-capabilities';
 import { FoundersSection } from '@/components/sections/founders';
 import { StatsBar } from '@/components/sections/stats-bar';
+import { ToolsMarquee } from '@/components/sections/tools-marquee';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
@@ -67,6 +68,7 @@ export default function Home() {
         <HeroSection data={heroData as any} />
         <CoreCapabilities />
         <FoundersSection founders={leadership} loading={loadingLeadership} />
+        <ToolsMarquee />
         <StatsBar />
       </div>
 
