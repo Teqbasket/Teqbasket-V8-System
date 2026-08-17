@@ -15,12 +15,12 @@ export function AssistantCard() {
     <motion.div 
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
-      className="w-full max-w-[400px] glass-card bg-[#05162d]/90 border-white/10 rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.6)]"
+      className="w-full max-w-[400px] glass-card bg-[#05162d]/95 border-white/20 rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.7)]"
     >
       <div className="p-8 space-y-6">
         {/* Header Node */}
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20 border border-white/10">
+          <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20 border border-white/20">
             <User className="w-6 h-6 text-white" />
           </div>
           <div className="space-y-0.5">
@@ -49,13 +49,13 @@ export function AssistantCard() {
           ].map((node) => (
             <button
               key={node.label}
-              className="w-full group flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/20 rounded-xl transition-all duration-300"
+              className="w-full group flex items-center justify-between p-4 bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/30 rounded-xl transition-all duration-300"
             >
               <div className="flex items-center gap-3">
-                <node.icon className="w-4 h-4 text-white/60 group-hover:text-primary transition-colors" />
-                <span className="text-[9px] font-black text-white/80 group-hover:text-white uppercase tracking-widest">{node.label}</span>
+                <node.icon className="w-4 h-4 text-white group-hover:text-primary transition-colors" />
+                <span className="text-[9px] font-black text-white group-hover:text-white uppercase tracking-widest">{node.label}</span>
               </div>
-              <ChevronRight className="w-3 h-3 text-white/40 group-hover:text-white group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="w-3 h-3 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
             </button>
           ))}
         </div>
