@@ -40,11 +40,17 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             <div className="space-y-4">
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] text-foreground font-headline">
                 <span className="drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
-                  We Build Powerful Digital Solutions
+                  We Build 
+                </span>
+                <span className="text-apn-cyan drop-shadow-[0_2px_15px_rgba(13,175,190,0.25)]">
+                  {" "}Powerful Digital Solutions
                 </span>
                 <br className="hidden sm:block" />
+                <span className="drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+                  For 
+                </span>
                 <span className="text-apn-lime italic drop-shadow-[0_2px_15px_rgba(166,212,32,0.35)]">
-                  For Growing Businesses
+                  {" "}Growing Businesses
                 </span>
               </h1>
               
