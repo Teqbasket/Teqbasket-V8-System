@@ -9,7 +9,8 @@ import {
   Menu,
   X,
   User,
-  Zap
+  Zap,
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassNav, GlassButton } from '@/components/shared/glass';
@@ -19,7 +20,7 @@ import { CurrencySelector } from '@/components/pricing/currency-selector';
 
 /**
  * APN Public Layout Shell
- * Includes the clinical Dark/Light mode toggle and global currency mesh.
+ * High-fidelity navigation ribbon with theme-aware synchronization.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -48,79 +49,131 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
 
       {/* NAVIGATION RIBBON */}
       <GlassNav className={cn(
-        "px-6 h-16 flex items-center justify-between border-t-0 border-x-0 transition-all duration-500",
-        isScrolled ? "bg-background/80 backdrop-blur-2xl shadow-xl border-border/20" : "bg-transparent border-transparent"
+        "px-6 h-20 flex items-center justify-between border-t-0 border-x-0 transition-all duration-500",
+        isScrolled ? "bg-background/90 backdrop-blur-2xl shadow-2xl border-border/20 py-4" : "bg-transparent border-transparent py-6"
       )}>
         <div className="max-w-[1400px] mx-auto w-full flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-all">
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-500 shadow-primary/20">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
-            <span className="font-black text-xl tracking-tighter leading-none hidden md:block">APN</span>
+            <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground">APN</span>
           </Link>
           
-          <div className="hidden xl:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link 
-                key={link.label} 
-                href={link.href} 
-                className={cn(
-                  "text-[9px] font-black uppercase tracking-widest transition-all",
-                  pathname === link.href ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden xl:flex items-center gap-10">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link 
+                  key={link.label} 
+                  href={link.href} 
+                  className={cn(
+                    "relative text-[10px] font-black uppercase tracking-widest transition-all duration-300 py-2",
+                    isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-primary rounded-full animate-in fade-in zoom-in duration-500" />
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-4">
+          <div className="flex items-center gap-2 lg:gap-4">
+            <div className="hidden sm:flex items-center gap-2 lg:gap-4">
               <ThemeToggle />
-              <div className="h-6 w-[1px] bg-border/40 mx-2" />
+              <div className="h-6 w-[1px] bg-border/40 mx-1 lg:mx-2" />
               <CurrencySelector />
               
               <Link href="/auth/login">
-                <GlassButton className="px-5 h-10 bg-secondary/50 text-foreground border-border/40 text-[9px] gap-2 rounded-xl">
+                <GlassButton className="px-5 h-11 bg-secondary/30 text-foreground border-border/40 text-[10px] font-black gap-2 rounded-xl hover:bg-secondary/50">
                   <User className="w-3.5 h-3.5" />
                   Portal
                 </GlassButton>
               </Link>
 
               <Link href="/bookings/new">
-                <GlassButton className="px-6 h-10 bg-primary text-primary-foreground border-primary shadow-2xl text-[9px] gap-2 rounded-xl">
+                <GlassButton className="px-6 h-11 bg-primary text-primary-foreground border-primary shadow-2xl shadow-primary/20 text-[10px] font-black gap-2 rounded-xl">
                   Get a Quote
                   <Zap className="w-3.5 h-3.5 fill-current" />
                 </GlassButton>
               </Link>
             </div>
             
-            <button className="xl:hidden p-2" onClick={() => setMobileMenuOpen(true)}>
-              <Menu className="text-foreground" />
+            <button 
+              className="xl:hidden p-2 rounded-xl hover:bg-secondary/50 transition-colors" 
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open mobile menu"
+            >
+              <Menu className="w-6 h-6 text-foreground" />
             </button>
           </div>
         </div>
       </GlassNav>
 
+      {/* MOBILE DRAWER */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[150] bg-background p-8 flex flex-col gap-8 animate-fade-in-up">
+        <div className="fixed inset-0 z-[200] bg-background/95 backdrop-blur-2xl p-8 flex flex-col gap-10 animate-fade-in-up">
+          <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
+          
           <div className="flex justify-between items-center">
-            <span className="font-black text-2xl tracking-tighter text-gradient">APN OS</span>
-            <button onClick={() => setMobileMenuOpen(false)}><X className="w-8 h-8" /></button>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+                <Cpu className="text-primary-foreground w-6 h-6" />
+              </div>
+              <span className="font-black text-2xl tracking-tighter text-foreground uppercase">APN OS</span>
+            </div>
+            <button 
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-3 bg-secondary/50 rounded-2xl border border-border/40"
+            >
+              <X className="w-8 h-8 text-foreground" />
+            </button>
           </div>
-          <nav className="flex flex-col gap-6">
-            {navLinks.map((link) => (
-              <Link key={link.label} href={link.href} onClick={() => setMobileMenuOpen(false)} className="text-4xl font-black tracking-tighter hover:text-primary transition-colors">{link.label}</Link>
-            ))}
+
+          <nav className="flex flex-col gap-4">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link 
+                  key={link.label} 
+                  href={link.href} 
+                  onClick={() => setMobileMenuOpen(false)} 
+                  className={cn(
+                    "text-5xl font-black tracking-tighter transition-all duration-300",
+                    isActive ? "text-primary translate-x-2" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
-          <div className="mt-auto pt-8 border-t border-border/20 flex flex-col gap-6">
-             <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Theme Protocol</span>
+
+          <div className="mt-auto pt-10 border-t border-border/20 flex flex-col gap-6">
+             <div className="flex items-center justify-between p-4 bg-secondary/20 rounded-[2rem] border border-border/40">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Ecosystem Protocol</p>
+                  <p className="text-xs font-bold text-foreground">Theme Selection</p>
+                </div>
                 <ThemeToggle />
              </div>
-             <Link href="/bookings/new" className="w-full">
-                <Button className="w-full h-14 rounded-2xl">Get a Quote</Button>
-             </Link>
+             
+             <div className="grid grid-cols-2 gap-4">
+                <Link href="/auth/login" className="w-full">
+                  <Button variant="outline" className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest">Portal Entry</Button>
+                </Link>
+                <Link href="/bookings/new" className="w-full">
+                  <Button className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest shadow-2xl">Get a Quote</Button>
+                </Link>
+             </div>
+             
+             <div className="flex items-center justify-center gap-3 opacity-40">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                <span className="text-[8px] font-black uppercase tracking-[0.4em] text-foreground">Identity Protected Mesh</span>
+             </div>
           </div>
         </div>
       )}
