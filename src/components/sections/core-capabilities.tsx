@@ -97,7 +97,7 @@ export function CoreCapabilities() {
            <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground/60">
               INNOVATION HUB
            </p>
-           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none">
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
               CORE CAPABILITIES
            </h2>
         </div>

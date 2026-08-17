@@ -98,7 +98,7 @@ export function IndustriesShowcase() {
            <p className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">
               INDUSTRIES WE EMPOWER
            </p>
-           <h2 className="text-3xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto">
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto font-headline">
               POWERING GROWTH AND SUCCESS FOR BUSINESSES IN EVERY INDUSTRY.
            </h2>
         </div>

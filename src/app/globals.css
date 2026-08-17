@@ -10,15 +10,12 @@
     --apn-lime: 75 74% 48%;    /* #A6D420 */
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
-    /* Soft off-white page background */
     --background: 210 40% 98%;
-    /* Dense Navy for high-contrast headings */
     --foreground: 212 82% 10%; 
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
 
-    /* Soft slate for section dividers and alternate backgrounds */
     --secondary: 214 32% 91%;
     --secondary-foreground: 212 82% 10%;
 
@@ -38,14 +35,12 @@
     --destructive-foreground: 210 40% 98%;
 
     --muted: 214 32% 88%;
-    /* Professional charcoal-navy for readable body text */
     --muted-foreground: 215 25% 27%; 
 
     --border: 214 32% 82%;
     --input: 214 32% 85%;
     --ring: var(--apn-navy);
 
-    /* Pure white cards for elevation pop */
     --card: 0 0% 100%;
     --card-foreground: 212 82% 10%;
 
@@ -58,14 +53,12 @@
 
   .dark {
     /* --- DARK MODE MESH (Technical Discovery Redesign) --- */
-    /* Deep Professional Dark Background */
     --background: 222 47% 2%;
     --foreground: 210 40% 98%;
     
     --primary: 212 82% 40%; 
     --primary-foreground: 210 40% 98%;
 
-    /* Lighter layer for sections and inputs */
     --secondary: 222 47% 10%;
     --secondary-foreground: 210 40% 98%;
 
@@ -75,16 +68,13 @@
     --success: 75 74% 52%;
     --success-foreground: 222 47% 2%;
 
-    /* Muted nodes for separation */
     --muted: 222 47% 14%;
     --muted-foreground: 215 20% 70%;
 
-    /* Subtle borders */
     --border: 222 47% 12% / 0.8;
     --input: 222 47% 12%;
     --ring: 185 87% 50%;
 
-    /* Cards slightly lighter than background */
     --card: 222 47% 6%;
     --card-foreground: 210 40% 98%;
 
@@ -115,8 +105,18 @@
     @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    @apply text-foreground font-black tracking-tight;
+  /* --- TYPOGRAPHY HIERARCHY KERNEL --- */
+  h1 {
+    @apply text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[0.95] font-headline text-foreground;
+  }
+  h2 {
+    @apply text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[1.1] font-headline text-foreground;
+  }
+  h3 {
+    @apply text-xl sm:text-2xl font-black tracking-tight leading-tight text-foreground;
+  }
+  h4 {
+    @apply text-base sm:text-lg font-black tracking-tight leading-snug text-foreground;
   }
 }
 

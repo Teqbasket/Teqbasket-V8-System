@@ -202,7 +202,7 @@ export function PricingShowcase() {
         
         {/* Header Node */}
         <div className="text-center space-y-4 animate-fade-in-up">
-           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none">
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
               WEBSITE PACKAGES
            </h2>
            <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">
@@ -223,7 +223,7 @@ export function PricingShowcase() {
                  <div className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-[10px]">
                     {pkg.number}
                  </div>
-                 <h3 className="font-black text-[10px] uppercase tracking-widest truncate">{pkg.title}</h3>
+                 <h3 className="font-black text-[10px] uppercase tracking-widest truncate leading-none">{pkg.title}</h3>
               </div>
 
               {/* Price Content Node */}

@@ -32,7 +32,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-foreground">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-foreground font-headline">
               <span>We Build Powerful</span>
               <span>Digital Solutions For</span>
               <span className="text-apn-lime italic mt-2">Growing Businesses</span>

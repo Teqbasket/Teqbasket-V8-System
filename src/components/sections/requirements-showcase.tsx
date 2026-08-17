@@ -40,7 +40,7 @@ export function RequirementsShowcase() {
         
         {/* Header Node */}
         <div className="text-center space-y-6 mb-20 animate-fade-in-up">
-           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none">
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
               WHAT WE NEED TO GET STARTED
            </h2>
            <p className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
