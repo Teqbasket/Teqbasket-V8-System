@@ -103,8 +103,14 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
   // 1. Clinical Normalization: Lowercase and strip port identifiers (e.g. :3000, :6000)
   const host = hostname.split(':')[0].toLowerCase();
   
-  // 2. Root/Origin Node Detection (Support Apex and WWW)
-  if (host === rootDomain || host === `www.${rootDomain}`) {
+  // 2. Root/Origin Node Detection (Support Apex, WWW, and Localhost Testing)
+  if (
+    host === rootDomain || 
+    host === `www.${rootDomain}` || 
+    host === 'localhost' || 
+    host === '127.0.0.1' || 
+    host === '0.0.0.0'
+  ) {
     return PORTALS.ROOT;
   }
 
@@ -126,7 +132,6 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
   
   // --- FUTURE SUBDOMAIN EXPANSION NODE ---
   // If no system portal matches, we assume a potential Personal Portal (employeeId.apn...)
-  // This is where we will hook into the dynamic profile lookupmesh.
   if (!portal && subdomain.startsWith('apn-emp-')) {
     return {
       ...PORTALS.PERSONAL,

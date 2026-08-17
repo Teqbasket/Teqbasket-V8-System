@@ -76,9 +76,14 @@ export function isSafeRedirect(url: string | null): boolean {
     const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
     const hostname = parsed.hostname.toLowerCase();
     
-    // In development, we allow local variations
+    // In development, we allow local variations and workstation proxy nodes
     if (process.env.NODE_ENV !== 'production') {
-      return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname.includes('cloudworkstations.dev');
+      return (
+        hostname === 'localhost' || 
+        hostname === '127.0.0.1' || 
+        hostname === '0.0.0.0' || 
+        hostname.includes('cloudworkstations.dev')
+      );
     }
     
     const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;

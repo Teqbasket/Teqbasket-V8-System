@@ -36,13 +36,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
      * portal subdomains for staff.
      */
     if (!portal) {
-      const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
+      /**
+       * STABILIZATION REDIRECT:
+       * During development (localhost), we avoid hardcoded production URLs 
+       * to prevent unauthorized cross-domain navigation.
+       */
+      const isProd = process.env.NODE_ENV === 'production';
+      const rootUrl = isProd 
+        ? `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`
+        : '/dashboard';
+        
       redirect(rootUrl);
     }
   }
 
   // 3. Clinical Permission Audit
-  // If the user is accessing via a specific portal subdomain, verify their authorization mesh.
   if (portal && portal.requiredPermission) {
     const isAuthorized = await verifyPermission(uid, portal.requiredPermission);
 
@@ -68,15 +76,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       /**
        * AUTHORIZATION Terminus:
-       * Reject access and redirect to the general hub or the correct portal.
+       * Reject access and redirect to the general hub.
        */
-      if (hostname?.includes(portal.subdomain)) {
-         // If they were on a restricted subdomain, move them back to the base root dashboard
-         const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/dashboard`;
-         redirect(rootUrl);
-      } else {
-         redirect('/dashboard');
-      }
+      redirect('/dashboard');
     }
   }
 
