@@ -111,6 +111,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'GLASS_ORB',
+    name: 'Strategic Glass Orb',
+    description: 'Transparent glossy orb with navy interior and lime edge accents.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Orbit',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: false,
+    supportsGlow: true
+  },
+  {
     id: 'ORBITAL_VORTEX',
     name: 'Orbital Vortex',
     description: 'Technical sentinels in a rhythmic gravitational sweep.',

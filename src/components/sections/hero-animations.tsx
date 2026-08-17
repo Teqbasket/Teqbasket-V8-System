@@ -42,6 +42,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'DIGITAL_NETWORK_MESH': return <DigitalNetworkMesh speed={speed} scale={intensity} />;
       case 'FLOATING_TECH_PARTICLES': return <FloatingTechParticles speed={speed} scale={intensity} />;
       case 'NEON_ENERGY_WAVES': return <NeonEnergyWaves speed={speed} scale={intensity} />;
+      case 'GLASS_ORB': return <GlassOrb speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -64,6 +65,60 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
         transition={{ duration: 0.5 }}
       >
         {renderPreset()}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 07: GLASS ORB
+ * Transparent glossy orb with navy interior and lime edge accents.
+ */
+function GlassOrb({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 flex items-center justify-center">
+      {/* 🌌 Atmospheric Backdrop Glow */}
+      <motion.div
+        className="absolute inset-0 bg-apn-navy/20 blur-[80px] rounded-full"
+        animate={{ 
+          opacity: [0.2, 0.4, 0.2], 
+          scale: [0.9, 1.1, 0.9] 
+        }}
+        transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      {/* 🔮 The Glass Orb Node */}
+      <motion.div
+        className={cn(
+          "relative w-full h-full rounded-full shadow-2xl overflow-hidden",
+          "bg-[#05162d]/40 backdrop-blur-md",
+          "border border-white/20 border-t-white/40 border-b-apn-lime/20",
+          "flex items-center justify-center"
+        )}
+        animate={{
+          y: [0, -10, 0],
+          rotate: [0, 2, -2, 0]
+        }}
+        transition={{ duration: 6 / speed, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {/* Gloss / Reflection Layer */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/10 pointer-events-none" />
+        
+        {/* Technical Highlights */}
+        <div className="absolute top-[15%] left-[15%] w-[30%] h-[30%] bg-apn-cyan/20 blur-2xl rounded-full" />
+        <div className="absolute bottom-[20%] right-[20%] w-[20%] h-[20%] bg-apn-cyan/10 blur-xl rounded-full" />
+
+        {/* Dynamic Shine Pass */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg]"
+          animate={{ x: ['-200%', '200%'] }}
+          transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut", repeatDelay: 3 }}
+        />
+
+        {/* Center Identity Node - Scaled for internal containment */}
+        <div className="relative z-20 scale-75 sm:scale-90 transition-transform duration-700">
+           <BrandVisual />
+        </div>
       </motion.div>
     </div>
   );
