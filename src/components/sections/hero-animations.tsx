@@ -44,6 +44,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'NEON_ENERGY_WAVES': return <NeonEnergyWaves speed={speed} scale={intensity} />;
       case 'GLASS_ORB': return <GlassOrb speed={speed} scale={intensity} />;
       case 'LIGHT_TRAILS': return <LightTrails speed={speed} scale={intensity} />;
+      case 'ROTATING_HALO': return <RotatingHalo speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -67,6 +68,88 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 09: ROTATING HALO
+ */
+function RotatingHalo({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+       {/* 🌌 Atmospheric Core Glow */}
+       <motion.div
+        className="absolute w-[300px] h-[300px] bg-apn-navy/30 blur-[100px] rounded-full"
+        animate={{ opacity: [0.2, 0.4, 0.2] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      <motion.div
+        className="relative w-72 h-72 md:w-96 md:h-96"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 60 / speed, repeat: Infinity, ease: "linear" }}
+      >
+        <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
+          <defs>
+            <filter id="halo-glow" x="-20%" y="-20%" width="140%" height="140%">
+               <feGaussianBlur stdDeviation="1.5" result="blur" />
+               <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
+          {/* Main Cyan Outer Ring */}
+          <circle 
+            cx="50" cy="50" r="48" 
+            fill="none" 
+            stroke="hsl(var(--apn-cyan))" 
+            strokeWidth="0.5" 
+            strokeOpacity="0.4" 
+            className="drop-shadow-[0_0_5px_rgba(var(--apn-cyan),0.3)]"
+          />
+          
+          {/* Lime Highlight Segments - Large */}
+          <circle 
+            cx="50" cy="50" r="48" 
+            fill="none" 
+            stroke="hsl(var(--apn-lime))" 
+            strokeWidth="1.2" 
+            strokeDasharray="20 80" 
+            strokeLinecap="round"
+            filter="url(#halo-glow)"
+          />
+
+          {/* Lime Highlight Segments - Small Counter-Flow */}
+          <circle 
+            cx="50" cy="50" r="48" 
+            fill="none" 
+            stroke="hsl(var(--apn-lime))" 
+            strokeWidth="1" 
+            strokeDasharray="5 95" 
+            strokeDashoffset="45"
+            strokeLinecap="round"
+            filter="url(#halo-glow)"
+          />
+
+          {/* Technical Inner Pulse */}
+          <motion.circle 
+            cx="50" cy="50" r="40" 
+            fill="none" 
+            stroke="hsl(var(--apn-cyan))" 
+            strokeWidth="0.2" 
+            strokeOpacity="0.15" 
+            strokeDasharray="1 3"
+            animate={{ rotate: -360 }}
+            transition={{ duration: 30 / speed, repeat: Infinity, ease: "linear" }}
+            style={{ originX: '50px', originY: '50px' }}
+          />
+        </svg>
+      </motion.div>
+
+      {/* Identity Core Node Overlay (Subtle) */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none scale-50">
+        <Cpu className="w-16 h-16 text-primary" />
+      </div>
     </div>
   );
 }

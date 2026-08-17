@@ -289,5 +289,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: false,
     supportsParticles: true,
     supportsGlow: false
+  },
+  {
+    id: 'ROTATING_HALO',
+    name: 'Rotating Halo',
+    description: 'Layered circular halo with slow rotation and lime highlights.',
+    enabled: true,
+    type: 'SVG',
+    previewAsset: 'Orbit',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 0.5,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: false,
+    supportsGlow: true
   }
 ];
