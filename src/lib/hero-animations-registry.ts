@@ -21,6 +21,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'SPIRAL_PARTICLE_HELIX',
+    name: 'Spiral Particle Helix',
+    description: 'Double vertical helix of cyan and lime particles with slow rotation.',
+    enabled: true,
+    type: 'SVG',
+    previewAsset: 'Zap',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: true,
+    supportsGlow: true
+  },
+  {
     id: 'BRAND_VISUAL',
     name: 'Corporate Brand Visual',
     description: 'High-fidelity liquid-glass identity node.',

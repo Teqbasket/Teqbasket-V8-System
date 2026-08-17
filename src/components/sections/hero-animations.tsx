@@ -35,6 +35,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
     switch (preset) {
       case 'BRAND_VISUAL': return <BrandVisual />;
       case 'LIQUID_BLOB': return <LiquidGlassBlob speed={speed} scale={intensity} />;
+      case 'SPIRAL_PARTICLE_HELIX': return <SpiralParticleHelix speed={speed} intensity={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -64,12 +65,10 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
 
 /**
  * PRESET 01: LIQUID GLASS BLOB
- * Organic, high-fidelity liquid container with multi-layered glow.
  */
 function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
   return (
     <div className="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 flex items-center justify-center">
-      {/* 🌀 Atmospheric Glow Mesh */}
       <motion.div
         className="absolute inset-0 bg-apn-cyan/15 blur-[60px] md:blur-[100px] rounded-full"
         animate={{ 
@@ -78,8 +77,6 @@ function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
         }}
         transition={{ duration: 12 / speed, repeat: Infinity, ease: "easeInOut" }}
       />
-      
-      {/* 💎 The Glass Entity */}
       <motion.div
         className={cn(
           "relative w-full h-full overflow-hidden shadow-2xl",
@@ -102,27 +99,15 @@ function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
           ease: "easeInOut" 
         }}
       >
-        {/* Cyan Internal Edge Glow */}
         <div className="absolute inset-0 border-4 border-apn-cyan/30 rounded-[inherit] blur-sm pointer-events-none" />
-        
-        {/* Hardware Accelerated Shine Pass */}
         <motion.div
           className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-25deg] pointer-events-none"
           animate={{ x: ['-250%', '250%'] }}
           transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut", repeatDelay: 2 }}
         />
-        
-        {/* Lime growth highlights */}
         <div className="absolute top-1/4 left-1/4 w-4 h-4 bg-apn-lime rounded-full blur-xl opacity-30 animate-pulse" />
         <div className="absolute bottom-1/3 right-1/4 w-6 h-6 bg-apn-cyan rounded-full blur-2xl opacity-20 animate-pulse delay-700" />
-        
-        {/* Interior Technical Sparkles */}
-        <div className="absolute inset-0 opacity-20 pointer-events-none" 
-          style={{ backgroundImage: `radial-gradient(circle at 50% 50%, white 1px, transparent 0)`, backgroundSize: '32px 32px' }} 
-        />
       </motion.div>
-
-      {/* Tertiary Orbital Node */}
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 40 / speed, repeat: Infinity, ease: "linear" }}
@@ -132,6 +117,97 @@ function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
   );
 }
 
+/**
+ * PRESET 02: SPIRAL PARTICLE HELIX
+ * High-fidelity vertical double helix with dotted particle paths.
+ */
+function SpiralParticleHelix({ speed, intensity }: { speed: number, intensity: number }) {
+  return (
+    <div className="relative w-full h-[500px] flex items-center justify-center perspective-1000">
+      {/* 🌌 Atmospheric Glow Mesh */}
+      <motion.div 
+        className="absolute w-[300px] h-[400px] bg-apn-navy/20 blur-[100px] rounded-full"
+        animate={{ opacity: [0.2, 0.4, 0.2] }}
+        transition={{ duration: 5 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      <motion.div
+        className="relative w-64 h-full"
+        animate={{ rotateY: 360 }}
+        transition={{ duration: 15 / speed, repeat: Infinity, ease: "linear" }}
+      >
+        <svg viewBox="0 0 200 600" className="w-full h-full overflow-visible">
+          <defs>
+            <filter id="particle-glow">
+              <feGaussianBlur stdDeviation="2" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
+          {/* 💠 Cyan Helix Path */}
+          <motion.path
+            d="M100,0 Q180,150 100,300 Q20,450 100,600"
+            fill="none"
+            stroke="hsl(var(--apn-cyan))"
+            strokeWidth="3"
+            strokeDasharray="1, 8"
+            strokeLinecap="round"
+            filter="url(#particle-glow)"
+            animate={{ strokeDashoffset: [0, -100] }}
+            transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
+          />
+
+          {/* 💠 Lime Helix Path */}
+          <motion.path
+            d="M100,0 Q20,150 100,300 Q180,450 100,600"
+            fill="none"
+            stroke="hsl(var(--apn-lime))"
+            strokeWidth="3"
+            strokeDasharray="1, 8"
+            strokeLinecap="round"
+            filter="url(#particle-glow)"
+            animate={{ strokeDashoffset: [0, 100] }}
+            transition={{ duration: 10 / speed, repeat: Infinity, ease: "linear" }}
+          />
+
+          {/* Core Support Lights */}
+          <circle cx="100" cy="300" r="4" fill="hsl(var(--apn-cyan))" className="opacity-40 animate-pulse" />
+          <circle cx="100" cy="150" r="2" fill="white" className="opacity-20" />
+          <circle cx="100" cy="450" r="2" fill="white" className="opacity-20" />
+        </svg>
+      </motion.div>
+
+      {/* Floating Spark Mesh */}
+      <div className="absolute inset-0 pointer-events-none">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute w-1 h-1 bg-white/40 rounded-full"
+            initial={{ 
+              x: `${40 + Math.random() * 20}%`, 
+              y: `${Math.random() * 100}%` 
+            }}
+            animate={{ 
+              y: ['0%', '-20%'], 
+              opacity: [0, 1, 0],
+              scale: [0.5, 1.2, 0.5]
+            }}
+            transition={{ 
+              duration: (3 + Math.random() * 4) / speed, 
+              repeat: Infinity, 
+              delay: Math.random() * 5,
+              ease: "linear" 
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 03: ORBITAL VORTEX
+ */
 function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
   const icons = [
     { Icon: Zap, color: 'text-apn-lime', x: 220, y: -180 },

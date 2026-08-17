@@ -460,7 +460,8 @@ export type HeroAnimationPreset =
   | 'RADAR_OVERSIGHT'
   | 'HEX_FLOW'
   | 'COSMIC_DUST'
-  | 'ORBITAL_VORTEX';
+  | 'ORBITAL_VORTEX'
+  | 'SPIRAL_PARTICLE_HELIX';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
