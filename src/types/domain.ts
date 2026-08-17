@@ -493,7 +493,12 @@ export type HeroAnimationPreset =
   | 'CIRCUIT_PATH'
   | 'HOLOGRAM_HUD'
   | 'SONAR_SCAN'
-  | 'PARTICLE_STORM';
+  | 'PARTICLE_STORM'
+  | 'NEURAL_DATA_SPHERE'
+  | 'KINETIC_TECH_DOME'
+  | 'ORBITAL_CIRCUIT_NODE'
+  | 'SYNAPTIC_ARRAY_MESH'
+  | 'GLOBAL_TELEMETRY_ORB';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
