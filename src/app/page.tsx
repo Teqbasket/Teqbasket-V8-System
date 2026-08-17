@@ -27,11 +27,6 @@ export default function Home() {
 
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
 
-  const { data: requirements } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
-  );
-
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<Project>('projects', [where('isDeleted', '==', false)]);
 
   const { data: techStack } = useQueryMesh<ManagedContentNode>(
@@ -74,6 +69,9 @@ export default function Home() {
 
         {/* --- INDUSTRIES WE EMPOWER --- */}
         <IndustriesShowcase />
+
+        {/* --- READINESS MESH: Move after Industries as requested --- */}
+        <RequirementsShowcase />
       </div>
 
       {loadingSystems ? (
@@ -90,8 +88,6 @@ export default function Home() {
         techStack={techStack}
         loading={loadingProjects}
       />
-
-      <RequirementsShowcase requirements={requirements} />
 
       <PricingShowcase packages={packages} loading={loadingPackages} />
 

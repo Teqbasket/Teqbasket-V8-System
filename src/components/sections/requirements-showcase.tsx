@@ -1,148 +1,103 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
 import { 
-  ClipboardList, 
-  ChevronRight, 
-  ShieldCheck, 
-  Zap,
-  Building2,
-  Target,
-  Users,
-  Globe,
-  Layers,
-  FileText,
-  ImageIcon,
-  Lock,
-  ArrowRight
+  Building2, 
+  FileText, 
+  ImageIcon, 
+  ListTodo, 
+  Palette, 
+  Mail, 
+  Globe, 
+  ShoppingCart, 
+  Copy
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassSurface } from '@/components/shared/glass';
-import { Badge } from '@/components/ui/badge';
-import type { ManagedContentNode } from '@/types/domain';
+import { GlassCard } from '@/components/shared/glass';
 
-const ICON_MAP: Record<string, any> = {
-  Building2, Target, Users, Globe, Layers, FileText, ImageIcon, Lock, ShieldCheck, Zap
-};
+/**
+ * APN Readiness Mesh - High Fidelity Reconstruction
+ * Matches the 9-node horizontal grid from the provided design.
+ */
 
-interface RequirementsShowcaseProps {
-  requirements: ManagedContentNode[];
-}
+const REQUIREMENTS = [
+  { id: '01', title: 'BUSINESS INFO', icon: Building2 },
+  { id: '02', title: 'WEBSITE CONTENT', icon: FileText, hasTarget: true },
+  { id: '03', title: 'IMAGES & MEDIA', icon: ImageIcon },
+  { id: '04', title: 'PAGES & FEATURES', icon: ListTodo },
+  { id: '05', title: 'DESIGN STYLE', icon: Palette },
+  { id: '06', title: 'CONTACT DETAILS', icon: Mail },
+  { id: '07', title: 'DOMAIN & HOSTING', icon: Globe },
+  { id: '08', title: 'E-COMMERCE DATA', icon: ShoppingCart },
+  { id: '09', title: 'REFERENCE SITES', icon: Copy },
+];
 
-export function RequirementsShowcase({ requirements }: RequirementsShowcaseProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const hoverTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const handleMouseEnter = (id: string) => {
-    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
-    hoverTimeout.current = setTimeout(() => {
-      setHoveredId(id);
-    }, 300);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
-    setHoveredId(null);
-  };
-
-  const handleTouch = (id: string) => {
-    setActiveId(activeId === id ? null : id);
-  };
-
-  if (requirements.length === 0) return null;
-
+export function RequirementsShowcase() {
   return (
-    <section className="py-32 relative overflow-hidden" id="onboarding-mesh">
-      <div className="max-w-7xl mx-auto px-6 space-y-20">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row items-end justify-between gap-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em]">
-               <ClipboardList className="w-3 h-3" /> Readiness Mesh
-            </div>
-            <h2 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">What We Need to Get Started</h2>
-          </div>
-          <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">
-            Clinical technical discovery requires a baseline synchronization of these nine mission parameters.
-          </p>
+    <section className="py-24 relative overflow-hidden" id="onboarding-mesh">
+      <div className="max-w-[1440px] mx-auto px-6">
+        
+        {/* Header Node */}
+        <div className="text-center space-y-6 mb-20 animate-fade-in-up">
+           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-white uppercase leading-none">
+              WHAT WE NEED TO GET STARTED
+           </h2>
+           <p className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-white/60">
+              PROVIDE THESE <span className="text-apn-lime">TECHNICAL NODES</span> TO INITIALIZE PROJECT DEPLOYMENT.
+           </p>
         </div>
 
-        {/* Grid Mesh */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {requirements.map((item, index) => {
-            const IconComp = ICON_MAP[item.icon || 'ClipboardList'] || ClipboardList;
-            const isHovered = hoveredId === item.id;
-            const isActive = activeId === item.id;
-            const explanation = item.metadata?.explanation || item.description;
+        {/* 9-Node Horizontal Mesh */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-4">
+          {REQUIREMENTS.map((item, idx) => (
+            <motion.div
+              key={item.id}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05, duration: 0.5 }}
+              viewport={{ once: true }}
+              className="relative"
+            >
+              <GlassCard className="group p-5 h-full flex flex-col items-center justify-between text-center gap-6 rounded-3xl bg-[#051124]/60 border-white/5 hover:border-apn-lime/30 hover:bg-apn-lime/5 transition-all duration-500 shadow-xl min-h-[160px]">
+                
+                {/* ID Node */}
+                <span className="absolute top-4 left-4 text-[9px] font-black text-white/20 uppercase select-none">
+                  {item.id}
+                </span>
 
-            return (
-              <div 
-                key={item.id} 
-                className="relative perspective-1000"
-                onMouseEnter={() => handleMouseEnter(item.id)}
-                onMouseLeave={handleMouseLeave}
-                onClick={() => handleTouch(item.id)}
-              >
-                <GlassCard className={cn(
-                  "p-10 h-full flex flex-col border-primary/5 hover:border-primary/20 transition-all duration-700 cursor-pointer",
-                  (isHovered || isActive) ? "shadow-primary/10 -translate-y-2" : ""
-                )}>
-                  <div className="flex justify-between items-start mb-8">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-primary/5 shadow-inner border border-primary/10">
-                      <IconComp className="w-7 h-7 text-primary" />
+                {/* Circular Icon Node */}
+                <div className="relative mt-2">
+                  <div className="w-12 h-12 rounded-full border-2 border-apn-lime/40 flex items-center justify-center bg-apn-lime/5 shadow-[0_0_15px_rgba(166,212,32,0.1)] group-hover:scale-110 group-hover:border-apn-lime group-hover:shadow-[0_0_20px_rgba(166,212,32,0.3)] transition-all duration-500">
+                    <item.icon className="w-5 h-5 text-apn-lime" />
+                  </div>
+                  
+                  {/* Target Overlay for Node 02 */}
+                  {item.hasTarget && (
+                    <div className="absolute -top-2 -left-2 w-16 h-16 pointer-events-none scale-125">
+                       {/* Corner Brackets */}
+                       <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-apn-lime" />
+                       <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-apn-lime" />
+                       <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-apn-lime" />
+                       <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-apn-lime" />
+                       
+                       {/* Center Crosshair */}
+                       <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 bg-apn-lime rounded-full shadow-[0_0_10px_#A6D420] animate-pulse" />
+                       </div>
                     </div>
-                    <span className="text-5xl font-black text-primary/10 select-none group-hover:text-primary/20 transition-colors">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                  </div>
+                  )}
+                </div>
 
-                  <div className="space-y-4 flex-1">
-                    <h3 className="text-2xl font-black tracking-tight">{item.title}</h3>
-                    <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-2">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-8 mt-8 border-t border-border/10 flex items-center justify-between">
-                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                       Protocol Details <ChevronRight className="w-3 h-3" />
-                    </span>
-                    <ShieldCheck className={cn("w-5 h-5 transition-all duration-500", (isHovered || isActive) ? "text-primary opacity-100" : "text-primary/10")} />
-                  </div>
-
-                  {/* Detail Popover */}
-                  <AnimatePresence>
-                    {(isHovered || isActive) && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute z-[60] top-0 left-0 w-full h-full p-8 pointer-events-none"
-                      >
-                         <GlassSurface intensity="high" className="w-full h-full p-10 flex flex-col justify-between border-primary/30 shadow-2xl bg-background/95">
-                            <div className="space-y-6">
-                               <div className="space-y-2">
-                                  <Badge variant="outline" className="text-[8px] font-black tracking-[0.2em] text-primary border-primary/30 uppercase">Requirement narrative</Badge>
-                                  <h4 className="text-xl font-black tracking-tight leading-none">{item.title}</h4>
-                               </div>
-                               <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                                  {explanation}
-                               </p>
-                            </div>
-                            <div className="flex items-center gap-3 text-[8px] font-black uppercase tracking-widest text-primary/60">
-                               <Zap className="w-3 h-3" /> Readiness Stabilization Node
-                            </div>
-                         </GlassSurface>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </GlassCard>
-              </div>
-            );
-          })}
+                {/* Label Node */}
+                <h3 className="text-[9px] md:text-[10px] font-black italic uppercase tracking-wider text-apn-lime leading-tight">
+                  {item.title}
+                </h3>
+              </GlassCard>
+            </motion.div>
+          ))}
         </div>
+
       </div>
     </section>
   );
