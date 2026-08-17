@@ -17,5 +17,35 @@
     "w": 800,
     "h": 600,
     "hint": "professional team collaborating"
+  },
+  "partner-ganesha": {
+    "url": "https://picsum.photos/seed/p1/200/80",
+    "w": 200,
+    "h": 80,
+    "hint": "ganesha logo"
+  },
+  "partner-sunsea": {
+    "url": "https://picsum.photos/seed/p2/200/80",
+    "w": 200,
+    "h": 80,
+    "hint": "sunsea party rentals"
+  },
+  "partner-maddela": {
+    "url": "https://picsum.photos/seed/p3/200/80",
+    "w": 200,
+    "h": 80,
+    "hint": "maddela technical solution"
+  },
+  "partner-princess": {
+    "url": "https://picsum.photos/seed/p4/200/80",
+    "w": 200,
+    "h": 80,
+    "hint": "princess logo"
+  },
+  "partner-jj": {
+    "url": "https://picsum.photos/seed/p5/200/80",
+    "w": 200,
+    "h": 80,
+    "hint": "jj rental logo"
   }
 }

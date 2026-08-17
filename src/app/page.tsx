@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -12,6 +13,7 @@ import { ToolsMarquee } from '@/components/sections/tools-marquee';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
+import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { AssistantOrbit } from '@/components/sections/assistant-orbit';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
@@ -70,8 +72,11 @@ export default function Home() {
         {/* --- INDUSTRIES WE EMPOWER --- */}
         <IndustriesShowcase />
 
-        {/* --- READINESS MESH: Move after Industries as requested --- */}
+        {/* --- READINESS MESH --- */}
         <RequirementsShowcase />
+
+        {/* --- STRATEGIC PARTNER MESH --- */}
+        <PartnerMarquee />
       </div>
 
       {loadingSystems ? (
