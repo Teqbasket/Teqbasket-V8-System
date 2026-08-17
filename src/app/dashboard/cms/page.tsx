@@ -253,7 +253,8 @@ export default function CMSArchitect() {
     animationPreset: "BRAND_VISUAL" as HeroAnimationPreset,
     animationSpeed: 1.0,
     animationScale: 1.0,
-    isVisible: true
+    isVisible: true,
+    customCanvasCode: ''
   });
 
   React.useEffect(() => {
@@ -269,7 +270,8 @@ export default function CMSArchitect() {
         animationPreset: heroDoc.animationPreset || 'BRAND_VISUAL',
         animationSpeed: heroDoc.animationSpeed || 1.0,
         animationScale: heroDoc.animationScale || 1.0,
-        isVisible: heroDoc.isVisible ?? true
+        isVisible: heroDoc.isVisible ?? true,
+        customCanvasCode: heroDoc.customCanvasCode || ''
       });
     }
   }, [heroDoc]);
@@ -353,7 +355,7 @@ export default function CMSArchitect() {
                      </div>
                  </div>
 
-                 <div className="space-y-6">
+                 <div className="space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar pr-4">
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
                        <Input placeholder="Operational Intelligence Mesh V8.0" value={heroForm.badge} onChange={e => setHeroForm({...heroForm, badge: e.target.value})} className="h-12 rounded-xl" />
@@ -395,6 +397,29 @@ export default function CMSArchitect() {
                              </SelectContent>
                           </Select>
                        </div>
+
+                       {heroForm.animationPreset === 'CUSTOM_CANVAS' && (
+                         <div className="space-y-3 pt-4 animate-fade-in-up">
+                            <div className="flex items-center justify-between ml-1">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
+                               <div className="flex items-center gap-2 text-muted-foreground">
+                                  <Code className="w-3 h-3" />
+                                  <span className="text-[8px] font-bold">JavaScript Node</span>
+                               </div>
+                            </div>
+                            <Textarea 
+                              placeholder="// Arguments: ctx, w, h, t, intensity, COLORS&#10;ctx.fillStyle = COLORS.cyan;&#10;ctx.fillRect(w/2, h/2, 50, 50);" 
+                              className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20 leading-relaxed"
+                              value={heroForm.customCanvasCode}
+                              onChange={e => setHeroForm({...heroForm, customCanvasCode: e.target.value})}
+                            />
+                            <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
+                               <p className="text-[9px] font-medium text-muted-foreground leading-relaxed italic">
+                                  Scoped parameters: <span className="text-primary font-bold">ctx</span> (Canvas2D), <span className="text-primary font-bold">w/h</span> (Viewport), <span className="text-primary font-bold">t</span> (Temporal Delta), <span className="text-primary font-bold">intensity</span> (User Scale), <span className="text-primary font-bold">COLORS</span> (Brand Triad).
+                               </p>
+                            </div>
+                         </div>
+                       )}
                        
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 mt-4">
                           <div className="space-y-4">
@@ -465,6 +490,7 @@ export default function CMSArchitect() {
                             preset={heroForm.animationPreset} 
                             speed={heroForm.animationSpeed} 
                             intensity={heroForm.animationScale}
+                            customCode={heroForm.customCanvasCode}
                           />
                        </div>
                     </div>
@@ -472,7 +498,7 @@ export default function CMSArchitect() {
               </div>
            </div>
         </TabsContent>
-        {/* Rest of the TabsContent OMITTED for brevity as no changes requested there */}
+        {/* Rest of the content OMITTED as no changes requested in other tabs */}
       </Tabs>
     </div>
   );

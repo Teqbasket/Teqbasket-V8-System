@@ -498,7 +498,8 @@ export type HeroAnimationPreset =
   | 'KINETIC_TECH_DOME'
   | 'ORBITAL_CIRCUIT_NODE'
   | 'SYNAPTIC_ARRAY_MESH'
-  | 'GLOBAL_TELEMETRY_ORB';
+  | 'GLOBAL_TELEMETRY_ORB'
+  | 'CUSTOM_CANVAS';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
@@ -668,15 +669,6 @@ export interface EmailMessage extends BaseEntity {
   clientId?: string;
   projectId?: string;
   invoiceId?: string;
-}
-
-export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION';
-
-export interface SmsMessage {
-  to: string;
-  body: string;
-  event: SmsEvent;
-  metadata?: Record<string, any>;
 }
 
 // =========================================================================

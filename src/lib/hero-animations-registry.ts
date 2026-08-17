@@ -21,6 +21,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'CUSTOM_CANVAS',
+    name: 'Custom Canvas Architect',
+    description: 'Power-user node for bespoke JavaScript drawing logic.',
+    enabled: true,
+    type: 'CANVAS',
+    previewAsset: 'Code',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: true,
+    supportsGlow: true
+  },
+  {
     id: 'LIQUID_BLOB',
     name: 'Liquid Glass Blob',
     description: 'Organic liquid glass node with deep navy base and cyan edge glow.',

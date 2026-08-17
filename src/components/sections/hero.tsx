@@ -100,7 +100,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 <HeroAnimation 
                   preset={data?.animationPreset || 'BRAND_VISUAL'} 
                   speed={data?.animationSpeed || 1}
-                  scale={data?.animationScale || 1}
+                  intensity={data?.animationScale || 1}
+                  customCode={data?.customCanvasCode}
                 />
              </div>
           </div>
