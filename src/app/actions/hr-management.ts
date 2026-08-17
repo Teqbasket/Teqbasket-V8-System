@@ -30,22 +30,33 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     const serial = Math.floor(Math.random() * 1000000);
     const employeeId = generateAPNId('DOC', serial).replace('DOC', 'EMP'); 
 
+    // Split name into first/last for the master registry
+    const nameParts = (userData.name || userData.displayName || 'Unnamed Officer').split(' ');
+    const firstName = nameParts[0] || 'Unnamed';
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Officer';
+
     const payload: Partial<HREmployeeProfile> = {
       id: uid,
       displayId: employeeId,
       linkedUserId: uid,
       employeeId,
+      firstName,
+      lastName,
       name: userData.name || userData.displayName || 'Unnamed Officer',
+      displayName: userData.displayName || userData.name || 'Unnamed Officer',
       officialEmail: userData.email,
-      department: 'GENERAL_OPS',
+      department: userData.department || 'GENERAL_OPS',
       role: userData.designation || 'AGENT',
-      employmentType: 'FULL_TIME',
+      employmentType: userData.employmentType || 'FULL_TIME',
       startDate: timestamp,
       contractStatus: 'ACTIVE',
+      isActive: true,
       leavePolicyId: 'STANDARD_V1',
       workingHoursPerWeek: 40,
       onboardingStatus: 'IN_PROGRESS',
       hrDocuments: [],
+      skills: userData.skills || [],
+      bio: userData.bio || '',
       compensation: {
         baseSalary: 0,
         currency: 'USD',
@@ -93,6 +104,13 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized HR access attempt.');
+
+    // Enforce data logic if name components change
+    if (data.firstName || data.lastName) {
+      const current = await adminDb.collection('hr_employees').doc(targetUid).get();
+      const existingData = current.data() as HREmployeeProfile;
+      data.name = `${data.firstName || existingData.firstName} ${data.lastName || existingData.lastName}`.trim();
+    }
 
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
     if (data.compensation && !hasFinancePerm) {

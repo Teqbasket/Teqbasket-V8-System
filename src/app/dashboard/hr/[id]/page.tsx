@@ -39,7 +39,12 @@ import {
   MessageSquare,
   BadgeAlert,
   ArrowDownRight,
-  FileEdit
+  FileEdit,
+  Code,
+  Lock,
+  Phone,
+  Target,
+  ListTodo
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -85,6 +90,7 @@ export default function EmployeeHRDetail() {
   
   // High-Fidelity Data Meshes
   const { data: tasks } = useQueryMesh<any>('tasks', [where('assignees', 'array-contains', id)]);
+  const { data: projects } = useQueryMesh<any>('projects', [where('team', 'array-contains', id)]);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
   const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('actorUid', '==', id)], 20);
   const { data: leaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
@@ -164,7 +170,7 @@ export default function EmployeeHRDetail() {
   }
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: User },
+    { id: 'overview', label: 'Master Profile', icon: User },
     { id: 'employment', label: 'Employment', icon: Briefcase },
     { id: 'attendance', label: 'Attendance', icon: HeartPulse },
     { id: 'leave', label: 'Leave', icon: Calendar },
@@ -183,7 +189,7 @@ export default function EmployeeHRDetail() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="flex items-center gap-8">
           <Avatar className="h-28 w-28 border-4 border-background shadow-2xl rounded-[2.5rem]">
-            <AvatarImage src={staffMember?.photoURL} />
+            <AvatarImage src={staffMember?.photoURL || hrProfile.photoURL} />
             <AvatarFallback className="text-4xl font-black bg-primary/10 text-primary">
               {hrProfile.name.charAt(0)}
             </AvatarFallback>
@@ -194,8 +200,8 @@ export default function EmployeeHRDetail() {
                 {hrProfile.name}
               </h1>
               <StatusIndicator 
-                status={hrProfile.contractStatus === 'ACTIVE' ? 'success' : 'error'} 
-                label={hrProfile.contractStatus} 
+                status={hrProfile.isActive ? 'success' : 'error'} 
+                label={hrProfile.isActive ? 'ACTIVE NODE' : 'INACTIVE'} 
               />
             </div>
             <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/80">
@@ -228,30 +234,116 @@ export default function EmployeeHRDetail() {
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <GlassCard className="p-8 space-y-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Onboarding Progress</p>
-                <p className="text-xl font-black">{hrProfile.onboardingStatus.replace(/_/g, ' ')}</p>
-              </div>
-              <Progress value={hrProfile.onboardingStatus === 'COMPLETED' ? 100 : 40} className="h-1.5" />
-            </GlassCard>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Master Identity Snapshot */}
+            <div className="lg:col-span-2 space-y-8">
+               <Card className="border-none glass-card p-10 space-y-10">
+                  <div className="space-y-6">
+                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><User className="w-6 h-6 text-primary" /> Identity Narrative</h3>
+                     <p className="text-lg font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
+                        {hrProfile.bio || "No professional narrative established for this identity node."}
+                     </p>
+                  </div>
 
-            <GlassCard className="p-8 space-y-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Throughput</p>
-                <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Logged</p>
-              </div>
-              <Timer className="w-6 h-6 text-accent" />
-            </GlassCard>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10 border-t border-border/20 pt-10">
+                     <div className="space-y-6">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Discovery Mesh (Skills)</h4>
+                        <div className="flex flex-wrap gap-2">
+                           {hrProfile.skills?.length > 0 ? hrProfile.skills.map((skill: string) => (
+                             <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
+                           )) : (
+                             <p className="text-xs text-muted-foreground italic">Skills mesh pending synchronization.</p>
+                           )}
+                        </div>
+                     </div>
+                     <div className="space-y-6">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Anchors</h4>
+                        <div className="space-y-4">
+                           <div className="flex items-center gap-4 text-sm">
+                              <User className="w-4 h-4 text-muted-foreground" />
+                              <span className="font-bold">{hrProfile.firstName} {hrProfile.lastName}</span>
+                           </div>
+                           <div className="flex items-center gap-4 text-sm">
+                              <Phone className="w-4 h-4 text-muted-foreground" />
+                              <span className="font-bold">{hrProfile.phone || 'N/A'}</span>
+                           </div>
+                           <div className="flex items-center gap-4 text-sm">
+                              <Calendar className="w-4 h-4 text-muted-foreground" />
+                              <span className="font-bold">Joined: {hrProfile.startDate ? format(hrProfile.startDate.toDate(), 'MMMM dd, yyyy') : 'N/A'}</span>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </Card>
 
-            <GlassCard className="p-8 space-y-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Registry Status</p>
-                <p className="text-xl font-black">{hrProfile.contractStatus}</p>
-              </div>
-              <ShieldCheck className="w-6 h-6 text-green-500" />
-            </GlassCard>
+               {/* Mission Connectivity */}
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <Card className="border-none glass-card p-8">
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><Target className="w-4 h-4" /> Mission Hub (Projects)</h3>
+                     <div className="space-y-3">
+                        {projects.slice(0, 3).map((p: any) => (
+                          <div key={p.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-border/50">
+                             <span className="text-xs font-bold truncate max-w-[150px]">{p.title}</span>
+                             <Badge variant="outline" className="text-[8px] uppercase">{p.status}</Badge>
+                          </div>
+                        ))}
+                        {projects.length === 0 && <p className="text-xs text-muted-foreground italic">No projects assigned.</p>}
+                     </div>
+                  </Card>
+                  <Card className="border-none glass-card p-8">
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><ListTodo className="w-4 h-4" /> Activity Ledger (Tasks)</h3>
+                     <div className="space-y-3">
+                        {tasks.slice(0, 3).map((t: any) => (
+                          <div key={t.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-border/50">
+                             <span className="text-xs font-bold truncate max-w-[150px]">{t.title}</span>
+                             <StatusIndicator status={t.status === 'APPROVED' ? 'success' : 'pending'} label={t.status} showDot={false} />
+                          </div>
+                        ))}
+                        {tasks.length === 0 && <p className="text-xs text-muted-foreground italic">No active tasks.</p>}
+                     </div>
+                  </Card>
+               </div>
+            </div>
+
+            {/* Operations Sidebar */}
+            <div className="space-y-8">
+               <GlassCard className="p-8 space-y-6">
+                 <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Reporting Hierarchy</p>
+                   <div className="flex items-center gap-4 pt-3">
+                      <Avatar className="h-10 w-10"><AvatarFallback className="font-bold text-[10px]">M</AvatarFallback></Avatar>
+                      <div>
+                         <p className="text-sm font-black">{staffMember?.managerId ? staffMembers.find((s: any) => s.uid === staffMember.managerId)?.name : 'Registry Master'}</p>
+                         <p className="text-[9px] font-black uppercase text-primary">Direct Command</p>
+                      </div>
+                   </div>
+                 </div>
+               </GlassCard>
+
+               <GlassCard className="p-8 space-y-6">
+                 <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Onboarding Progress</p>
+                   <p className="text-xl font-black">{hrProfile.onboardingStatus.replace(/_/g, ' ')}</p>
+                 </div>
+                 <Progress value={hrProfile.onboardingStatus === 'COMPLETED' ? 100 : 40} className="h-1.5" />
+               </GlassCard>
+
+               <GlassCard className="p-8 space-y-6">
+                 <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Throughput Telemetry</p>
+                   <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Logged</p>
+                 </div>
+                 <Timer className="w-6 h-6 text-accent" />
+               </GlassCard>
+
+               <GlassCard className="p-8 space-y-6 border-green-500/20 bg-green-500/5">
+                 <div className="space-y-1">
+                   <p className="text-[10px] font-black uppercase text-green-700 tracking-widest">Stability Status</p>
+                   <p className="text-xl font-black text-green-700">{hrProfile.isActive ? 'ACTIVE' : 'OFFLINE'}</p>
+                 </div>
+                 <ShieldCheck className="w-6 h-6 text-green-500" />
+               </GlassCard>
+            </div>
           </div>
         </TabsContent>
 

@@ -111,18 +111,26 @@ export interface CompensationData {
 export interface HREmployeeProfile extends BaseEntity {
   linkedUserId: string;
   employeeId: string;
-  name: string;
+  firstName: string;
+  lastName: string;
+  name: string; // Full Name
+  displayName: string;
+  photoURL?: string;
   officialEmail: string;
+  phone?: string;
   department: string;
-  role: string;
+  role: string; // Job Title
   employmentType: EmploymentType;
-  startDate: any;
+  startDate: any; // Join Date
   probationEndDate?: any;
-  managerId?: string;
+  managerId?: string; // Reporting To
   contractStatus: ContractStatus;
+  isActive: boolean;
   leavePolicyId: string;
   workingHoursPerWeek: number;
   onboardingStatus: OnboardingStatus;
+  skills: string[];
+  bio: string;
   hrDocuments: { title: string; url: string; uploadedAt: any }[];
   compensation: CompensationData;
   leaveBalances: {
