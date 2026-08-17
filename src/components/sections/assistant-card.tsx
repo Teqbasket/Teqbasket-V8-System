@@ -21,7 +21,7 @@ export function AssistantCard() {
       {/* External Glow Mesh */}
       <div className="absolute -inset-4 bg-primary/10 blur-3xl rounded-[3rem] -z-10 opacity-50" />
 
-      <div className="glass-card bg-[#05162d]/95 dark:bg-black/80 border-white/20 dark:border-white/10 rounded-[3rem] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] backdrop-blur-3xl border-t-white/30">
+      <div className="glass-card bg-[#05162d]/95 dark:bg-black/90 border-white/20 dark:border-white/10 rounded-[3rem] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] backdrop-blur-3xl border-t-white/30">
         <div className="p-8 md:p-10 space-y-8 relative">
           
           {/* Subtle Glossy Highlight */}
@@ -72,13 +72,13 @@ export function AssistantCard() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.7 + (i * 0.1), duration: 0.5 }}
-                className="w-full group flex items-center justify-between p-3.5 bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-primary/40 rounded-2xl transition-all duration-500 active:scale-[0.98] shadow-lg hover:shadow-[0_0_20px_rgba(13,175,190,0.15)] relative overflow-hidden"
+                className="w-full group flex items-center justify-between p-3 bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-apn-cyan/40 rounded-2xl transition-all duration-500 active:scale-[0.98] shadow-lg hover:shadow-[0_0_25px_rgba(13,175,190,0.2)] relative overflow-hidden min-h-[56px]"
               >
                 {/* Subtle internal shine on hover */}
                 <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/[0.03] to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
                 
                 <div className="flex items-center gap-3.5 relative z-10">
-                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-primary/30 transition-all border border-white/5 group-hover:border-primary/30 shadow-inner">
+                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-primary/30 transition-all border border-white/5 group-hover:border-apn-cyan/30 shadow-inner">
                     <node.icon className="w-4.5 h-4.5 text-white/90 group-hover:text-white transition-colors" />
                   </div>
                   <span className="text-[9px] font-black text-white/80 group-hover:text-white uppercase tracking-[0.15em] leading-none transition-colors">{node.label}</span>
