@@ -38,10 +38,14 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-4">
-              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-foreground font-headline">
-                <span className="drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">We Build Powerful</span>
-                <span className="drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">Digital Solutions For</span>
-                <span className="text-apn-lime italic mt-1 drop-shadow-[0_2px_15px_rgba(166,212,32,0.35)]">Growing Businesses</span>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] text-foreground font-headline">
+                <span className="drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+                  We Build Powerful Digital Solutions
+                </span>
+                <br className="hidden sm:block" />
+                <span className="text-apn-lime italic drop-shadow-[0_2px_15px_rgba(166,212,32,0.35)]">
+                  For Growing Businesses
+                </span>
               </h1>
               
               <p className="text-base md:text-xl text-foreground dark:text-foreground/90 max-w-xl mx-auto lg:mx-0 leading-relaxed font-bold tracking-tight">
