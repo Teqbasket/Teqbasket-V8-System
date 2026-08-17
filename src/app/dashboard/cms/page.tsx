@@ -63,7 +63,8 @@ import {
   User, 
   UserCheck,
   Banknote,
-  Globe2
+  Globe2,
+  HelpCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -220,7 +221,12 @@ export default function CMSArchitect() {
         status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
         websiteUrl: node.websiteUrl || '', isPublic: node.isPublic ?? true,
         seo: { title: node.seo?.title || '', description: node.seo?.description || '', keywords: node.seo?.keywords?.join(', ') || '' },
-        body: node.body || { html: '', css: '' }, metadata: node.metadata || {}
+        body: node.body || { html: '', css: '' }, metadata: node.metadata || {
+          basePrice: '',
+          baseCurrency: 'USD',
+          pricingMode: 'AUTO_CONVERSION' as PricingMode,
+          countryPrices: {}
+        }
       });
     } else {
       setSelectedNode(null);
@@ -605,27 +611,61 @@ export default function CMSArchitect() {
 
              {/* PRICING MESH: Exclusive to PACKAGES category */}
              {form.category === 'PACKAGES' && (
-               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-8 animate-fade-in-up">
-                  <div className="flex items-center gap-4 mb-4">
-                     <Banknote className="w-6 h-6 text-primary" />
-                     <h4 className="text-xl font-black tracking-tight uppercase">Pricing Mesh</h4>
+               <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-10 animate-fade-in-up">
+                  <div className="flex items-center justify-between mb-4">
+                     <div className="flex items-center gap-4">
+                        <Banknote className="w-6 h-6 text-primary" />
+                        <h4 className="text-xl font-black tracking-tight uppercase">Pricing Orchestration</h4>
+                     </div>
+                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 uppercase font-black text-[9px]">Registry Node</Badge>
+                  </div>
+
+                  {/* STEP 1: CONVERSION PROTOCOL */}
+                  <div className="p-6 bg-background/50 rounded-3xl border border-border/50 space-y-6">
+                    <div className="flex items-center justify-between">
+                       <div className="space-y-1">
+                          <Label className="text-sm font-black uppercase tracking-tight">Currency Conversion Protocol</Label>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Automatically convert this package price by visitor currency?</p>
+                       </div>
+                       <Switch 
+                        checked={form.metadata.pricingMode === 'AUTO_CONVERSION'} 
+                        onCheckedChange={(checked) => setForm({
+                          ...form, 
+                          metadata: {
+                            ...form.metadata, 
+                            pricingMode: checked ? 'AUTO_CONVERSION' : 'MANUAL_COUNTRY'
+                          }
+                        })} 
+                       />
+                    </div>
+
+                    <div className="flex items-start gap-3 p-4 bg-secondary/10 rounded-2xl">
+                       <HelpCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                         When ACTIVE, the system utilizes a real-time exchange rate mesh to project the base capital value across all global visitor nodes.
+                       </p>
+                    </div>
                   </div>
                   
+                  {/* STEP 2: BASE CAPITAL (ALWAYS REQUIRED) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Capital (Price)</Label>
-                        <Input 
-                          type="number" 
-                          placeholder="0.00" 
-                          value={form.metadata.basePrice} 
-                          onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} 
-                          className="h-12 font-black text-lg"
-                        />
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value</Label>
+                        <div className="relative">
+                           <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                           <Input 
+                            type="number" 
+                            placeholder="0.00" 
+                            value={form.metadata.basePrice} 
+                            onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} 
+                            className="h-12 pl-12 font-black text-xl bg-background"
+                           />
+                        </div>
                      </div>
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Currency Node</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Currency Node</Label>
                         <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}>
-                           <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
+                           <SelectTrigger className="rounded-2xl h-12 bg-background"><SelectValue /></SelectTrigger>
                            <SelectContent className="rounded-xl">
                               {CURRENCY_OPTIONS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
                            </SelectContent>
@@ -633,54 +673,43 @@ export default function CMSArchitect() {
                      </div>
                   </div>
 
-                  <div className="space-y-4">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pricing Logic Protocol</Label>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <button 
-                          type="button"
-                          onClick={() => setForm({...form, metadata: {...form.metadata, pricingMode: 'AUTO_CONVERSION'}})}
-                          className={cn(
-                            "p-6 rounded-2xl border-2 text-left transition-all",
-                            form.metadata.pricingMode === 'AUTO_CONVERSION' ? "bg-primary border-primary text-white shadow-xl" : "bg-background border-border/50 hover:border-primary/30"
-                          )}
-                        >
-                           <Zap className={cn("w-6 h-6 mb-3", form.metadata.pricingMode === 'AUTO_CONVERSION' ? "text-white" : "text-primary")} />
-                           <p className="text-sm font-black uppercase">Auto Conversion</p>
-                           <p className={cn("text-[9px] font-medium mt-1 uppercase tracking-widest", form.metadata.pricingMode === 'AUTO_CONVERSION' ? "opacity-70" : "text-muted-foreground")}>Global price calculated via live exchange rate mesh.</p>
-                        </button>
-                        <button 
-                          type="button"
-                          onClick={() => setForm({...form, metadata: {...form.metadata, pricingMode: 'MANUAL_COUNTRY'}})}
-                          className={cn(
-                            "p-6 rounded-2xl border-2 text-left transition-all",
-                            form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "bg-primary border-primary text-white shadow-xl" : "bg-background border-border/50 hover:border-primary/30"
-                          )}
-                        >
-                           <Globe2 className={cn("w-6 h-6 mb-3", form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "text-white" : "text-primary")} />
-                           <p className="text-sm font-black uppercase">Manual Override</p>
-                           <p className={cn("text-[9px] font-medium mt-1 uppercase tracking-widest", form.metadata.pricingMode === 'MANUAL_COUNTRY' ? "opacity-70" : "text-muted-foreground")}>Define clinical prices for specific identity regions.</p>
-                        </button>
-                     </div>
-                  </div>
-
+                  {/* STEP 3: MANUAL OVERRIDES (ONLY IF AUTO_CONVERSION IS OFF) */}
                   {form.metadata.pricingMode === 'MANUAL_COUNTRY' && (
-                    <div className="space-y-4 pt-4 border-t border-primary/10 animate-fade-in-up">
-                       <h5 className="text-[10px] font-black uppercase tracking-widest text-primary">Country Override Ledger</h5>
-                       <div className="grid grid-cols-2 gap-4">
-                          {['Canada (CAD)', 'United States (USD)', 'United Kingdom (GBP)', 'Europe (EUR)'].map(loc => (
-                            <div key={loc} className="space-y-1.5">
-                               <Label className="text-[9px] font-bold uppercase opacity-60 ml-1">{loc}</Label>
-                               <Input 
-                                placeholder="0.00" 
-                                value={form.metadata.countryPrices?.[loc] || ''} 
-                                onChange={e => setForm({...form, metadata: {...form.metadata, countryPrices: {...form.metadata.countryPrices, [loc]: e.target.value}}})} 
-                                className="h-10 rounded-xl"
-                               />
+                    <div className="space-y-6 pt-6 border-t border-primary/10 animate-fade-in-up">
+                       <div className="flex items-center gap-3">
+                          <Globe2 className="w-5 h-5 text-primary" />
+                          <h5 className="text-[10px] font-black uppercase tracking-widest">Country Override Ledger</h5>
+                       </div>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                          {[
+                            { label: 'Canada (CAD)', key: 'Canada (CAD)' },
+                            { label: 'United States (USD)', key: 'United States (USD)' },
+                            { label: 'United Kingdom (GBP)', key: 'United Kingdom (GBP)' },
+                            { label: 'Europe (EUR)', key: 'Europe (EUR)' }
+                          ].map(loc => (
+                            <div key={loc.key} className="space-y-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                               <Label className="text-[9px] font-black uppercase opacity-60 ml-1">{loc.label}</Label>
+                               <div className="relative">
+                                  <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/30" />
+                                  <Input 
+                                    placeholder="0.00" 
+                                    value={form.metadata.countryPrices?.[loc.key] || ''} 
+                                    onChange={e => setForm({...form, metadata: {...form.metadata, countryPrices: {...form.metadata.countryPrices, [loc.key]: e.target.value}}})} 
+                                    className="h-10 pl-9 rounded-xl bg-background"
+                                  />
+                               </div>
                             </div>
                           ))}
                        </div>
                     </div>
                   )}
+
+                  <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                     <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                     <p className="text-[10px] font-bold text-primary/80 uppercase tracking-widest leading-relaxed">
+                        Financial Guard Active: Pricing parameters are forensicially synchronized with the global capital mesh. Ensure base currency matches the primary operational node.
+                     </p>
+                  </div>
                </div>
              )}
 
