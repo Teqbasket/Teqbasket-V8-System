@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -6,6 +5,7 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
+import { CoreCapabilities } from '@/components/sections/core-capabilities';
 import { FoundersSection } from '@/components/sections/founders';
 import { StatsBar } from '@/components/sections/stats-bar';
 import { SystemsShowcase } from '@/components/sections/systems-showcase';
@@ -65,6 +65,7 @@ export default function Home() {
     <PublicLayoutShell>
       <div className="relative">
         <HeroSection data={heroData as any} />
+        <CoreCapabilities />
         <FoundersSection founders={leadership} loading={loadingLeadership} />
         <StatsBar />
       </div>
