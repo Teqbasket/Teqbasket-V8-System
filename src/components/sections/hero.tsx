@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -12,14 +11,15 @@ import { cn } from '@/lib/utils';
 /**
  * APN Neural Hero Origin
  * Precision reconstruction based on the V8 design mesh.
+ * Fixed clinical height of 620px as requested.
  */
 export function HeroSection({ data }: { data?: any }) {
   return (
-    <section className="relative pt-32 pb-16 px-6 overflow-hidden flex flex-col items-center">
+    <section className="relative h-[620px] pt-20 pb-10 px-6 overflow-hidden flex flex-col items-center justify-center">
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
         
         {/* Left Column: Mission Narrative */}
-        <div className="lg:col-span-7 space-y-10 animate-fade-in-up z-10 text-center lg:text-left">
+        <div className="lg:col-span-7 space-y-8 animate-fade-in-up z-10 text-center lg:text-left">
           <div className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-white/80">
             <ShieldCheck className="w-3.5 h-3.5 text-primary" />
             TRUSTED IT & WEB SOLUTIONS IN CANADA
@@ -35,7 +35,7 @@ export function HeroSection({ data }: { data?: any }) {
             APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, e-commerce solutions, business portals, digital marketing, and reliable IT support.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-6">
+          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
             <Link href="/bookings/new" className="w-full sm:w-auto">
               <button className="w-full sm:w-auto px-10 h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] font-black uppercase tracking-widest rounded-2xl flex items-center justify-center gap-3 shadow-[0_20px_50px_rgba(13,175,190,0.3)] hover:scale-105 active:scale-95 transition-all">
                 <SendHorizontal className="w-4 h-4" />
