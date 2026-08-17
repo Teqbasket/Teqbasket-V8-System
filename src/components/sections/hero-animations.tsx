@@ -39,6 +39,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'SPIRAL_PARTICLE_HELIX': return <SpiralParticleHelix speed={speed} intensity={intensity} />;
       case 'APN_ORBIT_RINGS': return <APNOrbitRings speed={speed} scale={intensity} />;
       case 'DIGITAL_NETWORK_MESH': return <DigitalNetworkMesh speed={speed} scale={intensity} />;
+      case 'FLOATING_TECH_PARTICLES': return <FloatingTechParticles speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -62,6 +63,73 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 05: FLOATING TECH PARTICLES
+ * Sparse field of drifting technical particles in brand colors.
+ */
+function FloatingTechParticles({ speed, scale }: { speed: number, scale: number }) {
+  const particles = useMemo(() => Array.from({ length: 20 }).map((_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: Math.random() * 4 + 2,
+    duration: (8 + Math.random() * 12) / speed,
+    delay: Math.random() * 5,
+    color: i % 2 === 0 ? 'hsl(var(--apn-cyan))' : 'hsl(var(--apn-lime))',
+    type: i % 3 === 0 ? 'cross' : 'dot'
+  })), [speed]);
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible select-none">
+       {/* 🌌 Atmospheric Backdrop */}
+       <motion.div
+        className="absolute w-[450px] h-[450px] bg-apn-navy/10 blur-[120px] rounded-full"
+        animate={{ 
+          opacity: [0.1, 0.25, 0.1],
+          scale: [0.8, 1.1, 0.8]
+        }}
+        transition={{ duration: 15 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      <div className="relative w-full h-full">
+        {particles.map((p) => (
+          <motion.div
+            key={p.id}
+            className="absolute"
+            style={{ 
+              left: `${p.x}%`, 
+              top: `${p.y}%`,
+              width: p.size,
+              height: p.size
+            }}
+            animate={{
+              x: [0, (Math.random() - 0.5) * 60, 0],
+              y: [0, (Math.random() - 0.5) * 60, 0],
+              opacity: [0, 0.4, 0],
+              scale: [0.5, 1, 0.5]
+            }}
+            transition={{
+              duration: p.duration,
+              repeat: Infinity,
+              delay: p.delay,
+              ease: "easeInOut"
+            }}
+          >
+            {p.type === 'cross' ? (
+              <div className="w-full h-full relative">
+                <div className="absolute inset-0 m-auto w-full h-[1px]" style={{ backgroundColor: p.color }} />
+                <div className="absolute inset-0 m-auto h-full w-[1px]" style={{ backgroundColor: p.color }} />
+              </div>
+            ) : (
+              <div className="w-full h-full rounded-full" style={{ backgroundColor: p.color }} />
+            )}
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }

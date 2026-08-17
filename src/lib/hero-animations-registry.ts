@@ -81,6 +81,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'FLOATING_TECH_PARTICLES',
+    name: 'Floating Tech Particles',
+    description: 'Sparse field of drifting technical particles with cyan and lime highlights.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Zap',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: true,
+    supportsGlow: true
+  },
+  {
     id: 'ORBITAL_VORTEX',
     name: 'Orbital Vortex',
     description: 'Technical sentinels in a rhythmic gravitational sweep.',
