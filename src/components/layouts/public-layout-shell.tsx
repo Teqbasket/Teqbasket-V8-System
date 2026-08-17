@@ -81,7 +81,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
                   href={link.href} 
                   className={cn(
                     "relative text-[10px] font-black uppercase tracking-widest transition-all duration-300 py-2",
-                    isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                    isActive ? "text-primary" : "text-foreground hover:text-primary"
                   )}
                 >
                   {link.label}
@@ -101,7 +101,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
               
               <Link href="/auth/login">
                 <GlassButton className="px-5 h-11 bg-secondary/30 text-foreground border-border/40 text-[10px] font-black gap-2 rounded-xl hover:bg-secondary/50">
-                  <User className="w-3.5 h-3.5" />
+                  <User className="w-3.5 h-3.5 text-primary" />
                   Portal
                 </GlassButton>
               </Link>
@@ -156,7 +156,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setMobileMenuOpen(false)} 
                   className={cn(
                     "text-5xl font-black tracking-tighter transition-all duration-500 font-headline flex items-center gap-4",
-                    isActive ? "text-primary translate-x-4" : "text-muted-foreground hover:text-foreground",
+                    isActive ? "text-primary translate-x-4" : "text-foreground hover:text-primary",
                     "animate-in fade-in slide-in-from-left duration-500"
                   )}
                   style={{ animationDelay: `${idx * 50}ms` }}
@@ -180,7 +180,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
              <div className="flex flex-col gap-4">
                 <Link href="/auth/login" className="w-full">
                   <Button variant="outline" className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest gap-3 border-border/50">
-                    <User className="w-4 h-4" />
+                    <User className="w-4 h-4 text-primary" />
                     Portal Entry
                   </Button>
                 </Link>
@@ -192,7 +192,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
                 </Link>
              </div>
              
-             <div className="flex items-center justify-center gap-3 opacity-40 select-none">
+             <div className="flex items-center justify-center gap-3 opacity-100 select-none">
                 <ShieldCheck className="w-4 h-4 text-primary" />
                 <span className="text-[8px] font-black uppercase tracking-[0.4em] text-foreground">Identity Protected Mesh</span>
              </div>

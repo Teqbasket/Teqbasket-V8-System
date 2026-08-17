@@ -57,7 +57,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
   return (
     <Badge 
       variant={config.variant} 
-      className={cn("gap-2 px-3 py-1", className)}
+      className={cn("gap-2 px-3 py-1 font-black", className)}
     >
       {showDot && (
         <span 
@@ -69,7 +69,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           aria-hidden="true"
         />
       )}
-      <span>{label}</span>
+      <span className="uppercase tracking-tighter">{label}</span>
     </Badge>
   );
 }

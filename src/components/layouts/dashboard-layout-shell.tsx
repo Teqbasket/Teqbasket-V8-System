@@ -175,7 +175,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           return (
             <div key={group.label} className="space-y-2">
               {(!collapsed || mobileOpen) && (
-                <h4 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-3">
+                <h4 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-3">
                   {group.label}
                 </h4>
               )}
@@ -189,13 +189,13 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                       "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
                       isActive 
                         ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
-                        : "hover:bg-primary/10 text-muted-foreground hover:text-primary"
+                        : "hover:bg-primary/10 text-foreground hover:text-primary"
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
                     <item.icon className={cn(
                       "w-5 h-5 shrink-0 transition-all duration-300",
-                      isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary"
+                      isActive ? "text-primary-foreground scale-110" : "text-primary"
                     )} aria-hidden="true" />
                     {(!collapsed || mobileOpen) && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
                   </Link>
@@ -214,9 +214,9 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
-            <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
+            <ChevronRight className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
           ) : (
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary group-hover:translate-x-[-4px] transition-transform">
               <ChevronLeft className="w-5 h-5" />
               <span>Collapse Interface</span>
             </div>
@@ -295,7 +295,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 {isSearching ? (
                   <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
                 ) : (
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
                 )}
                 <input 
                   type="text" 
@@ -321,7 +321,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               onClick={() => setShowMobileSearch(true)}
               aria-label="Open search"
             >
-              <Search className="w-6 h-6 text-muted-foreground" />
+              <Search className="w-6 h-6 text-primary" />
             </Button>
 
             <div className="hidden xs:flex items-center gap-2">
@@ -332,10 +332,10 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
                 aria-label={preferences.masterMute ? "Unmute system audio" : "Mute system audio"}
               >
-                {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
+                {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-primary" />}
               </Button>
               <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11" aria-label="View notifications">
-                <Bell className="w-5 h-5 text-muted-foreground" />
+                <Bell className="w-5 h-5 text-primary" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </Button>
             </div>
@@ -380,13 +380,13 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar" tabIndex={-1}>
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:text-primary transition-colors">APN OS</Link>
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
+              <Link href="/dashboard" className="hover:opacity-80 transition-opacity">APN OS</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
                   <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span className={cn(i === arr.length - 1 && "text-primary/80")}>
-                    {part.replace(/-/g, ' ')}
+                  <span className={cn(i === arr.length - 1 ? "font-black" : "opacity-60")}>
+                    {part.replace(/-/g, ' ').toUpperCase()}
                   </span>
                 </React.Fragment>
               ))}

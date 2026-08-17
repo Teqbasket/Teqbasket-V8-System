@@ -112,10 +112,10 @@ export function CoreCapabilities() {
               transition={{ delay: idx * 0.05, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
+              <GlassCard className="group p-8 h-full flex flex-col items-center text-center gap-6 rounded-[3rem] bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
                 {/* 🌀 Icon Node */}
-                <div className="w-14 h-14 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:border-primary/20 transition-all duration-500 shadow-inner">
-                  <item.icon className="w-6 h-6 text-primary group-hover:text-primary transition-colors" />
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
+                  <item.icon className="w-6 h-6 text-primary group-hover:text-white transition-colors" />
                 </div>
 
                 {/* 📝 Narrative Node */}
