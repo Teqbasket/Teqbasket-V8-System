@@ -6,7 +6,6 @@ import { orderBy, where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
 import { CoreCapabilities } from '@/components/sections/core-capabilities';
-import { FoundersSection } from '@/components/sections/founders';
 import { StatsBar } from '@/components/sections/stats-bar';
 import { ToolsMarquee } from '@/components/sections/tools-marquee';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
@@ -26,7 +25,12 @@ export default function Home() {
 
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
-    [where('category', '==', 'leadership'), where('isPublic', '==', true), where('status', '==', 'active'), orderBy('displayOrder', 'asc')]
+    [
+      where('category', '==', 'leadership'), 
+      where('isPublic', '==', true), 
+      where('status', '==', 'active'), 
+      orderBy('displayOrder', 'asc')
+    ]
   );
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
@@ -35,37 +39,34 @@ export default function Home() {
   return (
     <PublicLayoutShell>
       <div className="relative">
-        {/* PHASE 1: ORIGIN */}
-        <HeroSection data={heroData as any} />
+        {/* PHASE 1: ORIGIN (Now includes Personnel Mesh inside) */}
+        <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        {/* PHASE 2: IDENTITY MESH (Founders) */}
-        <FoundersSection founders={leadership} loading={loadingLeadership} />
-
-        {/* PHASE 3: TECHNICAL STACK */}
+        {/* PHASE 2: TECHNICAL STACK */}
         <ToolsMarquee />
         
-        {/* PHASE 4: MISSION MILESTONES (Stats) */}
+        {/* PHASE 3: MISSION MILESTONES (Stats) */}
         <StatsBar />
 
-        {/* PHASE 5: INNOVATION HUB (Capabilities) */}
+        {/* PHASE 4: INNOVATION HUB (Capabilities) */}
         <CoreCapabilities />
 
-        {/* PHASE 6: VERTICALS (Industries) */}
+        {/* PHASE 5: VERTICALS (Industries) */}
         <IndustriesShowcase />
 
-        {/* PHASE 7: READINESS MESH (What We Need) */}
+        {/* PHASE 6: READINESS MESH (What We Need) */}
         <RequirementsShowcase />
 
-        {/* PHASE 8: STRATEGIC PARTNERS */}
+        {/* PHASE 7: STRATEGIC PARTNERS */}
         <PartnerMarquee />
 
-        {/* PHASE 9: INVESTMENT MESH (Packages) */}
+        {/* PHASE 8: INVESTMENT MESH (Packages) */}
         <PricingShowcase />
 
-        {/* PHASE 10: INTELLIGENCE (Assistant) */}
+        {/* PHASE 9: INTELLIGENCE (Assistant) */}
         <AssistantOrbit config={assistantData as any} services={services} />
 
-        {/* PHASE 11: PRODUCTION SHOWCASE (Projects) */}
+        {/* PHASE 10: PRODUCTION SHOWCASE (Projects) */}
         <ProjectsShowcase />
       </div>
 

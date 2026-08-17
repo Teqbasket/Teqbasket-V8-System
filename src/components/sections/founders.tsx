@@ -31,7 +31,6 @@ interface FoundersSectionProps {
   loading?: boolean;
 }
 
-// High-Fidelity Fallback Nodes to ensure the design mesh is always stabilized
 const DEFAULT_FOUNDERS: Founder[] = [
   {
     id: 'f1',
@@ -60,11 +59,10 @@ const DEFAULT_FOUNDERS: Founder[] = [
 ];
 
 /**
- * APN Personnel Pillars - Ultra-Compact Squircle Mesh
- * Precision rounded-square design with optimized vertical footprint.
+ * APN Personnel Pillars - Optimized for Embedding inside Hero
+ * Precision rounded-square design with ultra-compact vertical footprint.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
-  // Use resolved staff or fallback to default design nodes
   const displayFounders = (!loading && founders.length > 0) ? founders.slice(0, 3) : DEFAULT_FOUNDERS;
 
   const getRoleStyles = (role: string) => {
@@ -85,75 +83,69 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   };
 
   return (
-    <section className="pb-10 pt-2 relative z-20 overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {displayFounders.map((founder, idx) => (
-            <motion.div
-              key={founder.id}
-              initial={{ opacity: 0, scale: 0.98 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.05, duration: 0.6 }}
-              viewport={{ once: true }}
-            >
-              <GlassCard className="group p-4 md:p-5 flex flex-row items-center gap-4 md:gap-5 rounded-[2.5rem] bg-[#051124]/40 border-white/5 hover:border-white/10 transition-all duration-500 shadow-2xl h-auto min-h-0">
-                {/* 👤 Identity Photo Node */}
-                <div className="relative shrink-0">
-                  <Avatar className="h-14 w-14 md:h-16 md:w-16 rounded-[1.2rem] border-2 border-white/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
-                    <AvatarImage 
-                      src={founder.photoURL} 
-                      className="object-cover" 
-                      data-ai-hint="founder portrait"
-                    />
-                    <AvatarFallback className="font-black text-base bg-primary/10 text-primary uppercase">
-                      {founder.name.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-[#051124] animate-pulse" />
-                </div>
-                
-                {/* 📝 Narrative Node */}
-                <div className="flex-1 space-y-1 min-w-0">
-                  <h4 className="font-black text-xs md:text-sm uppercase tracking-tight text-white truncate leading-none">
-                    {founder.name}
-                  </h4>
-                  
-                  <div className="py-0.5">
-                    <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-[0.15em] px-2 py-0.5 h-auto rounded-lg border leading-none", getRoleStyles(founder.designation))}>
-                      {founder.designation}
-                    </Badge>
-                  </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full animate-fade-in-up delay-300">
+      {displayFounders.map((founder, idx) => (
+        <motion.div
+          key={founder.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 + (idx * 0.1), duration: 0.6 }}
+        >
+          <GlassCard className="group p-3 md:p-4 flex flex-row items-center gap-3 md:gap-4 rounded-[2rem] bg-white/5 border-white/5 hover:border-white/10 transition-all duration-500 shadow-2xl h-auto min-h-0">
+            {/* 👤 Identity Photo Node */}
+            <div className="relative shrink-0">
+              <Avatar className="h-12 w-12 md:h-14 md:w-14 rounded-[1rem] border-2 border-white/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
+                <AvatarImage 
+                  src={founder.photoURL} 
+                  className="object-cover" 
+                />
+                <AvatarFallback className="font-black text-xs bg-primary/10 text-primary uppercase">
+                  {founder.name.charAt(0)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[#051124]" />
+            </div>
+            
+            {/* 📝 Narrative Node */}
+            <div className="flex-1 space-y-0.5 min-w-0">
+              <h4 className="font-black text-[10px] md:text-xs uppercase tracking-tight text-white truncate leading-none">
+                {founder.name}
+              </h4>
+              
+              <div className="py-0.5">
+                <Badge variant="outline" className={cn("text-[6px] md:text-[7px] font-black uppercase tracking-[0.15em] px-2 py-0 h-auto rounded-md border leading-none", getRoleStyles(founder.designation))}>
+                  {founder.designation}
+                </Badge>
+              </div>
 
-                  <p className="text-[9px] md:text-[10px] italic font-medium text-white/40 leading-tight line-clamp-1">
-                    "{founder.bio}"
-                  </p>
+              <p className="text-[8px] md:text-[9px] italic font-medium text-white/40 leading-tight line-clamp-1">
+                "{founder.bio}"
+              </p>
 
-                  {/* Social Handshake Mesh */}
-                  <div className="flex items-center gap-2 pt-0.5">
-                    {['linkedin', 'github', 'twitter'].map((social) => {
-                      const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
-                      const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
-                      return (
-                        <Link 
-                          key={social} 
-                          href={url || '#'} 
-                          target="_blank" 
-                          className={cn(
-                            "w-5 h-5 rounded-lg border flex items-center justify-center transition-all",
-                            getIconStyles(founder.designation)
-                          )}
-                        >
-                          <Icon className="w-2.5 h-2.5" />
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              </GlassCard>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
+              {/* Social Handshake Mesh */}
+              <div className="flex items-center gap-1.5 pt-0.5">
+                {['linkedin', 'github', 'twitter'].map((social) => {
+                  const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
+                  const Icon = social === 'linkedin' ? Linkedin : social === 'github' ? Github : Twitter;
+                  return (
+                    <Link 
+                      key={social} 
+                      href={url || '#'} 
+                      target="_blank" 
+                      className={cn(
+                        "w-4 h-4 rounded-md border flex items-center justify-center transition-all",
+                        getIconStyles(founder.designation)
+                      )}
+                    >
+                      <Icon className="w-2 h-2" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </GlassCard>
+        </motion.div>
+      ))}
+    </div>
   );
 }
