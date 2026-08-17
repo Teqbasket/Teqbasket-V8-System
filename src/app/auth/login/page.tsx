@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -16,10 +16,10 @@ import { getDefaultPortalForRoles } from '@/core/config/portals';
 import { isSafeRedirect } from '@/lib/portal-urls';
 
 /**
- * APN Business OS - Identity Portal
+ * APN Business OS - Login Content
  * Enforces the "Neural Identity Handshake" protocol for all nodes.
  */
-export default function LoginPage() {
+function LoginContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -121,103 +121,110 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
-      
-      <div className="w-full max-w-md space-y-8 animate-fade-in-up">
-        <div className="text-center space-y-4">
-          <Link href="/" className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500">
-            <Cpu className="w-8 h-8 text-primary-foreground" />
-          </Link>
-          <h1 className="text-4xl font-black tracking-tighter text-gradient">APN Business OS</h1>
-          <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
-            Neural Identity Handshake Protocol
-          </p>
-        </div>
-
-        <Card className="border-none glass-card shadow-2xl shadow-primary/5">
-          <CardHeader className="p-8 pb-4">
-            <CardTitle className="text-2xl font-black tracking-tight">Portal Entry</CardTitle>
-            <CardDescription className="font-medium">Verify your corporate identity to continue.</CardDescription>
-          </CardHeader>
-          <CardContent className="p-8 space-y-6">
-            <form onSubmit={handleEmailLogin} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                  Corporate Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
-                  <Input 
-                    type="email" 
-                    placeholder="email@apn.com" 
-                    className="pl-12 h-12"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between items-center ml-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Access Key
-                  </label>
-                  <Link 
-                    href="/auth/forgot-password" 
-                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:opacity-80 transition-opacity"
-                  >
-                    Lost Key?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
-                  <Input 
-                    type={showPassword ? "text" : "password"} 
-                    placeholder="••••••••" 
-                    className="pl-12 pr-12 h-12"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-primary transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isLoading}>
-                {isLoading ? (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Verifying...</span>
-                  </div>
-                ) : (
-                  "Initiate Handshake"
-                )}
-              </Button>
-            </form>
-
-            <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
-              <AlertCircle className="w-4 h-4 text-primary shrink-0" />
-              <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                Identity auditing active. Unauthorized access attempts are logged to the APN Security Kernel.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
-          AES-256 GCM • Session Encrypted • Registry Node 01
+    <div className="w-full max-w-md space-y-8 animate-fade-in-up">
+      <div className="text-center space-y-4">
+        <Link href="/" className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500">
+          <Cpu className="w-8 h-8 text-primary-foreground" />
+        </Link>
+        <h1 className="text-4xl font-black tracking-tighter text-gradient">APN Business OS</h1>
+        <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
+          Neural Identity Handshake Protocol
         </p>
       </div>
+
+      <Card className="border-none glass-card shadow-2xl shadow-primary/5">
+        <CardHeader className="p-8 pb-4">
+          <CardTitle className="text-2xl font-black tracking-tight">Portal Entry</CardTitle>
+          <CardDescription className="font-medium">Verify your corporate identity to continue.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-8 space-y-6">
+          <form onSubmit={handleEmailLogin} className="space-y-5">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                Corporate Email
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                <Input 
+                  type="email" 
+                  placeholder="email@apn.com" 
+                  className="pl-12 h-12"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center ml-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  Access Key
+                </label>
+                <Link 
+                  href="/auth/forgot-password" 
+                  className="text-[10px] font-black uppercase tracking-widest text-primary hover:opacity-80 transition-opacity"
+                >
+                  Lost Key?
+                </Link>
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                <Input 
+                  type={showPassword ? "text" : "password"} 
+                  placeholder="••••••••" 
+                  className="pl-12 pr-12 h-12"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-primary transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isLoading}>
+              {isLoading ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Verifying...</span>
+                </div>
+              ) : (
+                "Initiate Handshake"
+              )}
+            </Button>
+          </form>
+
+          <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
+            <AlertCircle className="w-4 h-4 text-primary shrink-0" />
+            <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+              Identity auditing active. Unauthorized access attempts are logged to the APN Security Kernel.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
+        AES-256 GCM • Session Encrypted • Registry Node 01
+      </p>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
+      <Suspense fallback={<Loader2 className="w-8 h-8 animate-spin text-primary" />}>
+        <LoginContent />
+      </Suspense>
     </div>
   );
 }
