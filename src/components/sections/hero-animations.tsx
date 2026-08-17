@@ -55,6 +55,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'RADAR_OVERSIGHT': return <RadarOversight speed={speed} scale={intensity} />;
       case 'HEX_FLOW': return <HexFlow speed={speed} scale={intensity} />;
       case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={intensity} />;
+      case 'DIGITAL_CUBE_FLOW': return <DigitalCubeFlow speed={speed} scale={intensity} />;
       default: return <BrandVisual />;
     }
   };
@@ -68,6 +69,62 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 10: DIGITAL CUBE FLOW
+ */
+function DigitalCubeFlow({ speed, scale }: { speed: number, scale: number }) {
+  const cubes = useMemo(() => Array.from({ length: 15 }).map((_, i) => ({
+    id: i,
+    x: (Math.random() - 0.5) * 400,
+    y: (Math.random() - 0.5) * 400,
+    z: (Math.random() - 0.5) * 400,
+    size: Math.random() * 20 + 10,
+    duration: (6 + Math.random() * 8) / speed,
+    delay: Math.random() * 4,
+    color: i % 3 === 0 ? 'hsl(var(--apn-navy))' : i % 3 === 1 ? 'hsl(var(--apn-cyan))' : 'hsl(var(--apn-lime))'
+  })), [speed]);
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible perspective-1000">
+      <motion.div
+        className="absolute w-[400px] h-[400px] bg-apn-navy/10 blur-[100px] rounded-full"
+        animate={{ opacity: [0.1, 0.3, 0.1] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <div className="relative w-full h-full preserve-3d">
+        {cubes.map((cube) => (
+          <motion.div
+            key={cube.id}
+            className="absolute shadow-2xl border border-white/10"
+            style={{ 
+              width: cube.size, 
+              height: cube.size,
+              backgroundColor: cube.color,
+              opacity: 0.4
+            }}
+            initial={{ x: cube.x, y: cube.y, z: cube.z }}
+            animate={{
+              x: [cube.x, cube.x + 50, cube.x - 50, cube.x],
+              y: [cube.y, cube.y - 100, cube.y + 50, cube.y],
+              z: [cube.z, cube.z + 100, cube.z],
+              rotateX: [0, 90, 180, 270, 360],
+              rotateY: [0, 360],
+              opacity: [0, 0.6, 0.2, 0.6, 0],
+              scale: [0.8, 1.2, 0.8]
+            }}
+            transition={{
+              duration: cube.duration,
+              repeat: Infinity,
+              delay: cube.delay,
+              ease: "easeInOut"
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -126,7 +183,6 @@ function RotatingHalo({ speed, scale }: { speed: number, scale: number }) {
             stroke="hsl(var(--apn-lime))" 
             strokeWidth="1" 
             strokeDasharray="5 95" 
-            strokeDashoffset="45"
             strokeLinecap="round"
             filter="url(#halo-glow)"
           />

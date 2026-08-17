@@ -304,5 +304,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: true,
     supportsParticles: false,
     supportsGlow: true
+  },
+  {
+    id: 'DIGITAL_CUBE_FLOW',
+    name: 'Digital Cube Flow',
+    description: 'Controlled patterns of small floating cubes in brand colors.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Layers',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: true,
+    supportsGlow: true
   }
 ];
