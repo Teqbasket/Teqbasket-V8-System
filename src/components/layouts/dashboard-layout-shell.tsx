@@ -65,6 +65,11 @@ import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
 import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
 
+/**
+ * APN Dashboard Root Shell
+ * Orchestrates technical discovery interfaces for verified identity nodes.
+ * Hardened for theme-aware mobile drawers and consistent typography.
+ */
 export function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -83,6 +88,15 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     setMobileOpen(false);
     setShowMobileSearch(false);
   }, [pathname]);
+
+  // Handle body scroll locking for mobile drawer
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [mobileOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,7 +160,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           </div>
           {(!collapsed || mobileOpen) && (
             <div className="flex flex-col">
-              <span className="font-black text-lg tracking-tighter leading-none">APN OS</span>
+              <span className="font-black text-lg tracking-tighter leading-none font-headline">APN OS</span>
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">WebWorks</span>
             </div>
           )}
@@ -192,7 +206,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         })}
       </nav>
 
-      <div className="p-4 border-t border-border/30 space-y-3">
+      <div className="p-4 border-t border-border/30 space-y-3 shrink-0 bg-background/50 backdrop-blur-md">
         {(!collapsed || mobileOpen) && <ThemeToggle />}
         <button 
           onClick={() => setCollapsed(!collapsed)}
@@ -216,7 +230,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       <Link href="#main-content" className="sr-only">Skip to main content</Link>
       
-      {/* SIDEBAR MESH */}
+      {/* SIDEBAR MESH: DESKTOP */}
       <GlassPanel 
         className={cn(
           "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0 shrink-0",
@@ -229,22 +243,22 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       {/* MOBILE OVERLAY */}
       {mobileOpen && (
         <div 
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden"
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden animate-in fade-in duration-300"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* MOBILE DRAWER */}
+      {/* MOBILE DRAWER: SIDEBAR STYLE */}
       <GlassPanel 
         className={cn(
-          "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none",
+          "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none shadow-3xl bg-background",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
         aria-label="Mobile Navigation"
       >
         <div className="absolute top-4 right-4 lg:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close menu">
-            <X className="w-5 h-5" />
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-xl p-2 h-10 w-10">
+            <X className="w-6 h-6 text-foreground" />
           </Button>
         </div>
         <NavContent />
@@ -261,20 +275,20 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             <Button 
               variant="ghost" 
               size="icon" 
-              className="lg:hidden" 
+              className="lg:hidden h-12 w-12 rounded-xl" 
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-7 h-7" />
             </Button>
 
             <div className={cn(
               "flex-1 max-w-lg transition-all",
-              showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4" : "hidden sm:block"
+              showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4 animate-in slide-in-from-top duration-300" : "hidden sm:block"
             )}>
               {showMobileSearch && (
                 <Button variant="ghost" size="icon" onClick={() => setShowMobileSearch(false)} aria-label="Close search">
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-6 h-6" />
                 </Button>
               )}
               <form onSubmit={handleSearch} className="relative w-full" role="search">
@@ -303,24 +317,24 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             <Button 
               variant="ghost" 
               size="icon" 
-              className="sm:hidden"
+              className="sm:hidden h-12 w-12 rounded-xl"
               onClick={() => setShowMobileSearch(true)}
               aria-label="Open search"
             >
-              <Search className="w-5 h-5 text-muted-foreground" />
+              <Search className="w-6 h-6 text-muted-foreground" />
             </Button>
 
             <div className="hidden xs:flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="rounded-2xl hover:bg-primary/5"
+                className="rounded-2xl hover:bg-primary/5 h-11 w-11"
                 onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
                 aria-label={preferences.masterMute ? "Unmute system audio" : "Mute system audio"}
               >
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
               </Button>
-              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5" aria-label="View notifications">
+              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11" aria-label="View notifications">
                 <Bell className="w-5 h-5 text-muted-foreground" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </Button>
@@ -336,7 +350,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Active Session</p>
                   </div>
                   <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all rounded-xl">
-                    <AvatarImage src={user?.photoURL || ''} alt="" />
+                    <AvatarImage src={user?.photoURL || ''} alt="" className="object-cover" />
                     <AvatarFallback className="bg-primary/10 text-primary font-black rounded-xl">
                       {user?.displayName?.charAt(0) || 'U'}
                     </AvatarFallback>

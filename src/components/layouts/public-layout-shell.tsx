@@ -10,17 +10,20 @@ import {
   X,
   User,
   Zap,
-  ShieldCheck
+  ShieldCheck,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassNav, GlassButton } from '@/components/shared/glass';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { PublicFooter } from './public-footer';
 import { CurrencySelector } from '@/components/pricing/currency-selector';
+import { Button } from '@/components/ui/button';
 
 /**
  * APN Public Layout Shell
  * High-fidelity navigation ribbon with theme-aware synchronization.
+ * Recalibrated for professional mobile interaction.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -32,6 +35,15 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Ensure body scroll is locked when menu is open to prevent overlap anomalies
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [mobileMenuOpen]);
 
   const navLinks = [
     { label: 'Home', href: '/' },
@@ -54,10 +66,10 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       )}>
         <div className="max-w-[1400px] mx-auto w-full flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-500 shadow-primary/20">
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
               <Cpu className="text-primary-foreground w-6 h-6" />
             </div>
-            <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground">APN</span>
+            <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground font-headline">APN</span>
           </Link>
           
           <div className="hidden xl:flex items-center gap-10">
@@ -107,7 +119,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open mobile menu"
             >
-              <Menu className="w-6 h-6 text-foreground" />
+              <Menu className="w-7 h-7 text-foreground" />
             </button>
           </div>
         </div>
@@ -115,26 +127,27 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
 
       {/* MOBILE DRAWER */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[200] bg-background/95 backdrop-blur-2xl p-8 flex flex-col gap-10 animate-fade-in-up">
-          <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
+        <div className="fixed inset-0 z-[300] bg-background backdrop-blur-3xl p-8 flex flex-col gap-12 animate-in slide-in-from-right duration-500 ease-out overflow-y-auto custom-scrollbar">
+          <div className="absolute inset-0 -z-10 liquid-mesh opacity-20 pointer-events-none" />
           
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20">
                 <Cpu className="text-primary-foreground w-6 h-6" />
               </div>
-              <span className="font-black text-2xl tracking-tighter text-foreground uppercase">APN OS</span>
+              <span className="font-black text-2xl tracking-tighter text-foreground uppercase font-headline">APN OS</span>
             </div>
             <button 
               onClick={() => setMobileMenuOpen(false)}
-              className="p-3 bg-secondary/50 rounded-2xl border border-border/40"
+              className="p-3 bg-secondary/50 rounded-2xl border border-border/40 text-foreground hover:scale-110 active:scale-95 transition-all"
+              aria-label="Close menu"
             >
-              <X className="w-8 h-8 text-foreground" />
+              <X className="w-8 h-8" />
             </button>
           </div>
 
-          <nav className="flex flex-col gap-4">
-            {navLinks.map((link) => {
+          <nav className="flex flex-col gap-6" aria-label="Mobile Navigation Mesh">
+            {navLinks.map((link, idx) => {
               const isActive = pathname === link.href;
               return (
                 <Link 
@@ -142,35 +155,44 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
                   href={link.href} 
                   onClick={() => setMobileMenuOpen(false)} 
                   className={cn(
-                    "text-5xl font-black tracking-tighter transition-all duration-300",
-                    isActive ? "text-primary translate-x-2" : "text-muted-foreground hover:text-foreground"
+                    "text-5xl font-black tracking-tighter transition-all duration-500 font-headline flex items-center gap-4",
+                    isActive ? "text-primary translate-x-4" : "text-muted-foreground hover:text-foreground",
+                    "animate-in fade-in slide-in-from-left duration-500"
                   )}
+                  style={{ animationDelay: `${idx * 50}ms` }}
                 >
+                  {isActive && <div className="w-2 h-10 bg-primary rounded-full" />}
                   {link.label}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="mt-auto pt-10 border-t border-border/20 flex flex-col gap-6">
-             <div className="flex items-center justify-between p-4 bg-secondary/20 rounded-[2rem] border border-border/40">
+          <div className="mt-auto pt-10 border-t border-border/20 flex flex-col gap-8 pb-10">
+             <div className="flex items-center justify-between p-6 bg-secondary/20 rounded-[2.5rem] border border-border/40">
                 <div className="space-y-1">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Ecosystem Protocol</p>
-                  <p className="text-xs font-bold text-foreground">Theme Selection</p>
+                  <p className="text-xs font-bold text-foreground">Mode Orchestration</p>
                 </div>
                 <ThemeToggle />
              </div>
              
-             <div className="grid grid-cols-2 gap-4">
+             <div className="flex flex-col gap-4">
                 <Link href="/auth/login" className="w-full">
-                  <Button variant="outline" className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest">Portal Entry</Button>
+                  <Button variant="outline" className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest gap-3 border-border/50">
+                    <User className="w-4 h-4" />
+                    Portal Entry
+                  </Button>
                 </Link>
                 <Link href="/bookings/new" className="w-full">
-                  <Button className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest shadow-2xl">Get a Quote</Button>
+                  <Button className="w-full h-16 rounded-[1.5rem] font-black text-xs uppercase tracking-widest shadow-2xl gap-3">
+                    Initialize Quote
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
                 </Link>
              </div>
              
-             <div className="flex items-center justify-center gap-3 opacity-40">
+             <div className="flex items-center justify-center gap-3 opacity-40 select-none">
                 <ShieldCheck className="w-4 h-4 text-primary" />
                 <span className="text-[8px] font-black uppercase tracking-[0.4em] text-foreground">Identity Protected Mesh</span>
              </div>
