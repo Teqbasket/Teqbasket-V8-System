@@ -27,6 +27,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { stabilizeBooking } from '@/app/actions/booking';
 import { orderBy, where } from 'firebase/firestore';
+import { useCurrency } from '@/components/currency-context';
 
 const STORAGE_KEY = 'apn_booking_draft';
 
@@ -41,6 +42,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { selectedCurrency } = useCurrency();
 
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages', [where('status', '==', 'published'), orderBy('displayOrder', 'asc')]);
@@ -70,14 +72,13 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     }
   }, [form, initialPackageId]);
 
-  // Determine steps logic: If package is pre-selected, we skip service and tier selection
   const skipSelection = !!initialPackageId;
   const totalSteps = 14;
   const progress = (step / totalSteps) * 100;
 
   const nextStep = () => {
     if (step === 1 && skipSelection) {
-      setStep(4); // Jump straight to details
+      setStep(4);
     } else {
       setStep(prev => Math.min(prev + 1, totalSteps));
     }
@@ -100,8 +101,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
     setIsProcessing(true);
     try {
+      // Propagation includes the confirmed display currency for server validation
       const result = await stabilizeBooking({
         ...form,
+        selectedCurrency,
         status: 'SUBMITTED',
         title: `Service Request: ${form.company || form.name}`
       });
@@ -299,7 +302,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
             <div className="flex items-center justify-center space-x-3 p-6 bg-primary/5 rounded-[2rem] border border-primary/20 max-w-md mx-auto mt-8">
                <Checkbox id="pay-priority" checked={form.advancePayment} onCheckedChange={(c) => setForm({...form, advancePayment: c === true})} />
                <label htmlFor="pay-priority" className="text-[10px] font-black uppercase tracking-widest text-primary cursor-pointer">
-                  Initialize Discovery Deposit
+                  Initialize Discovery Deposit ({selectedCurrency})
                </label>
             </div>
           </div>

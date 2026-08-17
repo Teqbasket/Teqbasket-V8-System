@@ -17,6 +17,7 @@ export async function createBookingCheckoutSession(params: {
   bookingId: string;
   customerEmail: string;
   amount: number;
+  currency?: string;
   description: string;
 }) {
   if (!stripe) {
@@ -24,18 +25,20 @@ export async function createBookingCheckoutSession(params: {
     return null;
   }
 
+  const confirmedCurrency = (params.currency || 'usd').toLowerCase();
+
   try {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
         {
           price_data: {
-            currency: 'usd',
+            currency: confirmedCurrency,
             product_data: {
               name: `APN OS: ${params.description}`,
               description: `Priority Intake Deposit for Registry ID: ${params.bookingId}`,
             },
-            unit_amount: params.amount * 100, // Cents
+            unit_amount: Math.round(params.amount * 100), // Cents
           },
           quantity: 1,
         },
@@ -69,6 +72,7 @@ export async function createInvoiceCheckoutSession(params: {
   displayId: string;
   customerEmail: string;
   amount: number;
+  currency?: string;
   companyName: string;
 }) {
   if (!stripe) {
@@ -76,13 +80,15 @@ export async function createInvoiceCheckoutSession(params: {
     return null;
   }
 
+  const confirmedCurrency = (params.currency || 'usd').toLowerCase();
+
   try {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
         {
           price_data: {
-            currency: 'usd',
+            currency: confirmedCurrency,
             product_data: {
               name: `APN Invoice Node: ${params.displayId}`,
               description: `Capital Stabilization for ${params.companyName}`,

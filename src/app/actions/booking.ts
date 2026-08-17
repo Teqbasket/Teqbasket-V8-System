@@ -7,6 +7,7 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { createBookingCheckoutSession } from '@/services/billing';
 import { sendEmail } from '@/services/mail';
+import { resolvePackagePriceServer } from '@/services/pricing-service';
 import * as admin from 'firebase-admin';
 
 /**
@@ -27,18 +28,29 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('BKG', serial);
 
-    // 2. Authoritative Price Validation
-    // Never trust browser-supplied pricing. We retrieve the deposit node from the registry.
-    let depositAmount = 500; // Baseline priority deposit
+    // 2. AUTHORITATIVE PRICE VALIDATION (Zero-Trust)
+    // We do not trust the amount from the browser. We resolve it strictly on the server.
+    let depositAmount = 500; // Baseline priority deposit (Global fallback)
+    let confirmedCurrency = 'USD';
     let packageName = 'Custom Discovery';
 
     if (data.packageId) {
-      const pkgDoc = await adminDb.collection('packages').doc(data.packageId).get();
+      const pkgDoc = await adminDb.collection('managed_content').doc(data.packageId).get();
       if (pkgDoc.exists) {
-        const pkgData = pkgDoc.data()!;
-        packageName = pkgData.name;
-        // In a complex tiered system, the deposit might be a percentage of pkgData.price
-        // For current V8 mesh, we maintain a clinical 500 USD discovery deposit.
+        const pkgData = pkgDoc.data() as any;
+        packageName = pkgData.title;
+        
+        // Resolve the authoritative price for the requested currency/region
+        const resolved = await resolvePackagePriceServer(
+          pkgData, 
+          data.selectedCurrency || 'USD'
+        );
+
+        // Standard Discovery Deposit Protocol:
+        // In this V8 Mesh, the deposit is fixed at 500 (or resolved equivalent)
+        // Future: Could be a % of resolved.amount
+        depositAmount = resolved.amount > 500 ? 500 : resolved.amount;
+        confirmedCurrency = resolved.currency;
       }
     }
 
@@ -48,12 +60,14 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       packageName,
       status: data.status || 'SUBMITTED',
       paymentStatus: data.advancePayment ? 'pending' : 'none',
+      authoritativeAmount: depositAmount,
+      authoritativeCurrency: confirmedCurrency,
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     };
 
-    // 3. CORE STABILIZATION: Create Booking Record
+    // 3. CORE STABILIZATION: Create Booking Registry Record
     const docRef = await adminDb.collection('bookings').add(bookingPayload);
 
     // 4. SECONDARY PROPAGATION: These nodes are non-blocking to the core record
@@ -64,6 +78,7 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
           bookingId: docRef.id,
           customerEmail: data.email,
           amount: depositAmount,
+          currency: confirmedCurrency,
           description: `Project Initiation [${packageName}]: ${data.company || data.name}`
         });
         
@@ -116,7 +131,7 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       resource: 'bookings',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, packageName, advancePayment: data.advancePayment }
+      metadata: { displayId, packageName, authoritativeCurrency: confirmedCurrency, amount: depositAmount }
     });
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };

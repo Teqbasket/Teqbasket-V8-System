@@ -64,7 +64,6 @@ export function formatCurrencyValue(amount: number, currency: string): number {
   }
   
   // 2. Standard 2-decimal currencies (Western Mesh)
-  // We round to 2 decimals but enforce .00 if needed in the UI
   return Math.round(amount * 100) / 100;
 }
 
@@ -82,8 +81,6 @@ export function convertWithRates(
     return { amount, currency: to, symbol: CURRENCY_SYMBOLS[to] || to };
   }
 
-  // Use USD as the intermediate pivot if necessary, or calculate direct cross-rate
-  // er-api.com returns rates relative to base.
   const rate = rates[to];
   
   if (!rate) {
