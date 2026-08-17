@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ShieldCheck, SendHorizontal, Play, Sparkles } from 'lucide-react';
 import { GlassButton } from '@/components/shared/glass';
-import { AssistantCard } from './assistant-card';
+import { BrandVisual } from './brand-visual';
 import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
@@ -110,11 +110,9 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
           </div>
 
-          {/* Right Column: Assistant Interface */}
+          {/* Right Column: Brand Visual Node */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end scale-95 md:scale-100 lg:scale-110 xl:scale-125 mt-16 lg:mt-0 transition-transform duration-700 relative">
-             {/* Orbital Glow behind Assistant */}
-             <div className="absolute inset-0 bg-primary/5 blur-[80px] rounded-full scale-75 animate-pulse" />
-             <AssistantCard />
+             <BrandVisual />
           </div>
         </div>
 
