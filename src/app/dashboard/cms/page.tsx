@@ -64,7 +64,8 @@ import {
   UserCheck,
   Banknote,
   Globe2,
-  HelpCircle
+  HelpCircle,
+  DollarSign
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -95,6 +96,7 @@ import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, updateDoc, where, collection, addDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
@@ -129,6 +131,16 @@ const CURRENCY_OPTIONS = [
   { value: 'CAD', label: 'CA Dollar ($)' },
   { value: 'EUR', label: 'Euro (€)' },
   { value: 'GBP', label: 'Pound (£)' },
+  { value: 'INR', label: 'Indian Rupee (₹)' },
+  { value: 'LKR', label: 'Sri Lankan Rupee (Rs)' },
+];
+
+const COUNTRY_OVERRIDE_LIST = [
+  { label: 'Canada (CAD)', key: 'CA' },
+  { label: 'United States (USD)', key: 'US' },
+  { label: 'United Kingdom (GBP)', key: 'GB' },
+  { label: 'India (INR)', key: 'IN' },
+  { label: 'Sri Lanka (LKR)', key: 'LK' }
 ];
 
 export default function CMSArchitect() {
@@ -509,7 +521,9 @@ export default function CMSArchitect() {
                            {member.socialLinks?.github && <Github className="w-4 h-4 text-muted-foreground" />}
                         </div>
                         <div className="flex gap-1">
-                           <Button variant="ghost" size="icon" onClick={() => handleOpenStaffDialog(member)} className="rounded-xl h-10 w-10 text-primary"><Edit3 className="w-4 h-4" /></Button>
+                           <button onClick={() => handleOpenStaffDialog(member)} className="p-2 rounded-xl hover:bg-secondary/50 text-muted-foreground hover:text-primary transition-colors">
+                              <Edit3 className="w-4 h-4" />
+                           </button>
                         </div>
                      </div>
                   </CardContent>
@@ -681,14 +695,12 @@ export default function CMSArchitect() {
                           <h5 className="text-[10px] font-black uppercase tracking-widest">Country Override Ledger</h5>
                        </div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                          {[
-                            { label: 'Canada (CAD)', key: 'Canada (CAD)' },
-                            { label: 'United States (USD)', key: 'United States (USD)' },
-                            { label: 'United Kingdom (GBP)', key: 'United Kingdom (GBP)' },
-                            { label: 'Europe (EUR)', key: 'Europe (EUR)' }
-                          ].map(loc => (
+                          {COUNTRY_OVERRIDE_LIST.map(loc => (
                             <div key={loc.key} className="space-y-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                               <Label className="text-[9px] font-black uppercase opacity-60 ml-1">{loc.label}</Label>
+                               <div className="flex justify-between items-center px-1 mb-1">
+                                  <Label className="text-[9px] font-black uppercase opacity-60">{loc.label}</Label>
+                                  <Badge variant="outline" className="h-4 px-1.5 text-[7px] font-black opacity-40 uppercase">Fixed</Badge>
+                               </div>
                                <div className="relative">
                                   <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/30" />
                                   <Input 
@@ -701,6 +713,7 @@ export default function CMSArchitect() {
                             </div>
                           ))}
                        </div>
+                       <p className="text-[8px] font-bold text-muted-foreground italic text-center">Note: If an override is empty, the system forensicially falls back to the Base Capital value.</p>
                     </div>
                   )}
 

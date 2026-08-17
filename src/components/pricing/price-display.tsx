@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Loader2, Globe } from 'lucide-react';
-import { convertWithRates, CURRENCY_SYMBOLS } from '@/lib/currency-mesh';
+import { Loader2, Globe, Banknote } from 'lucide-react';
+import { convertWithRates, CURRENCY_SYMBOLS, COUNTRY_CURRENCY_MAP } from '@/lib/currency-mesh';
 import { cn } from '@/lib/utils';
 
 /**
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
  * 
  * Orchestrates real-time capital conversion and geographic fallback.
  * Handshakes with the internal APN Finance API to protect secrets.
+ * Supports exact Manual Country Pricing overrides.
  */
 
 interface PriceDisplayProps {
@@ -31,56 +32,73 @@ export function PriceDisplay({
     amount: basePrice,
     currency: baseCurrency,
     symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
-    loading: pricingMode === 'AUTO_CONVERSION'
+    loading: true,
+    isOverride: false
   });
 
   useEffect(() => {
     async function orchestratePrice() {
-      // Logic node for manual overrides
-      if (pricingMode === 'MANUAL_COUNTRY') {
-        // Future expansion: Resolve geo and check countryPrices ledger
-        setDisplay(prev => ({ ...prev, loading: false }));
-        return;
-      }
+      try {
+        // 1. Unified Geo Handshake
+        const geoRes = await fetch('/api/geo');
+        const geoData = await geoRes.json();
+        const detectedCountry = geoData.country; // e.g. "CA", "US"
+        const detectedCurrency = geoData.currency || 'USD';
 
-      // Logic node for automated orchestration
-      if (pricingMode === 'AUTO_CONVERSION') {
-        try {
-          // 1. Handshake with Geo Node to resolve visitor currency
-          const geoRes = await fetch('/api/geo');
-          const geoData = await geoRes.json();
-          const targetCurrency = geoData.currency || 'USD';
+        // 2. Logic Node: MANUAL OVERRIDE CHECK
+        if (pricingMode === 'MANUAL_COUNTRY' && countryPrices[detectedCountry]) {
+          const manualPrice = parseFloat(countryPrices[detectedCountry]);
+          if (!isNaN(manualPrice)) {
+            const mappedCurrency = COUNTRY_CURRENCY_MAP[detectedCountry] || 'USD';
+            setDisplay({
+              amount: manualPrice,
+              currency: mappedCurrency,
+              symbol: CURRENCY_SYMBOLS[mappedCurrency] || '$',
+              loading: false,
+              isOverride: true
+            });
+            return;
+          }
+        }
 
-          // 2. Handshake with internal Finance Gateway for exchange rates
+        // 3. Logic Node: AUTO CONVERSION
+        if (pricingMode === 'AUTO_CONVERSION') {
+          // Handshake with internal Finance Gateway for exchange rates
           const rateRes = await fetch(`/api/finance/rates?base=${baseCurrency}`);
           const rateData = await rateRes.json();
 
           if (rateData.error) throw new Error(rateData.error);
           
-          // 3. Execute Conversion with clinical rounding rules
-          const result = convertWithRates(basePrice, baseCurrency, targetCurrency, rateData.rates);
+          // Execute Conversion with clinical rounding rules
+          const result = convertWithRates(basePrice, baseCurrency, detectedCurrency, rateData.rates);
           
           setDisplay({
             amount: result.amount,
             currency: result.currency,
             symbol: result.symbol,
-            loading: false
+            loading: false,
+            isOverride: false
           });
-        } catch (e) {
-          console.warn('[PRICE NODE] Conversion handshake timeout. Stabilizing on registry base.');
-          setDisplay(prev => ({ 
-            ...prev, 
-            amount: basePrice, 
-            currency: baseCurrency, 
-            symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
-            loading: false 
-          }));
+          return;
         }
+
+        // 4. Default Fallback
+        throw new Error('No mapping resolved');
+
+      } catch (e) {
+        console.warn('[PRICE NODE] Resolution handshake timeout or missing node. Stabilizing on base.');
+        setDisplay({ 
+          amount: basePrice, 
+          currency: baseCurrency, 
+          symbol: CURRENCY_SYMBOLS[baseCurrency] || '$',
+          loading: false,
+          isOverride: false
+        });
       }
     }
 
     orchestratePrice();
-  }, [basePrice, baseCurrency, pricingMode]);
+  }, [basePrice, baseCurrency, pricingMode, JSON.stringify(countryPrices)]);
 
   return (
     <div className={cn("inline-flex items-baseline gap-2", className)}>
@@ -95,12 +113,19 @@ export function PriceDisplay({
             {display.symbol}{display.amount.toLocaleString(undefined, { minimumFractionDigits: display.amount % 1 === 0 ? 0 : 2 })}
           </span>
           <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">
+            <span className={cn(
+              "text-[10px] font-black uppercase tracking-widest",
+              display.isOverride ? "text-accent" : "text-primary/60"
+            )}>
               {display.currency}
             </span>
-            {pricingMode === 'AUTO_CONVERSION' && (
-              <Globe className="w-2.5 h-2.5 text-primary/30 mt-0.5" />
-            )}
+            <div className="flex items-center gap-1 mt-0.5 opacity-40">
+               {display.isOverride ? (
+                 <Banknote className="w-2.5 h-2.5 text-accent" />
+               ) : (
+                 <Globe className="w-2.5 h-2.5 text-primary" />
+               )}
+            </div>
           </div>
         </>
       )}
