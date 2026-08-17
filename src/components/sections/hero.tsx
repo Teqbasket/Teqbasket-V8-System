@@ -9,10 +9,10 @@ import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - V8.2 Compact Calibration
+ * APN Neural Hero Origin - V8.2 Compact & Balanced Calibration
  * 
- * Precision recalibration to reduce vertical footprint while maintaining 
- * premium atmospheric density. Optimizes above-the-fold visibility.
+ * Precision recalibration for vertical centering and responsive stacking.
+ * Optimizes above-the-fold visibility while ensuring a premium visual handshake.
  */
 interface HeroSectionProps {
   data?: any;
@@ -22,17 +22,17 @@ interface HeroSectionProps {
 
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
-    <section className="relative min-h-[650px] pt-32 pb-12 px-6 flex flex-col items-center justify-center overflow-visible">
+    <section className="relative min-h-[650px] lg:min-h-[750px] pt-24 pb-12 lg:pt-32 lg:pb-16 px-6 flex flex-col items-center justify-center overflow-visible">
       {/* Localized Readability Gradient */}
       <div className="absolute top-0 left-0 w-full lg:w-2/3 h-full bg-gradient-to-r from-background via-background/90 to-transparent -z-10 opacity-100 dark:opacity-0 pointer-events-none" />
       <div className="absolute top-0 left-0 w-full h-full bg-background/20 lg:hidden -z-10 pointer-events-none" />
       
       <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-16 lg:mb-20">
           
-          {/* Left Column: Mission Narrative */}
-          <div className="lg:col-span-7 space-y-8 animate-fade-in-up z-10 text-center lg:text-left">
-            <div className="inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-inner">
+          {/* Left Column: Mission Narrative (Center-Aligned Vertically) */}
+          <div className="lg:col-span-7 space-y-8 animate-fade-in-up z-10 text-center lg:text-left flex flex-col justify-center">
+            <div className="inline-flex items-center self-center lg:self-start gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-inner">
               <ShieldCheck className="w-3.5 h-3.5 text-primary" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
@@ -67,14 +67,14 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
           </div>
 
-          {/* Right Column: Assistant Interface */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end hidden lg:flex scale-100 xl:scale-110">
+          {/* Right Column: Assistant Interface (Visible on mobile, stacked below text) */}
+          <div className="lg:col-span-5 flex justify-center lg:justify-end scale-90 sm:scale-100 lg:scale-110 xl:scale-125 mt-12 lg:mt-0 transition-transform duration-700">
              <AssistantCard />
           </div>
         </div>
 
         {/* Embedded Personnel Mesh */}
-        <div className="w-full mt-auto pt-16 border-t border-border/10">
+        <div className="w-full mt-auto pt-12 border-t border-border/10">
            <FoundersSection founders={founders} loading={loading} />
         </div>
       </div>
