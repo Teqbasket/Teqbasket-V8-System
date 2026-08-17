@@ -12,19 +12,8 @@ import {
   Cpu, 
   Layers 
 } from 'lucide-react';
-
-export type HeroAnimationPreset = 
-  | 'NEURAL_MESH'
-  | 'LIQUID_BLOB'
-  | 'CYBER_GRID'
-  | 'ORBITAL_SYNCH'
-  | 'DATA_ASCENT'
-  | 'V8_ENGINE'
-  | 'PRISM_SHIFT'
-  | 'RADAR_OVERSIGHT'
-  | 'HEX_FLOW'
-  | 'COSMIC_DUST'
-  | 'ORBITAL_VORTEX';
+import { BrandVisual } from './brand-visual';
+import type { HeroAnimationPreset } from '@/types/domain';
 
 interface HeroAnimationProps {
   preset: HeroAnimationPreset;
@@ -44,6 +33,7 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
 
   const renderPreset = () => {
     switch (preset) {
+      case 'BRAND_VISUAL': return <BrandVisual />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={scale} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={scale} />;
       case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={scale} />;
@@ -55,7 +45,7 @@ export function HeroAnimation({ preset, speed = 1, scale = 1, className }: HeroA
       case 'RADAR_OVERSIGHT': return <RadarOversight speed={speed} scale={scale} />;
       case 'HEX_FLOW': return <HexFlow speed={speed} scale={scale} />;
       case 'COSMIC_DUST': return <CosmicDust speed={speed} scale={scale} />;
-      default: return <OrbitalVortex speed={speed} scale={scale} />;
+      default: return <BrandVisual />;
     }
   };
 
@@ -84,7 +74,6 @@ function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
 
   return (
     <div className="relative w-full h-full flex items-center justify-center scale-75 md:scale-100">
-      {/* Vortex Spiral Svg */}
       <svg width="600" height="600" viewBox="0 0 600 600" className="absolute opacity-40">
         <defs>
           <linearGradient id="vortex-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -112,7 +101,6 @@ function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
         />
       </svg>
 
-      {/* Floating Sentinel Icons */}
       {icons.map((item, i) => (
         <motion.div
           key={i}
@@ -136,7 +124,6 @@ function OrbitalVortex({ speed, scale }: { speed: number, scale: number }) {
         </motion.div>
       ))}
 
-      {/* Pulse Core */}
       <div className="w-1 h-1 bg-white rounded-full shadow-[0_0_100px_40px_rgba(13,175,190,0.2)]" />
     </div>
   );

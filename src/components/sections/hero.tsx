@@ -5,15 +5,14 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ShieldCheck, SendHorizontal, Zap } from 'lucide-react';
 import { GlassButton } from '@/components/shared/glass';
-import { BrandVisual } from './brand-visual';
+import { HeroAnimation } from './hero-animations';
 import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
  * APN Neural Hero Origin - FINAL QA STABILIZED
  * 
- * Orchestrates a high-fidelity visual experience with strict color protocols,
- * motion-safe guards, and optimized vertical rhythm for all terminals.
+ * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
  */
 interface HeroSectionProps {
   data?: any;
@@ -53,32 +52,43 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             {/* Pulsing Identity Badge */}
             <div className="inline-flex items-center self-center md:self-start gap-2.5 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[8px] md:text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl select-none">
               <ShieldCheck className="w-3 h-3 text-primary/60" aria-hidden="true" />
-              TRUSTED IT & WEB SOLUTIONS IN CANADA
+              {data?.badge || 'TRUSTED IT & WEB SOLUTIONS IN CANADA'}
             </div>
             
             <div className="space-y-4 md:space-y-6 relative">
               <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.05] font-headline text-foreground">
-                <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
-                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden md:block" />
-                <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime italic">Growing Businesses</span>
+                 {data?.title?.split('\n').map((line: string, i: number, arr: any[]) => (
+                   <React.Fragment key={i}>
+                     <span className={cn(i === arr.length - 1 ? "text-apn-lime drop-shadow-[0_0_15px_rgba(var(--apn-lime),0.15)]" : "")}>
+                       {line}
+                     </span>
+                     {i < arr.length - 1 && <br className="hidden md:block" />}
+                   </React.Fragment>
+                 )) || (
+                   <>
+                     <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
+                     <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.15)]">Powerful Digital Solutions</span><br className="hidden md:block" />
+                     <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime italic">Growing Businesses</span>
+                   </>
+                 )}
               </h1>
               
               <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90">
-                APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.
+                {data?.subtitle || 'APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.'}
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-2">
-              <Link href="/bookings/new" className="w-full sm:w-auto" aria-label="Get a free quote for your project">
+              <Link href={data?.primaryCtaLink || "/bookings/new"} className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-10 h-14 md:h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-xl hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
                   <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" aria-hidden="true" />
                   <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-                  <span className="relative z-10">Get a Free Quote</span>
+                  <span className="relative z-10">{data?.primaryCtaText || 'Get a Free Quote'}</span>
                 </button>
               </Link>
-              <Link href="/#solutions" className="w-full sm:w-auto" aria-label="Explore our technical services">
+              <Link href={data?.secondaryCtaLink || "/#solutions"} className="w-full sm:w-auto">
                 <GlassButton className="w-full sm:w-auto px-10 h-14 md:h-16 bg-background/20 hover:bg-primary/10 text-foreground dark:text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500">
-                  Explore Services
+                  {data?.secondaryCtaText || 'Explore Services'}
                 </GlassButton>
               </Link>
             </div>
@@ -86,8 +96,12 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
           {/* Right Column: Visual Mesh Stacking */}
           <div className="md:col-span-5 flex flex-col items-center md:items-end gap-10 lg:gap-14 mt-8 md:mt-0 relative">
-             <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-115 transition-transform duration-700 will-change-transform">
-                <BrandVisual />
+             <div className="w-full h-full flex items-center justify-center scale-90 sm:scale-100 lg:scale-110 xl:scale-115 transition-transform duration-700 will-change-transform">
+                <HeroAnimation 
+                  preset={data?.animationPreset || 'BRAND_VISUAL'} 
+                  speed={data?.animationSpeed || 1}
+                  scale={data?.animationScale || 1}
+                />
              </div>
           </div>
         </div>

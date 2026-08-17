@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -118,6 +117,7 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
 ];
 
 const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = [
+  { value: 'BRAND_VISUAL', label: 'Corporate Brand Visual' },
   { value: 'NEURAL_MESH', label: 'Neural Mesh' },
   { value: 'LIQUID_BLOB', label: 'Liquid Blob' },
   { value: 'CYBER_GRID', label: 'Cyber Grid' },
@@ -127,7 +127,8 @@ const HERO_ANIMATION_OPTIONS: { value: HeroAnimationPreset; label: string }[] = 
   { value: 'PRISM_SHIFT', label: 'Prism Shift' },
   { value: 'RADAR_OVERSIGHT', label: 'Radar Oversight' },
   { value: 'HEX_FLOW', label: 'Hex Flow' },
-  { value: 'COSMIC_DUST', label: 'Cosmic Dust' }
+  { value: 'COSMIC_DUST', label: 'Cosmic Dust' },
+  { value: 'ORBITAL_VORTEX', label: 'Orbital Vortex' }
 ];
 
 const CURRENCY_OPTIONS = [
@@ -279,7 +280,7 @@ export default function CMSArchitect() {
     subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
     primaryCtaText: "Initialize Protocol", primaryCtaLink: "/dashboard",
     secondaryCtaText: "The Collective", secondaryCtaLink: "/team",
-    animationPreset: "NEURAL_MESH" as HeroAnimationPreset,
+    animationPreset: "BRAND_VISUAL" as HeroAnimationPreset,
     animationSpeed: 1.0,
     animationScale: 1.0,
     isVisible: true
@@ -295,7 +296,7 @@ export default function CMSArchitect() {
         primaryCtaLink: heroDoc.primaryCtaLink || "/dashboard",
         secondaryCtaText: heroDoc.secondaryCtaText || "The Collective",
         secondaryCtaLink: heroDoc.secondaryCtaLink || "/team",
-        animationPreset: heroDoc.animationPreset || 'NEURAL_MESH',
+        animationPreset: heroDoc.animationPreset || 'BRAND_VISUAL',
         animationSpeed: heroDoc.animationSpeed || 1.0,
         animationScale: heroDoc.animationScale || 1.0,
         isVisible: heroDoc.isVisible ?? true
@@ -495,7 +496,7 @@ export default function CMSArchitect() {
 
                     <div className="space-y-4 pt-6 border-t border-border/20">
                        <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                         <Sparkles className="w-4 h-4" /> Animation Protocol
+                         <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
                        </h4>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Visual Preset Mesh</Label>
@@ -785,7 +786,7 @@ export default function CMSArchitect() {
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value (Global Fallback Node)</Label>
                         <div className="relative">
-                           <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                           <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                            <Input 
                             type="number" 
                             placeholder="0.00" 

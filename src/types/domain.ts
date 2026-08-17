@@ -448,6 +448,20 @@ export interface ContentVersion extends BaseEntity {
   changeNote?: string;
 }
 
+export type HeroAnimationPreset = 
+  | 'BRAND_VISUAL'
+  | 'NEURAL_MESH'
+  | 'LIQUID_BLOB'
+  | 'CYBER_GRID'
+  | 'ORBITAL_SYNCH'
+  | 'DATA_ASCENT'
+  | 'V8_ENGINE'
+  | 'PRISM_SHIFT'
+  | 'RADAR_OVERSIGHT'
+  | 'HEX_FLOW'
+  | 'COSMIC_DUST'
+  | 'ORBITAL_VORTEX';
+
 export interface AssistantOrbitConfig {
   assistantSvg?: string;
   fallbackImageUrl?: string;
