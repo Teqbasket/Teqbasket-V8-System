@@ -1,16 +1,17 @@
-
 'use client';
 
-import React, { useRef, useEffect, useMemo } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
 
 /**
- * APN HIGH-FIDELITY CANVAS ENGINE
+ * APN HIGH-FIDELITY CANVAS ENGINE v8.0
  * 
  * Orchestrates real-time technical visual nodes using hardware-accelerated 2D/3D projections.
+ * Optimized for "Real View" aesthetics with high-density particle meshes.
+ * 
  * Brand Triad: Navy (#082A52), Cyan (#0DAFBE), Lime (#8BBF3F)
  */
 
@@ -21,7 +22,6 @@ interface HeroAnimationProps {
   className?: string;
 }
 
-// Technical Color Mesh
 const COLORS = {
   navy: '#082a52',
   cyan: '#0dafbe',
@@ -64,7 +64,7 @@ function TechnicalCanvasEngine({ preset, speed, intensity }: { preset: string, s
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     let width = 0;
@@ -95,19 +95,34 @@ function TechnicalCanvasEngine({ preset, speed, intensity }: { preset: string, s
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 2 * speed,
-          vy: (Math.random() - 0.5) * 2 * speed,
+          z: (Math.random() - 0.5) * 400,
+          vx: (Math.random() - 0.5) * 1.5 * speed,
+          vy: (Math.random() - 0.5) * 1.5 * speed,
+          vz: (Math.random() - 0.5) * 1.5 * speed,
           size: Math.random() * 2 + 1,
+          baseSize: Math.random() * 2 + 1,
           life: Math.random(),
+          opacity: Math.random() * 0.5 + 0.2,
           angle: Math.random() * Math.PI * 2,
-          radius: Math.random() * 150 + 50
+          radius: Math.random() * 150 + 50,
+          color: Math.random() > 0.1 ? COLORS.cyan : COLORS.lime
         });
       }
     };
 
-    if (['DIGITAL_NETWORK_MESH', 'FLOATING_TECH_PARTICLES', 'COSMIC_DUST', 'PARTICLE_STORM', 'NEURAL_DATA_SPHERE'].includes(preset)) {
-      initParticles(preset === 'COSMIC_DUST' ? 200 : preset === 'PARTICLE_STORM' ? 300 : 80);
-    }
+    // Preset-specific counts
+    const densityMap: Record<string, number> = {
+      'NEURAL_DATA_SPHERE': 400,
+      'GLOBAL_TELEMETRY_ORB': 150,
+      'DIGITAL_NETWORK_MESH': 120,
+      'PARTICLE_STORM': 500,
+      'COSMIC_DUST': 800,
+      'DATA_RAIN': 150,
+      'MATRIX_GRID': 0, // Procedural grid
+      'STAR_STREAKS': 80,
+    };
+
+    initParticles(densityMap[preset] ?? 100);
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
@@ -176,8 +191,56 @@ function TechnicalCanvasEngine({ preset, speed, intensity }: { preset: string, s
         case 'HOLOGRAM_HUD':
           drawHologramHud(ctx, width, height, t, intensity);
           break;
+        case 'SONAR_SCAN':
+          drawSonarScan(ctx, width, height, t, intensity);
+          break;
+        case 'PARTICLE_STORM':
+          drawParticleStorm(ctx, width, height, t, intensity, particles);
+          break;
+        case 'COSMIC_DUST':
+          drawCosmicDust(ctx, width, height, t, intensity, particles);
+          break;
+        case 'FIBER_OPTIC':
+          drawFiberOptic(ctx, width, height, t, intensity);
+          break;
+        case 'CIRCUIT_PATH':
+          drawCircuitPath(ctx, width, height, t, intensity);
+          break;
+        case 'APN_ORBIT_RINGS':
+          drawOrbitRings(ctx, width, height, t, intensity);
+          break;
+        case 'FLOATING_TECH_PARTICLES':
+          drawFloatingParticles(ctx, width, height, t, intensity, particles);
+          break;
+        case 'NEON_ENERGY_WAVES':
+          drawEnergyWaves(ctx, width, height, t, intensity);
+          break;
+        case 'GLASS_ORB':
+          drawGlassOrb(ctx, width, height, t, intensity);
+          break;
+        case 'LIGHT_TRAILS':
+          drawLightTrails(ctx, width, height, t, intensity);
+          break;
+        case 'ROTATING_HALO':
+          drawRotatingHalo(ctx, width, height, t, intensity);
+          break;
+        case 'DIGITAL_CUBE_FLOW':
+          drawCubeFlow(ctx, width, height, t, intensity, particles);
+          break;
+        case 'AI_PULSE_CORE':
+          drawPulseCore(ctx, width, height, t, intensity);
+          break;
+        case 'NETWORK_NODE_ORBIT':
+          drawNetworkOrbit(ctx, width, height, t, intensity);
+          break;
+        case 'ENERGY_RING_STACK':
+          drawRingStack(ctx, width, height, t, intensity);
+          break;
+        case 'DIGITAL_SENTINEL':
+          drawDigitalSentinel(ctx, width, height, t, intensity);
+          break;
         default:
-          drawGenericMesh(ctx, width, height, t);
+          drawGenericFallback(ctx, width, height, t);
       }
 
       frameRef.current = requestAnimationFrame(render);
@@ -198,134 +261,130 @@ function TechnicalCanvasEngine({ preset, speed, intensity }: { preset: string, s
 // REAL-VIEW DRAWING DEFS
 // =========================================================================
 
-/**
- * 3D NEURAL SPHERE
- */
 function drawNeuralSphere(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
   const cx = w / 2;
   const cy = h / 2;
-  const radius = 180 * intensity;
+  const radius = 200 * intensity;
 
   ctx.save();
   points.forEach((p, i) => {
-    // 3D Rotation Math
-    const angleX = t * 0.2 + (i * 0.1);
-    const angleY = t * 0.3 + (i * 0.2);
+    // 3D Rotation with depth
+    const angleX = t * 0.15 + (i * 0.1);
+    const angleY = t * 0.25 + (i * 0.2);
     
-    let x = Math.cos(angleX) * Math.sin(angleY) * radius;
-    let y = Math.sin(angleX) * Math.sin(angleY) * radius;
-    let z = Math.cos(angleY) * radius;
+    const x = Math.cos(angleX) * Math.sin(angleY) * radius;
+    const y = Math.sin(angleX) * Math.sin(angleY) * radius;
+    const z = Math.cos(angleY) * radius;
 
-    // Projection
-    const perspective = 400 / (400 + z);
+    const perspective = 500 / (500 + z);
     const px = cx + x * perspective;
     const py = cy + y * perspective;
     const opacity = (z + radius) / (2 * radius);
 
     ctx.beginPath();
-    ctx.arc(px, py, 1.5 * perspective, 0, Math.PI * 2);
-    ctx.fillStyle = i % 5 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.arc(px, py, 2 * perspective, 0, Math.PI * 2);
+    ctx.fillStyle = i % 15 === 0 ? COLORS.lime : COLORS.cyan;
     ctx.globalAlpha = opacity * 0.8;
     ctx.fill();
 
-    // Random Synaptic Connections
-    if (i % 12 === 0) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(px, py);
-      ctx.strokeStyle = COLORS.cyan;
-      ctx.lineWidth = 0.5;
-      ctx.globalAlpha = opacity * 0.1;
-      ctx.stroke();
+    if (i % 25 === 0) {
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = ctx.fillStyle as string;
+      ctx.fill();
+    }
+    
+    // Web connections
+    if (i < 50) {
+       const p2 = points[(i + 1) % points.length];
+       ctx.beginPath();
+       ctx.moveTo(px, py);
+       ctx.lineTo(cx, cy);
+       ctx.strokeStyle = COLORS.cyan;
+       ctx.lineWidth = 0.5 * perspective;
+       ctx.globalAlpha = opacity * 0.1;
+       ctx.stroke();
     }
   });
   ctx.restore();
 }
 
-/**
- * GLOBAL TELEMETRY ORB
- */
 function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
-  const r = 160 * intensity;
+  const r = 180 * intensity;
 
   ctx.save();
-  
-  // Atmosphere Glow
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.5);
-  glow.addColorStop(0, `${COLORS.cyan}22`);
+  // Glow background
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.8);
+  glow.addColorStop(0, `${COLORS.cyan}11`);
   glow.addColorStop(1, 'transparent');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  // Longitudinal Lines
-  ctx.strokeStyle = `${COLORS.cyan}33`;
+  ctx.strokeStyle = `${COLORS.cyan}44`;
   ctx.lineWidth = 1;
-  for (let i = 0; i < 8; i++) {
+
+  // Longitudinal arcs
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI + t * 0.2;
+    const curR = r * Math.sin(angle);
     ctx.beginPath();
-    const curR = r * Math.sin((i / 8) * Math.PI + t);
     ctx.ellipse(cx, cy, Math.abs(curR), r, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Latitude Lines
-  for (let i = 0; i < 6; i++) {
-    const y = cy - r + (r * 2 * (i / 5));
-    const curR = Math.sqrt(r * r - Math.pow(y - cy, 2));
+  // Latitudinal ellipses
+  for (let i = 1; i < 6; i++) {
+    const y = cy - r + (r * 2 * (i / 6));
+    const curR = Math.sqrt(Math.max(0, r * r - Math.pow(y - cy, 2)));
     ctx.beginPath();
     ctx.ellipse(cx, y, curR, curR * 0.2, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Blinking Beacons
-  for (let i = 0; i < 10; i++) {
-    const ang = t + i;
-    const bx = cx + Math.cos(ang) * r * 0.8;
-    const by = cy + Math.sin(ang * 0.5) * r * 0.8;
+  // Beacons
+  for (let i = 0; i < 12; i++) {
+    const ang = t * 0.8 + i;
+    const bx = cx + Math.cos(ang) * r * 0.9;
+    const by = cy + Math.sin(ang * 0.4) * r * 0.9;
     ctx.beginPath();
-    ctx.arc(bx, by, 2, 0, Math.PI * 2);
-    ctx.fillStyle = Math.sin(t * 5 + i) > 0 ? COLORS.lime : COLORS.cyan;
+    ctx.arc(bx, by, 3, 0, Math.PI * 2);
+    ctx.fillStyle = Math.sin(t * 4 + i) > 0 ? COLORS.lime : COLORS.cyan;
     ctx.shadowBlur = 10;
-    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowColor = ctx.fillStyle as string;
     ctx.fill();
   }
-
   ctx.restore();
 }
 
-/**
- * PLEXUS NETWORK MESH
- */
-function drawNetworkMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, particles: any[]) {
+function drawNetworkMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
   ctx.save();
-  particles.forEach((p, i) => {
-    p.x += p.vx;
-    p.y += p.vy;
+  points.forEach((p, i) => {
+    p.x += p.vx * intensity;
+    p.y += p.vy * intensity;
 
     if (p.x < 0 || p.x > w) p.vx *= -1;
     if (p.y < 0 || p.y > h) p.vy *= -1;
 
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.cyan;
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.6;
     ctx.fill();
 
-    // Plexus Connections
-    for (let j = i + 1; j < particles.length; j++) {
-      const p2 = particles[j];
+    for (let j = i + 1; j < points.length; j++) {
+      const p2 = points[j];
       const dx = p.x - p2.x;
       const dy = p.y - p2.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      if (dist < 120 * intensity) {
+      if (dist < 150 * intensity) {
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.strokeStyle = COLORS.cyan;
-        ctx.lineWidth = 0.5;
-        ctx.globalAlpha = 1 - (dist / (120 * intensity));
+        ctx.lineWidth = 0.8;
+        ctx.globalAlpha = (1 - dist / (150 * intensity)) * 0.4;
         ctx.stroke();
       }
     }
@@ -333,78 +392,70 @@ function drawNetworkMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t:
   ctx.restore();
 }
 
-/**
- * V8 ENGINE CORE
- */
 function drawV8Engine(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
-
   ctx.save();
-  // Pulsing Core
-  const pulse = 1 + Math.sin(t * 4) * 0.05;
-  const coreSize = 100 * intensity * pulse;
+  
+  // Pulse factor
+  const p = 1 + Math.sin(t * 6) * 0.05;
+  const r = 120 * intensity * p;
 
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreSize);
+  // Inner Core
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
   grad.addColorStop(0, COLORS.cyan);
   grad.addColorStop(1, 'transparent');
   ctx.fillStyle = grad;
   ctx.globalAlpha = 0.2;
   ctx.beginPath();
-  ctx.arc(cx, cy, coreSize * 1.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r * 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Energy Rings
-  for (let i = 0; i < 4; i++) {
-    const r = (80 + i * 40) * intensity;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, t + i, t + i + Math.PI * 0.5);
+  // Mechanical Rings
+  for (let i = 0; i < 6; i++) {
+    const curR = (80 + i * 25) * intensity;
+    ctx.lineWidth = 2;
     ctx.strokeStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy, curR, t * (i % 2 ? 1 : -1) + i, t * (i % 2 ? 1 : -1) + i + Math.PI * 0.7);
     ctx.stroke();
     
-    // Counter rotation
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 5, -t * 1.5 - i, -t * 1.5 - i + Math.PI * 0.3);
-    ctx.strokeStyle = i % 2 === 0 ? COLORS.lime : COLORS.cyan;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    // Inner small detail nodes
+    const nodeAngle = -t * 2 + i;
+    const nx = cx + Math.cos(nodeAngle) * curR;
+    const ny = cy + Math.sin(nodeAngle) * curR;
+    ctx.fillStyle = COLORS.white;
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(nx - 2, ny - 2, 4, 4);
   }
   ctx.restore();
 }
 
-/**
- * QUANTUM ORBIT
- */
 function drawQuantumOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
-  
   ctx.save();
-  for (let i = 0; i < 3; i++) {
-    const rx = 150 + i * 40;
-    const ry = 60 + i * 20;
-    const rot = (t * 0.5) + (i * Math.PI / 3);
+  for (let i = 0; i < 4; i++) {
+    const rx = (160 + i * 40) * intensity;
+    const ry = (70 + i * 20) * intensity;
+    const rot = t * 0.4 + (i * Math.PI / 4);
 
     ctx.translate(cx, cy);
     ctx.rotate(rot);
-    
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx * intensity, ry * intensity, i * 45, 0, Math.PI * 2);
-    ctx.strokeStyle = `${COLORS.cyan}${i === 0 ? '66' : '22'}`;
+    ctx.ellipse(0, 0, rx, ry, i * 45 * (Math.PI / 180), 0, Math.PI * 2);
+    ctx.strokeStyle = `${COLORS.cyan}${i === 0 ? '88' : '22'}`;
     ctx.stroke();
 
-    // Quantum Node
-    const nodeT = t * (1.5 + i * 0.5);
-    const nx = Math.cos(nodeT) * rx * intensity;
-    const ny = Math.sin(nodeT) * ry * intensity;
-    
+    // The Quantum Node
+    const nodeT = t * (2 + i * 0.3);
+    const nx = Math.cos(nodeT) * rx;
+    const ny = Math.sin(nodeT) * ry;
     ctx.beginPath();
-    ctx.arc(nx, ny, 3, 0, Math.PI * 2);
+    ctx.arc(nx, ny, 4, 0, Math.PI * 2);
     ctx.fillStyle = i === 1 ? COLORS.lime : COLORS.cyan;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = ctx.fillStyle as string;
     ctx.fill();
     
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -412,263 +463,92 @@ function drawQuantumOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t
   ctx.restore();
 }
 
-/**
- * LIQUID BLOB
- */
-function drawLiquidBlob(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const baseR = 140 * intensity;
-
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < Math.PI * 2; i += 0.1) {
-    const offset = Math.sin(i * 3 + t * 2) * 20 + Math.cos(i * 5 - t) * 15;
-    const r = baseR + offset;
-    const x = cx + Math.cos(i) * r;
-    const y = cy + Math.sin(i) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  
-  const grad = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
-  grad.addColorStop(0, COLORS.navy);
-  grad.addColorStop(0.5, COLORS.cyan);
-  grad.addColorStop(1, COLORS.lime);
-  ctx.fillStyle = grad;
-  ctx.globalAlpha = 0.6;
-  ctx.fill();
-  ctx.strokeStyle = COLORS.white;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/**
- * SPIRAL HELIX
- */
-function drawHelix(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-
-  ctx.save();
-  for (let i = 0; i < 100; i++) {
-    const angle = i * 0.2 + t * 2;
-    const y = (i - 50) * 4;
-    const x = Math.cos(angle) * 80 * intensity;
-    const z = Math.sin(angle) * 80 * intensity;
-    
-    const perspective = 300 / (300 + z);
-    const px = cx + x * perspective;
-    const py = cy + y * perspective;
-    
-    ctx.beginPath();
-    ctx.arc(px, py, 2 * perspective, 0, Math.PI * 2);
-    ctx.fillStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
-    ctx.globalAlpha = (z + 80) / 160;
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-/**
- * MATRIX GRID
- */
 function drawMatrixGrid(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   ctx.save();
-  ctx.strokeStyle = `${COLORS.cyan}11`;
-  ctx.lineWidth = 0.5;
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  ctx.lineWidth = 1;
+  const step = 60 * intensity;
+  const offset = (t * 40) % step;
 
-  const gridSize = 40 * intensity;
-  const offset = (t * 20) % gridSize;
-
-  for (let x = offset; x < w; x += gridSize) {
+  // Vertical Perspective Lines
+  for (let x = -width; x < width * 2; x += step) {
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
+    ctx.moveTo(x + offset, 0);
+    ctx.lineTo(w / 2 + (x - w / 2) * 4, h);
     ctx.stroke();
   }
-  for (let y = offset; y < h; y += gridSize) {
+  
+  // Horizontal Flow
+  for (let y = offset; y < h; y += step * 0.5) {
+    ctx.globalAlpha = (y / h) * 0.2;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
     ctx.stroke();
   }
 
-  // Highlight occasional nodes
-  ctx.fillStyle = COLORS.cyan;
-  for (let i = 0; i < 10; i++) {
-     const rx = Math.floor(Math.random() * (w / gridSize)) * gridSize + offset;
-     const ry = Math.floor(Math.random() * (h / gridSize)) * gridSize + offset;
-     ctx.globalAlpha = Math.random() * 0.3;
-     ctx.fillRect(rx - 2, ry - 2, 4, 4);
+  // Floating Data Nodes
+  for (let i = 0; i < 15; i++) {
+    const rx = Math.random() * w;
+    const ry = (Math.random() * h + t * 100) % h;
+    ctx.fillStyle = COLORS.cyan;
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(rx, ry, 3, 3);
   }
   ctx.restore();
 }
 
-/**
- * DATA RAIN
- */
 function drawDataRain(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, drops: any[]) {
   ctx.save();
   ctx.fillStyle = COLORS.cyan;
-  ctx.font = '10px monospace';
+  ctx.font = 'bold 12px monospace';
   
-  drops.forEach((d, i) => {
-    d.y += (2 + Math.random() * 4) * intensity;
-    if (d.y > h) d.y = -20;
+  drops.forEach((d) => {
+    d.y += (3 + Math.random() * 5) * intensity;
+    if (d.y > h) d.y = -50;
     
     const char = Math.random() > 0.5 ? '1' : '0';
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = 0.5;
     ctx.fillText(char, d.x, d.y);
     
-    // Trail
-    const grad = ctx.createLinearGradient(d.x, d.y - 40, d.x, d.y);
+    // Trail effect
+    const grad = ctx.createLinearGradient(d.x, d.y - 60, d.x, d.y);
     grad.addColorStop(0, 'transparent');
-    grad.addColorStop(1, `${COLORS.cyan}44`);
+    grad.addColorStop(1, `${COLORS.cyan}33`);
     ctx.fillStyle = grad;
-    ctx.fillRect(d.x, d.y - 40, 1, 40);
+    ctx.fillRect(d.x, d.y - 60, 2, 60);
   });
   ctx.restore();
 }
 
-/**
- * GLOBAL CONNECT
- */
-function drawGlobalConnect(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const r = 180 * intensity;
-
-  ctx.save();
-  // Earth Outline
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = `${COLORS.cyan}22`;
-  ctx.stroke();
-
-  // Arcs
-  for (let i = 0; i < 5; i++) {
-    const ang = t * 0.5 + i;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r, r * 0.3, ang, 0, Math.PI, false);
-    ctx.strokeStyle = i % 2 === 0 ? COLORS.cyan : COLORS.lime;
-    ctx.globalAlpha = 0.2;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/**
- * SYNAPTIC MESH
- */
-function drawSynapticMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
-  ctx.save();
-  points.forEach((p, i) => {
-    const flicker = Math.sin(t * 3 + i) * 0.5 + 0.5;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size * (1 + flicker * 0.5), 0, Math.PI * 2);
-    ctx.fillStyle = i % 10 === 0 ? COLORS.lime : COLORS.cyan;
-    ctx.globalAlpha = 0.2 + flicker * 0.3;
-    ctx.fill();
-    
-    if (flicker > 0.8 && i % 5 === 0) {
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = COLORS.lime;
-      ctx.fill();
-    }
-  });
-  ctx.restore();
-}
-
-/**
- * TECH DOME
- */
-function drawTechDome(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(t * 0.2);
-
-  for (let i = 0; i < 12; i++) {
-    const r = (100 + i * 15) * intensity;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 1.5, false);
-    ctx.strokeStyle = i % 3 === 0 ? COLORS.lime : COLORS.cyan;
-    ctx.globalAlpha = 0.1;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/**
- * CIRCUIT ORBIT
- */
-function drawCircuitOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-  ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const r = (120 + i * 30) * intensity;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = `${COLORS.cyan}11`;
-    ctx.stroke();
-
-    const ang = t * (1 - i * 0.1);
-    const x = cx + Math.cos(ang) * r;
-    const y = cy + Math.sin(ang) * r;
-
-    ctx.fillStyle = i === 1 ? COLORS.lime : COLORS.cyan;
-    ctx.beginPath();
-    ctx.rect(x - 4, y - 4, 8, 8);
-    ctx.fill();
-    
-    // Connector line to core
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(x, y);
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.globalAlpha = 0.05;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/**
- * HEX SHIELD
- */
 function drawHexShield(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
-  const size = 20 * intensity;
+  const size = 35 * intensity;
 
   ctx.save();
   ctx.strokeStyle = `${COLORS.cyan}22`;
-  for (let i = -5; i < 5; i++) {
-    for (let j = -5; j < 5; j++) {
+  for (let i = -6; i < 6; i++) {
+    for (let j = -6; j < 6; j++) {
       const x = cx + i * size * 1.75;
       const y = cy + j * size * 2 + (i % 2 ? size : 0);
       
       const dist = Math.sqrt(Math.pow(x - cx, 2) + Math.pow(y - cy, 2));
-      const active = Math.sin(dist * 0.01 - t * 3) > 0.8;
+      const pulse = Math.sin(dist * 0.01 - t * 4);
       
       ctx.beginPath();
       for (let k = 0; k < 6; k++) {
         const ang = (k * Math.PI) / 3;
-        const hx = x + Math.cos(ang) * size;
-        const hy = y + Math.sin(ang) * size;
-        if (k === 0) ctx.moveTo(hx, hy);
-        else ctx.lineTo(hx, hy);
+        ctx.lineTo(x + Math.cos(ang) * size, y + Math.sin(ang) * size);
       }
       ctx.closePath();
-      ctx.globalAlpha = active ? 0.6 : 0.1;
-      if (active) {
-        ctx.fillStyle = COLORS.cyan;
+      
+      if (pulse > 0.8) {
+        ctx.fillStyle = `${COLORS.cyan}33`;
         ctx.fill();
+        ctx.strokeStyle = `${COLORS.cyan}aa`;
+      } else {
+        ctx.strokeStyle = `${COLORS.cyan}11`;
       }
       ctx.stroke();
     }
@@ -676,201 +556,535 @@ function drawHexShield(ctx: CanvasRenderingContext2D, w: number, h: number, t: n
   ctx.restore();
 }
 
-/**
- * STAR STREAKS
- */
 function drawStarStreaks(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, stars: any[]) {
   ctx.save();
   stars.forEach(s => {
-    s.x += s.vx * 10 * intensity;
-    if (s.x > w) s.x = -100;
+    s.x += s.vx * 15 * intensity;
+    if (s.x > w + 100) s.x = -200;
     
-    const grad = ctx.createLinearGradient(s.x, s.y, s.x + 100, s.y);
+    const grad = ctx.createLinearGradient(s.x, s.y, s.x + 150, s.y);
     grad.addColorStop(0, 'transparent');
     grad.addColorStop(1, COLORS.cyan);
+    
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(s.x, s.y);
-    ctx.lineTo(s.x + 80, s.y);
+    ctx.lineTo(s.x + 120, s.y);
     ctx.stroke();
+    
+    // Leading sparkle
+    ctx.fillStyle = COLORS.white;
+    ctx.beginPath();
+    ctx.arc(s.x + 120, s.y, 2, 0, Math.PI * 2);
+    ctx.fill();
   });
   ctx.restore();
 }
 
-/**
- * PULSE RADAR
- */
 function drawPulseRadar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
   ctx.save();
   
-  const sweep = (t * 2) % (Math.PI * 2);
-  
-  // Sweep
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 250 * intensity);
+  const sweep = (t * 2.5) % (Math.PI * 2);
+  const r = 280 * intensity;
+
+  // Radar Circles
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, (r / 4) * i, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Sweep Cone
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
   grad.addColorStop(0, 'transparent');
-  grad.addColorStop(1, `${COLORS.cyan}22`);
+  grad.addColorStop(1, `${COLORS.cyan}33`);
   
   ctx.beginPath();
   ctx.moveTo(cx, cy);
-  ctx.arc(cx, cy, 250 * intensity, sweep, sweep + 0.5);
-  ctx.fillStyle = COLORS.cyan;
-  ctx.globalAlpha = 0.2;
+  ctx.arc(cx, cy, r, sweep, sweep + 0.6);
+  ctx.fillStyle = grad;
   ctx.fill();
 
-  // Circles
-  ctx.strokeStyle = `${COLORS.cyan}33`;
-  for (let i = 1; i <= 4; i++) {
+  // Targets
+  for (let i = 0; i < 5; i++) {
+    const ang = i * 2 + 1;
+    const tx = cx + Math.cos(ang) * r * 0.6;
+    const ty = cy + Math.sin(ang) * r * 0.6;
+    const distToSweep = Math.abs(ang - sweep % (Math.PI * 2));
+    
+    if (distToSweep < 0.5) {
+      ctx.fillStyle = COLORS.lime;
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = COLORS.lime;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawCyberRibbon(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  const points = 40;
+  const step = w / points;
+
+  // Layered Ribbon Effect
+  for (let l = 0; l < 3; l++) {
     ctx.beginPath();
-    ctx.arc(cx, cy, i * 60 * intensity, 0, Math.PI * 2);
+    ctx.moveTo(0, h / 2);
+    for (let i = 0; i <= points; i++) {
+      const x = i * step;
+      const wave = Math.sin(x * 0.005 + t + l) * 60 * intensity;
+      const noise = Math.cos(x * 0.01 - t * 0.5) * 20;
+      ctx.lineTo(x, h / 2 + wave + noise);
+    }
+    
+    ctx.strokeStyle = l === 0 ? COLORS.cyan : l === 1 ? COLORS.lime : COLORS.navy;
+    ctx.lineWidth = 10 - l * 3;
+    ctx.globalAlpha = 0.4;
     ctx.stroke();
   }
   ctx.restore();
 }
 
-/**
- * CYBER RIBBON
- */
-function drawCyberRibbon(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(0, h / 2);
-  for (let x = 0; x < w; x += 10) {
-    const y = h / 2 + Math.sin(x * 0.01 + t) * 50 * intensity + Math.cos(x * 0.005 - t * 0.5) * 30;
-    ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = COLORS.cyan;
-  ctx.lineWidth = 4;
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = COLORS.cyan;
-  ctx.stroke();
-  
-  // Ribbon 2
-  ctx.beginPath();
-  ctx.moveTo(0, h / 2);
-  for (let x = 0; x < w; x += 10) {
-    const y = h / 2 + Math.cos(x * 0.012 + t * 0.8) * 40 * intensity;
-    ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = COLORS.lime;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/**
- * PIXEL STREAM
- */
 function drawPixelStream(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, pixels: any[]) {
   ctx.save();
   pixels.forEach((p, i) => {
-    p.y -= (1 + Math.random()) * speed * 2;
-    if (p.y < -10) {
-      p.y = h + 10;
+    p.y -= (2 + Math.random() * 3) * intensity;
+    if (p.y < -20) {
+      p.y = h + 20;
       p.x = Math.random() * w;
     }
     
-    ctx.fillStyle = i % 8 === 0 ? COLORS.lime : COLORS.cyan;
-    ctx.globalAlpha = 0.3;
-    ctx.fillRect(p.x, p.y, 4, 4);
+    ctx.fillStyle = i % 12 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = p.opacity;
+    const sz = p.baseSize * (1 + Math.sin(t + i) * 0.5);
+    ctx.fillRect(p.x, p.y, sz, sz);
     
-    if (i % 20 === 0) {
+    if (i % 30 === 0) {
       ctx.shadowBlur = 10;
-      ctx.shadowColor = ctx.fillStyle;
-      ctx.fillRect(p.x, p.y, 6, 6);
+      ctx.shadowColor = ctx.fillStyle as string;
+      ctx.fillRect(p.x - 2, p.y - 2, sz + 4, sz + 4);
     }
   });
   ctx.restore();
 }
 
-/**
- * ENGINE V8 PULSE
- */
 function drawEngineV8(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
   ctx.save();
   
-  // Central Core
-  const pulse = Math.sin(t * 8) * 0.1 + 1;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 60 * intensity * pulse, 0, Math.PI * 2);
-  ctx.fillStyle = COLORS.cyan;
-  ctx.globalAlpha = 0.2;
-  ctx.fill();
+  const pulse = Math.sin(t * 10) * 0.1 + 1;
   
-  // Pistons/Cylinders
+  // Pistons logic
   for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2 + t;
-    const r = (100 + Math.sin(t * 10 + i) * 20) * intensity;
-    const x = cx + Math.cos(ang) * r;
-    const y = cy + Math.sin(ang) * r;
+    const angle = (i / 8) * Math.PI * 2 + t * 0.5;
+    const pistonDist = (110 + Math.sin(t * 12 + i) * 25) * intensity;
+    const x = cx + Math.cos(angle) * pistonDist;
+    const y = cy + Math.sin(angle) * pistonDist;
     
+    // Piston
+    ctx.fillStyle = COLORS.cyan;
     ctx.beginPath();
-    ctx.rect(x - 10, y - 10, 20, 20);
-    ctx.strokeStyle = COLORS.lime;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.roundRect(x - 15, y - 15, 30, 30, 8);
+    ctx.fill();
     
+    // Connection rod
+    ctx.strokeStyle = `${COLORS.cyan}33`;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(x, y);
-    ctx.strokeStyle = `${COLORS.cyan}22`;
+    ctx.stroke();
+  }
+  
+  // Core mesh
+  ctx.beginPath();
+  ctx.arc(cx, cy, 60 * intensity * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = COLORS.lime;
+  ctx.globalAlpha = 0.3;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHologramHud(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const size = 220 * intensity;
+  
+  ctx.save();
+  ctx.strokeStyle = COLORS.cyan;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.5;
+
+  // Brackets
+  const b = 30;
+  ctx.beginPath();
+  ctx.moveTo(cx - size, cy - size + b); ctx.lineTo(cx - size, cy - size); ctx.lineTo(cx - size + b, cy - size);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + size, cy - size + b); ctx.lineTo(cx + size, cy - size); ctx.lineTo(cx + size - b, cy - size);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - size, cy + size - b); ctx.lineTo(cx - size, cy + size); ctx.lineTo(cx - size + b, cy + size);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + size, cy + size - b); ctx.lineTo(cx + size, cy + size); ctx.lineTo(cx + size - b, cy + size);
+  ctx.stroke();
+
+  // Scanning bar
+  const sy = cy - size + ((t * 150) % (size * 2));
+  const scanGrad = ctx.createLinearGradient(cx - size, sy, cx + size, sy);
+  scanGrad.addColorStop(0, 'transparent');
+  scanGrad.addColorStop(0.5, COLORS.lime);
+  scanGrad.addColorStop(1, 'transparent');
+  ctx.strokeStyle = scanGrad;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - size, sy); ctx.lineTo(cx + size, sy);
+  ctx.stroke();
+
+  // HUD Text Simulation
+  ctx.fillStyle = COLORS.cyan;
+  ctx.font = '9px monospace';
+  ctx.fillText('SYSTEM_STABILIZED: TRUE', cx - size + 10, cy - size + 20);
+  ctx.fillText('KERNEL_V8: ACTIVE', cx - size + 10, cy - size + 35);
+  ctx.fillText('LATENCY: 42MS', cx + size - 80, cy + size - 15);
+  ctx.restore();
+}
+
+function drawSonarScan(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const pulseT = (t + i * 0.8) % 4;
+    const r = pulseT * 100 * intensity;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = COLORS.cyan;
+    ctx.globalAlpha = Math.max(0, 1 - pulseT / 4) * 0.4;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
   ctx.restore();
 }
 
-/**
- * HOLOGRAM HUD
- */
-function drawHologramHud(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+function drawParticleStorm(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  ctx.save();
+  points.forEach((p) => {
+    // Turbulent motion
+    p.vx += Math.sin(p.y * 0.01 + t) * 0.1;
+    p.vy += Math.cos(p.x * 0.01 + t) * 0.1;
+    p.x += p.vx * intensity;
+    p.y += p.vy * intensity;
+
+    if (p.x < -50) p.x = w + 50;
+    if (p.x > w + 50) p.x = -50;
+    if (p.y < -50) p.y = h + 50;
+    if (p.y > h + 50) p.y = -50;
+
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawCosmicDust(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  ctx.save();
+  points.forEach(p => {
+    p.x += p.vx * 0.5 * intensity;
+    p.y += p.vy * 0.5 * intensity;
+    if (p.x < 0) p.x = w;
+    if (p.x > w) p.x = 0;
+    if (p.y < 0) p.y = h;
+    if (p.y > h) p.y = 0;
+    
+    ctx.fillStyle = COLORS.white;
+    ctx.globalAlpha = Math.sin(t + p.x) * 0.2 + 0.3;
+    ctx.fillRect(p.x, p.y, 1, 1);
+  });
+  ctx.restore();
+}
+
+function drawFiberOptic(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   const cx = w / 2;
   const cy = h / 2;
   ctx.save();
-  ctx.strokeStyle = COLORS.cyan;
-  ctx.fillStyle = COLORS.cyan;
-  ctx.font = '8px monospace';
-  ctx.globalAlpha = 0.4;
-
-  // Bracket Corners
-  const sz = 200 * intensity;
-  const bracket = 20;
-  
-  // TL
-  ctx.beginPath(); ctx.moveTo(cx - sz, cy - sz + bracket); ctx.lineTo(cx - sz, cy - sz); ctx.lineTo(cx - sz + bracket, cy - sz); ctx.stroke();
-  // TR
-  ctx.beginPath(); ctx.moveTo(cx + sz, cy - sz + bracket); ctx.lineTo(cx + sz, cy - sz); ctx.lineTo(cx + sz - bracket, cy - sz); ctx.stroke();
-  // BL
-  ctx.beginPath(); ctx.moveTo(cx - sz, cy + sz - bracket); ctx.lineTo(cx - sz, cy + sz); ctx.lineTo(cx - sz + bracket, cy + sz); ctx.stroke();
-  // BR
-  ctx.beginPath(); ctx.moveTo(cx + sz, cy + sz - bracket); ctx.lineTo(cx + sz, cy + sz); ctx.lineTo(cx + sz - bracket, cy + sz); ctx.stroke();
-
-  // Scanning Line
-  const scanY = cy - sz + ((t * 100) % (sz * 2));
-  ctx.beginPath();
-  ctx.moveTo(cx - sz, scanY);
-  ctx.lineTo(cx + sz, scanY);
-  ctx.strokeStyle = `${COLORS.lime}44`;
-  ctx.stroke();
-
-  ctx.fillText('SYSTEM_SYNC: ACTIVE', cx - sz + 10, cy - sz + 15);
-  ctx.fillText('V8_KERNEL_STABLE', cx - sz + 10, cy - sz + 25);
+  for (let i = 0; i < 15; i++) {
+    const angle = (i / 15) * Math.PI * 2 + t * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    const cp1x = cx + Math.cos(angle) * 150 * intensity;
+    const cp1y = cy + Math.sin(angle * 2) * 150 * intensity;
+    const tx = cx + Math.cos(angle + t * 0.5) * 300;
+    const ty = cy + Math.sin(angle + t * 0.5) * 300;
+    ctx.quadraticCurveTo(cp1x, cp1y, tx, ty);
+    
+    ctx.strokeStyle = i % 2 ? COLORS.cyan : COLORS.lime;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.2;
+    ctx.stroke();
+    
+    // Light pulse
+    const pulsePos = (t * 0.5 + i * 0.1) % 1;
+    const px = cx + (tx - cx) * pulsePos;
+    const py = cy + (ty - cy) * pulsePos;
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.arc(px, py, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
-/**
- * GENERIC FALLBACK MESH
- */
-function drawGenericMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
+function drawCircuitPath(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
   ctx.save();
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  const size = 50 * intensity;
+  for (let x = 0; x < w; x += size) {
+    for (let y = 0; y < h; y += size) {
+      if (Math.random() > 0.8) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + size, y);
+        ctx.lineTo(x + size, y + size);
+        ctx.stroke();
+        
+        // Pulse
+        if (Math.sin(t * 2 + x) > 0.9) {
+           ctx.fillStyle = COLORS.lime;
+           ctx.fillRect(x + size - 2, y + size - 2, 4, 4);
+        }
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawOrbitRings(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+     const r = (100 + i * 40) * intensity;
+     ctx.beginPath();
+     ctx.arc(cx, cy, r, 0, Math.PI * 2);
+     ctx.strokeStyle = `${COLORS.cyan}22`;
+     ctx.stroke();
+
+     const ang = t * (1 - i * 0.15);
+     const nx = cx + Math.cos(ang) * r;
+     const ny = cy + Math.sin(ang) * r;
+     ctx.fillStyle = i % 2 ? COLORS.lime : COLORS.cyan;
+     ctx.beginPath();
+     ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+     ctx.fill();
+     ctx.shadowBlur = 15;
+     ctx.shadowColor = ctx.fillStyle as string;
+     ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFloatingParticles(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  ctx.save();
+  points.forEach(p => {
+    p.y -= 1 * intensity;
+    if (p.y < -20) p.y = h + 20;
+    p.x += Math.sin(t + p.y * 0.01) * 0.5;
+    
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.opacity;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawEnergyWaves(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  for (let j = 0; j < 3; j++) {
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    for (let i = 0; i < w; i += 10) {
+      const y = h / 2 + Math.sin(i * 0.005 + t + j) * 80 * intensity;
+      ctx.lineTo(i, y);
+    }
+    ctx.strokeStyle = j === 0 ? COLORS.cyan : COLORS.lime;
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.3;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGlassOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = 200 * intensity;
+  ctx.save();
+  
+  const grad = ctx.createRadialGradient(cx - r/3, cy - r/3, 0, cx, cy, r);
+  grad.addColorStop(0, `${COLORS.white}44`);
+  grad.addColorStop(0.5, `${COLORS.cyan}22`);
+  grad.addColorStop(1, `${COLORS.navy}aa`);
+  
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.strokeStyle = `${COLORS.white}44`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLightTrails(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const x = (t * 200 + i * 200) % (w + 400) - 200;
+    const y = h/2 + Math.sin(t + i) * 100;
+    const grad = ctx.createLinearGradient(x - 200, y, x, y);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(1, i % 2 ? COLORS.cyan : COLORS.lime);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x - 200, y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawRotatingHalo(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.2);
+  for (let i = 0; i < 3; i++) {
+    const r = (150 + i * 30) * intensity;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 1.5);
+    ctx.strokeStyle = i % 2 ? COLORS.lime : COLORS.cyan;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.4;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCubeFlow(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
+  ctx.save();
+  points.forEach((p, i) => {
+    p.y -= 1.5 * intensity;
+    if (p.y < -30) p.y = h + 30;
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.4;
+    ctx.fillRect(p.x, p.y, 10 * intensity, 10 * intensity);
+    ctx.strokeStyle = COLORS.white;
+    ctx.strokeRect(p.x, p.y, 10 * intensity, 10 * intensity);
+  });
+  ctx.restore();
+}
+
+function drawPulseCore(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  const pulse = Math.sin(t * 4) * 0.1 + 1;
+  const r = 100 * intensity * pulse;
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  grad.addColorStop(0, COLORS.cyan);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawNetworkOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const r = (120 + i * 60) * intensity;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = `${COLORS.cyan}22`;
+    ctx.stroke();
+    
+    for (let j = 0; j < 4; j++) {
+       const ang = t * (0.5 + i * 0.2) + (j * Math.PI / 2);
+       const nx = cx + Math.cos(ang) * r;
+       const ny = cy + Math.sin(ang) * r;
+       ctx.fillStyle = i % 2 ? COLORS.lime : COLORS.cyan;
+       ctx.beginPath();
+       ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+       ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawRingStack(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const y = cy - 100 + i * 25 + Math.sin(t + i) * 10;
+    const r = (100 - Math.abs(i - 4) * 10) * intensity;
+    ctx.beginPath();
+    ctx.ellipse(cx, y, r, r * 0.3, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = i % 2 ? COLORS.lime : COLORS.cyan;
+    ctx.globalAlpha = 0.4;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDigitalSentinel(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  for (let i = 0; i < 12; i++) {
+     const ang = (i / 12) * Math.PI * 2 + t * 0.3;
+     const r = (150 + Math.sin(t * 2 + i) * 30) * intensity;
+     const x = cx + Math.cos(ang) * r;
+     const y = cy + Math.sin(ang) * r;
+     ctx.fillStyle = COLORS.cyan;
+     ctx.fillRect(x - 5, y - 5, 10, 10);
+     ctx.beginPath();
+     ctx.moveTo(cx, cy);
+     ctx.lineTo(x, y);
+     ctx.strokeStyle = `${COLORS.cyan}11`;
+     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGenericFallback(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  ctx.save();
+  ctx.fillStyle = COLORS.cyan;
   ctx.globalAlpha = 0.1;
-  ctx.strokeStyle = COLORS.cyan;
   ctx.beginPath();
   ctx.arc(w / 2, h / 2, 100 + Math.sin(t) * 20, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.fill();
   ctx.restore();
 }
-
