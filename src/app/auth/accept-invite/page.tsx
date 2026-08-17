@@ -6,15 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldAlert, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { verifyInviteToken, finalizeOnboarding } from '@/app/actions/user-management';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/core/firebase/client';
+import { cn } from '@/lib/utils';
 
 /**
  * APN Team & Client Invitation Handshake Node
- * Handles the secure onboarding of new identities into the mesh.
+ * Handles the secure onboarding of new identities into the mesh with premium styling.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
@@ -60,10 +61,8 @@ function AcceptInviteContent() {
       if (result.success) {
         toast({ title: "Identity Stabilized", description: "Verifying your email node..." });
         
-        // Auto-login to establish session for OTP verification
         await signInWithEmailAndPassword(auth, tokenData.email, password);
         
-        // Sync session cookie
         const user = auth.currentUser;
         if (user) {
           const idToken = await user.getIdToken();
@@ -96,15 +95,15 @@ function AcceptInviteContent() {
 
   if (error) {
     return (
-      <Card className="border-none glass-card p-12 text-center max-w-md mx-auto space-y-8 animate-fade-in-up">
+      <Card className="border-none glass-card p-12 text-center max-w-md mx-auto space-y-8 animate-fade-in-up rounded-[3rem]">
         <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto border border-destructive/20">
           <ShieldAlert className="w-10 h-10 text-destructive" />
         </div>
         <div className="space-y-2">
-           <h2 className="text-2xl font-black tracking-tight">Invalid Handshake</h2>
+           <h2 className="text-2xl font-black tracking-tight uppercase">Invalid Handshake</h2>
            <p className="text-muted-foreground font-medium">{error}</p>
         </div>
-        <Button onClick={() => router.push('/auth/login')} variant="outline" className="w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs">
+        <Button onClick={() => router.push('/auth/login')} variant="outline" className="w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs border-border/50">
            Return to Entry Gateway
         </Button>
       </Card>
@@ -114,36 +113,36 @@ function AcceptInviteContent() {
   const isClient = tokenData.roles?.includes('CLIENT');
 
   return (
-    <div className="w-full max-w-md space-y-8 animate-fade-in-up">
+    <div className="w-full max-w-md space-y-10 animate-fade-in-up">
       <div className="text-center space-y-4">
-        <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
-          <User className="w-8 h-8 text-primary-foreground" />
+        <div className="inline-flex w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 group transition-all">
+          <User className="w-10 h-10 text-primary-foreground group-hover:scale-110 transition-transform" />
         </div>
-        <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">Identity Setup</h1>
-        <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
+        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none">Identity Setup</h1>
+        <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
           {isClient ? 'Enterprise Portal Handshake' : 'Registry Handshake'}: {tokenData.email}
         </p>
       </div>
 
-      <Card className="border-none glass-card shadow-2xl rounded-[2.5rem]">
-        <CardHeader className="p-8 md:p-10 pb-4">
+      <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
+        <CardHeader className="p-10 pb-6 text-center bg-secondary/5 border-b border-border/10">
           <CardTitle className="text-2xl font-black tracking-tight">Initialize Credentials</CardTitle>
-          <CardDescription className="font-medium">
-            Greetings, {tokenData.name}. Set your access key to secure your node in the APN mesh.
+          <CardDescription className="font-bold text-sm mt-2 leading-relaxed">
+            Greetings, {tokenData.name}. Set your unique access key to secure your node.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-8 md:p-10 space-y-6">
+        <CardContent className="p-10 space-y-8">
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                Access Key (Password)
+            <div className="space-y-2.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">
+                New Access Key (Password)
               </label>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+              <div className="relative group">
+                <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input 
                   type={showPassword ? "text" : "password"} 
-                  placeholder="••••••••" 
-                  className="pl-12 pr-12 h-14 rounded-2xl"
+                  placeholder="••••••••••••" 
+                  className="pl-14 pr-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-black"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -152,39 +151,45 @@ function AcceptInviteContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-primary transition-colors"
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest ml-1 opacity-60">Minimum 8 high-entropy characters.</p>
             </div>
 
-            <div className="flex items-start space-x-3 p-5 bg-secondary/10 rounded-[1.5rem] border border-border/50">
+            <div className="flex items-start space-x-4 p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
               <Checkbox 
                 id="terms" 
                 checked={acceptedTerms} 
                 onCheckedChange={(checked) => setAcceptedTerms(checked === true)} 
               />
-              <label htmlFor="terms" className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest cursor-pointer">
+              <label htmlFor="terms" className="text-[10px] font-black text-muted-foreground leading-relaxed uppercase tracking-widest cursor-pointer opacity-80">
                 I accept the APN WebWorks Terms of Service and data propagation protocols.
               </label>
             </div>
 
-            <Button type="submit" className="w-full h-14 text-sm uppercase tracking-[0.2em] font-black mt-2 shadow-2xl rounded-2xl" disabled={isSubmitting || password.length < 8 || !acceptedTerms}>
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Stabilize Identity"}
+            <Button type="submit" className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-4 group" disabled={isSubmitting || password.length < 8 || !acceptedTerms}>
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : (
+                <div className="flex items-center gap-3">
+                   <span>Stabilize Identity</span>
+                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              )}
             </Button>
           </form>
 
-          <div className="flex items-center gap-3 p-5 bg-primary/5 rounded-[1.5rem] border border-primary/20">
-            <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
-            <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-              Identity auditing active. {isClient ? 'Portal access granted upon email verification.' : 'Account activation pending administrative review.'}
+          <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-[2rem] border border-primary/10">
+            <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
+              {isClient ? 'Portal access granted upon email verification.' : 'Account activation pending clinical administrative review.'}
             </p>
           </div>
         </CardContent>
       </Card>
       
-      <p className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40">
+      <p className="text-center text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
         AES-256-GCM • SECURE ONBOARDING MESH
       </p>
     </div>
@@ -194,7 +199,7 @@ function AcceptInviteContent() {
 export default function AcceptInvitePage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden">
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
       <Suspense fallback={<Loader2 className="w-8 h-8 animate-spin text-primary" />}>
         <AcceptInviteContent />
       </Suspense>

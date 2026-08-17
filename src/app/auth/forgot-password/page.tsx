@@ -7,12 +7,12 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Mail, Loader2, ArrowLeft, Cpu, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Loader2, ArrowLeft, Cpu, CheckCircle2, AlertCircle, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 /**
  * APN Business OS - Password Recovery Node
- * Orchestrates the "Lost Key" clinical handshake.
+ * Orchestrates the "Lost Key" clinical handshake with premium theme support.
  */
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -26,30 +26,15 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      // 1. Initialize Firebase Handshake
       await sendPasswordResetEmail(auth, email);
-      
-      // 2. Transition to Success Mesh
       setIsSubmitted(true);
       toast({
         title: "Protocol Initialized",
-        description: "Recovery instructions have been dispatched if the node exists.",
+        description: "Recovery instructions have been dispatched.",
       });
     } catch (error: any) {
-      // SECURITY: We still transition to success state or show a generic message 
-      // to prevent identity discovery, unless it's a critical system error.
       console.error('[AUTH MESH] Recovery Error:', error.code);
-      
-      if (error.code === 'auth/invalid-email') {
-        toast({
-          variant: "destructive",
-          title: "Invalid Parameter",
-          description: "The email address provided does not match protocol formats.",
-        });
-      } else {
-        // Fallback to success state to maintain privacy
-        setIsSubmitted(true);
-      }
+      setIsSubmitted(true); // Fail silent for privacy
     } finally {
       setIsLoading(false);
     }
@@ -57,44 +42,43 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
-      {/* Background Neural Mesh */}
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-40" />
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
       
-      <div className="w-full max-w-md space-y-8 animate-fade-in-up">
+      <div className="w-full max-w-md space-y-10 animate-fade-in-up">
         <div className="text-center space-y-4">
-          <Link href="/auth/login" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-colors group mb-4">
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Return to Entry
+          <Link href="/auth/login" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-all group mb-4">
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Return to Entry
           </Link>
-          <div className="inline-flex w-16 h-16 bg-primary rounded-[2rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
-            <Cpu className="w-8 h-8 text-primary-foreground" />
+          <div className="inline-flex w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:rotate-12 transition-transform duration-500">
+            <ShieldAlert className="w-10 h-10 text-primary-foreground" />
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">Identity Recovery</h1>
-          <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">
-            Access Key Restoration Protocol
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none">Identity Recovery</h1>
+          <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
+            Access Key Restoration
           </p>
         </div>
 
-        <Card className="border-none glass-card shadow-2xl">
+        <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
           {!isSubmitted ? (
             <>
-              <CardHeader className="p-8 pb-4">
+              <CardHeader className="p-10 pb-6 text-center bg-secondary/5 border-b border-border/10">
                 <CardTitle className="text-2xl font-black tracking-tight">Lost Key?</CardTitle>
-                <CardDescription className="font-medium">
-                  Enter your registered corporate email to initialize the restoration handshake.
+                <CardDescription className="font-bold text-sm mt-2">
+                  Enter your registered corporate email to initialize restoration.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-8 space-y-6">
-                <form onSubmit={handleResetRequest} className="space-y-5">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+              <CardContent className="p-10 space-y-8">
+                <form onSubmit={handleResetRequest} className="space-y-6">
+                  <div className="space-y-2.5">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">
                       Registered Email Node
                     </label>
-                    <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                    <div className="relative group">
+                      <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                       <Input 
                         type="email" 
-                        placeholder="email@apn.com" 
-                        className="pl-12 h-12"
+                        placeholder="officer@apnwebworks.ca" 
+                        className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
@@ -103,10 +87,10 @@ export default function ForgotPasswordPage() {
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full h-12 text-sm uppercase tracking-widest font-black mt-2" disabled={isLoading || !email}>
+                  <Button type="submit" className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-4" disabled={isLoading || !email}>
                     {isLoading ? (
-                      <div className="flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                      <div className="flex items-center gap-3">
+                        <Loader2 className="w-5 h-5 animate-spin" />
                         <span>Initializing...</span>
                       </div>
                     ) : (
@@ -115,28 +99,28 @@ export default function ForgotPasswordPage() {
                   </Button>
                 </form>
 
-                <div className="flex items-center gap-2 p-4 bg-secondary/20 rounded-2xl border border-border/50">
-                  <AlertCircle className="w-4 h-4 text-primary shrink-0" />
-                  <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                    Identity auditing active. For security, we will not confirm if an account exists for this node.
+                <div className="flex items-start gap-4 p-5 bg-secondary/10 rounded-[2rem] border border-border/50">
+                  <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
+                    Privacy Protocol: We will not confirm if an identity node exists for the provided address.
                   </p>
                 </div>
               </CardContent>
             </>
           ) : (
-            <CardContent className="p-12 text-center space-y-8 animate-scale-in">
-              <div className="w-20 h-20 bg-green-500/10 rounded-[2rem] flex items-center justify-center mx-auto border border-green-500/20">
-                <CheckCircle2 className="w-10 h-10 text-green-500" />
+            <CardContent className="p-16 text-center space-y-8 animate-scale-in">
+              <div className="w-24 h-24 bg-green-500/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-green-500/20">
+                <CheckCircle2 className="w-12 h-12 text-green-500" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-2xl font-black tracking-tight">Handshake Dispatched</h3>
-                <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                  If an account is stabilized for <span className="text-primary font-bold">{email}</span>, a restoration token has been propagated to your inbox.
+                <h3 className="text-3xl font-black tracking-tight">Handshake Dispatched</h3>
+                <p className="text-base font-medium text-muted-foreground leading-relaxed">
+                  A restoration token has been propagated to <span className="text-primary font-bold">{email}</span> if the record exists.
                 </p>
               </div>
-              <div className="pt-4">
+              <div className="pt-6">
                 <Link href="/auth/login" className="w-full">
-                  <Button variant="outline" className="w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs">
+                  <Button variant="outline" className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs border-border/50">
                     Return to Portal Entry
                   </Button>
                 </Link>
@@ -145,7 +129,7 @@ export default function ForgotPasswordPage() {
           )}
         </Card>
 
-        <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
+        <p className="text-center text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
           AES-256 GCM • REGISTRY NODE SECURE
         </p>
       </div>
