@@ -64,19 +64,19 @@ const FEATURED_PROJECTS = [
 
 export function ProjectsShowcase() {
   return (
-    <section className="py-24 relative overflow-hidden bg-white/50 dark:bg-black/10" id="projects-mesh">
+    <section className="py-24 relative overflow-hidden bg-background/50 dark:bg-black/10" id="projects-mesh">
       <div className="max-w-7xl mx-auto px-6 space-y-16">
         
         {/* Header Node */}
         <div className="text-center space-y-4">
            <div className="flex items-center justify-center gap-4">
-              <div className="h-[1px] w-8 bg-blue-600/30" />
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-600">
+              <div className="h-[1px] w-8 bg-primary/30" />
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">
                 OUR RECENT PROJECTS
               </p>
-              <div className="h-[1px] w-8 bg-blue-600/30" />
+              <div className="h-[1px] w-8 bg-primary/30" />
            </div>
-           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-[#082A52] leading-none">
+           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground leading-none">
               Featured Projects
            </h2>
         </div>
@@ -91,9 +91,9 @@ export function ProjectsShowcase() {
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1, duration: 0.8 }}
             >
-              <GlassCard className="group p-0 overflow-hidden flex flex-row h-full bg-white border-slate-100 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)] hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-700 rounded-[2rem] min-h-[220px]">
+              <GlassCard className="group p-0 overflow-hidden flex flex-row h-full bg-card/60 border-border/40 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)] hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-700 rounded-[2rem] min-h-[220px]">
                 {/* 🖼️ Left Side: Visual Area */}
-                <div className="relative w-2/5 overflow-hidden bg-slate-50 shrink-0">
+                <div className="relative w-2/5 overflow-hidden bg-secondary/50 shrink-0">
                   <Image 
                     src={project.image} 
                     alt={project.title} 
@@ -114,10 +114,10 @@ export function ProjectsShowcase() {
                 {/* 📝 Right Side: Information Mesh */}
                 <div className="w-3/5 p-6 flex flex-col justify-between">
                   <div className="space-y-2">
-                    <h3 className="text-lg font-black tracking-tight text-[#082A52] group-hover:text-blue-600 transition-colors leading-tight">
+                    <h3 className="text-lg font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight">
                       {project.title}
                     </h3>
-                    <p className="text-[10px] font-medium text-slate-500 leading-relaxed line-clamp-2">
+                    <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2">
                       {project.desc}
                     </p>
                   </div>
@@ -128,7 +128,7 @@ export function ProjectsShowcase() {
                       <Badge 
                         key={t} 
                         variant="secondary" 
-                        className="bg-slate-100 text-slate-600 text-[7px] font-black uppercase tracking-tighter border-none px-2 py-0.5"
+                        className="bg-secondary text-muted-foreground text-[7px] font-black uppercase tracking-tighter border-none px-2 py-0.5"
                       >
                         {t}
                       </Badge>
@@ -136,7 +136,7 @@ export function ProjectsShowcase() {
                   </div>
 
                   <div className="pt-4">
-                    <button className="flex items-center gap-2 text-blue-600 text-[8px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn">
+                    <button className="flex items-center gap-2 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn">
                       View Project
                       <ArrowRight className="w-3 h-3" />
                     </button>
@@ -150,7 +150,7 @@ export function ProjectsShowcase() {
         {/* View All Gateway */}
         <div className="flex justify-center">
           <Link href="/dashboard">
-             <button className="inline-flex items-center gap-4 px-8 py-4 bg-[#082A52] text-white rounded-full text-[9px] font-black uppercase tracking-[0.3em] shadow-[0_20px_50px_rgba(8,42,82,0.3)] hover:scale-105 active:scale-95 transition-all group">
+             <button className="inline-flex items-center gap-4 px-8 py-4 bg-primary text-primary-foreground rounded-full text-[9px] font-black uppercase tracking-[0.3em] shadow-[0_20px_50px_rgba(var(--apn-navy),0.3)] hover:scale-105 active:scale-95 transition-all group">
                 <LayoutGrid className="w-3.5 h-3.5" />
                 View All Projects
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1" />

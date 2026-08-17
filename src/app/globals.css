@@ -11,7 +11,7 @@
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
     --background: 210 40% 98%;
-    --foreground: 212 82% 10%;
+    --foreground: 212 82% 8%; /* Darker for accessibility */
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
@@ -34,17 +34,17 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 214 32% 88%;
+    --muted-foreground: 215 25% 27%; /* Hardened contrast for readability */
 
-    --border: 214 32% 85%;
+    --border: 214 32% 82%;
     --input: 214 32% 85%;
     --ring: var(--apn-navy);
 
     --card: 0 0% 100%;
     --card-foreground: 212 82% 10%;
 
-    --glass-bg: 0 0% 100% / 0.65;
+    --glass-bg: 0 0% 100% / 0.75;
     --glass-border: 214 32% 80% / 0.5;
     --glass-shadow: 212 82% 10% / 0.05;
     
@@ -90,9 +90,8 @@
   body { 
     @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20 transition-colors duration-500;
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.05) 0, transparent 50%),
-      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L30 30' stroke='%23ffffff' stroke-opacity='0.03' stroke-width='1'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23ffffff' fill-opacity='0.03'/%3E%3C/svg%3E");
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.08) 0, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.03) 0, transparent 50%);
   }
 
   .dark body {
@@ -119,10 +118,17 @@
   
   .liquid-mesh {
     background-image: 
+      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 60%),
+      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.1) 0, transparent 60%),
+      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.1) 0, transparent 60%);
+    @apply animate-liquid;
+  }
+
+  .dark .liquid-mesh {
+    background-image: 
       radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.2) 0, transparent 60%),
       radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.15) 0, transparent 60%),
       radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.15) 0, transparent 60%);
-    @apply animate-liquid;
   }
 
   .text-gradient {
@@ -138,8 +144,8 @@
 
 @keyframes liquid {
   0% { transform: scale(1) translate(0px, 0px); }
-  33% { transform: scale(1.1) translate(10px, -10px); }
-  66% { transform: scale(0.9) translate(-10px, 10px); }
+  33% { transform: scale(1.05) translate(5px, -5px); }
+  66% { transform: scale(0.95) translate(-5px, 5px); }
   100% { transform: scale(1) translate(0px, 0px); }
 }
 

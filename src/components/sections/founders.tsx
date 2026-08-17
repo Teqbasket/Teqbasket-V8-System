@@ -68,17 +68,17 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   const getRoleStyles = (role: string) => {
     const r = role.toUpperCase();
     if (r.includes('CEO') || r.includes('OWNER')) return "bg-primary text-primary-foreground border-primary/20";
-    if (r.includes('CFO') || r.includes('FINANCE')) return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-    if (r.includes('CTO') || r.includes('TECH')) return "bg-blue-500/10 text-blue-400 border-blue-500/20";
-    if (r.includes('COO') || r.includes('OPS')) return "bg-purple-500/10 text-purple-400 border-purple-500/20";
+    if (r.includes('CFO') || r.includes('FINANCE')) return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400";
+    if (r.includes('CTO') || r.includes('TECH')) return "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:text-blue-400";
+    if (r.includes('COO') || r.includes('OPS')) return "bg-purple-500/10 text-purple-600 border-purple-500/20 dark:text-purple-400";
     return "bg-primary/10 text-primary border-primary/20";
   };
 
   const getIconStyles = (role: string) => {
     const r = role.toUpperCase();
-    if (r.includes('CFO')) return "text-emerald-400/60 hover:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/10";
-    if (r.includes('CTO')) return "text-blue-400/60 hover:text-blue-400 hover:bg-blue-500/10 border-blue-500/10";
-    if (r.includes('COO')) return "text-purple-400/60 hover:text-purple-400 hover:bg-purple-500/10 border-purple-500/10";
+    if (r.includes('CFO')) return "text-emerald-600/60 hover:text-emerald-600 hover:bg-emerald-500/10 border-emerald-500/10 dark:text-emerald-400/60";
+    if (r.includes('CTO')) return "text-blue-600/60 hover:text-blue-600 hover:bg-blue-500/10 border-blue-500/10 dark:text-blue-400/60";
+    if (r.includes('COO')) return "text-purple-600/60 hover:text-purple-600 hover:bg-purple-500/10 border-purple-500/10 dark:text-purple-400/60";
     return "text-primary/60 hover:text-primary hover:bg-primary/10 border-primary/10";
   };
 
@@ -91,10 +91,10 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8 + (idx * 0.1), duration: 0.6 }}
         >
-          <GlassCard className="group p-3 md:p-4 flex flex-row items-center gap-3 md:gap-4 rounded-[2rem] bg-white/5 border-white/5 hover:border-white/10 transition-all duration-500 shadow-2xl h-auto min-h-0">
+          <GlassCard className="group p-3 md:p-4 flex flex-row items-center gap-3 md:gap-4 rounded-[2rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-2xl h-auto min-h-0">
             {/* 👤 Identity Photo Node */}
             <div className="relative shrink-0">
-              <Avatar className="h-12 w-12 md:h-14 md:w-14 rounded-[1rem] border-2 border-white/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
+              <Avatar className="h-12 w-12 md:h-14 md:w-14 rounded-[1rem] border-2 border-primary/5 overflow-hidden shadow-2xl group-hover:scale-105 transition-transform duration-500">
                 <AvatarImage 
                   src={founder.photoURL} 
                   className="object-cover" 
@@ -103,12 +103,12 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                   {founder.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[#051124]" />
+              <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
             </div>
             
             {/* 📝 Narrative Node */}
             <div className="flex-1 space-y-0.5 min-w-0">
-              <h4 className="font-black text-[10px] md:text-xs uppercase tracking-tight text-white truncate leading-none">
+              <h4 className="font-black text-[10px] md:text-xs uppercase tracking-tight text-foreground truncate leading-none">
                 {founder.name}
               </h4>
               
@@ -118,7 +118,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 </Badge>
               </div>
 
-              <p className="text-[8px] md:text-[9px] italic font-medium text-white/40 leading-tight line-clamp-1">
+              <p className="text-[8px] md:text-[9px] italic font-medium text-muted-foreground leading-tight line-clamp-1">
                 "{founder.bio}"
               </p>
 

@@ -27,18 +27,18 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           
           {/* Left Column: Mission Narrative */}
           <div className="lg:col-span-7 space-y-6 animate-fade-in-up z-10 text-center lg:text-left">
-            <div className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-white/80">
+            <div className="inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary/80">
               <ShieldCheck className="w-3.5 h-3.5 text-primary" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-white">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-foreground">
               <span>We Build Powerful</span>
               <span>Digital Solutions For</span>
               <span className="text-apn-lime italic mt-2">Growing Businesses</span>
             </h1>
             
-            <p className="text-sm md:text-base text-white/50 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
+            <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
               APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, e-commerce solutions, business portals, and reliable IT support.
             </p>
 
@@ -50,9 +50,9 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 </button>
               </Link>
               <Link href="/#solutions" className="w-full sm:w-auto">
-                <GlassButton className="w-full sm:w-auto px-10 h-14 bg-white/5 border-white/10 text-white/80 text-[10px] font-black uppercase tracking-widest rounded-2xl gap-3">
-                  <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center pl-0.5">
-                     <Play className="w-3 h-3 fill-white" />
+                <GlassButton className="w-full sm:w-auto px-10 h-14 bg-secondary/50 border-border/50 text-foreground text-[10px] font-black uppercase tracking-widest rounded-2xl gap-3">
+                  <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center pl-0.5">
+                     <Play className="w-3 h-3 fill-primary text-primary" />
                   </div>
                   Explore Our Services
                 </GlassButton>

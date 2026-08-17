@@ -90,15 +90,15 @@ const INDUSTRY_VERTICALS = [
 
 export function IndustriesShowcase() {
   return (
-    <section className="pt-10 pb-24 relative overflow-hidden" id="industries">
+    <section className="py-24 relative overflow-hidden" id="industries">
       <div className="max-w-[1440px] mx-auto px-6">
         
         {/* Header Node */}
         <div className="text-center space-y-4 mb-20 animate-fade-in-up">
-           <p className="text-[10px] font-black uppercase tracking-[0.5em] text-apn-lime">
+           <p className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">
               INDUSTRIES WE EMPOWER
            </p>
-           <h2 className="text-3xl md:text-5xl font-black italic tracking-tighter text-white uppercase leading-tight max-w-4xl mx-auto">
+           <h2 className="text-3xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto">
               POWERING GROWTH AND SUCCESS FOR BUSINESSES IN EVERY INDUSTRY.
            </h2>
         </div>
@@ -113,25 +113,25 @@ export function IndustriesShowcase() {
               transition={{ delay: idx * 0.05, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-[#051124]/40 border-white/5 hover:border-primary/30 hover:bg-primary/5 transition-all duration-500 shadow-xl">
+              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
                 {/* 🌀 Icon Node */}
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-all duration-500">
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500">
                   <item.icon className="w-6 h-6 text-primary" />
                 </div>
 
                 {/* 📝 Narrative Node */}
                 <div className="space-y-3 flex-1">
-                  <h3 className="text-[11px] font-black uppercase tracking-widest text-white leading-tight">
+                  <h3 className="text-[11px] font-black uppercase tracking-widest text-foreground leading-tight">
                     {item.title}
                   </h3>
-                  <p className="text-[10px] font-medium text-white/40 leading-relaxed max-w-[160px] mx-auto">
+                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[160px] mx-auto">
                     {item.desc}
                   </p>
                 </div>
 
                 {/* 🔘 Interactive Gateway Node */}
-                <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-primary/20 group-hover:border-primary/40 transition-all duration-500">
-                   <ArrowUpRight className="w-3.5 h-3.5 text-white/20 group-hover:text-primary transition-colors" />
+                <div className="w-8 h-8 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500">
+                   <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
                 </div>
               </GlassCard>
             </motion.div>

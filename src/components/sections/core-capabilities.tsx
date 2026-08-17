@@ -97,7 +97,7 @@ export function CoreCapabilities() {
            <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground/60">
               INNOVATION HUB
            </p>
-           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-white uppercase leading-none">
+           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none">
               CORE CAPABILITIES
            </h2>
         </div>
@@ -112,18 +112,18 @@ export function CoreCapabilities() {
               transition={{ delay: idx * 0.05, duration: 0.5 }}
               viewport={{ once: true }}
             >
-              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2rem] bg-[#051124]/40 border-white/5 hover:border-primary/30 hover:bg-primary/5 transition-all duration-500 shadow-xl">
+              <GlassCard className="group p-6 md:p-8 h-full flex flex-col items-center text-center gap-6 rounded-[2rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
                 {/* 🌀 Icon Node */}
-                <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-white/5 flex items-center justify-center group-hover:scale-110 group-hover:border-primary/20 transition-all duration-500 shadow-inner">
-                  <item.icon className="w-5 h-5 text-white/40 group-hover:text-primary transition-colors" />
+                <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:border-primary/20 transition-all duration-500 shadow-inner">
+                  <item.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                 </div>
 
                 {/* 📝 Narrative Node */}
                 <div className="space-y-2">
-                  <h3 className="text-[11px] font-black uppercase tracking-widest text-white leading-tight">
+                  <h3 className="text-[11px] font-black uppercase tracking-widest text-foreground leading-tight">
                     {item.title}
                   </h3>
-                  <p className="text-[10px] font-medium text-white/40 leading-relaxed max-w-[160px] mx-auto">
+                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[160px] mx-auto">
                     {item.desc}
                   </p>
                 </div>

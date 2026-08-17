@@ -18,14 +18,14 @@ export function ReadyToInnovate() {
       <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
       
       <div className="max-w-7xl mx-auto px-6">
-        <GlassCard className="relative p-8 md:p-10 overflow-hidden border-primary/20 shadow-[0_30px_60px_-15px_rgba(var(--apn-navy),0.15)] flex flex-col md:flex-row items-center justify-between gap-8 group rounded-[2.5rem]">
+        <GlassCard className="relative p-8 md:p-10 overflow-hidden border-primary/20 shadow-[0_30px_60px_-15px_rgba(var(--apn-navy),0.15)] flex flex-col md:flex-row items-center justify-between gap-8 group rounded-[2.5rem] bg-card/60 backdrop-blur-xl">
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-primary/5 blur-[100px] -mr-48 -mt-48 rounded-full group-hover:bg-primary/10 transition-all duration-1000" />
           
           <div className="space-y-4 relative z-10 text-center md:text-left max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[8px] font-black text-primary uppercase tracking-[0.3em]">
                <Zap className="w-3 h-3" /> Discovery Protocol
             </div>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-gradient leading-none">
+            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground leading-none">
               Ready to Innovate?
             </h2>
             <p className="text-sm md:text-base text-muted-foreground font-medium leading-relaxed max-w-lg">
@@ -42,7 +42,7 @@ export function ReadyToInnovate() {
              </Link>
              <div className="flex items-center gap-2.5 opacity-40 select-none">
                 <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Handshake</span>
+                <span className="text-[8px] font-black uppercase tracking-[0.4em] text-foreground">Secure Handshake</span>
              </div>
           </div>
         </GlassCard>
