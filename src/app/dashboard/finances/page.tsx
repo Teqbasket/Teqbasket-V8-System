@@ -92,6 +92,14 @@ import { Progress } from '@/components/ui/progress';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '@/core/firebase/client';
 import type { InvoiceStatus } from '@/types/domain';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 const CURRENCIES = [
   { code: 'USD', label: 'US Dollar ($)' },
@@ -452,79 +460,83 @@ function ExecutiveFinanceHub({
 
         <TabsContent value="income" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
-             <div className="overflow-x-auto custom-scrollbar">
-               <table className="w-full text-left border-collapse min-w-[600px]">
-                 <thead className="bg-secondary/5 border-b border-border/10">
-                   <tr>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Transaction / Category</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Value</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
-                     <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
-                   </tr>
-                 </thead>
-                 <tbody className="divide-y divide-border/10">
-                   {filteredEntries.map((item: any) => (
-                     <tr key={item.id} className="group hover:bg-secondary/5 transition-all">
-                       <td className="p-6">
-                         <p className="font-bold text-sm">{item.category}</p>
-                         <p className="text-[9px] font-mono opacity-60 uppercase">{item.displayId}</p>
-                       </td>
-                       <td className="p-6 font-black text-lg">${item.amount?.toLocaleString()}</td>
-                       <td className="p-6"><StatusIndicator status={item.status === 'APPROVED' ? 'success' : 'pending'} label={item.status} /></td>
-                       <td className="p-6 text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></td>
-                     </tr>
-                   ))}
-                 </tbody>
-               </table>
-             </div>
+             <Table>
+               <TableHeader>
+                 <TableRow>
+                   <TableHead>Transaction / Category</TableHead>
+                   <TableHead>Capital Value</TableHead>
+                   <TableHead>Status</TableHead>
+                   <TableHead className="text-right">Actions</TableHead>
+                 </TableRow>
+               </TableHeader>
+               <TableBody>
+                 {filteredEntries.map((item: any) => (
+                   <TableRow key={item.id}>
+                     <TableCell>
+                       <div className="space-y-0.5">
+                         <p className="font-black text-sm">{item.category}</p>
+                         <p className="text-[9px] font-mono opacity-60 uppercase tracking-widest">{item.displayId}</p>
+                       </div>
+                     </TableCell>
+                     <TableCell className="font-black text-lg text-primary">${item.amount?.toLocaleString()}</TableCell>
+                     <TableCell><StatusIndicator status={item.status === 'APPROVED' ? 'success' : 'pending'} label={item.status} /></TableCell>
+                     <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></TableCell>
+                   </TableRow>
+                 ))}
+                 {filteredEntries.length === 0 && !isLoading && (
+                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Revenue mesh quiescent</TableCell></TableRow>
+                 )}
+               </TableBody>
+             </Table>
            </Card>
         </TabsContent>
 
         <TabsContent value="expenses" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
-             <div className="overflow-x-auto custom-scrollbar">
-               <table className="w-full text-left border-collapse min-w-[1000px]">
-                 <thead className="bg-secondary/5 border-b border-border/10">
-                   <tr>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Expense / Vendor</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Mission Link</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Amount + Tax</th>
-                     <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
-                     <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
-                   </tr>
-                 </thead>
-                 <tbody className="divide-y divide-border/10">
-                   {filteredEntries.map((item: any) => (
-                     <tr key={item.id} className="group hover:bg-secondary/5 transition-all">
-                       <td className="p-6">
-                         <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center border border-destructive/20">
-                               <TrendingDown className="w-5 h-5 text-destructive" />
-                            </div>
-                            <div>
-                               <p className="font-bold text-sm">{item.vendor || item.category}</p>
-                               <p className="text-[9px] font-mono text-muted-foreground uppercase">{item.displayId}</p>
-                            </div>
-                         </div>
-                       </td>
-                       <td className="p-6">
-                          {item.projectId ? (
-                            <Badge variant="outline" className="text-[8px] bg-secondary/10 uppercase">{projects.find(p => p.id === item.projectId)?.title || 'RESOLVING'}</Badge>
-                          ) : (
-                            <span className="text-[10px] opacity-40">GENERAL</span>
-                          )}
-                       </td>
-                       <td className="p-6">
-                          <p className="font-black text-sm text-destructive">${item.amount?.toLocaleString()}</p>
-                          <p className="text-[9px] font-bold opacity-60">Tax: ${item.taxAmount?.toLocaleString()}</p>
-                       </td>
-                       <td className="p-6"><StatusIndicator status={item.status === 'APPROVED' ? 'success' : item.status === 'REJECTED' ? 'error' : 'pending'} label={item.status} /></td>
-                       <td className="p-6 text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></td>
-                     </tr>
-                   ))}
-                 </tbody>
-               </table>
-             </div>
+             <Table>
+               <TableHeader>
+                 <TableRow>
+                   <TableHead>Expense / Vendor</TableHead>
+                   <TableHead>Mission Link</TableHead>
+                   <TableHead>Amount + Tax</TableHead>
+                   <TableHead>Status</TableHead>
+                   <TableHead className="text-right">Actions</TableHead>
+                 </TableRow>
+               </TableHeader>
+               <TableBody>
+                 {filteredEntries.map((item: any) => (
+                   <TableRow key={item.id}>
+                     <TableCell>
+                       <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center border border-destructive/20 transition-transform group-hover:scale-110">
+                             <TrendingDown className="w-5 h-5 text-destructive" />
+                          </div>
+                          <div>
+                             <p className="font-black text-sm">{item.vendor || item.category}</p>
+                             <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{item.displayId}</p>
+                          </div>
+                       </div>
+                     </TableCell>
+                     <TableCell>
+                        {item.projectId ? (
+                          <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === item.projectId)?.title || 'RESOLVING'}</Badge>
+                        ) : (
+                          <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">GENERAL</span>
+                        )}
+                     </TableCell>
+                     <TableCell>
+                        <p className="font-black text-sm text-destructive">${item.amount?.toLocaleString()}</p>
+                        <p className="text-[9px] font-black uppercase opacity-60 mt-0.5">Tax: ${item.taxAmount?.toLocaleString()}</p>
+                     </TableCell>
+                     <TableCell><StatusIndicator status={item.status === 'APPROVED' ? 'success' : item.status === 'REJECTED' ? 'error' : 'pending'} label={item.status} /></TableCell>
+                     <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></TableCell>
+                   </TableRow>
+                 ))}
+                 {filteredEntries.length === 0 && !isLoading && (
+                   <TableRow><TableCell colSpan={5} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Expenditure mesh quiescent</TableCell></TableRow>
+                 )}
+               </TableBody>
+             </Table>
            </Card>
         </TabsContent>
 
@@ -533,55 +545,53 @@ function ExecutiveFinanceHub({
              <EmptyState icon={Receipt} title="Registry Quiescent" description="No invoices found matching current parameters." />
            ) : (
              <Card className="border-none glass-card overflow-hidden">
-               <div className="overflow-x-auto custom-scrollbar">
-                 <table className="w-full text-left border-collapse min-w-[1000px]">
-                   <thead className="bg-secondary/5 border-b border-border/10">
-                     <tr>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Invoice / Target</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Production Link</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Intensity</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Terminus</th>
-                       <th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th>
-                       <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th>
-                     </tr>
-                   </thead>
-                   <tbody className="divide-y divide-border/10">
-                     {filteredInvoices.map((inv: any) => {
-                       const clientNode = clients.find(c => c.id === inv.clientId);
-                       const projectNode = projects.find(p => p.id === inv.projectId);
-                       return (
-                         <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
-                           <td className="p-6">
-                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
-                                   <User className="w-5 h-5 text-primary" />
-                                </div>
-                               <div>
-                                   <p className="font-bold text-sm group-hover:text-primary transition-colors">{clientNode?.company || 'Standalone Entity'}</p>
-                                   <p className="text-[9px] font-mono text-muted-foreground uppercase">{inv.displayId}</p>
-                                </div>
-                             </div>
-                           </td>
-                           <td className="p-6">
-                              {projectNode ? (
-                                <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projectNode.title}</Badge>
-                              ) : (
-                                <span className="text-[10px] font-bold text-muted-foreground opacity-40">N/A</span>
-                              )}
-                           </td>
-                           <td className="p-6">
-                              <p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>
-                              {inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Bal: {inv.currency} {inv.balance.toLocaleString()}</p>}
-                           </td>
-                           <td className="p-6 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
-                           <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} label={inv.status} /></td>
-                           <td className="p-6 text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all rounded-xl">View Artifact <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></td>
-                         </tr>
-                       );
-                     })}
-                   </tbody>
-                 </table>
-               </div>
+               <Table>
+                 <TableHeader>
+                   <TableRow>
+                     <TableHead>Invoice / Target</TableHead>
+                     <TableHead>Production Link</TableHead>
+                     <TableHead>Capital Intensity</TableHead>
+                     <TableHead>Terminus</TableHead>
+                     <TableHead>Status</TableHead>
+                     <TableHead className="text-right">Actions</TableHead>
+                   </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                   {filteredInvoices.map((inv: any) => {
+                     const clientNode = clients.find(c => c.id === inv.clientId);
+                     const projectNode = projects.find(p => p.id === inv.projectId);
+                     return (
+                       <TableRow key={inv.id}>
+                         <TableCell>
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110">
+                                 <User className="w-5 h-5 text-primary" />
+                              </div>
+                             <div>
+                                 <p className="font-black text-sm transition-colors group-hover:text-primary">{clientNode?.company || 'Standalone Entity'}</p>
+                                 <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{inv.displayId}</p>
+                              </div>
+                           </div>
+                         </TableCell>
+                         <TableCell>
+                            {projectNode ? (
+                              <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projectNode.title}</Badge>
+                            ) : (
+                              <span className="text-[10px] font-black text-muted-foreground opacity-30 uppercase tracking-widest">N/A</span>
+                            )}
+                         </TableCell>
+                         <TableCell>
+                            <p className="font-black text-sm text-foreground">{inv.currency} {inv.total.toLocaleString()}</p>
+                            {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase tracking-tighter mt-0.5">Bal: {inv.currency} {inv.balance.toLocaleString()}</p>}
+                         </TableCell>
+                         <TableCell className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
+                         <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} label={inv.status} /></TableCell>
+                         <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all rounded-xl">View Artifact <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></TableCell>
+                       </TableRow>
+                     );
+                   })}
+                 </TableBody>
+               </Table>
              </Card>
            )}
         </TabsContent>
@@ -589,23 +599,23 @@ function ExecutiveFinanceHub({
         <TabsContent value="budgets" className="animate-fade-in-up space-y-12">
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Card className="border-none glass-card p-10 space-y-8">
-                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Cross-Project Ingestion</h3>
+                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline"><Zap className="w-6 h-6 text-primary" /> Cross-Project Ingestion</h3>
                  <div className="space-y-6">
                     <div className="space-y-2">
-                       <div className="flex justify-between items-end">
-                          <span className="text-[10px] font-black uppercase opacity-60">Global Utilization</span>
-                          <span className="text-xl font-black">{budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100).toFixed(1) : 0}%</span>
+                       <div className="flex justify-between font-black uppercase text-[10px]">
+                          <span className="opacity-60">Global Utilization</span>
+                          <span className="text-primary">{budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100).toFixed(1) : 0}%</span>
                        </div>
                        <Progress value={budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100) : 0} className="h-2" />
                     </div>
                     <div className="grid grid-cols-2 gap-6 pt-4">
-                       <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                          <p className="text-[9px] font-black uppercase text-muted-foreground">Total Allocated</p>
-                          <p className="text-lg font-black">${budgetAnalytics.totalAllocated.toLocaleString()}</p>
+                       <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Total Allocated</p>
+                          <p className="text-2xl font-black mt-1">${budgetAnalytics.totalAllocated.toLocaleString()}</p>
                        </div>
-                       <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                          <p className="text-[9px] font-black uppercase text-muted-foreground">Actual Combined</p>
-                          <p className="text-lg font-black">${budgetAnalytics.totalSpent.toLocaleString()}</p>
+                       <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Actual Combined</p>
+                          <p className="text-2xl font-black mt-1">${budgetAnalytics.totalSpent.toLocaleString()}</p>
                        </div>
                     </div>
                  </div>
@@ -615,11 +625,11 @@ function ExecutiveFinanceHub({
                  <div className="flex items-center gap-4">
                     <ShieldCheck className="w-8 h-8 text-primary" />
                     <div>
-                       <h4 className="text-xl font-black tracking-tight">Oversight Protocol</h4>
+                       <h4 className="text-xl font-black tracking-tight font-headline">Oversight Protocol</h4>
                        <p className="text-sm font-medium text-muted-foreground">Systematic budget synchronization across all mission nodes.</p>
                     </div>
                  </div>
-                 <p className="text-xs text-muted-foreground leading-relaxed font-medium">
+                 <p className="text-sm text-muted-foreground leading-relaxed font-medium">
                     This mesh visualizes the aggregate limits defined within individual project registries against clinical expenditure records. Approved expenses are processed in real-time.
                  </p>
               </div>
@@ -631,18 +641,18 @@ function ExecutiveFinanceHub({
                 const isOver = val.spent > val.allocated && val.allocated > 0;
                 
                 return (
-                  <Card key={cat} className={cn("border-none glass-card p-8 space-y-6", isOver && "border-l-4 border-destructive bg-destructive/5")}>
+                  <Card key={cat} className={cn("border-none glass-card p-8 space-y-6 transition-all", isOver && "border-l-4 border-destructive bg-destructive/5")}>
                      <div className="flex justify-between items-start">
-                        <Badge variant="outline" className="font-black">{cat}</Badge>
+                        <Badge variant="outline" className="font-black text-[9px]">{cat.toUpperCase()}</Badge>
                         {isOver && <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" />}
                      </div>
                      <div className="space-y-4">
                         <div className="flex justify-between items-end">
-                           <span className="text-[10px] font-bold opacity-60">Status</span>
-                           <span className={cn("text-lg font-black", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
+                           <span className="text-[10px] font-black uppercase opacity-60">Status</span>
+                           <span className={cn("text-xl font-black tracking-tighter", isOver ? "text-destructive" : "")}>{perc.toFixed(0)}%</span>
                         </div>
                         <Progress value={Math.min(100, perc)} className={cn("h-1", isOver ? "[&>div]:bg-destructive" : "")} />
-                        <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                        <div className="flex justify-between text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">
                            <span>Exp: ${val.spent.toLocaleString()}</span>
                            <span>Lim: ${val.allocated.toLocaleString()}</span>
                         </div>
@@ -1054,20 +1064,47 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
         <TabsContent value="pending" className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? <EmptyState icon={Receipt} title="Registry Quiescent" description="No billing records found." /> : (
              <Card className="border-none glass-card overflow-hidden">
-               <div className="overflow-x-auto custom-scrollbar">
-                 <table className="w-full text-left border-collapse min-w-[800px]">
-                   <thead className="bg-secondary/5 border-b border-border/10"><tr><th className="p-6 text-[10px] font-black uppercase tracking-widest">Document / ID</th><th className="p-6 text-[10px] font-black uppercase tracking-widest">Capital Intensity</th><th className="p-6 text-[10px] font-black uppercase tracking-widest">Terminus</th><th className="p-6 text-[10px] font-black uppercase tracking-widest">Status</th><th className="p-6 text-right text-[10px] font-black uppercase tracking-widest">Actions</th></tr></thead>
-                   <tbody className="divide-y divide-border/20">{filteredInvoices.map((inv: any) => (
-                       <tr key={inv.id} className="group hover:bg-secondary/5 transition-all">
-                         <td className="p-6"><div className="flex items-center gap-4"><div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center"><FileText className="w-5 h-5 text-primary" /></div><div><p className="font-bold text-sm">Invoice Node</p><p className="text-[9px] font-mono text-primary opacity-60 uppercase">{inv.displayId}</p></div></div></td>
-                         <td className="p-6"><p className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</p>{inv.balance > 0 && <p className="text-[9px] font-bold text-destructive">Outstanding: {inv.currency} {inv.balance.toLocaleString()}</p>}</td>
-                         <td className="p-6 text-xs uppercase font-medium">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</td>
-                         <td className="p-6"><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></td>
-                         <td className="p-6 text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-2xl rounded-xl">{inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}</Button></Link></td>
-                       </tr>
-                     ))}</tbody>
-                 </table>
-               </div>
+               <Table>
+                 <TableHeader>
+                   <TableRow>
+                     <TableHead>Document / ID</TableHead>
+                     <TableHead>Capital Intensity</TableHead>
+                     <TableHead>Terminus</TableHead>
+                     <TableHead>Status</TableHead>
+                     <TableHead className="text-right">Actions</TableHead>
+                   </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                   {filteredInvoices.map((inv: any) => (
+                     <TableRow key={inv.id}>
+                       <TableCell>
+                         <div className="flex items-center gap-4">
+                           <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 transition-transform group-hover:scale-110">
+                             <FileText className="w-5 h-5 text-primary" />
+                           </div>
+                           <div>
+                             <p className="font-black text-sm">Invoice Node</p>
+                             <p className="text-[9px] font-mono text-primary opacity-60 uppercase tracking-widest mt-0.5">{inv.displayId}</p>
+                           </div>
+                         </div>
+                       </TableCell>
+                       <TableCell>
+                         <p className="font-black text-sm text-foreground">{inv.currency} {inv.total.toLocaleString()}</p>
+                         {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase mt-0.5">Outstanding: {inv.currency} {inv.balance.toLocaleString()}</p>}
+                       </TableCell>
+                       <TableCell className="text-xs uppercase font-black text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
+                       <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></TableCell>
+                       <TableCell className="text-right">
+                         <Link href={`/dashboard/finances/invoices/${inv.id}`}>
+                           <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-xl rounded-xl">
+                             {inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}
+                           </Button>
+                         </Link>
+                       </TableCell>
+                     </TableRow>
+                   ))}
+                 </TableBody>
+               </Table>
              </Card>
            )}
         </TabsContent>

@@ -54,6 +54,14 @@ import { useUser } from '@/hooks/use-user';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { promoteClientToActive } from '@/app/actions/client-management';
 import type { Client, ClientStatus, ClientContact } from '@/types/domain';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 export default function CRMPage() {
   const [activeTab, setActiveTab] = useState('clients');
@@ -250,45 +258,48 @@ export default function CRMPage() {
 
         <TabsContent value="leads" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
-            <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse min-w-[600px]">
-                <thead>
-                  <tr className="border-b border-border/50 bg-secondary/10">
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Entity</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Handshake</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stage</th>
-                    <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/10">
-                  {loadingLeads ? (
-                    <tr><td colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></td></tr>
-                  ) : leads.map((lead: any) => (
-                    <tr key={lead.id} className="group hover:bg-secondary/5 transition-all">
-                      <td className="p-6">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
-                            <Briefcase className="w-5 h-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-bold text-sm">{lead.name}</p>
-                            <p className="text-[9px] font-mono text-muted-foreground">{lead.displayId}</p>
-                          </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Entity</TableHead>
+                  <TableHead>Handshake</TableHead>
+                  <TableHead>Stage</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingLeads ? (
+                  <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                ) : leads.map((lead: any) => (
+                  <TableRow key={lead.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110">
+                          <Briefcase className="w-5 h-5 text-primary" />
                         </div>
-                      </td>
-                      <td className="p-6">
-                        <p className="font-semibold text-xs">{lead.contact}</p>
-                        <p className="text-[10px] text-muted-foreground">{lead.email}</p>
-                      </td>
-                      <td className="p-6"><Badge variant="default" className="text-[8px]">{lead.status}</Badge></td>
-                      <td className="p-6 text-right">
-                        <button className="p-2 rounded-xl hover:bg-background/50"><MoreVertical className="w-4 h-4 text-muted-foreground" /></button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <div>
+                          <p className="font-black text-sm">{lead.name}</p>
+                          <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{lead.displayId}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-xs">{lead.contact}</p>
+                        <p className="text-[10px] text-muted-foreground opacity-60">{lead.email}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell><Badge variant="default" className="text-[8px] font-black">{lead.status}</Badge></TableCell>
+                    <TableCell className="text-right">
+                      <button className="p-2 rounded-xl hover:bg-secondary/50 transition-colors"><MoreVertical className="w-4 h-4 text-muted-foreground" /></button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {leads.length === 0 && !loadingLeads && (
+                  <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Pipeline mesh quiescent</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
           </Card>
         </TabsContent>
       </Tabs>

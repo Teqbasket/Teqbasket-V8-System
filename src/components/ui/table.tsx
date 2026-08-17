@@ -19,7 +19,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b border-border/50 bg-secondary/5", className)} {...props} />
+  <thead ref={ref} className={cn("[&_tr]:border-b border-border/50 bg-secondary/10 backdrop-blur-md sticky top-0 z-10", className)} {...props} />
 ))
 TableHeader.displayName = "TableHeader"
 
@@ -57,7 +57,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-border/20 transition-colors hover:bg-secondary/20 data-[state=selected]:bg-muted",
+      "border-b border-border/10 transition-all duration-300 hover:bg-secondary/15 data-[state=selected]:bg-muted/30 group",
       className
     )}
     {...props}
@@ -72,7 +72,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-14 px-6 text-left align-middle text-[10px] font-black uppercase tracking-widest text-muted-foreground",
+      "h-14 px-6 text-left align-middle text-[10px] font-black uppercase tracking-widest text-muted-foreground select-none",
       className
     )}
     {...props}
@@ -86,7 +86,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-6 align-middle font-medium", className)}
+    className={cn("p-6 align-middle font-medium transition-colors group-hover:text-foreground", className)}
     {...props}
   />
 ))
@@ -98,7 +98,7 @@ const TableCaption = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <caption
     ref={ref}
-    className={cn("mt-4 text-sm text-muted-foreground", className)}
+    className={cn("mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground/40", className)}
     {...props}
   />
 ))

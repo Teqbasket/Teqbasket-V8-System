@@ -48,6 +48,14 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import type { NewsletterSegment, NewsletterStatus } from '@/types/domain';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 const SEGMENT_MANIFEST = [
   { id: 'ALL', label: 'All Contacts', icon: Users },
@@ -141,7 +149,7 @@ export default function NewsletterHub() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" className="gap-2 h-12 rounded-2xl shadow-xl">
+          <Button variant="outline" className="gap-2 h-12 rounded-2xl shadow-xl border-border/50">
             <Download className="w-4 h-4" /> Export Node
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl">
@@ -155,7 +163,7 @@ export default function NewsletterHub() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             placeholder="Query Audience Registry..." 
-            className="pl-12 h-12"
+            className="pl-12 h-12 rounded-2xl"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -190,49 +198,49 @@ export default function NewsletterHub() {
             />
           ) : (
             <Card className="border-none glass-card overflow-hidden">
-              <table className="w-full text-left">
-                <thead className="bg-secondary/5 border-b border-border/30">
-                  <tr>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Identity Node</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Source / Origin</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Segment Mesh</th>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stabilized</th>
-                    <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/20">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Identity Node</TableHead>
+                    <TableHead>Source / Origin</TableHead>
+                    <TableHead>Segment Mesh</TableHead>
+                    <TableHead>Stabilized</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredContacts.map((contact: any) => (
-                    <tr key={contact.id} className="group hover:bg-secondary/10 transition-all">
-                      <td className="p-6">
+                    <TableRow key={contact.id}>
+                      <TableCell>
                         <div className="flex items-center gap-4">
                           <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center border",
+                            "w-10 h-10 rounded-xl flex items-center justify-center border transition-transform group-hover:scale-110",
                             activeSegment === 'SUPPRESSED' ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/10 border-primary/20 text-primary"
                           )}>
                             {activeSegment === 'SUPPRESSED' ? <XCircle className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
                           </div>
                           <div>
-                            <p className="font-bold text-sm">{contact.name || 'Anonymous Node'}</p>
-                            <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mt-1">{contact.email}</p>
+                            <p className="font-black text-sm">{contact.name || 'Anonymous Node'}</p>
+                            <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-[0.2em] mt-0.5">{contact.email}</p>
                           </div>
                         </div>
-                      </td>
-                      <td className="p-6">
-                        <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50">
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black">
                           {contact.source || contact.reason || 'manual'}
                         </Badge>
-                      </td>
-                      <td className="p-6">
-                        <Badge variant="secondary" className="text-[8px] font-black bg-primary/5 text-primary border-primary/10">
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="text-[8px] font-black bg-primary/5 text-primary border-primary/10 px-2 py-0.5">
                           {contact.segment || contact.originalSegment}
                         </Badge>
-                      </td>
-                      <td className="p-6">
-                        <span className="text-[10px] font-bold text-muted-foreground">
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
                           {contact.createdAt ? format(contact.createdAt.toDate(), 'MMM dd, yyyy') : 'N/A'}
                         </span>
-                      </td>
-                      <td className="p-6 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                            {activeSegment !== 'SUPPRESSED' ? (
                              <Button 
@@ -245,15 +253,15 @@ export default function NewsletterHub() {
                                {isProcessing === contact.email ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
                              </Button>
                            ) : (
-                             <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9"><RotateCcw className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hover:bg-primary/10"><RotateCcw className="w-4 h-4" /></Button>
                            )}
                            <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9"><MoreVertical className="w-4 h-4" /></Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </Card>
           )}
         </TabsContent>
@@ -266,8 +274,8 @@ export default function NewsletterHub() {
             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
                <UserPlus className="w-8 h-8 text-primary" />
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight">Identity Injection</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Orchestrate a new audience node for newsletter propagation.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Identity Injection</DialogTitle>
+            <DialogDescription className="text-center font-medium">Orchestrate a new audience node for newsletter propagation.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-6">
@@ -312,8 +320,8 @@ export default function NewsletterHub() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort Mission</Button>
-            <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="px-12 shadow-2xl">
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl">Abort Mission</Button>
+            <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="px-12 shadow-2xl h-14 rounded-2xl">
               {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
               Stabilize Node
             </Button>
