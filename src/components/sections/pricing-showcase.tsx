@@ -197,15 +197,15 @@ export function PricingShowcase() {
   };
 
   return (
-    <section className="py-24 relative overflow-hidden bg-[#f8fafc]" id="pricing-mesh">
+    <section className="py-24 relative overflow-hidden bg-background/50" id="pricing-mesh">
       <div className="max-w-[1440px] mx-auto px-6 space-y-20">
         
         {/* Header Node */}
         <div className="text-center space-y-4 animate-fade-in-up">
-           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-[#082A52] uppercase leading-none">
+           <h2 className="text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none">
               WEBSITE PACKAGES
            </h2>
-           <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#082A52]/60">
+           <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">
               SELECT THE ENGINEERING TIER FOR YOUR OPERATIONAL OBJECTIVES.
            </p>
         </div>
@@ -216,7 +216,7 @@ export function PricingShowcase() {
             <div 
               key={pkg.id}
               onClick={() => handleSelect(pkg.id)}
-              className="group flex flex-col bg-white rounded-[2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 hover:shadow-2xl hover:-translate-y-1 transition-all duration-700 cursor-pointer overflow-hidden"
+              className="group flex flex-col bg-card rounded-[2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] border border-border/40 hover:shadow-2xl hover:-translate-y-1 transition-all duration-700 cursor-pointer overflow-hidden"
             >
               {/* Colored Header Node */}
               <div className={cn("p-4 flex items-center gap-4 text-white", pkg.color)}>
@@ -229,11 +229,11 @@ export function PricingShowcase() {
               {/* Price Content Node */}
               <div className="p-6 md:p-8 flex flex-col flex-1">
                  <div className="text-center mb-6">
-                    <p className="text-[7px] font-black uppercase tracking-[0.3em] text-slate-400 mb-1">STARTING FROM</p>
+                    <p className="text-[7px] font-black uppercase tracking-[0.3em] text-muted-foreground mb-1">STARTING FROM</p>
                     <div className="flex items-center justify-center gap-1">
-                       {pkg.price !== 'Contact' && <span className="text-2xl font-black text-blue-600">$</span>}
-                       <span className="text-4xl font-black tracking-tighter text-[#082A52]">{pkg.price}</span>
-                       <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-3 ml-0.5">CAD</span>
+                       {pkg.price !== 'Contact' && <span className="text-2xl font-black text-primary">$</span>}
+                       <span className="text-4xl font-black tracking-tighter text-foreground">{pkg.price}</span>
+                       <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mt-3 ml-0.5">CAD</span>
                     </div>
                  </div>
 
@@ -244,7 +244,7 @@ export function PricingShowcase() {
                          <div className={cn("mt-0.5 rounded-sm p-0.5 shrink-0", pkg.textColor, "bg-current bg-opacity-10")}>
                             <Check className="w-2 h-2" strokeWidth={5} />
                          </div>
-                         <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-tight">{feat}</span>
+                         <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-tight">{feat}</span>
                       </div>
                     ))}
                  </div>

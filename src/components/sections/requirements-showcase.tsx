@@ -86,7 +86,7 @@ export function RequirementsShowcase() {
                 </div>
 
                 {/* Label Node */}
-                <h3 className="text-[9px] md:text-[10px] font-black italic uppercase tracking-wider text-primary leading-tight">
+                <h3 className="text-[9px] md:text-[10px] font-black italic uppercase tracking-wider text-foreground leading-tight">
                   {item.title}
                 </h3>
               </GlassCard>

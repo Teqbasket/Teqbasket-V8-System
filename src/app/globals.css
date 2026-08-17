@@ -11,7 +11,7 @@
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
     --background: 210 40% 98%;
-    --foreground: 212 82% 8%; /* Darker for accessibility */
+    --foreground: 212 82% 10%; /* Dense Navy for headings */
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
@@ -35,7 +35,7 @@
     --destructive-foreground: 210 40% 98%;
 
     --muted: 214 32% 88%;
-    --muted-foreground: 215 25% 27%; /* Hardened contrast for readability */
+    --muted-foreground: 215 25% 27%; /* Slate gray for readable body text */
 
     --border: 214 32% 82%;
     --input: 214 32% 85%;
@@ -54,35 +54,37 @@
   .dark {
     /* --- DARK MODE MESH (Technical Discovery) --- */
     --background: 222 47% 1%;
-    /* Near-white for major headings */
+    /* Brilliant near-white for major headings and primary emphasis */
     --foreground: 210 40% 98%;
     
-    --primary: 212 82% 18%;
+    /* High-contrast Technical Navy */
+    --primary: 212 82% 35%; 
     --primary-foreground: 210 40% 98%;
 
     --secondary: 217 33% 10%;
     --secondary-foreground: 210 40% 98%;
 
-    --accent: 185 87% 40%;
+    /* Enhanced Cyan/Lime for Dark Mesh */
+    --accent: 185 87% 50%;
     --accent-foreground: 222 47% 1%;
 
-    --success: 75 74% 48%;
+    --success: 75 74% 52%;
     --success-foreground: 222 47% 1%;
 
-    --muted: 217 33% 12%;
-    /* Soft readable light-gray for body text */
+    --muted: 217 33% 15%;
+    /* Soft light-gray for high readability on body content */
     --muted-foreground: 215 20% 75%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 185 87% 40%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 185 87% 50%;
 
-    --card: 222 47% 2%;
+    --card: 222 47% 3%;
     --card-foreground: 210 40% 98%;
 
-    --glass-bg: 222 47% 2% / 0.75;
-    --glass-border: 217 33% 30% / 0.5;
-    --glass-shadow: 0 0% 0% / 0.8;
+    --glass-bg: 222 47% 3% / 0.85;
+    --glass-border: 217 33% 35% / 0.5;
+    --glass-shadow: 0 0% 0% / 0.9;
   }
 }
 
