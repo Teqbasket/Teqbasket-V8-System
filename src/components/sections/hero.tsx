@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 /**
  * APN Neural Hero Origin
  * Precision reconstruction based on the V8 design mesh.
- * Fixed clinical height of 660px. Includes embedded Founder Cards.
+ * Fixed clinical minimum height of 660px. Includes embedded Founder Cards.
  */
 interface HeroSectionProps {
   data?: any;
@@ -21,9 +21,9 @@ interface HeroSectionProps {
 
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
-    <section className="relative h-[660px] pt-12 pb-6 px-6 overflow-hidden flex flex-col items-center justify-center">
+    <section className="relative min-h-[660px] pt-20 pb-12 px-6 flex flex-col items-center justify-center overflow-visible">
       <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center mb-16">
           
           {/* Left Column: Mission Narrative */}
           <div className="lg:col-span-7 space-y-6 animate-fade-in-up z-10 text-center lg:text-left">
@@ -67,7 +67,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         </div>
 
         {/* Embedded Personnel Mesh at the base of Hero */}
-        <div className="w-full mt-auto">
+        <div className="w-full mt-auto pt-8">
            <FoundersSection founders={founders} loading={loading} />
         </div>
       </div>
