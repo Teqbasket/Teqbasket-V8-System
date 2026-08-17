@@ -25,7 +25,7 @@ export function HeroSection({ data }: { data?: any }) {
             TRUSTED IT & WEB SOLUTIONS IN CANADA
           </div>
           
-          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-white">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] flex flex-col text-white">
             <span>We Build Powerful</span>
             <span>Digital Solutions For</span>
             <span className="text-apn-lime italic mt-2">Growing Businesses</span>
