@@ -473,7 +473,8 @@ export type HeroAnimationPreset =
   | 'AI_PULSE_CORE'
   | 'NETWORK_NODE_ORBIT'
   | 'CYBER_RIBBON'
-  | 'ENERGY_RING_STACK';
+  | 'ENERGY_RING_STACK'
+  | 'PIXEL_STREAM';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;

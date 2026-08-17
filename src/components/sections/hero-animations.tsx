@@ -52,6 +52,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'NETWORK_NODE_ORBIT': return <NetworkNodeOrbit speed={speed} scale={intensity} />;
       case 'CYBER_RIBBON': return <CyberRibbon speed={speed} scale={intensity} />;
       case 'ENERGY_RING_STACK': return <EnergyRingStack speed={speed} scale={intensity} />;
+      case 'PIXEL_STREAM': return <PixelStream speed={speed} scale={intensity} />;
       default: return <BrandVisual />;
     }
   };
@@ -956,6 +957,57 @@ function EnergyRingStack({ speed, scale }: { speed: number, scale: number }) {
               boxShadow: i % 2 === 0 
                 ? '0 0 30px hsla(var(--apn-cyan), 0.05)' 
                 : '0 0 30px hsla(var(--apn-lime), 0.05)'
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 15: PIXEL STREAM
+ */
+function PixelStream({ speed, scale }: { speed: number, scale: number }) {
+  const pixels = useMemo(() => Array.from({ length: 24 }).map((_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: Math.random() * 6 + 4,
+    duration: (10 + Math.random() * 15) / speed,
+    delay: Math.random() * 10,
+    color: i % 4 === 0 ? 'hsl(var(--apn-lime))' : 'hsl(var(--apn-cyan))',
+  })), [speed]);
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+      <motion.div
+        className="absolute w-[400px] h-[400px] bg-apn-navy/10 blur-[120px] rounded-full"
+        animate={{ opacity: [0.1, 0.3, 0.1] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <div className="relative w-full h-full">
+        {pixels.map((p) => (
+          <motion.div
+            key={p.id}
+            className="absolute shadow-[0_0_10px_rgba(255,255,255,0.1)]"
+            style={{ 
+              left: `${p.x}%`, 
+              top: `${p.y}%`,
+              width: p.size,
+              height: p.size,
+              backgroundColor: p.color,
+            }}
+            animate={{
+              y: [0, -300],
+              opacity: [0, 0.7, 0],
+              scale: [0.8, 1, 0.8]
+            }}
+            transition={{
+              duration: p.duration,
+              repeat: Infinity,
+              delay: p.delay,
+              ease: "linear"
             }}
           />
         ))}

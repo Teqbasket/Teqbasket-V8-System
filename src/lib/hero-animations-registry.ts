@@ -229,5 +229,20 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsLogo: false,
     supportsParticles: false,
     supportsGlow: true
+  },
+  {
+    id: 'PIXEL_STREAM',
+    name: 'Digital Pixel Stream',
+    description: 'Controlled directional flow of digital pixels in brand colors.',
+    enabled: true,
+    type: 'CSS',
+    previewAsset: 'Layers',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: false,
+    supportsParticles: true,
+    supportsGlow: true
   }
 ];
