@@ -23,7 +23,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
-    <section className="relative min-h-[700px] lg:min-h-[850px] pt-32 pb-16 lg:pt-40 lg:pb-24 px-6 flex flex-col items-center justify-center overflow-hidden">
+    <section className="relative min-h-[650px] pt-32 pb-12 px-6 flex flex-col items-center justify-center overflow-hidden">
       
       {/* --- PHASE 1: LIQUID ATMOSPHERE MESH --- */}
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
@@ -72,8 +72,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           <div className="lg:col-span-7 space-y-10 animate-fade-in-up text-center lg:text-left flex flex-col justify-center">
             
             {/* Pulsing Identity Badge */}
-            <div className="inline-flex items-center self-center lg:self-start gap-3 rounded-2xl border border-primary/20 bg-background/40 backdrop-blur-xl px-5 py-2 text-[9px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl shadow-primary/10">
-              <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <div className="inline-flex items-center self-center lg:self-start gap-2.5 rounded-full border border-primary/20 bg-background/40 backdrop-blur-xl px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-primary shadow-xl shadow-primary/5">
+              <ShieldCheck className="w-3 h-3 text-primary/60" />
               TRUSTED IT & WEB SOLUTIONS IN CANADA
             </div>
             
@@ -81,13 +81,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               {/* Text-Lens Protection - High Contrast localized blur guard */}
               <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
               
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
+              <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
                 <span className="text-foreground drop-shadow-sm">We Build</span> <br className="hidden lg:block" />
                 <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.2)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
                 <span className="text-foreground drop-shadow-sm">For</span> <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.3)]">Growing Businesses</span>
               </h1>
               
-              <p className="text-lg md:text-xl text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
+              <p className="text-base text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
                 APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, e-commerce solutions, business portals, and reliable IT support.
               </p>
             </div>
