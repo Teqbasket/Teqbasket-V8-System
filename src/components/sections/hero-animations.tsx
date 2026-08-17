@@ -18,7 +18,7 @@ import type { HeroAnimationPreset } from '@/types/domain';
 interface HeroAnimationProps {
   preset: HeroAnimationPreset;
   speed?: number;
-  intensity?: number; // Maps to previous 'scale'
+  intensity?: number;
   className?: string;
 }
 
@@ -34,9 +34,9 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
   const renderPreset = () => {
     switch (preset) {
       case 'BRAND_VISUAL': return <BrandVisual />;
+      case 'LIQUID_BLOB': return <LiquidGlassBlob speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
-      case 'LIQUID_BLOB': return <LiquidBlob speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
       case 'ORBITAL_SYNCH': return <OrbitalSynch speed={speed} scale={intensity} />;
       case 'DATA_ASCENT': return <DataAscent speed={speed} scale={intensity} />;
@@ -58,6 +58,76 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 01: LIQUID GLASS BLOB
+ * Organic, high-fidelity liquid container with multi-layered glow.
+ */
+function LiquidGlassBlob({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 flex items-center justify-center">
+      {/* 🌀 Atmospheric Glow Mesh */}
+      <motion.div
+        className="absolute inset-0 bg-apn-cyan/15 blur-[60px] md:blur-[100px] rounded-full"
+        animate={{ 
+          scale: [1, 1.15, 1],
+          opacity: [0.3, 0.5, 0.3]
+        }}
+        transition={{ duration: 12 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+      
+      {/* 💎 The Glass Entity */}
+      <motion.div
+        className={cn(
+          "relative w-full h-full overflow-hidden shadow-2xl",
+          "bg-[#05162d]/90 dark:bg-slate-950/80",
+          "border border-white/20 hover:border-apn-cyan/40 transition-colors duration-700",
+          "before:absolute before:inset-0 before:bg-gradient-to-br before:from-apn-navy before:to-transparent before:opacity-60",
+          "after:absolute after:inset-0 after:bg-[radial-gradient(circle_at_20%_20%,rgba(141,198,63,0.15),transparent_40%)]"
+        )}
+        animate={{
+          borderRadius: [
+            "40% 60% 70% 30% / 40% 50% 60% 50%",
+            "60% 40% 30% 70% / 50% 60% 40% 50%",
+            "40% 60% 70% 30% / 40% 50% 60% 50%"
+          ],
+          rotate: [0, 5, -5, 0]
+        }}
+        transition={{ 
+          duration: 25 / speed, 
+          repeat: Infinity, 
+          ease: "easeInOut" 
+        }}
+      >
+        {/* Cyan Internal Edge Glow */}
+        <div className="absolute inset-0 border-4 border-apn-cyan/30 rounded-[inherit] blur-sm pointer-events-none" />
+        
+        {/* Hardware Accelerated Shine Pass */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-25deg] pointer-events-none"
+          animate={{ x: ['-250%', '250%'] }}
+          transition={{ duration: 10 / speed, repeat: Infinity, ease: "easeInOut", repeatDelay: 2 }}
+        />
+        
+        {/* Lime growth highlights */}
+        <div className="absolute top-1/4 left-1/4 w-4 h-4 bg-apn-lime rounded-full blur-xl opacity-30 animate-pulse" />
+        <div className="absolute bottom-1/3 right-1/4 w-6 h-6 bg-apn-cyan rounded-full blur-2xl opacity-20 animate-pulse delay-700" />
+        
+        {/* Interior Technical Sparkles */}
+        <div className="absolute inset-0 opacity-20 pointer-events-none" 
+          style={{ backgroundImage: `radial-gradient(circle at 50% 50%, white 1px, transparent 0)`, backgroundSize: '32px 32px' }} 
+        />
+      </motion.div>
+
+      {/* Tertiary Orbital Node */}
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 40 / speed, repeat: Infinity, ease: "linear" }}
+        className="absolute w-[110%] h-[110%] rounded-full border border-primary/10 border-dashed opacity-40 pointer-events-none"
+      />
     </div>
   );
 }
@@ -154,19 +224,6 @@ function NeuralMesh({ speed, scale }: { speed: number, scale: number }) {
         />
       ))}
     </div>
-  );
-}
-
-function LiquidBlob({ speed, scale }: { speed: number, scale: number }) {
-  return (
-    <motion.div
-      className="w-48 h-48 sm:w-72 sm:h-72 bg-gradient-to-tr from-apn-navy/40 via-apn-cyan/30 to-apn-lime/20 rounded-full blur-3xl"
-      animate={{
-        scale: [1 * scale, 1.2 * scale, 0.9 * scale, 1 * scale],
-        borderRadius: ["40% 60% 60% 40% / 40% 40% 60% 60%", "60% 40% 40% 60% / 60% 60% 40% 40%", "40% 60% 60% 40% / 40% 40% 60% 60%"]
-      }}
-      transition={{ duration: 15 / speed, repeat: Infinity, ease: "easeInOut" }}
-    />
   );
 }
 
