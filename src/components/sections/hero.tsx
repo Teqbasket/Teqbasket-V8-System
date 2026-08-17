@@ -82,9 +82,9 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
               
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
-                We Build <br className="hidden lg:block" />
+                <span className="text-foreground drop-shadow-sm">We Build</span> <br className="hidden lg:block" />
                 <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.2)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
-                For <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.3)]">Growing Businesses</span>
+                <span className="text-foreground drop-shadow-sm">For</span> <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.3)]">Growing Businesses</span>
               </h1>
               
               <p className="text-lg md:text-xl text-muted-foreground font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
@@ -94,14 +94,15 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-5 pt-4">
               <Link href="/bookings/new" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto px-12 h-16 bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-widest rounded-2xl flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--primary),0.4)] hover:scale-105 hover:shadow-primary/60 active:scale-95 transition-all group">
-                  <SendHorizontal className="w-4 h-4 group-hover:translate-x-1.5 group-hover:-translate-y-1 transition-transform" />
-                  Get a Free Quote
+                <button className="w-full sm:w-auto px-12 h-16 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-4 shadow-[0_20px_50px_-15px_rgba(8,42,82,0.4)] hover:shadow-[0_20px_50px_-10px_rgba(13,175,190,0.5)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/20">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                  <SendHorizontal className="w-4 h-4 relative z-10 group-hover:translate-x-1.5 group-hover:-translate-y-1 transition-transform duration-500" />
+                  <span className="relative z-10">Get a Free Quote</span>
                 </button>
               </Link>
               <Link href="/#solutions" className="w-full sm:w-auto">
-                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-secondary/20 dark:bg-white/5 border-border/40 text-foreground text-[11px] font-black uppercase tracking-widest rounded-2xl gap-4 hover:bg-secondary/40 hover:border-primary/40 group">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center pl-0.5 group-hover:scale-110 transition-transform">
+                <GlassButton className="w-full sm:w-auto px-10 h-16 bg-white/5 hover:bg-primary/10 border-white/20 hover:border-primary/40 text-foreground text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl gap-4 group transition-all duration-500 hover:-translate-y-1 shadow-xl focus-visible:ring-4 focus-visible:ring-primary/20">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center pl-0.5 group-hover:scale-110 transition-transform duration-500">
                      <Play className="w-3.5 h-3.5 fill-primary text-primary" />
                   </div>
                   Explore Our Services
