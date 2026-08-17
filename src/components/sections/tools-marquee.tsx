@@ -20,9 +20,9 @@ import {
   Settings,
   Shield,
   Binary,
-  Cpu as CpuIcon,
   Workflow,
-  Box
+  Box,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -52,11 +52,9 @@ const ROW_2 = [
   { icon: Settings, label: 'Terraform' },
 ];
 
-import { Sparkles } from 'lucide-react';
-
 export function ToolsMarquee() {
   return (
-    <div className="w-full overflow-hidden py-12 space-y-4 select-none pointer-events-none opacity-20 group">
+    <div className="w-full overflow-hidden py-4 space-y-2 select-none pointer-events-none opacity-20 group">
       {/* Row 1: Forward Motion */}
       <div className="flex whitespace-nowrap">
         <motion.div 
@@ -65,8 +63,8 @@ export function ToolsMarquee() {
           transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
         >
           {[...ROW_1, ...ROW_1, ...ROW_1].map((tool, i) => (
-            <div key={i} className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <tool.icon className="w-5 h-5 md:w-6 md:h-6 text-white" />
+            <div key={i} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+              <tool.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
             </div>
           ))}
         </motion.div>
@@ -81,8 +79,8 @@ export function ToolsMarquee() {
           transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
         >
           {[...ROW_2, ...ROW_2, ...ROW_2].map((tool, i) => (
-            <div key={i} className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <tool.icon className="w-5 h-5 md:w-6 md:h-6 text-white" />
+            <div key={i} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+              <tool.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
             </div>
           ))}
         </motion.div>
