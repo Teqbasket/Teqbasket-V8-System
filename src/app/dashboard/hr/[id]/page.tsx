@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -47,7 +48,10 @@ import {
   ListTodo,
   Contact,
   Printer,
-  Download
+  Download,
+  Flame,
+  ZapOff,
+  BarChart3
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -61,7 +65,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
-import { format, isSameDay, startOfDay, subDays, eachDayOfInterval, isWeekend } from 'date-fns';
+import { format, isSameDay, startOfDay, subDays, eachDayOfInterval, isWeekend, isAfter, isBefore } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
 import { useToast } from '@/hooks/use-toast';
@@ -76,7 +80,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
-import type { HREmployeeProfile } from '@/types/domain';
+import type { HREmployeeProfile, Task } from '@/types/domain';
 
 export default function EmployeeHRDetail() {
   const { id } = useParams();
@@ -93,13 +97,62 @@ export default function EmployeeHRDetail() {
   const { data: staffMember } = useDocMesh<any>('staff_members', id as string);
   
   // High-Fidelity Data Meshes
-  const { data: tasks } = useQueryMesh<any>('tasks', [where('assignees', 'array-contains', id)]);
+  const { data: tasks } = useQueryMesh<Task>('tasks', [where('assignees', 'array-contains', id)]);
   const { data: projects } = useQueryMesh<any>('projects', [where('team', 'array-contains', id)]);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
   const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('actorUid', '==', id)], 20);
   const { data: leaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
+
+  // --- PERFORMANCE INTELLIGENCE KERNEL ---
+  const performance = useMemo(() => {
+    const now = new Date();
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => ['DONE', 'APPROVED'].includes(t.status));
+    const completedCount = completedTasks.length;
+    const pendingCount = tasks.filter(t => !['DONE', 'APPROVED', 'CANCELLED'].includes(t.status)).length;
+    
+    // Calculate Overdue (Either already past due or completed after deadline)
+    const overdueCount = tasks.filter(t => {
+      if (!t.dueDate) return false;
+      const due = new Date(t.dueDate);
+      if (['DONE', 'APPROVED'].includes(t.status)) {
+        const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
+        return isAfter(finish, due);
+      }
+      return isBefore(due, now);
+    }).length;
+
+    const onTimeCount = completedCount - tasks.filter(t => {
+      if (!['DONE', 'APPROVED'].includes(t.status) || !t.dueDate) return false;
+      const due = new Date(t.dueDate);
+      const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
+      return isAfter(finish, due);
+    }).length;
+
+    const onTimeRate = completedCount > 0 ? (onTimeCount / completedCount) * 100 : 0;
+    const urgentCompleted = completedTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
+    
+    const activeProjs = projects.filter(p => !['COMPLETED', 'PUBLISHED', 'ARCHIVED', 'CANCELLED'].includes(p.status)).length;
+    const completedProjs = projects.filter(p => ['COMPLETED', 'PUBLISHED'].includes(p.status)).length;
+
+    const totalSeconds = timeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
+    const avgCompletionHours = completedCount > 0 ? (totalSeconds / completedCount / 3600) : 0;
+
+    return {
+      totalTasks,
+      completedCount,
+      pendingCount,
+      overdueCount,
+      onTimeRate,
+      urgentCompleted,
+      activeProjs,
+      completedProjs,
+      totalSeconds,
+      avgCompletionHours
+    };
+  }, [tasks, projects, timeEntries]);
 
   const handleReview = async (decision: 'APPROVE' | 'REJECT') => {
     if (!selectedLeave) return;
@@ -187,11 +240,11 @@ export default function EmployeeHRDetail() {
   const tabs = [
     { id: 'overview', label: 'Master Profile', icon: User },
     { id: 'card', label: 'Digital ID Card', icon: Contact },
+    { id: 'performance', label: 'Performance', icon: Award },
     { id: 'employment', label: 'Employment', icon: Briefcase },
     { id: 'attendance', label: 'Attendance', icon: HeartPulse },
     { id: 'leave', label: 'Leave', icon: Calendar },
     { id: 'timesheets', label: 'Timesheets', icon: Timer },
-    { id: 'performance', label: 'Performance', icon: Award },
     { id: 'documents', label: 'Documents', icon: FileText },
     { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
     { id: 'onboarding', label: 'Onboarding', icon: UserCheck },
@@ -381,6 +434,112 @@ export default function EmployeeHRDetail() {
            </div>
         </TabsContent>
 
+        <TabsContent value="performance" className="animate-fade-in-up space-y-12">
+          {/* Main Performance Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <GlassCard className="p-8 border-l-4 border-primary">
+              <Target className="w-8 h-8 text-primary mb-6" />
+              <p className="text-4xl font-black tracking-tighter">{performance.totalTasks}</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Total Tasks Assigned</p>
+            </GlassCard>
+            
+            <GlassCard className="p-8 border-l-4 border-green-500">
+              <CheckCircle2 className="w-8 h-8 text-green-500 mb-6" />
+              <p className="text-4xl font-black tracking-tighter text-green-600">{performance.completedCount}</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Missions Stabilized</p>
+            </GlassCard>
+
+            <GlassCard className="p-8 border-l-4 border-orange-500">
+              <Clock className="w-8 h-8 text-orange-500 mb-6" />
+              <p className="text-4xl font-black tracking-tighter text-orange-600">{performance.onTimeRate.toFixed(1)}%</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">On-Time Accuracy</p>
+            </GlassCard>
+
+            <GlassCard className="p-8 border-l-4 border-destructive">
+              <BadgeAlert className="w-8 h-8 text-destructive mb-6" />
+              <p className="text-4xl font-black tracking-tighter text-destructive">{performance.overdueCount}</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Registry Delays</p>
+            </GlassCard>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <Card className="border-none glass-card p-10 space-y-10">
+              <div className="space-y-1">
+                <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                  <BarChart3 className="w-6 h-6 text-primary" /> Operational Precision
+                </h3>
+                <p className="text-sm font-medium text-muted-foreground">High-fidelity mission telemetry.</p>
+              </div>
+
+              <div className="space-y-8">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                    <span>Task Completion Mesh</span>
+                    <span className="text-primary">{performance.totalTasks > 0 ? (performance.completedCount / performance.totalTasks * 100).toFixed(1) : 0}%</span>
+                  </div>
+                  <Progress value={performance.totalTasks > 0 ? (performance.completedCount / performance.totalTasks * 100) : 0} className="h-1.5" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-8 pt-4">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Pending Nodes</p>
+                    <p className="text-2xl font-black">{performance.pendingCount}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Urgent Handled</p>
+                    <p className="text-2xl font-black text-orange-500">{performance.urgentCompleted}</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="border-none glass-card p-10 space-y-10">
+              <div className="space-y-1">
+                <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                  <Zap className="w-6 h-6 text-primary" /> Throughput Intelligence
+                </h3>
+                <p className="text-sm font-medium text-muted-foreground">Efficiency and volume analysis.</p>
+              </div>
+
+              <div className="space-y-6">
+                <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                      <Timer className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Avg Completion Node</p>
+                      <p className="text-sm font-bold">{performance.avgCompletionHours.toFixed(2)} Hours / Task</p>
+                    </div>
+                  </div>
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Active Missions</p>
+                    <p className="text-xl font-black mt-1">{performance.activeProjs}</p>
+                  </div>
+                  <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Missions Finalized</p>
+                    <p className="text-xl font-black mt-1">{performance.completedProjs}</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-4">
+            <Info className="w-6 h-6 text-primary shrink-0" />
+            <div className="space-y-2">
+              <p className="text-xs font-black uppercase tracking-widest">Metric Standardization Notice</p>
+              <p className="text-[10px] text-muted-foreground font-medium leading-relaxed uppercase tracking-wider">
+                Performance telemetry is generated forensicially from actual mission logs within the APN OS Registry. Metrics are updated in real-time upon every successful task stabilization and registry write.
+              </p>
+            </div>
+          </div>
+        </TabsContent>
+
         <TabsContent value="attendance" className="animate-fade-in-up space-y-8 print:hidden">
            <Card className="border-none glass-card overflow-hidden">
               <CardHeader className="p-8 border-b border-border/30">
@@ -486,7 +645,7 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         {/* Other Tabs Fallback */}
-        {['employment', 'timesheets', 'performance', 'documents', 'onboarding', 'activity'].map(tid => (
+        {['employment', 'timesheets', 'documents', 'onboarding', 'activity'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up print:hidden">
             <EmptyState icon={Activity} title={`${tid.toUpperCase()} Node`} description={`The ${tid} registry for this identity is currently in stabilization.`} />
           </TabsContent>
@@ -514,3 +673,4 @@ export default function EmployeeHRDetail() {
     </div>
   );
 }
+
