@@ -11,7 +11,10 @@ import {
   BadgeCheck,
   Building2,
   Zap,
-  Calendar
+  Calendar,
+  Award,
+  Medal,
+  Crown
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -27,13 +30,17 @@ import type { HREmployeeProfile } from '@/types/domain';
 
 interface TeamIdCardProps {
   profile: HREmployeeProfile;
+  overallRank?: number;
+  departmentRank?: number;
   className?: string;
 }
 
-export function TeamIdCard({ profile, className }: TeamIdCardProps) {
+export function TeamIdCard({ profile, overallRank, departmentRank, className }: TeamIdCardProps) {
   const joinDate = profile.startDate 
     ? format(profile.startDate.toDate(), 'MMM yyyy') 
     : 'INITIALIZING';
+
+  const isTopRanked = overallRank && overallRank <= 10;
 
   return (
     <div className={cn(
@@ -59,7 +66,14 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
             <span className="text-[7px] font-black text-primary uppercase tracking-widest">OS V8.0</span>
           </div>
         </div>
-        <BadgeCheck className="w-6 h-6 text-primary" />
+        {isTopRanked ? (
+          <div className="flex items-center gap-1.5 px-3 py-1 bg-accent/20 rounded-full border border-accent/30">
+            <Crown className="w-3.5 h-3.5 text-accent" />
+            <span className="text-[8px] font-black text-accent uppercase tracking-widest">Elite #{overallRank}</span>
+          </div>
+        ) : (
+          <BadgeCheck className="w-6 h-6 text-primary" />
+        )}
       </div>
 
       {/* 👤 IDENTITY PHOTO NODE */}
@@ -86,7 +100,7 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
       </div>
 
       {/* 📊 TELEMETRY GRID */}
-      <div className="w-full grid grid-cols-2 gap-6 relative z-10 mb-8 px-2">
+      <div className="w-full grid grid-cols-2 gap-x-6 gap-y-5 relative z-10 mb-8 px-2">
          <div className="space-y-1">
             <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Department</p>
             <div className="flex items-center gap-2 text-[10px] font-bold">
@@ -94,17 +108,19 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
             </div>
          </div>
          <div className="space-y-1 text-right">
-            <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Registry ID</p>
-            <p className="text-[10px] font-mono font-bold text-primary">{profile.employeeId}</p>
+            <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Mesh Rank</p>
+            <div className="flex items-center justify-end gap-2 text-[10px] font-black text-accent">
+               <Award className="w-3 h-3" /> #{overallRank || '--'}
+            </div>
          </div>
          <div className="space-y-1">
             <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Current Rank</p>
             <p className="text-[10px] font-bold uppercase">{profile.rank || 'OFFICER'}</p>
          </div>
          <div className="space-y-1 text-right">
-            <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Propagated</p>
+            <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest">Dept Rank</p>
             <div className="flex items-center justify-end gap-2 text-[10px] font-bold">
-               <Calendar className="w-3 h-3 text-primary" /> {joinDate}
+               <Medal className="w-3 h-3 text-primary/60" /> #{departmentRank || '--'}
             </div>
          </div>
       </div>

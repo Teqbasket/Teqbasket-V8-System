@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -53,7 +52,9 @@ import {
   ZapOff,
   BarChart3,
   Sparkles,
-  Info
+  Info,
+  Medal,
+  Crown
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -70,7 +71,7 @@ import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass'
 import { format, isSameDay, startOfDay, subDays, eachDayOfInterval, isWeekend, isAfter, isBefore } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
-import { calculatePerformanceScore } from '@/lib/performance-scoring';
+import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings } from '@/lib/performance-scoring';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Dialog, 
@@ -105,73 +106,42 @@ export default function EmployeeHRDetail() {
   const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id as string);
   const { data: staffMember } = useDocMesh<any>('staff_members', id as string);
   
-  // High-Fidelity Data Meshes
-  const { data: tasks } = useQueryMesh<Task>('tasks', [where('assignees', 'array-contains', id)]);
-  const { data: projects } = useQueryMesh<any>('projects', [where('team', 'array-contains', id)]);
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
+  // High-Fidelity Data Meshes for RANKING and PERFORMANCE
+  // We fetch global collections to perform relative ranking
+  const { data: allStaff } = useQueryMesh<any>('hr_employees');
+  const { data: allTasks } = useQueryMesh<any>('tasks');
+  const { data: allProjects } = useQueryMesh<any>('projects');
+  const { data: allTimeEntries } = useQueryMesh<any>('timeEntries');
+
+  // Specific context queries
+  const { data: userTasks } = useQueryMesh<Task>('tasks', [where('assignees', 'array-contains', id)]);
+  const { data: userProjects } = useQueryMesh<any>('projects', [where('team', 'array-contains', id)]);
+  const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
+  const { data: userLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: auditLogs } = useQueryMesh<any>('auditLogs', [where('actorUid', '==', id)], 20);
-  const { data: leaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- PERFORMANCE INTELLIGENCE KERNEL ---
-  const performance = useMemo(() => {
-    const now = new Date();
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(t => ['DONE', 'APPROVED'].includes(t.status));
-    const completedCount = completedTasks.length;
-    const pendingCount = tasks.filter(t => !['DONE', 'APPROVED', 'CANCELLED'].includes(t.status)).length;
-    
-    // Calculate Overdue
-    const overdueCount = tasks.filter(t => {
-      if (!t.dueDate) return false;
-      const due = new Date(t.dueDate);
-      if (['DONE', 'APPROVED'].includes(t.status)) {
-        const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
-        return isAfter(finish, due);
-      }
-      return isBefore(due, now);
-    }).length;
+  // --- PERFORMANCE & RANKING INTELLIGENCE KERNEL ---
+  const performanceMesh = useMemo(() => {
+    if (!hrProfile || allStaff.length === 0) return null;
 
-    const onTimeCount = completedCount - tasks.filter(t => {
-      if (!['DONE', 'APPROVED'].includes(t.status) || !t.dueDate) return false;
-      const due = new Date(t.dueDate);
-      const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
-      return isAfter(finish, due);
-    }).length;
+    // 1. Calculate Single User Metrics & Score
+    const metrics = synthesizeUserMetrics(id as string, allTasks, allProjects, allTimeEntries);
+    const synthesis = calculatePerformanceScore(metrics);
 
-    const onTimeRate = completedCount > 0 ? (onTimeCount / completedCount) * 100 : 0;
-    
-    const totalUrgent = tasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
-    const urgentCompleted = completedTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
-    
-    const activeProjs = projects.filter(p => !['COMPLETED', 'PUBLISHED', 'ARCHIVED', 'CANCELLED'].includes(p.status)).length;
-    const completedProjs = projects.filter(p => ['COMPLETED', 'PUBLISHED'].includes(p.status)).length;
-
-    const totalSeconds = timeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
-    const avgCompletionHours = completedCount > 0 ? (totalSeconds / completedCount / 3600) : 0;
-
-    const metrics = {
-      totalTasks,
-      completedCount,
-      overdueCount,
-      onTimeRate,
-      urgentCompleted,
-      totalUrgent,
-      activeProjs,
-      completedProjs,
-      avgCompletionHours
-    };
-
-    const scoring = calculatePerformanceScore(metrics);
+    // 2. Calculate Ranks Across All Personnel
+    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries);
+    const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
     return {
-      ...metrics,
-      pendingCount,
-      totalSeconds,
-      scoring
+      metrics,
+      scoring: synthesis,
+      ranks: userRank,
+      totalPersonnel: allStaff.length,
+      deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
     };
-  }, [tasks, projects, timeEntries]);
+  }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries]);
 
   const handleReview = async (decision: 'APPROVE' | 'REJECT') => {
     if (!selectedLeave) return;
@@ -202,7 +172,7 @@ export default function EmployeeHRDetail() {
   };
 
   const attendanceMesh = useMemo(() => {
-    if (!timeEntries || !leaves) return [];
+    if (!userTimeEntries || !userLeaves) return [];
     
     const end = startOfDay(new Date());
     const start = subDays(end, 13);
@@ -210,9 +180,9 @@ export default function EmployeeHRDetail() {
 
     return interval.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
-      const dayEntries = timeEntries.filter(e => e.date === dayStr);
+      const dayEntries = userTimeEntries.filter(e => e.date === dayStr);
       const totalSeconds = dayEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
-      const approvedLeave = leaves.find(l => 
+      const approvedLeave = userLeaves.find(l => 
         l.status === 'APPROVED' && 
         (isSameDay(day, l.startDate.toDate()) || (day >= l.startDate.toDate() && day <= l.endDate.toDate()))
       );
@@ -232,7 +202,7 @@ export default function EmployeeHRDetail() {
         entries: dayEntries
       };
     });
-  }, [timeEntries, leaves]);
+  }, [userTimeEntries, userLeaves]);
 
   if (profileLoading) {
     return (
@@ -269,7 +239,7 @@ export default function EmployeeHRDetail() {
     { id: 'activity', label: 'Activity', icon: Activity },
   ];
 
-  const totalTrackedSeconds = timeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
+  const totalTrackedSeconds = userTimeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
 
   return (
     <div className="space-y-12 pb-32">
@@ -367,9 +337,9 @@ export default function EmployeeHRDetail() {
                <GlassCard className="p-8 space-y-6">
                  <div className="space-y-1">
                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Efficiency Rating</p>
-                   <p className="text-4xl font-black text-primary">{performance.scoring.score}</p>
+                   <p className="text-4xl font-black text-primary">{performanceMesh?.scoring.score || 0}</p>
                  </div>
-                 <Progress value={performance.scoring.score} className="h-1.5" />
+                 <Progress value={performanceMesh?.scoring.score || 0} className="h-1.5" />
                </GlassCard>
 
                <GlassCard className="p-8 space-y-6">
@@ -389,7 +359,11 @@ export default function EmployeeHRDetail() {
               <p className="text-muted-foreground font-medium">Professional identification node forensicially linked to the corporate registry.</p>
            </div>
            
-           <TeamIdCard profile={hrProfile} />
+           <TeamIdCard 
+            profile={hrProfile} 
+            overallRank={performanceMesh?.ranks.overallRank}
+            departmentRank={performanceMesh?.ranks.departmentRank}
+           />
 
            <div className="flex gap-4 print:hidden">
               <Button variant="outline" onClick={handlePrintCard} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
@@ -402,161 +376,113 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         <TabsContent value="performance" className="animate-fade-in-up space-y-12">
-          {/* Executive Performance Scoring Widget */}
-          <GlassCard className="p-10 border-l-8 border-primary bg-primary/[0.02] relative overflow-hidden">
-             <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-                <Award className="w-48 h-48" />
-             </div>
-             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 relative z-10">
-                <div className="space-y-4 flex-1">
-                   <div className="flex items-center gap-3">
-                      <Sparkles className="w-6 h-6 text-primary" />
-                      <h3 className="text-3xl font-black tracking-tighter uppercase">Identity Efficiency Rating</h3>
-                   </div>
-                   <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
-                      A high-fidelity objective measurement synthesized from real-time operational registries. This rating forensicially validates throughut, precision, and mission depth.
-                   </p>
-                   
-                   <div className="flex flex-wrap gap-4 pt-4">
-                      {performance.scoring.breakdown.map((f, i) => (
-                        <TooltipProvider key={i}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 cursor-help group hover:border-primary/40 transition-all">
-                                 <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
-                                 <p className="text-sm font-black">{Math.round(f.value)}%</p>
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="glass-card border-primary/20 p-4 max-w-xs">
-                               <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Scoring Insight</p>
-                               <p className="text-xs font-medium leading-relaxed">{f.description}</p>
-                               <div className="mt-2 pt-2 border-t border-border/20 text-[9px] font-bold text-muted-foreground uppercase">Weight: {f.weight * 100}%</div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      ))}
-                   </div>
-                </div>
+          {/* Executive Performance & Ranking Widget */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            <GlassCard className="xl:col-span-2 p-10 border-l-8 border-primary bg-primary/[0.02] relative overflow-hidden">
+               <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                  <Award className="w-48 h-48" />
+               </div>
+               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 relative z-10">
+                  <div className="space-y-4 flex-1">
+                     <div className="flex items-center gap-3">
+                        <Sparkles className="w-6 h-6 text-primary" />
+                        <h3 className="text-3xl font-black tracking-tighter uppercase">Efficiency Rating</h3>
+                     </div>
+                     <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
+                        A high-fidelity objective measurement synthesized from real-time operational registries. This rating forensicially validates throughut and precision.
+                     </p>
+                     
+                     <div className="flex flex-wrap gap-4 pt-4">
+                        {performanceMesh?.scoring.breakdown.map((f, i) => (
+                          <TooltipProvider key={i}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 cursor-help group hover:border-primary/40 transition-all">
+                                   <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
+                                   <p className="text-sm font-black">{Math.round(f.value)}%</p>
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="glass-card border-primary/20 p-4 max-w-xs">
+                                 <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Scoring Insight</p>
+                                 <p className="text-xs font-medium leading-relaxed">{f.description}</p>
+                                 <div className="mt-2 pt-2 border-t border-border/20 text-[9px] font-bold text-muted-foreground uppercase">Weight: {f.weight * 100}%</div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ))}
+                     </div>
+                  </div>
 
-                <div className="flex flex-col items-center gap-4 bg-background/50 backdrop-blur-xl p-10 rounded-[3rem] border border-primary/20 shadow-2xl min-w-[240px]">
-                   <div className="relative">
-                      <svg className="w-32 h-32 transform -rotate-90">
-                        <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
-                        <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="364.4" strokeDashoffset={364.4 - (364.4 * performance.scoring.score) / 100} className="text-primary transition-all duration-1000 ease-out" />
-                      </svg>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                         <span className="text-4xl font-black tracking-tighter">{performance.scoring.score}</span>
-                      </div>
-                   </div>
-                   <div className="text-center">
-                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Global Rank</p>
-                      <p className="text-xs font-bold text-muted-foreground mt-1">Verified Node</p>
-                   </div>
-                </div>
-             </div>
-          </GlassCard>
+                  <div className="flex flex-col items-center gap-4 bg-background/50 backdrop-blur-xl p-10 rounded-[3rem] border border-primary/20 shadow-2xl min-w-[240px]">
+                     <div className="relative">
+                        <svg className="w-32 h-32 transform -rotate-90">
+                          <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
+                          <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="364.4" strokeDashoffset={364.4 - (364.4 * (performanceMesh?.scoring.score || 0)) / 100} className="text-primary transition-all duration-1000 ease-out" />
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                           <span className="text-4xl font-black tracking-tighter">{performanceMesh?.scoring.score || 0}</span>
+                        </div>
+                     </div>
+                     <div className="text-center">
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Global Rating</p>
+                        <p className="text-xs font-bold text-muted-foreground mt-1">Verified Node</p>
+                     </div>
+                  </div>
+               </div>
+            </GlassCard>
+
+            {/* Ranking Mesh */}
+            <div className="grid grid-cols-1 gap-6">
+               <GlassCard className="p-8 flex flex-col justify-center gap-4 border-l-4 border-accent">
+                  <div className="flex justify-between items-center">
+                     <Medal className="w-8 h-8 text-accent" />
+                     <Badge variant="outline" className="text-[8px] font-black tracking-widest">REGISTRY RANK</Badge>
+                  </div>
+                  <div>
+                     <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.overallRank || '--'}</p>
+                     <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">Overall Personnel Standings</p>
+                  </div>
+                  <Progress value={performanceMesh ? (1 - (performanceMesh.ranks.overallRank - 1) / performanceMesh.totalPersonnel) * 100 : 0} className="h-1 bg-accent/10" />
+               </GlassCard>
+
+               <GlassCard className="p-8 flex flex-col justify-center gap-4 border-l-4 border-primary">
+                  <div className="flex justify-between items-center">
+                     <Crown className="w-8 h-8 text-primary" />
+                     <Badge variant="outline" className="text-[8px] font-black tracking-widest">DEPT RANK</Badge>
+                  </div>
+                  <div>
+                     <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.departmentRank || '--'}</p>
+                     <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">{hrProfile.department} STANDINGS</p>
+                  </div>
+                  <Progress value={performanceMesh ? (1 - (performanceMesh.ranks.departmentRank - 1) / performanceMesh.deptPersonnel) * 100 : 0} className="h-1" />
+               </GlassCard>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <GlassCard className="p-8 border-l-4 border-primary">
               <Target className="w-8 h-8 text-primary mb-6" />
-              <p className="text-4xl font-black tracking-tighter">{performance.totalTasks}</p>
+              <p className="text-4xl font-black tracking-tighter">{performanceMesh?.metrics.totalTasks || 0}</p>
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Total Tasks Assigned</p>
             </GlassCard>
             
             <GlassCard className="p-8 border-l-4 border-green-500">
               <CheckCircle2 className="w-8 h-8 text-green-500 mb-6" />
-              <p className="text-4xl font-black tracking-tighter text-green-600">{performance.completedCount}</p>
+              <p className="text-4xl font-black tracking-tighter text-green-600">{performanceMesh?.metrics.completedCount || 0}</p>
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Missions Stabilized</p>
             </GlassCard>
 
             <GlassCard className="p-8 border-l-4 border-orange-500">
               <Clock className="w-8 h-8 text-orange-500 mb-6" />
-              <p className="text-4xl font-black tracking-tighter text-orange-600">{performance.onTimeRate.toFixed(1)}%</p>
+              <p className="text-4xl font-black tracking-tighter text-orange-600">{(performanceMesh?.metrics.onTimeRate || 0).toFixed(1)}%</p>
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">On-Time Accuracy</p>
             </GlassCard>
 
             <GlassCard className="p-8 border-l-4 border-destructive">
               <BadgeAlert className="w-8 h-8 text-destructive mb-6" />
-              <p className="text-4xl font-black tracking-tighter text-destructive">{performance.overdueCount}</p>
+              <p className="text-4xl font-black tracking-tighter text-destructive">{performanceMesh?.metrics.overdueCount || 0}</p>
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Registry Delays</p>
             </GlassCard>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <Card className="border-none glass-card p-10 space-y-10">
-              <div className="space-y-1">
-                <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
-                  <BarChart3 className="w-6 h-6 text-primary" /> Operational Precision
-                </h3>
-                <p className="text-sm font-medium text-muted-foreground">High-fidelity mission telemetry.</p>
-              </div>
-
-              <div className="space-y-8">
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                    <span>Task Completion Mesh</span>
-                    <span className="text-primary">{performance.totalTasks > 0 ? (performance.completedCount / performance.totalTasks * 100).toFixed(1) : 0}%</span>
-                  </div>
-                  <Progress value={performance.totalTasks > 0 ? (performance.completedCount / performance.totalTasks * 100) : 0} className="h-1.5" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-8 pt-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Pending Nodes</p>
-                    <p className="text-2xl font-black">{performance.pendingCount}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Urgent Handled</p>
-                    <p className="text-2xl font-black text-orange-500">{performance.urgentCompleted}</p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="border-none glass-card p-10 space-y-10">
-              <div className="space-y-1">
-                <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
-                  <Zap className="w-6 h-6 text-primary" /> Throughput Intelligence
-                </h3>
-                <p className="text-sm font-medium text-muted-foreground">Efficiency and volume analysis.</p>
-              </div>
-
-              <div className="space-y-6">
-                <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                      <Timer className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Avg Completion Node</p>
-                      <p className="text-sm font-bold">{performance.avgCompletionHours.toFixed(2)} Hours / Task</p>
-                    </div>
-                  </div>
-                  <TrendingUp className="w-4 h-4 text-green-500" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Active Missions</p>
-                    <p className="text-xl font-black mt-1">{performance.activeProjs}</p>
-                  </div>
-                  <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Missions Finalized</p>
-                    <p className="text-xl font-black mt-1">{performance.completedProjs}</p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-4">
-            <Info className="w-6 h-6 text-primary shrink-0" />
-            <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-widest">Metric Standardization Notice</p>
-              <p className="text-[10px] text-muted-foreground font-medium leading-relaxed uppercase tracking-wider">
-                Performance telemetry is generated forensicially from actual mission logs within the APN OS Registry. Metrics are updated in real-time upon every successful task stabilization and registry write. Scoring factors prioritize stabilization efficiency and temporal accuracy.
-              </p>
-            </div>
           </div>
         </TabsContent>
 
@@ -623,7 +549,7 @@ export default function EmployeeHRDetail() {
                     </tr>
                  </thead>
                  <tbody className="divide-y divide-border/20">
-                    {leaves.map((l: any) => (
+                    {userLeaves.map((l: any) => (
                       <tr key={l.id} className="hover:bg-secondary/5 transition-all">
                          <td className="p-6 font-bold text-xs">{l.type}</td>
                          <td className="p-6 text-xs">{format(l.startDate.toDate(), 'MMM dd')} - {format(l.endDate.toDate(), 'MMM dd, yyyy')}</td>

@@ -1,10 +1,10 @@
-
 /**
  * APN Performance Scoring Engine
  * 
  * Centralized logic mesh for calculating identity efficiency ratings.
  * Derived forensicially from measurable operational telemetry.
  */
+import { isAfter, isBefore, startOfDay } from 'date-fns';
 
 export interface PerformanceMetrics {
   totalTasks: number;
@@ -28,6 +28,13 @@ export interface FactorScore {
 export interface ScoreSynthesis {
   score: number;
   breakdown: FactorScore[];
+}
+
+export interface UserRankInfo {
+  uid: string;
+  score: number;
+  overallRank: number;
+  departmentRank: number;
 }
 
 /**
@@ -90,4 +97,102 @@ export function calculatePerformanceScore(metrics: PerformanceMetrics): ScoreSyn
     score: Math.round(totalScore),
     breakdown
   };
+}
+
+/**
+ * Helper to synthesize metrics for a single user from raw registry data.
+ */
+export function synthesizeUserMetrics(
+  uid: string,
+  tasks: any[],
+  projects: any[],
+  timeEntries: any[]
+): PerformanceMetrics {
+  const now = new Date();
+  const userTasks = tasks.filter(t => t.assignees?.includes(uid));
+  const completedTasks = userTasks.filter(t => ['DONE', 'APPROVED'].includes(t.status));
+  const completedCount = completedTasks.length;
+  
+  const overdueCount = userTasks.filter(t => {
+    if (!t.dueDate) return false;
+    const due = new Date(t.dueDate);
+    if (['DONE', 'APPROVED'].includes(t.status)) {
+      const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
+      return isAfter(finish, due);
+    }
+    return isBefore(due, now);
+  }).length;
+
+  const onTimeCount = completedCount - userTasks.filter(t => {
+    if (!['DONE', 'APPROVED'].includes(t.status) || !t.dueDate) return false;
+    const due = new Date(t.dueDate);
+    const finish = t.reviewedAt?.toDate() || t.updatedAt?.toDate() || now;
+    return isAfter(finish, due);
+  }).length;
+
+  const onTimeRate = completedCount > 0 ? (onTimeCount / completedCount) * 100 : 0;
+  const totalUrgent = userTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
+  const urgentCompleted = completedTasks.filter(t => ['URGENT', 'CRITICAL'].includes(t.priority)).length;
+  
+  const userProjects = projects.filter(p => p.team?.includes(uid));
+  const activeProjs = userProjects.filter(p => !['COMPLETED', 'PUBLISHED', 'ARCHIVED', 'CANCELLED'].includes(p.status)).length;
+  const completedProjs = userProjects.filter(p => ['COMPLETED', 'PUBLISHED'].includes(p.status)).length;
+
+  const userTime = timeEntries.filter(e => e.userId === uid);
+  const totalSeconds = userTime.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
+  const avgCompletionHours = completedCount > 0 ? (totalSeconds / completedCount / 3600) : 0;
+
+  return {
+    totalTasks: userTasks.length,
+    completedCount,
+    overdueCount,
+    onTimeRate,
+    urgentCompleted,
+    totalUrgent,
+    activeProjs,
+    completedProjs,
+    avgCompletionHours
+  };
+}
+
+/**
+ * Calculates overall and department-specific rankings for all personnel.
+ */
+export function calculateRankings(
+  staff: any[],
+  tasks: any[],
+  projects: any[],
+  timeEntries: any[]
+): UserRankInfo[] {
+  // 1. Calculate base scores for everyone
+  const scoredStaff = staff.map(member => {
+    const metrics = synthesizeUserMetrics(member.uid || member.id, tasks, projects, timeEntries);
+    const synthesis = calculatePerformanceScore(metrics);
+    return {
+      uid: member.uid || member.id,
+      department: member.department,
+      score: synthesis.score
+    };
+  });
+
+  // 2. Sort for Overall Rank
+  const sortedOverall = [...scoredStaff].sort((a, b) => b.score - a.score);
+
+  // 3. Return enriched array with competitive ranking logic
+  return scoredStaff.map(current => {
+    // Find Overall Rank (Competitive: 1, 2, 2, 4)
+    const overallRank = sortedOverall.findIndex(s => s.score <= current.score) + 1;
+
+    // Find Department Rank
+    const deptStaff = scoredStaff.filter(s => s.department === current.department);
+    const sortedDept = [...deptStaff].sort((a, b) => b.score - a.score);
+    const departmentRank = sortedDept.findIndex(s => s.score <= current.score) + 1;
+
+    return {
+      uid: current.uid,
+      score: current.score,
+      overallRank,
+      departmentRank
+    };
+  });
 }
