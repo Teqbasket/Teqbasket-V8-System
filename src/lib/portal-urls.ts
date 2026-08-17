@@ -19,17 +19,16 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
   // Subdomain mode check
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
 
-  // Host resolution: Standardize on root domain or localhost:6000
+  // Host resolution: Standardize on root domain or localhost:3000
   let host = rootDomain;
   if (!isProd) {
-    host = 'localhost:6000';
+    host = 'localhost:3000';
   }
 
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
   // If subdomains are disabled, or it's the root portal, use path-based routing on root domain
   if (!useSubdomains || portal.key === 'ROOT' || !portal.subdomain) {
-    // If the path is root (/), we default to the portal's target route for administrative sections
     const targetPath = (path === '/' && portal.key !== 'ROOT') ? portal.targetRoute : cleanPath;
     return `${protocol}//${host}${targetPath}`;
   }
@@ -42,7 +41,6 @@ export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): stri
  * Personal Identity Propagation Node
  * 
  * Synthesizes absolute URLs for personal team portals using the stable employeeId.
- * When TEAM_SUBDOMAIN_MODE is false, it forensicially maps to the path-based internal route.
  */
 export function getPersonalPortalUrl(employeeId: string, internalUid: string, path: string = '/'): string {
   const isProd = process.env.NODE_ENV === 'production';
@@ -51,22 +49,20 @@ export function getPersonalPortalUrl(employeeId: string, internalUid: string, pa
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
 
   let host = rootDomain;
-  if (!isProd) host = 'localhost:6000';
+  if (!isProd) host = 'localhost:3000';
 
   if (!useSubdomains) {
-    // Standard path-based routing using internal UID (Registry stable)
     return `${protocol}//${host}/dashboard/hr/${internalUid}${path === '/' ? '' : path}`;
   }
 
-  // Future-ready Subdomain routing using employeeId (Visual stable)
-  // Format: APN-EMP-2025-123456.apnwebworks.ca
   const subdomain = employeeId.toLowerCase();
   return `${protocol}//${subdomain}.${host}${path}`;
 }
 
 /**
  * Validates that a redirect URL is safe and belongs to the APN corporate mesh.
- * Prevents Open Redirect vulnerabilities.
+ * 
+ * HARDENED: In development, it strictly restricts redirects to local nodes.
  */
 export function isSafeRedirect(url: string | null): boolean {
   if (!url) return false;
@@ -74,10 +70,17 @@ export function isSafeRedirect(url: string | null): boolean {
   // Relative paths are inherently safe
   if (url.startsWith('/') && !url.startsWith('//')) return true;
   
+  const isProd = process.env.NODE_ENV === 'production';
+
   try {
     const parsed = new URL(url);
     const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
     const hostname = parsed.hostname.toLowerCase();
+    
+    // DEVELOPMENT LOCK: Prevent redirection to production from localhost
+    if (!isProd) {
+      return hostname === 'localhost' || hostname === '127.0.0.1';
+    }
     
     return (
       hostname === rootDomain || 
@@ -92,7 +95,6 @@ export function isSafeRedirect(url: string | null): boolean {
 
 /**
  * Generates ActionCodeSettings for Firebase Auth emails (verification, reset).
- * Ensures the user is forensicially returned to the originating portal node.
  */
 export function getAuthActionSettings(type: PortalType, path: string = '/') {
   return {
@@ -122,7 +124,6 @@ export function getAgreementLink(agreementId: string, isClient: boolean = false)
 }
 
 export function getTaskLink(projectId: string, taskId: string, isClient: boolean = false): string {
-  // Deep-link to task mesh within project context
   return getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CORETEAM', `/dashboard/projects/${projectId}`);
 }
 

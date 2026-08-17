@@ -45,8 +45,10 @@ export default function LoginPage() {
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
       const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}` || currentHost === 'localhost' || currentHost === '127.0.0.1';
       const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
+      const isProd = process.env.NODE_ENV === 'production';
 
-      if (useSubdomains && isRoot && (redirect === '/dashboard' || redirect === '/')) {
+      // SUBDOMAIN HANDSHAKE: Only trigger if explicitly enabled and NOT on localhost testing
+      if (isProd && useSubdomains && isRoot && (redirect === '/dashboard' || redirect === '/')) {
         const targetPortal = getDefaultPortalForRoles(successData.roles || []);
         if (targetPortal.key !== 'ROOT') {
           const { protocol, host } = window.location;
@@ -62,6 +64,7 @@ export default function LoginPage() {
         }
       }
 
+      // VALIDATE REDIRECT: Ensure the target node is safe and internal
       const finalRedirect = isSafeRedirect(redirect) ? redirect : '/dashboard';
 
       if (successData.mfaEnabled) {
@@ -70,8 +73,7 @@ export default function LoginPage() {
         /**
          * STABILIZATION PROTOCOL:
          * We utilize window.location.href for the final dashboard entry to force a clean 
-         * full-page load. This resolves "Failed to fetch" errors that can occur during 
-         * Next.js soft-routing chunk retrieval immediately after login.
+         * full-page load. This resolves "Failed to fetch" errors during dev cycles.
          */
         window.location.href = finalRedirect;
       }

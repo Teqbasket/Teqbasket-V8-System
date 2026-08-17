@@ -37,7 +37,8 @@ export async function POST(request: Request) {
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
       const isProd = process.env.NODE_ENV === 'production';
       
-      // Scoping to .domain.com allows all subdomains to access the node
+      // Scoping to .domain.com allows all subdomains to access the node. 
+      // On localhost, we use undefined to bind to the local hostname.
       const cookieDomain = isProd ? `.${rootDomain}` : undefined;
 
       // Primary Server-Side Token (Required by Firebase App Hosting)

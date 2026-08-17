@@ -1,4 +1,4 @@
-# Teqbasket V8 Ecosystem - Production v1.1.0
+run de# Teqbasket V8 Ecosystem - Production v1.1.0
 
 A high-performance IT ecosystem built on Next.js 15, Node.js 20, and the Firebase Global Mesh.
 

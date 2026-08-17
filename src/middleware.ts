@@ -13,6 +13,7 @@ import { env } from '@/core/config/env';
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hostname = request.headers.get('host') || '';
+  const isProd = process.env.NODE_ENV === 'production';
   
   // --- PHASE 1: BYPASS & ASSET FILTERING ---
   
@@ -33,12 +34,20 @@ export async function middleware(request: NextRequest) {
   if (!useSubdomains && portal && portal.subdomain !== '') {
     const targetPath = pathname === '/' ? portal.targetRoute : pathname;
     const url = request.nextUrl.clone();
-    url.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    
+    // CLINICAL FIX: Only use production domain if in production mode
+    if (isProd) {
+      url.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    } else {
+      // On localhost, we stay on the current hostname to avoid production redirects
+      url.hostname = hostname.split(':')[0];
+    }
+    
     url.pathname = targetPath;
     
     // Maintain local dev compatibility
-    if (process.env.NODE_ENV !== 'production' && hostname.includes('localhost')) {
-      url.port = '6000';
+    if (!isProd && hostname.includes('localhost')) {
+      url.port = hostname.split(':')[1] || '3000';
     }
     
     return NextResponse.redirect(url);
@@ -71,9 +80,9 @@ export async function middleware(request: NextRequest) {
       
       // Ensure login is on the root domain if subdomains are off
       if (!useSubdomains) {
-        loginUrl.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
-        if (process.env.NODE_ENV !== 'production' && hostname.includes('localhost')) {
-          loginUrl.port = '6000';
+        // CLINICAL FIX: Avoid forcing production domain on localhost
+        if (isProd) {
+          loginUrl.hostname = env.NEXT_PUBLIC_ROOT_DOMAIN;
         }
       }
       
@@ -97,12 +106,8 @@ export async function middleware(request: NextRequest) {
      * 
      * If the portal is 'PERSONAL', we would forensicially extract the employeeId from 
      * the hostname and rewrite to the corresponding HR profile.
-     * 
-     * Example: apn-emp-123.apnwebworks.ca -> /dashboard/hr/internal_uid_here
-     * (Requires a server-side lookup mesh or encrypted cookie payload)
      */
     if (portal.key === 'PERSONAL') {
-       // Placeholder for registry-based ID mapping
        response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
     } else {
        response = NextResponse.rewrite(new URL(portal.targetRoute, request.url));
@@ -115,7 +120,6 @@ export async function middleware(request: NextRequest) {
    * PRIVATE PORTAL CACHE GUARD
    * 
    * Forensicially prevents edge caching for all authenticated portals and dashboard routes.
-   * Ensures private content is never stored in public CDNs or proxies (Cloudflare/Nginx).
    */
   if (isDashboardPath || isPortalRoot) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
