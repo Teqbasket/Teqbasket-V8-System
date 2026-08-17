@@ -162,7 +162,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttr
       ref={ref}
       className={cn(
         "w-full rounded-2xl border-2 border-border/40 bg-background/40 backdrop-blur-xl px-6 py-4",
-        "text-sm font-bold placeholder:text-muted-foreground/40",
+        "text-sm font-bold text-foreground placeholder:text-muted-foreground/40",
         "focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50",
         "transition-all duration-500 shadow-inner",
         "motion-reduce:transition-none motion-reduce:backdrop-blur-none",
