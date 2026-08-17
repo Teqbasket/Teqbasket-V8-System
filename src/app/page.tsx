@@ -28,8 +28,6 @@ export default function Home() {
 
   const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
 
-  const { data: allProjects, loading: loadingProjects } = useQueryMesh<Project>('projects', [where('isDeleted', '==', false)]);
-
   const { data: techStack } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [where('category', '==', 'TECHNOLOGY'), where('status', '==', 'published'), where('isPublic', '==', true), orderBy('displayOrder', 'asc')]
@@ -44,14 +42,6 @@ export default function Home() {
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: assistantData } = useDocMesh<any>('managed_content', 'assistant-configuration');
-
-  const eligibleProjects = useMemo(() => {
-    const enabled = allProjects.filter(p => p.showcaseMetadata?.isEnabled && p.showcaseMetadata?.isApproved);
-    return {
-      recent: enabled.filter(p => ['COMPLETED', 'PUBLISHED', 'MAINTENANCE', 'DOCUMENTS'].includes(p.status)),
-      future: enabled.filter(p => ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 'DEVELOPMENT'].includes(p.status))
-    };
-  }, [allProjects]);
 
   return (
     <PublicLayoutShell>
@@ -81,22 +71,13 @@ export default function Home() {
 
         {/* --- PRICING & INVESTMENT MESH --- */}
         <PricingShowcase />
+
+        {/* --- INTELLIGENCE MESH --- */}
+        <AssistantOrbit config={assistantData as any} services={services} />
+
+        {/* --- FEATURED PROJECTS MESH --- */}
+        <ProjectsShowcase />
       </div>
-
-      {loadingSystems ? (
-        <div className="flex items-center justify-center py-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-      ) : (
-        <SystemsShowcase systems={systems} />
-      )}
-
-      <AssistantOrbit config={assistantData as any} services={services} />
-
-      <ProjectsShowcase 
-        recentProjects={eligibleProjects.recent} 
-        futureProjects={eligibleProjects.future} 
-        techStack={techStack}
-        loading={loadingProjects}
-      />
 
       <ReadyToInnovate />
     </PublicLayoutShell>

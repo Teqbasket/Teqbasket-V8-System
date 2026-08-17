@@ -16,199 +16,183 @@ import {
   Code,
   FileText,
   BadgeCheck,
-  Binary
+  Binary,
+  LayoutGrid,
+  Monitor,
+  Smartphone,
+  Layout,
+  ShoppingCart,
+  GraduationCap,
+  Calendar,
+  Building2,
+  Database
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassSurface } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
-import type { Project, ManagedContentNode } from '@/types/domain';
 
-interface ProjectsShowcaseProps {
-  recentProjects: Project[];
-  futureProjects: Project[];
-  techStack: ManagedContentNode[];
-  loading?: boolean;
-}
-
-export function ProjectsShowcase({ recentProjects, futureProjects, techStack, loading }: ProjectsShowcaseProps) {
-  if (loading) {
-    return (
-      <section className="py-32 flex justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-10 h-10 text-primary animate-spin" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Mission Mesh...</p>
-        </div>
-      </section>
-    );
+const FEATURED_PROJECTS = [
+  {
+    id: '1',
+    category: 'WEB DEVELOPMENT',
+    icon: Code,
+    title: 'AutoDrive Canada',
+    desc: 'Modern car dealership website with advanced inventory management and booking system.',
+    tech: ['JS', 'Node', 'Express', 'SQL'],
+    image: 'https://picsum.photos/seed/p1/600/400',
+    color: 'bg-blue-600'
+  },
+  {
+    id: '2',
+    category: 'E-COMMERCE',
+    icon: ShoppingCart,
+    title: 'Comfort Furniture',
+    desc: 'Full-featured e-commerce store with product customization, secure payments and tracking.',
+    tech: ['JS', 'Node', 'Express', 'MongoDB', 'Stripe'],
+    image: 'https://picsum.photos/seed/p2/600/400',
+    color: 'bg-purple-600'
+  },
+  {
+    id: '3',
+    category: 'BUSINESS PORTAL',
+    icon: Layout,
+    title: 'APN ERP System',
+    desc: 'Custom ERP solution for business management with modules for HR, Projects, Finance & Reports.',
+    tech: ['JS', 'Node', 'Express', 'MongoDB', 'ChartJS'],
+    image: 'https://picsum.photos/seed/p3/600/400',
+    color: 'bg-green-600'
+  },
+  {
+    id: '4',
+    category: 'LMS PLATFORM',
+    icon: GraduationCap,
+    title: 'SkillHub Learning',
+    desc: 'Learning management system with online courses, quizzes, certificates and student dashboard.',
+    tech: ['JS', 'Node', 'Express', 'MongoDB'],
+    image: 'https://picsum.photos/seed/p4/600/400',
+    color: 'bg-blue-700'
+  },
+  {
+    id: '5',
+    category: 'CORPORATE WEBSITE',
+    icon: Globe,
+    title: 'BuildTech Solutions',
+    desc: 'Corporate website with modern design, service showcase and lead generation system.',
+    tech: ['JS', 'Node', 'Express', 'SQL'],
+    image: 'https://picsum.photos/seed/p5/600/400',
+    color: 'bg-blue-800'
+  },
+  {
+    id: '6',
+    category: 'EVENT MANAGEMENT',
+    icon: Calendar,
+    title: 'Sancy Party Rentals',
+    desc: 'Event rental website with booking system, availability calendar and payment integration.',
+    tech: ['JS', 'Node', 'Express', 'MongoDB', 'Stripe'],
+    image: 'https://picsum.photos/seed/p6/600/400',
+    color: 'bg-indigo-600'
   }
+];
 
-  const hasContent = recentProjects.length > 0 || futureProjects.length > 0;
-  if (!hasContent) return null;
-
+export function ProjectsShowcase() {
   return (
-    <section className="py-32 relative overflow-hidden" id="projects-mesh">
-      <div className="max-w-7xl mx-auto px-6 space-y-32">
+    <section className="py-24 relative overflow-hidden bg-white/50 dark:bg-black/10" id="projects-mesh">
+      <div className="max-w-7xl mx-auto px-6 space-y-20">
         
-        {/* RECENT PROJECTS MESH */}
-        {recentProjects.length > 0 && (
-          <div className="space-y-16">
-            <div className="flex flex-col md:flex-row items-end justify-between gap-8">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em]">
-                   <BadgeCheck className="w-3 h-3" /> Stabilized Missions
-                </div>
-                <h2 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">Recent Deployments</h2>
-              </div>
-              <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">
-                Elite production nodes recently established within the global enterprise ecosystem.
+        {/* Header Node */}
+        <div className="text-center space-y-4">
+           <div className="flex items-center justify-center gap-4">
+              <div className="h-[1px] w-8 bg-blue-600/30" />
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-600">
+                OUR RECENT PROJECTS
               </p>
-            </div>
+              <div className="h-[1px] w-8 bg-blue-600/30" />
+           </div>
+           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-[#082A52] leading-none">
+              Featured Projects
+           </h2>
+           <p className="text-sm font-medium text-slate-500 max-w-xl mx-auto leading-relaxed">
+              We take pride in delivering high-quality digital solutions across different industries.
+           </p>
+        </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              {recentProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} techStack={techStack} type="RECENT" />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* FUTURE PROJECTS MESH */}
-        {futureProjects.length > 0 && (
-          <div className="space-y-16">
-            <div className="flex flex-col md:flex-row items-end justify-between gap-8">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/5 border border-accent/10 text-[9px] font-black text-accent uppercase tracking-[0.3em]">
-                   <Target className="w-3 h-3" /> Upcoming Pipeline
+        {/* 3x2 High-Fidelity Grid Mesh */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {FEATURED_PROJECTS.map((project, idx) => (
+            <motion.div
+              key={project.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: idx * 0.1, duration: 0.8 }}
+            >
+              <GlassCard className="group p-0 overflow-hidden flex flex-col h-full bg-white border-slate-100 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)] hover:shadow-2xl hover:-translate-y-1 transition-all duration-700 rounded-[2.5rem]">
+                {/* Visual Area */}
+                <div className="relative aspect-[16/10] overflow-hidden bg-slate-50">
+                  <Image 
+                    src={project.image} 
+                    alt={project.title} 
+                    fill 
+                    className="object-cover transition-transform duration-1000 group-hover:scale-105"
+                    data-ai-hint="project device mockup"
+                  />
+                  
+                  {/* Category Badge */}
+                  <div className="absolute top-4 left-4 z-20">
+                    <Badge className={cn("px-3 py-1.5 rounded-lg border-none text-[8px] font-black uppercase tracking-widest text-white shadow-lg gap-2", project.color)}>
+                      <project.icon className="w-3 h-3" />
+                      {project.category}
+                    </Badge>
+                  </div>
                 </div>
-                <h2 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">In Technical Discovery</h2>
-              </div>
-              <p className="text-muted-foreground font-medium max-w-md text-lg leading-relaxed">
-                Future infrastructure nodes currently propagating through our initiation and development cycles.
-              </p>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {futureProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} techStack={techStack} type="FUTURE" />
-              ))}
-            </div>
-          </div>
-        )}
+                {/* Information Mesh */}
+                <div className="p-8 space-y-6 flex-1 flex flex-col">
+                  <div className="space-y-3">
+                    <h3 className="text-xl font-black tracking-tight text-[#082A52] group-hover:text-blue-600 transition-colors">
+                      {project.title}
+                    </h3>
+                    <p className="text-[11px] font-medium text-slate-500 leading-relaxed line-clamp-3">
+                      {project.desc}
+                    </p>
+                  </div>
 
+                  {/* Technology Ribbon */}
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {project.tech.map((t) => (
+                      <Badge 
+                        key={t} 
+                        variant="secondary" 
+                        className="bg-slate-100 text-slate-600 text-[8px] font-black uppercase tracking-tighter border-none px-2.5 py-1"
+                      >
+                        {t}
+                      </Badge>
+                    ))}
+                  </div>
+
+                  <div className="pt-6 mt-auto">
+                    <button className="flex items-center gap-3 px-6 py-2.5 rounded-xl border-2 border-blue-600 text-blue-600 text-[9px] font-black uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all group/btn shadow-sm">
+                      View Project
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
+                    </button>
+                  </div>
+                </div>
+              </GlassCard>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* View All Gateway */}
+        <div className="flex justify-center pt-10">
+          <Link href="/dashboard">
+             <button className="inline-flex items-center gap-4 px-10 py-5 bg-[#082A52] text-white rounded-full text-[10px] font-black uppercase tracking-[0.3em] shadow-[0_20px_50px_rgba(8,42,82,0.3)] hover:scale-105 active:scale-95 transition-all group">
+                <LayoutGrid className="w-4 h-4" />
+                View All Projects
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1" />
+             </button>
+          </Link>
+        </div>
       </div>
     </section>
-  );
-}
-
-function ProjectCard({ project, techStack, type }: { project: Project, techStack: ManagedContentNode[], type: 'RECENT' | 'FUTURE' }) {
-  const meta = project.showcaseMetadata;
-  const isRecent = type === 'RECENT';
-  
-  // Handshake: Resolve appropriate action link
-  const actionLink = meta?.linkType === 'PRODUCTION_URL' 
-    ? project.productionUrl 
-    : meta?.linkType === 'COMPLETION_REPORT' 
-      ? `/dashboard/projects/${project.id}/report` 
-      : meta?.portfolioLink || '#';
-
-  // Tech Stack Resolvers
-  const projectTech = React.useMemo(() => {
-    if (!meta?.technologies) return [];
-    return meta.technologies.map(id => techStack.find(t => t.id === id || t.title === id)).filter(Boolean) as ManagedContentNode[];
-  }, [meta?.technologies, techStack]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.8 }}
-    >
-      <GlassCard className={cn(
-        "group p-0 overflow-hidden flex flex-col h-full border-primary/5 hover:border-primary/20 transition-all duration-700",
-        isRecent ? "rounded-[3rem]" : "rounded-[2rem]"
-      )}>
-        {/* Visual Node */}
-        <div className={cn(
-          "relative overflow-hidden bg-secondary/10",
-          isRecent ? "aspect-video" : "aspect-[16/10]"
-        )}>
-          {project.image ? (
-            <Image 
-              src={project.image} 
-              alt={project.title} 
-              fill 
-              className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105"
-              data-ai-hint="project showcase visual"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center opacity-10">
-              <Briefcase className="w-24 h-24" />
-            </div>
-          )}
-          
-          {/* Status Overlay */}
-          <div className="absolute top-6 left-6 flex gap-2">
-            <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-primary/20 text-primary font-black uppercase text-[8px] py-1 px-3">
-              {isRecent ? 'STABILIZED' : 'IN-PROGRESS'}
-            </Badge>
-            {project.status === 'PUBLISHED' && (
-              <div className="p-1.5 bg-green-500 rounded-full shadow-lg shadow-green-500/40">
-                <CheckCircle2 className="w-3 h-3 text-white" />
-              </div>
-            )}
-          </div>
-
-          {/* Technology Ribbon: Now using library logos */}
-          <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background/90 to-transparent flex flex-wrap gap-2 translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
-            {projectTech.slice(0, 5).map((tech) => (
-              <Badge 
-                key={tech.id} 
-                variant="secondary" 
-                className="bg-white/10 backdrop-blur-md text-[8px] font-bold text-white border-white/10 uppercase gap-1.5 py-1 transition-all hover:bg-white/20"
-              >
-                {tech.image ? (
-                  <div className="relative w-3 h-3">
-                    <Image src={tech.image} alt="" fill className="object-contain" />
-                  </div>
-                ) : <Binary className="w-2 h-2" />}
-                {tech.title}
-              </Badge>
-            ))}
-          </div>
-        </div>
-
-        {/* Narrative Node */}
-        <div className="p-8 md:p-10 space-y-6 flex-1 flex flex-col">
-          <div className="space-y-2">
-            <h3 className={cn(
-              "font-black tracking-tighter leading-tight group-hover:text-primary transition-colors",
-              isRecent ? "text-3xl" : "text-2xl"
-            )}>
-              {project.title}
-            </h3>
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60">
-              {meta?.publicDisplayName || 'Confidential Entity'}
-            </p>
-          </div>
-
-          <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-3 flex-1">
-            {meta?.tagline || project.description}
-          </p>
-
-          <div className="pt-8 border-t border-border/10 flex items-center justify-between">
-            <Link 
-              href={actionLink || '#'} 
-              target={meta?.linkType === 'PRODUCTION_URL' ? '_blank' : '_self'}
-              className="text-[10px] font-black uppercase tracking-[0.2em] text-primary group-hover:gap-4 transition-all flex items-center gap-2"
-            >
-              {isRecent ? 'Examine Production' : 'Discovery Progress'}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <ShieldCheck className={cn("w-5 h-5 transition-all duration-500", isRecent ? "text-primary opacity-100" : "text-primary/10")} />
-          </div>
-        </div>
-      </GlassCard>
-    </motion.div>
   );
 }
