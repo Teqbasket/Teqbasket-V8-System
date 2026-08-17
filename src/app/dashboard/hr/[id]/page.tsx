@@ -68,10 +68,33 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
-import { format, isSameDay, startOfDay, subDays, eachDayOfInterval, isWeekend, isAfter, isBefore } from 'date-fns';
+import { 
+  format, 
+  isSameDay, 
+  startOfDay, 
+  subDays, 
+  eachDayOfInterval, 
+  isWeekend, 
+  isAfter, 
+  isBefore,
+  startOfWeek,
+  startOfMonth,
+  startOfQuarter,
+  startOfYear,
+  endOfDay
+} from 'date-fns';
+import { 
+  AreaChart, 
+  Area, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip as ChartTooltip, 
+  ResponsiveContainer 
+} from 'recharts';
 import { cn } from '@/lib/utils';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
-import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings } from '@/lib/performance-scoring';
+import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings, calculateHistoricalTrend } from '@/lib/performance-scoring';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Dialog, 
@@ -87,10 +110,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
 import type { HREmployeeProfile, Task } from '@/types/domain';
+
+type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 export default function EmployeeHRDetail() {
   const { id } = useParams();
@@ -98,6 +130,7 @@ export default function EmployeeHRDetail() {
   const { toast } = useToast();
   const { hasPermission } = usePermissions();
   const [activeTab, setActiveTab] = useState('overview');
+  const [period, setPeriod] = useState<Period>('month');
   const [isAdjudicateOpen, setIsAdjudicateOpen] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
   const [reviewNote, setReviewNote] = useState('');
@@ -107,7 +140,6 @@ export default function EmployeeHRDetail() {
   const { data: staffMember } = useDocMesh<any>('staff_members', id as string);
   
   // High-Fidelity Data Meshes for RANKING and PERFORMANCE
-  // We fetch global collections to perform relative ranking
   const { data: allStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks } = useQueryMesh<any>('tasks');
   const { data: allProjects } = useQueryMesh<any>('projects');
@@ -123,25 +155,42 @@ export default function EmployeeHRDetail() {
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
   // --- PERFORMANCE & RANKING INTELLIGENCE KERNEL ---
+  
+  const interval = useMemo(() => {
+    const now = new Date();
+    switch (period) {
+      case 'today': return { start: startOfDay(now), end: endOfDay(now) };
+      case 'week': return { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
+      case 'month': return { start: startOfMonth(now), end: endOfMonth(now) };
+      case 'quarter': return { start: startOfQuarter(now), end: endOfQuarter(now) };
+      case 'year': return { start: startOfYear(now), end: endOfYear(now) };
+      default: return undefined;
+    }
+  }, [period]);
+
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0) return null;
 
-    // 1. Calculate Single User Metrics & Score
-    const metrics = synthesizeUserMetrics(id as string, allTasks, allProjects, allTimeEntries);
+    // 1. Calculate Single User Metrics & Score for SELECTED interval
+    const metrics = synthesizeUserMetrics(id as string, allTasks, allProjects, allTimeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
 
-    // 2. Calculate Ranks Across All Personnel
-    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries);
+    // 2. Calculate Ranks Across All Personnel (Relative to selected interval)
+    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
     const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
+
+    // 3. Historical Trend (Fixed 6 months for trajectory insight)
+    const trend = calculateHistoricalTrend(id as string, allTasks, allProjects, allTimeEntries, 6);
 
     return {
       metrics,
       scoring: synthesis,
       ranks: userRank,
+      trend,
       totalPersonnel: allStaff.length,
       deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
     };
-  }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries]);
+  }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries, interval]);
 
   const handleReview = async (decision: 'APPROVE' | 'REJECT') => {
     if (!selectedLeave) return;
@@ -176,9 +225,9 @@ export default function EmployeeHRDetail() {
     
     const end = startOfDay(new Date());
     const start = subDays(end, 13);
-    const interval = eachDayOfInterval({ start, end }).reverse();
+    const intervalDays = eachDayOfInterval({ start, end }).reverse();
 
-    return interval.map(day => {
+    return intervalDays.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
       const dayEntries = userTimeEntries.filter(e => e.date === dayStr);
       const totalSeconds = dayEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
@@ -376,7 +425,27 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         <TabsContent value="performance" className="animate-fade-in-up space-y-12">
-          {/* Executive Performance & Ranking Widget */}
+          {/* Executive Analytics Period Hub */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-secondary/5 p-6 rounded-[2rem] border border-border/50">
+            <div className="space-y-1">
+               <h3 className="text-xl font-black">Temporal Analytics Node</h3>
+               <p className="text-xs font-medium text-muted-foreground">Select reporting interval for clinical performance review.</p>
+            </div>
+            <Select value={period} onValueChange={(v: any) => setPeriod(v)}>
+              <SelectTrigger className="w-full md:w-64 rounded-2xl h-12">
+                <SelectValue placeholder="Period" />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                <SelectItem value="all">ALL TIME (MASTER)</SelectItem>
+                <SelectItem value="today">TODAY</SelectItem>
+                <SelectItem value="week">THIS WEEK</SelectItem>
+                <SelectItem value="month">THIS MONTH</SelectItem>
+                <SelectItem value="quarter">THIS QUARTER</SelectItem>
+                <SelectItem value="year">THIS YEAR</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             <GlassCard className="xl:col-span-2 p-10 border-l-8 border-primary bg-primary/[0.02] relative overflow-hidden">
                <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
@@ -389,7 +458,7 @@ export default function EmployeeHRDetail() {
                         <h3 className="text-3xl font-black tracking-tighter uppercase">Efficiency Rating</h3>
                      </div>
                      <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
-                        A high-fidelity objective measurement synthesized from real-time operational registries. This rating forensicially validates throughut and precision.
+                        A high-fidelity measurement synthesized from registries for the <span className="text-primary font-bold uppercase">{period}</span> cycle.
                      </p>
                      
                      <div className="flex flex-wrap gap-4 pt-4">
@@ -424,14 +493,13 @@ export default function EmployeeHRDetail() {
                         </div>
                      </div>
                      <div className="text-center">
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Global Rating</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Cycle Rating</p>
                         <p className="text-xs font-bold text-muted-foreground mt-1">Verified Node</p>
                      </div>
                   </div>
                </div>
             </GlassCard>
 
-            {/* Ranking Mesh */}
             <div className="grid grid-cols-1 gap-6">
                <GlassCard className="p-8 flex flex-col justify-center gap-4 border-l-4 border-accent">
                   <div className="flex justify-between items-center">
@@ -440,7 +508,7 @@ export default function EmployeeHRDetail() {
                   </div>
                   <div>
                      <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.overallRank || '--'}</p>
-                     <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">Overall Personnel Standings</p>
+                     <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">Overall Team Standings</p>
                   </div>
                   <Progress value={performanceMesh ? (1 - (performanceMesh.ranks.overallRank - 1) / performanceMesh.totalPersonnel) * 100 : 0} className="h-1 bg-accent/10" />
                </GlassCard>
@@ -463,7 +531,7 @@ export default function EmployeeHRDetail() {
             <GlassCard className="p-8 border-l-4 border-primary">
               <Target className="w-8 h-8 text-primary mb-6" />
               <p className="text-4xl font-black tracking-tighter">{performanceMesh?.metrics.totalTasks || 0}</p>
-              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Total Tasks Assigned</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Tasks Assigned</p>
             </GlassCard>
             
             <GlassCard className="p-8 border-l-4 border-green-500">
@@ -484,6 +552,59 @@ export default function EmployeeHRDetail() {
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-2 tracking-widest">Registry Delays</p>
             </GlassCard>
           </div>
+
+          {/* Performance Trend Chart */}
+          <Card className="border-none glass-card p-10 space-y-10">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="space-y-1">
+                <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                  <TrendingUp className="w-6 h-6 text-primary" /> 
+                  Performance Trend Mesh
+                </h3>
+                <p className="text-sm font-medium text-muted-foreground">Historical efficiency nodes over 6 cycles.</p>
+              </div>
+            </div>
+            <div className="h-[300px] w-full mt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={performanceMesh?.trend}>
+                  <defs>
+                    <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+                  <YAxis hide domain={[0, 100]} />
+                  <ChartTooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="glass-card p-4 border-primary/20 shadow-2xl bg-background/95">
+                            <p className="text-[10px] font-black uppercase text-primary mb-2">{payload[0].payload.month} Propagation</p>
+                            <div className="space-y-1">
+                              <p className="text-xs font-bold">Efficiency: {payload[0].value}%</p>
+                              <p className="text-[9px] text-muted-foreground uppercase">Missions: {payload[0].payload.throughput}</p>
+                              <p className="text-[9px] text-muted-foreground uppercase">On-Time: {Math.round(payload[0].payload.onTimeRate)}%</p>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Area 
+                    type="monotone" 
+                    dataKey="score" 
+                    stroke="hsl(var(--primary))" 
+                    strokeWidth={4} 
+                    fillOpacity={1} 
+                    fill="url(#colorScore)" 
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
         </TabsContent>
 
         <TabsContent value="attendance" className="animate-fade-in-up space-y-8 print:hidden">

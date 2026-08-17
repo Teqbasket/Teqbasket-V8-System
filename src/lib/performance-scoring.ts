@@ -4,7 +4,17 @@
  * Centralized logic mesh for calculating identity efficiency ratings.
  * Derived forensicially from measurable operational telemetry.
  */
-import { isAfter, isBefore, startOfDay, isWithinInterval } from 'date-fns';
+import { 
+  isAfter, 
+  isBefore, 
+  startOfDay, 
+  isWithinInterval, 
+  startOfMonth, 
+  subMonths, 
+  endOfMonth, 
+  eachMonthOfInterval, 
+  format 
+} from 'date-fns';
 
 export interface PerformanceMetrics {
   totalTasks: number;
@@ -218,6 +228,34 @@ export function calculateRankings(
       overallRank,
       departmentRank,
       metrics: current.metrics
+    };
+  });
+}
+
+/**
+ * Calculates efficiency trend nodes over the last X months.
+ */
+export function calculateHistoricalTrend(
+  uid: string,
+  tasks: any[],
+  projects: any[],
+  timeEntries: any[],
+  months: number = 6
+) {
+  const now = new Date();
+  const start = startOfMonth(subMonths(now, months - 1));
+  const intervalMonths = eachMonthOfInterval({ start, end: now });
+
+  return intervalMonths.map(month => {
+    const mStart = startOfMonth(month);
+    const mEnd = endOfMonth(month);
+    const metrics = synthesizeUserMetrics(uid, tasks, projects, timeEntries, { start: mStart, end: mEnd });
+    const { score } = calculatePerformanceScore(metrics);
+    return {
+      month: format(month, 'MMM'),
+      score,
+      throughput: metrics.completedCount,
+      onTimeRate: metrics.onTimeRate
     };
   });
 }
