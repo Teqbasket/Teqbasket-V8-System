@@ -6,36 +6,36 @@
   :root {
     /* APN Brand Anchor Nodes (Constants) */
     --apn-navy: 212 82% 18%;   /* #082A52 */
-    --apn-cyan: 185 87% 40%;   /* #0DAFBE */
-    --apn-lime: 75 74% 48%;    /* #A6D420 */
+    --apn-cyan: 185 87% 35%;   /* Hardened for Light Mode Text Contrast */
+    --apn-lime: 75 74% 40%;    /* Hardened for Light Mode Text Contrast */
 
     /* --- LIGHT MODE MESH (Enterprise Baseline) --- */
     --background: 210 40% 98%;
-    --foreground: 212 82% 12%; 
+    --foreground: 212 82% 10%; 
     
     --primary: var(--apn-navy);
     --primary-foreground: 210 40% 98%;
 
     --secondary: 214 32% 91%;
-    --secondary-foreground: 212 82% 10%;
+    --secondary-foreground: 212 82% 8%;
 
     --accent: var(--apn-cyan);
     --accent-foreground: 210 40% 98%;
 
-    --success: 142 70% 35%; 
+    --success: 142 70% 25%; 
     --success-foreground: 210 40% 98%;
 
-    --info: var(--apn-cyan);
+    --info: 199 89% 30%; 
     --info-foreground: 210 40% 98%;
 
-    --warning: 32 95% 44%; 
+    --warning: 25 95% 35%; 
     --warning-foreground: 210 40% 98%;
 
-    --destructive: 0 84% 50%; 
+    --destructive: 0 84% 45%; 
     --destructive-foreground: 210 40% 98%;
 
-    --muted: 214 32% 88%;
-    --muted-foreground: 215 25% 27%; 
+    --muted: 214 32% 92%;
+    --muted-foreground: 215 20% 40%; /* Hardened Contrast Ratio 4.5:1+ */
 
     --border: 214 32% 82%;
     --input: 214 32% 85%;
@@ -56,7 +56,7 @@
     --background: 222 47% 2%;
     --foreground: 210 40% 98%;
     
-    --primary: 212 82% 45%; 
+    --primary: 212 82% 55%; /* Increased Luminance for dark background */
     --primary-foreground: 210 40% 98%;
 
     --secondary: 222 47% 10%;
@@ -78,17 +78,17 @@
     --info-foreground: 222 47% 2%;
 
     --muted: 222 47% 14%;
-    --muted-foreground: 215 20% 70%;
+    --muted-foreground: 215 15% 65%; /* Softened but high contrast */
 
-    --border: 217 33% 12%;
-    --input: 222 47% 12%;
+    --border: 217 33% 18%;
+    --input: 222 47% 15%;
     --ring: 185 87% 55%;
 
     --card: 222 47% 6%;
     --card-foreground: 210 40% 98%;
 
     --glass-bg: 222 47% 4% / 0.85;
-    --glass-border: 222 47% 20% / 0.4;
+    --glass-border: 222 47% 25% / 0.4;
     --glass-shadow: 0 0% 0% / 0.8;
   }
 }
