@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -6,6 +5,7 @@ import { Rocket, Users, Headset, Trophy } from 'lucide-react';
 
 /**
  * APN Operational Telemetry Bar
+ * Precision metrics with optimized vertical spacing.
  */
 export function StatsBar() {
   const stats = [
@@ -16,18 +16,18 @@ export function StatsBar() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12 border-t border-white/5">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12">
+    <div className="max-w-7xl mx-auto px-6 py-20 border-t border-white/5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-12 md:gap-16">
         {stats.map((stat, i) => (
-          <div key={i} className="flex items-center gap-4 group">
-            <div className="w-12 h-12 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <stat.icon className="w-6 h-6 text-primary" />
+          <div key={i} className="flex items-center gap-6 group">
+            <div className="w-14 h-14 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+              <stat.icon className="w-7 h-7 text-primary" />
             </div>
-            <div>
-              <p className="text-2xl md:text-3xl font-black tracking-tighter text-primary">
+            <div className="space-y-1">
+              <p className="text-3xl md:text-4xl font-black tracking-tighter text-primary leading-none">
                 {stat.value}
               </p>
-              <p className="text-[8px] md:text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none mt-1">
+              <p className="text-[9px] md:text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none mt-1 opacity-80">
                 {stat.label}
               </p>
             </div>

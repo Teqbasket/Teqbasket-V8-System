@@ -18,7 +18,7 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 
 /**
  * APN Business OS - Home Page Registry
- * Orchestrates the definitive V8 discovery path.
+ * Orchestrates the definitive V8 discovery path with optimized section spacing.
  */
 export default function Home() {
   const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
@@ -38,39 +38,44 @@ export default function Home() {
 
   return (
     <PublicLayoutShell>
-      <div className="relative">
-        {/* PHASE 1: ORIGIN (Now includes Personnel Mesh inside) */}
+      <div className="relative flex flex-col space-y-24 md:space-y-32">
+        {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        {/* PHASE 2: TECHNICAL STACK */}
-        <ToolsMarquee />
-        
-        {/* PHASE 3: MISSION MILESTONES (Stats) */}
-        <StatsBar />
+        <div className="space-y-24 md:space-y-32">
+          {/* PHASE 2: TECHNICAL STACK */}
+          <ToolsMarquee />
+          
+          {/* PHASE 3: MISSION MILESTONES */}
+          <StatsBar />
 
-        {/* PHASE 4: INNOVATION HUB (Capabilities) */}
-        <CoreCapabilities />
+          {/* PHASE 4: INNOVATION HUB */}
+          <CoreCapabilities />
 
-        {/* PHASE 5: VERTICALS (Industries) */}
-        <IndustriesShowcase />
+          {/* PHASE 5: VERTICALS */}
+          <IndustriesShowcase />
 
-        {/* PHASE 6: READINESS MESH (What We Need) */}
-        <RequirementsShowcase />
+          {/* PHASE 6: READINESS MESH */}
+          <RequirementsShowcase />
 
-        {/* PHASE 7: STRATEGIC PARTNERS */}
-        <PartnerMarquee />
+          {/* PHASE 7: STRATEGIC PARTNERS */}
+          <PartnerMarquee />
 
-        {/* PHASE 8: INVESTMENT MESH (Packages) */}
-        <PricingShowcase />
+          {/* PHASE 8: INVESTMENT MESH */}
+          <PricingShowcase />
 
-        {/* PHASE 9: INTELLIGENCE (Assistant) */}
-        <AssistantOrbit config={assistantData as any} services={services} />
+          {/* PHASE 9: INTELLIGENCE */}
+          <AssistantOrbit config={assistantData as any} services={services} />
 
-        {/* PHASE 10: PRODUCTION SHOWCASE (Projects) */}
-        <ProjectsShowcase />
+          {/* PHASE 10: PRODUCTION SHOWCASE */}
+          <ProjectsShowcase />
+        </div>
+
+        {/* TERMINUS PHASE */}
+        <div className="pb-24">
+          <ReadyToInnovate />
+        </div>
       </div>
-
-      <ReadyToInnovate />
     </PublicLayoutShell>
   );
 }
