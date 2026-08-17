@@ -7,7 +7,6 @@ import { ShieldCheck, SendHorizontal, Zap } from 'lucide-react';
 import { GlassButton } from '@/components/shared/glass';
 import { BrandVisual } from './brand-visual';
 import { FoundersSection } from './founders';
-import { AssistantCard } from './assistant-card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -89,9 +88,6 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           <div className="md:col-span-5 flex flex-col items-center md:items-end gap-10 lg:gap-14 mt-8 md:mt-0 relative">
              <div className="scale-90 sm:scale-100 lg:scale-110 xl:scale-115 transition-transform duration-700 will-change-transform">
                 <BrandVisual />
-             </div>
-             <div className="w-full flex justify-center md:justify-end animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                <AssistantCard />
              </div>
           </div>
         </div>
