@@ -11,7 +11,8 @@ import {
   Database, 
   Cpu, 
   Layers,
-  Share2
+  Share2,
+  Activity
 } from 'lucide-react';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
@@ -40,6 +41,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       case 'APN_ORBIT_RINGS': return <APNOrbitRings speed={speed} scale={intensity} />;
       case 'DIGITAL_NETWORK_MESH': return <DigitalNetworkMesh speed={speed} scale={intensity} />;
       case 'FLOATING_TECH_PARTICLES': return <FloatingTechParticles speed={speed} scale={intensity} />;
+      case 'NEON_ENERGY_WAVES': return <NeonEnergyWaves speed={speed} scale={intensity} />;
       case 'ORBITAL_VORTEX': return <OrbitalVortex speed={speed} scale={intensity} />;
       case 'NEURAL_MESH': return <NeuralMesh speed={speed} scale={intensity} />;
       case 'CYBER_GRID': return <CyberGrid speed={speed} scale={intensity} />;
@@ -63,6 +65,58 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className }: H
       >
         {renderPreset()}
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * PRESET 06: NEON ENERGY WAVES
+ * Layered SVG waves oscillating in brand colors.
+ */
+function NeonEnergyWaves({ speed, scale }: { speed: number, scale: number }) {
+  return (
+    <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+      {/* 🌌 Atmospheric Depth Glow */}
+      <motion.div
+        className="absolute w-[500px] h-[500px] bg-apn-navy/15 blur-[120px] rounded-full"
+        animate={{ opacity: [0.15, 0.3, 0.15] }}
+        transition={{ duration: 8 / speed, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      <div className="relative w-full h-full">
+        {[
+          { color: 'hsl(var(--apn-cyan))', delay: 0, opacity: 0.4, width: 2 },
+          { color: 'hsl(var(--apn-lime))', delay: 2, opacity: 0.3, width: 1.5 },
+          { color: 'hsl(var(--apn-cyan))', delay: 4, opacity: 0.2, width: 1 },
+        ].map((wave, i) => (
+          <motion.svg
+            key={i}
+            viewBox="0 0 800 400"
+            className="absolute inset-0 w-full h-full preserve-3d"
+            initial={{ x: -100 }}
+            animate={{ 
+              x: [-100, 100, -100],
+              y: [0, 20 * (i + 1), 0],
+              rotateZ: [0, 2 * (i + 1), 0]
+            }}
+            transition={{ 
+              duration: (15 + i * 5) / speed, 
+              repeat: Infinity, 
+              ease: "easeInOut",
+              delay: wave.delay
+            }}
+          >
+            <path
+              d="M0,200 Q200,100 400,200 T800,200"
+              fill="none"
+              stroke={wave.color}
+              strokeWidth={wave.width}
+              strokeOpacity={wave.opacity}
+              strokeLinecap="round"
+            />
+          </motion.svg>
+        ))}
+      </div>
     </div>
   );
 }

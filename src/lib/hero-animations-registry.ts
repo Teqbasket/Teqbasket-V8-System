@@ -96,6 +96,21 @@ export const HERO_ANIMATIONS: HeroAnimationPresetConfig[] = [
     supportsGlow: true
   },
   {
+    id: 'NEON_ENERGY_WAVES',
+    name: 'Neon Energy Waves',
+    description: 'Smooth flowing energy waves in brand colors.',
+    enabled: true,
+    type: 'SVG',
+    previewAsset: 'Activity',
+    desktopEnabled: true,
+    mobileEnabled: true,
+    defaultSpeed: 1.0,
+    defaultIntensity: 1.0,
+    supportsLogo: true,
+    supportsParticles: false,
+    supportsGlow: true
+  },
+  {
     id: 'ORBITAL_VORTEX',
     name: 'Orbital Vortex',
     description: 'Technical sentinels in a rhythmic gravitational sweep.',
