@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -9,7 +9,6 @@ import { CoreCapabilities } from '@/components/sections/core-capabilities';
 import { FoundersSection } from '@/components/sections/founders';
 import { StatsBar } from '@/components/sections/stats-bar';
 import { ToolsMarquee } from '@/components/sections/tools-marquee';
-import { SystemsShowcase } from '@/components/sections/systems-showcase';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
@@ -17,28 +16,18 @@ import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { AssistantOrbit } from '@/components/sections/assistant-orbit';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
-import { Loader2 } from 'lucide-react';
-import type { Project, ManagedContentNode } from '@/types/domain';
 
+/**
+ * APN Business OS - Home Page Registry
+ * Orchestrates the definitive V8 discovery path.
+ */
 export default function Home() {
-  const { data: systems, loading: loadingSystems } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [where('category', '==', 'SYSTEM'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
-  );
-
-  const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
-
-  const { data: techStack } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [where('category', '==', 'TECHNOLOGY'), where('status', '==', 'published'), where('isPublic', '==', true), orderBy('displayOrder', 'asc')]
-  );
+  const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
 
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
     [where('category', '==', 'leadership'), where('isPublic', '==', true), where('status', '==', 'active'), orderBy('displayOrder', 'asc')]
   );
-
-  const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages', [where('status', '==', 'published'), orderBy('displayOrder', 'asc')]);
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: assistantData } = useDocMesh<any>('managed_content', 'assistant-configuration');
@@ -46,36 +35,37 @@ export default function Home() {
   return (
     <PublicLayoutShell>
       <div className="relative">
+        {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} />
         
-        {/* --- IDENTITY MESH --- */}
+        {/* PHASE 2: IDENTITY MESH (Founders) */}
         <FoundersSection founders={leadership} loading={loadingLeadership} />
 
-        {/* --- TECHNICAL & TELEMETRY MESH --- */}
+        {/* PHASE 3: TECHNICAL STACK */}
         <ToolsMarquee />
         
-        {/* --- MISSION-CRITICAL MILESTONES --- */}
+        {/* PHASE 4: MISSION MILESTONES (Stats) */}
         <StatsBar />
 
-        {/* --- INNOVATION HUB --- */}
+        {/* PHASE 5: INNOVATION HUB (Capabilities) */}
         <CoreCapabilities />
 
-        {/* --- INDUSTRIES WE EMPOWER --- */}
+        {/* PHASE 6: VERTICALS (Industries) */}
         <IndustriesShowcase />
 
-        {/* --- READINESS MESH --- */}
+        {/* PHASE 7: READINESS MESH (What We Need) */}
         <RequirementsShowcase />
 
-        {/* --- STRATEGIC PARTNER MESH --- */}
+        {/* PHASE 8: STRATEGIC PARTNERS */}
         <PartnerMarquee />
 
-        {/* --- PRICING & INVESTMENT MESH --- */}
+        {/* PHASE 9: INVESTMENT MESH (Packages) */}
         <PricingShowcase />
 
-        {/* --- INTELLIGENCE MESH --- */}
+        {/* PHASE 10: INTELLIGENCE (Assistant) */}
         <AssistantOrbit config={assistantData as any} services={services} />
 
-        {/* --- FEATURED PROJECTS MESH --- */}
+        {/* PHASE 11: PRODUCTION SHOWCASE (Projects) */}
         <ProjectsShowcase />
       </div>
 
