@@ -9,12 +9,14 @@ import {
   Zap,
   Shield,
   Loader2,
-  Target
+  Target,
+  CreditCard
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { GlassCard, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
+import { PriceDisplay } from '@/components/pricing/price-display';
 import type { ManagedContentNode } from '@/types/domain';
 
 export default function PricingPage() {
@@ -85,7 +87,6 @@ export default function PricingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             {packages.map((pkg) => {
               const meta = pkg.metadata || {};
-              const priceDisplay = meta.basePrice ? `${meta.baseCurrency || 'USD'} ${meta.basePrice}` : 'Inquiry Required';
               
               return (
                 <GlassCard key={pkg.id} className={cn(
@@ -104,7 +105,12 @@ export default function PricingPage() {
                   </div>
 
                   <div className="mb-12 flex items-baseline gap-2">
-                    <span className="text-5xl font-black tracking-tighter text-gradient">{priceDisplay}</span>
+                    <PriceDisplay 
+                      basePrice={parseFloat(meta.basePrice?.toString() || '0')}
+                      baseCurrency={meta.baseCurrency || 'USD'}
+                      pricingMode={meta.pricingMode || 'AUTO_CONVERSION'}
+                      countryPrices={meta.countryPrices}
+                    />
                     {meta.period && <span className="text-muted-foreground font-black text-xs uppercase tracking-[0.3em]">{meta.period}</span>}
                   </div>
 

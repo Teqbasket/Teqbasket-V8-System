@@ -12,12 +12,13 @@ import {
 import { cn } from '@/lib/utils';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { BookingModal } from '@/components/modals/booking-modal';
-import type { ManagedStatus } from '@/types/domain';
+import { PriceDisplay } from '@/components/pricing/price-display';
+import type { ManagedStatus, PricingMode } from '@/types/domain';
 
 interface Package {
   id: string;
   name: string;
-  price: string;
+  price: string; // Legacy field
   period: string;
   description: string;
   features: string[];
@@ -25,6 +26,12 @@ interface Package {
   ctaText?: string;
   status: ManagedStatus;
   displayOrder: number;
+  metadata?: {
+    basePrice?: string | number;
+    baseCurrency?: string;
+    pricingMode?: PricingMode;
+    countryPrices?: Record<string, string>;
+  };
 }
 
 interface PricingShowcaseProps {
@@ -93,9 +100,14 @@ export function PricingShowcase({ packages, loading }: PricingShowcaseProps) {
                 </p>
               </div>
 
-              <div className="flex items-baseline gap-2 mb-10">
-                <span className="text-5xl font-black tracking-tighter text-gradient">{pkg.price}</span>
-                <span className="text-muted-foreground font-black text-[10px] uppercase tracking-[0.2em]">{pkg.period}</span>
+              <div className="mb-10">
+                <PriceDisplay 
+                  basePrice={parseFloat(pkg.metadata?.basePrice?.toString() || '0')}
+                  baseCurrency={pkg.metadata?.baseCurrency || 'USD'}
+                  pricingMode={pkg.metadata?.pricingMode || 'AUTO_CONVERSION'}
+                  countryPrices={pkg.metadata?.countryPrices}
+                />
+                <span className="text-muted-foreground font-black text-[10px] uppercase tracking-[0.2em] ml-2">{pkg.period}</span>
               </div>
 
               <div className="space-y-5 flex-1 mb-10">
