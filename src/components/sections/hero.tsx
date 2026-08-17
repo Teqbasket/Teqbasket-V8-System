@@ -27,41 +27,41 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       
       {/* --- PHASE 1: LIQUID ATMOSPHERE MESH --- */}
       <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
-        {/* Navy Anchor Node */}
+        {/* Navy Anchor Node - Background Center-Right */}
         <motion.div 
           animate={{ 
-            x: [0, 50, 0], 
-            y: [0, -30, 0],
+            x: [0, 40, 0], 
+            y: [0, -20, 0],
+            scale: [1, 1.05, 1]
+          }}
+          transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-[20%] right-[10%] w-[50%] h-[60%] rounded-full bg-primary/10 blur-[130px]" 
+        />
+        
+        {/* Cyan Discovery Node - Top-Right */}
+        <motion.div 
+          animate={{ 
+            x: [0, -30, 0], 
+            y: [0, 40, 0],
             scale: [1, 1.1, 1]
           }}
-          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-[10%] -left-[5%] w-[60%] h-[60%] rounded-full bg-primary/20 blur-[120px]" 
+          transition={{ duration: 30, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="absolute -top-[10%] -right-[5%] w-[45%] h-[60%] rounded-full bg-apn-cyan/8 blur-[110px]" 
         />
         
-        {/* Cyan Discovery Node */}
+        {/* Lime Growth Node - Bottom-Right */}
         <motion.div 
           animate={{ 
-            x: [0, -40, 0], 
-            y: [0, 60, 0],
-            scale: [1, 1.2, 1]
+            x: [0, 20, 0], 
+            y: [0, -40, 0],
+            scale: [1, 1.08, 1]
           }}
-          transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute top-[20%] -right-[10%] w-[50%] h-[70%] rounded-full bg-apn-cyan/15 blur-[100px]" 
-        />
-        
-        {/* Lime Growth Node */}
-        <motion.div 
-          animate={{ 
-            x: [0, 30, 0], 
-            y: [0, -20, 0],
-            scale: [1, 1.15, 1]
-          }}
-          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute -bottom-[10%] left-[20%] w-[40%] h-[40%] rounded-full bg-apn-lime/10 blur-[130px]" 
+          transition={{ duration: 35, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+          className="absolute bottom-[10%] right-[5%] w-[40%] h-[50%] rounded-full bg-apn-lime/5 blur-[120px]" 
         />
 
         {/* Glossy Reflection Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.03] to-white/[0.05] dark:via-white/[0.01] dark:to-white/[0.02]" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.04] dark:via-white/[0.01] dark:to-white/[0.02]" />
       </div>
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
@@ -78,17 +78,16 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-6 relative">
-              {/* Text-Lens Protection (Improves readability over liquid blobs) */}
-              <div className="absolute -inset-8 bg-background/5 backdrop-blur-sm rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
+              {/* Text-Lens Protection - High Contrast localized blur guard */}
+              <div className="absolute -inset-8 bg-background/5 backdrop-blur-[2px] rounded-[3rem] -z-10 opacity-0 lg:opacity-100" />
               
-              <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[1.1] font-headline text-foreground">
                 We Build <br className="hidden lg:block" />
-                <span className="text-apn-cyan drop-shadow-[0_0_20px_rgba(13,175,190,0.3)]">Powerful Digital</span><br className="hidden lg:block" />
-                <span className="text-apn-lime italic drop-shadow-[0_0_25px_rgba(166,212,32,0.4)]">Solutions</span> For <br className="hidden lg:block" />
-                Growing Businesses
+                <span className="text-apn-cyan drop-shadow-[0_0_15px_rgba(13,175,190,0.2)]">Powerful Digital Solutions</span><br className="hidden lg:block" />
+                For <span className="text-apn-lime italic drop-shadow-[0_0_20px_rgba(166,212,32,0.3)]">Growing Businesses</span>
               </h1>
               
-              <p className="text-lg md:text-2xl text-foreground/80 max-w-xl mx-auto lg:mx-0 leading-relaxed font-bold tracking-tight">
+              <p className="text-lg md:text-xl text-foreground font-bold max-w-xl mx-auto lg:mx-0 leading-relaxed tracking-tight">
                 APN WebWorks IT Solutions helps businesses grow with modern websites, custom software, and reliable IT support.
               </p>
             </div>
