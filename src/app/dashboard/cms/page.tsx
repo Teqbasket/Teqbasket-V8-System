@@ -664,7 +664,7 @@ export default function CMSArchitect() {
                   {/* STEP 2: BASE CAPITAL (ALWAYS REQUIRED) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Capital Value (Global Fallback)</Label>
                         <div className="relative">
                            <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                            <Input 
@@ -675,6 +675,7 @@ export default function CMSArchitect() {
                             className="h-12 pl-12 font-black text-xl bg-background"
                            />
                         </div>
+                        <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest ml-1 italic text-center">Note: This value acts as the clinical fallback node for all regions not specified in the override ledger.</p>
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Currency Node</Label>

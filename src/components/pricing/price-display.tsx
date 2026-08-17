@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
  * 
  * Orchestrates real-time capital conversion and geographic fallback.
  * Handshakes with the internal APN Finance API to protect secrets.
- * Supports exact Manual Country Pricing overrides.
+ * Supports exact Manual Country Pricing overrides with clinical fallback.
  */
 
 interface PriceDisplayProps {
@@ -46,19 +46,26 @@ export function PriceDisplay({
         const detectedCurrency = geoData.currency || 'USD';
 
         // 2. Logic Node: MANUAL OVERRIDE CHECK
-        if (pricingMode === 'MANUAL_COUNTRY' && countryPrices[detectedCountry]) {
-          const manualPrice = parseFloat(countryPrices[detectedCountry]);
-          if (!isNaN(manualPrice)) {
-            const mappedCurrency = COUNTRY_CURRENCY_MAP[detectedCountry] || 'USD';
-            setDisplay({
-              amount: manualPrice,
-              currency: mappedCurrency,
-              symbol: CURRENCY_SYMBOLS[mappedCurrency] || '$',
-              loading: false,
-              isOverride: true
-            });
-            return;
+        if (pricingMode === 'MANUAL_COUNTRY') {
+          const overrideValue = countryPrices[detectedCountry];
+          
+          if (overrideValue) {
+            const manualPrice = parseFloat(overrideValue);
+            if (!isNaN(manualPrice)) {
+              const mappedCurrency = COUNTRY_CURRENCY_MAP[detectedCountry] || 'USD';
+              setDisplay({
+                amount: manualPrice,
+                currency: mappedCurrency,
+                symbol: CURRENCY_SYMBOLS[mappedCurrency] || '$',
+                loading: false,
+                isOverride: true
+              });
+              return;
+            }
           }
+          
+          // No override found for detected country: Terminate and trigger fallback
+          throw new Error('COUNTRY_OVERRIDE_NOT_RESOLVED');
         }
 
         // 3. Logic Node: AUTO CONVERSION
@@ -83,10 +90,11 @@ export function PriceDisplay({
         }
 
         // 4. Default Fallback
-        throw new Error('No mapping resolved');
+        throw new Error('NO_PROTOCOL_RESOLVED');
 
       } catch (e) {
-        console.warn('[PRICE NODE] Resolution handshake timeout or missing node. Stabilizing on base.');
+        // CLINICAL FALLBACK: Stabilize on Base Node
+        // This ensures the pricing card never breaks or displays malformed data.
         setDisplay({ 
           amount: basePrice, 
           currency: baseCurrency, 
