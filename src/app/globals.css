@@ -199,3 +199,40 @@
 .custom-scrollbar::-webkit-scrollbar-thumb {
   @apply bg-primary/10 rounded-full hover:bg-primary/20 transition-colors;
 }
+
+@media print {
+  /* 1. Purge UI Dashboard Elements */
+  header, nav, aside, footer, button, .print-hidden {
+    display: none !important;
+  }
+
+  body, html {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 2. Standardize Print Node Isolation */
+  .print-node {
+    display: block !important;
+    visibility: visible !important;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #eee !important; /* Subtle hairline for cut guide */
+  }
+
+  @page {
+    size: auto;
+    margin: 0mm;
+  }
+}

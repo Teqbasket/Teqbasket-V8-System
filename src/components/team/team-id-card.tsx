@@ -37,7 +37,7 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
 
   return (
     <div className={cn(
-      "relative w-[340px] h-[540px] rounded-[3rem] overflow-hidden shadow-2xl",
+      "relative w-[340px] h-[540px] rounded-[3rem] overflow-hidden shadow-2xl print-node",
       "bg-slate-950 text-white flex flex-col items-center p-8 border-4 border-slate-800",
       "before:absolute before:inset-0 before:bg-gradient-to-tr before:from-primary/20 before:via-transparent before:to-primary/10",
       className
@@ -112,7 +112,7 @@ export function TeamIdCard({ profile, className }: TeamIdCardProps) {
       {/* 🔐 FORENSIC FOOTER */}
       <div className="w-full mt-auto flex items-end justify-between relative z-10">
          <div className="space-y-1">
-            <p className="text-[8px] font-black uppercase tracking-[0.2em] opacity-40">System-Auth-Node</p>
+            <p className="text-[8px] font-black uppercase tracking-0.2em opacity-40">System-Auth-Node</p>
             <p className="text-[6px] font-mono opacity-20 uppercase tracking-tighter">
               {profile.id.substring(0, 18).toUpperCase()}
             </p>

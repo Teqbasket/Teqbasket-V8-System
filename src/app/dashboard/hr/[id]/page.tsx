@@ -46,7 +46,8 @@ import {
   Target,
   ListTodo,
   Contact,
-  Printer
+  Printer,
+  Download
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -115,6 +116,17 @@ export default function EmployeeHRDetail() {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handlePrintCard = () => {
+    window.print();
+  };
+
+  const handleDownloadCard = () => {
+    toast({ title: "Initializing Export", description: "Standardizing ID card for digital propagation..." });
+    setTimeout(() => {
+      window.print(); // Browser print defaults to PDF usually
+    }, 500);
   };
 
   const attendanceMesh = useMemo(() => {
@@ -190,7 +202,7 @@ export default function EmployeeHRDetail() {
 
   return (
     <div className="space-y-12 pb-32">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 print:hidden">
         <div className="flex items-center gap-8">
           <Avatar className="h-28 w-28 border-4 border-background shadow-2xl rounded-[2.5rem]">
             <AvatarImage src={staffMember?.photoURL || hrProfile.photoURL} />
@@ -224,8 +236,8 @@ export default function EmployeeHRDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
+      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
+        <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
           {tabs.filter(t => !t.restricted).map(tab => (
             <TabsTrigger 
               key={tab.id} 
@@ -237,7 +249,7 @@ export default function EmployeeHRDetail() {
           ))}
         </TabsList>
 
-        <TabsContent value="overview" className="animate-fade-in-up space-y-8">
+        <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Master Identity Snapshot */}
             <div className="lg:col-span-2 space-y-8">
@@ -351,25 +363,25 @@ export default function EmployeeHRDetail() {
           </div>
         </TabsContent>
 
-        <TabsContent value="card" className="animate-fade-in-up space-y-12 flex flex-col items-center">
-           <div className="text-center space-y-4 max-w-xl">
+        <TabsContent value="card" className="animate-fade-in-up space-y-12 flex flex-col items-center print:m-0 print:p-0">
+           <div className="text-center space-y-4 max-w-xl print:hidden">
               <h3 className="text-3xl font-black tracking-tight">Identity Token</h3>
               <p className="text-muted-foreground font-medium">Professional identification node forensicially linked to the corporate registry.</p>
            </div>
            
            <TeamIdCard profile={hrProfile} />
 
-           <div className="flex gap-4">
-              <Button variant="outline" className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest" onClick={() => window.print()}>
+           <div className="flex gap-4 print:hidden">
+              <Button variant="outline" onClick={handlePrintCard} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
                  <Printer className="w-4 h-4" /> Print Artifact
               </Button>
-              <Button className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest shadow-2xl">
+              <Button onClick={handleDownloadCard} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest shadow-2xl">
                  <Download className="w-4 h-4" /> Export Digital Node
               </Button>
            </div>
         </TabsContent>
 
-        <TabsContent value="attendance" className="animate-fade-in-up space-y-8">
+        <TabsContent value="attendance" className="animate-fade-in-up space-y-8 print:hidden">
            <Card className="border-none glass-card overflow-hidden">
               <CardHeader className="p-8 border-b border-border/30">
                  <CardTitle className="text-xl font-black tracking-tight flex items-center gap-3">
@@ -412,7 +424,7 @@ export default function EmployeeHRDetail() {
            </Card>
         </TabsContent>
 
-        <TabsContent value="leave" className="animate-fade-in-up space-y-8">
+        <TabsContent value="leave" className="animate-fade-in-up space-y-8 print:hidden">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {['ANNUAL', 'SICK', 'PERSONAL'].map(type => (
                 <GlassCard key={type} className="p-6">
@@ -451,7 +463,7 @@ export default function EmployeeHRDetail() {
            </Card>
         </TabsContent>
 
-        <TabsContent value="compensation" className="animate-fade-in-up">
+        <TabsContent value="compensation" className="animate-fade-in-up print:hidden">
            <GlassCard className="p-10 space-y-8 border-primary/20">
               <div className="flex items-start gap-6">
                  <Wallet className="w-8 h-8 text-primary" />
@@ -475,7 +487,7 @@ export default function EmployeeHRDetail() {
 
         {/* Other Tabs Fallback */}
         {['employment', 'timesheets', 'performance', 'documents', 'onboarding', 'activity'].map(tid => (
-          <TabsContent key={tid} value={tid} className="animate-fade-in-up">
+          <TabsContent key={tid} value={tid} className="animate-fade-in-up print:hidden">
             <EmptyState icon={Activity} title={`${tid.toUpperCase()} Node`} description={`The ${tid} registry for this identity is currently in stabilization.`} />
           </TabsContent>
         ))}
