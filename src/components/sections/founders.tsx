@@ -4,9 +4,7 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Linkedin, 
-  Twitter, 
   Github,
-  Zap,
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -36,10 +34,7 @@ interface FoundersSectionProps {
 /**
  * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
  * 
- * Consolidated to a definitive 3-node executive mesh within the 700px Hero.
- * - Princepuneet Singh -> CO-FOUNDER & CFO
- * - Jeeva Anujan -> CO-FOUNDER & CTO
- * - Nipun Atapattu -> CO-FOUNDER & COO
+ * Recalibrated to a high-density "Small Length / Cover" format.
  */
 const DEFAULT_FOUNDERS: Founder[] = [
   {
@@ -48,7 +43,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & CFO',
     bio: 'Strategic financial orchestrator.',
     photoURL: 'https://picsum.photos/seed/prince/200/200',
-    socialLinks: { linkedin: '#', twitter: '#', github: '#' }
+    socialLinks: { linkedin: '#', github: '#' }
   },
   {
     id: 'f2',
@@ -56,7 +51,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & CTO',
     bio: 'Lead architect of V8 technical cycles.',
     photoURL: 'https://picsum.photos/seed/jeeva/200/200',
-    socialLinks: { linkedin: '#', twitter: '#', github: '#' }
+    socialLinks: { linkedin: '#', github: '#' }
   },
   {
     id: 'f3',
@@ -64,7 +59,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & COO',
     bio: 'Zero-latency production delivery.',
     photoURL: 'https://picsum.photos/seed/nipun/200/200',
-    socialLinks: { linkedin: '#', twitter: '#', github: '#' }
+    socialLinks: { linkedin: '#', github: '#' }
   }
 ];
 
@@ -92,71 +87,66 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
     return "bg-primary/10 text-primary border-primary/20";
   };
 
-  const getIconStyles = (role: string) => {
-    const r = role.toUpperCase();
-    if (r.includes('CTO')) return "text-apn-cyan/60 hover:text-apn-cyan hover:bg-apn-cyan/10 border-apn-cyan/10";
-    if (r.includes('COO')) return "text-apn-lime/60 hover:text-apn-lime hover:bg-apn-lime/10 border-apn-lime/10";
-    if (r.includes('CFO')) return "text-orange-500/60 hover:text-orange-500 hover:bg-orange-500/10 border-orange-500/10";
-    return "text-primary/60 hover:text-primary hover:bg-primary/10 border-primary/10";
-  };
-
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
       {resolvedFounders.map((founder, idx) => (
         <motion.div
           key={founder.id || idx}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 + (idx * 0.1), duration: 0.6 }}
+          className="w-full"
         >
           <GlassCard className={cn(
-            "group p-3 sm:p-4 flex flex-row items-center gap-4 rounded-3xl transition-all duration-500 shadow-xl h-auto overflow-hidden",
+            "group p-2 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[72px]",
             "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
           )}>
             {/* 👤 IDENTITY PHOTO NODE WITH ENERGY RING */}
-            <div className="relative shrink-0 flex items-center justify-center p-1" aria-hidden="true">
+            <div className="relative shrink-0 flex items-center justify-center p-0.5" aria-hidden="true">
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
               <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
 
-              <Avatar className="h-14 w-14 sm:h-16 sm:w-16 rounded-full border-4 border-background relative z-10 shadow-2xl transition-transform duration-500 group-hover:scale-105">
+              <Avatar className="h-11 w-11 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                <AvatarFallback className="font-black text-sm sm:text-base uppercase bg-primary/10 text-primary">
+                <AvatarFallback className="font-black text-[10px] uppercase bg-primary/10 text-primary">
                   {founder.name?.charAt(0) || '?'}
                 </AvatarFallback>
               </Avatar>
             </div>
             
             <div className="flex-1 space-y-0.5 min-w-0">
-              <h3 className="font-black text-sm uppercase tracking-tight text-foreground truncate leading-tight font-headline">
-                {founder.name}
-              </h3>
-              <div className="flex mt-1">
-                <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-[0.15em] px-2 py-0.5 h-auto rounded-md leading-tight", getRoleStyles(founder.designation))}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
+                  {founder.name}
+                </h3>
+                <div className="flex items-center gap-1.5 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity">
+                  {['linkedin', 'github'].map((social) => {
+                    const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
+                    const Icon = social === 'linkedin' ? Linkedin : Github;
+                    if (!url) return null;
+                    return (
+                      <Link 
+                        key={social} 
+                        href={url} 
+                        target="_blank" 
+                        className="text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <Icon className="w-3 h-3" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+              
+              <div className="flex">
+                <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.1em] px-1.5 py-0 h-auto rounded-md leading-none border-transparent", getRoleStyles(founder.designation))}>
                   {founder.designation}
                 </Badge>
               </div>
 
-              <div className="flex items-center gap-2 pt-2" aria-label={`${founder.name} social links`}>
-                {['linkedin', 'github'].map((social) => {
-                  const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
-                  const Icon = social === 'linkedin' ? Linkedin : Github;
-                  if (!url) return null;
-                  return (
-                    <Link 
-                      key={social} 
-                      href={url} 
-                      target="_blank" 
-                      aria-label={`${founder.name} ${social} profile`}
-                      className={cn("w-5 h-5 rounded-lg border flex items-center justify-center transition-all bg-background/50 focus-visible:ring-2 focus-visible:ring-primary outline-none", getIconStyles(founder.designation))}
-                    >
-                      <Icon className="w-3 h-3" />
-                    </Link>
-                  );
-                })}
-                <div className="flex items-center gap-1.5 ml-auto opacity-30 group-hover:opacity-80 transition-opacity">
-                   <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                   <span className="text-[7px] font-black uppercase tracking-widest text-muted-foreground">LIVE NODE</span>
-                </div>
+              <div className="flex items-center gap-1 mt-1 opacity-20 group-hover:opacity-60 transition-opacity">
+                 <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                 <span className="text-[6px] font-black uppercase tracking-widest text-muted-foreground">REGISTRY SYNCED</span>
               </div>
             </div>
           </GlassCard>
