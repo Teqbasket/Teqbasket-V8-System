@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * APN Neural Hero Origin - FINAL QA STABILIZED
  * 
  * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
- * Recalibrated to 650px height for clinical spatial management.
+ * Recalibrated to 700px height for clinical spatial management.
  */
 interface HeroSectionProps {
   data?: any;
@@ -24,7 +24,7 @@ interface HeroSectionProps {
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section 
-      className="relative h-[650px] pt-16 md:pt-24 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
+      className="relative h-[700px] pt-16 md:pt-24 pb-12 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
       aria-label="APN WebWorks Hero Origin"
     >
       
@@ -57,7 +57,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
             
             <div className="space-y-4 md:space-y-6 relative">
-              <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground">
+              <h1 className="text-4xl md:text-6xl lg:text-8xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground">
                  {data?.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                    <React.Fragment key={i}>
                      <span className={cn(i === arr.length - 1 ? "text-apn-lime drop-shadow-[0_0_20px_rgba(var(--apn-lime),0.2)]" : "")}>
@@ -97,7 +97,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
 
           {/* Right Column: Visual Mesh Stacking */}
           <div className="md:col-span-4 flex flex-col items-center md:items-end gap-10 mt-12 md:mt-0 relative">
-             <div className="w-full h-full flex items-center justify-center scale-90 sm:scale-105 lg:scale-115 xl:scale-125 transition-transform duration-700 will-change-transform">
+             <div className="w-full h-full flex items-center justify-center scale-90 sm:scale-105 lg:scale-125 xl:scale-135 transition-transform duration-700 will-change-transform">
                 <HeroAnimation 
                   preset={data?.animationPreset || 'BRAND_VISUAL'} 
                   speed={data?.animationSpeed || 1}
