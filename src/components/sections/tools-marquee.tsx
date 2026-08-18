@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Database, 
@@ -22,51 +22,79 @@ import {
   Binary,
   Workflow,
   Box,
-  Sparkles
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
+import Image from 'next/image';
 
-const ROW_1 = [
-  { icon: MessageSquare, label: 'Discord' },
-  { icon: Slack, label: 'Slack' },
-  { icon: Workflow, label: 'Asana' },
-  { icon: Layers, label: 'Figma' },
-  { icon: Sparkles, label: 'OpenAI' },
-  { icon: Github, label: 'GitHub' },
-  { icon: Database, label: 'Supabase' },
-  { icon: Globe, label: 'Vercel' },
-  { icon: Zap, label: 'Stripe' },
-  { icon: Cpu, label: 'AWS' },
-];
+const ICON_MAP: Record<string, any> = {
+  MessageSquare, Slack, Workflow, Layers, Sparkles, Github, Database, Globe, Zap, Cpu,
+  FileJson, Box, Code, Binary, Shield, HardDrive, Terminal, Monitor, Settings
+};
 
-const ROW_2 = [
-  { icon: Database, label: 'PostgreSQL' },
-  { icon: FileJson, label: 'Excel' },
-  { icon: Box, label: 'Docker' },
-  { icon: Code, label: 'TypeScript' },
-  { icon: Binary, label: 'C++' },
-  { icon: Shield, label: 'Auth0' },
-  { icon: HardDrive, label: 'Redis' },
-  { icon: Terminal, label: 'Sentry' },
-  { icon: Monitor, label: 'Cloudflare' },
-  { icon: Settings, label: 'Terraform' },
-];
-
+/**
+ * APN Real-time Technical Stack Marquee
+ * Dynamically resolves tools from the 'TECHNOLOGY' managed_content registry.
+ */
 export function ToolsMarquee() {
+  const { data: techNodes, loading } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'TECHNOLOGY'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // Divide nodes into two rows for the dual-directional scroll effect
+  const { row1, row2 } = useMemo(() => {
+    const mid = Math.ceil(techNodes.length / 2);
+    return {
+      row1: techNodes.slice(0, mid),
+      row2: techNodes.slice(mid)
+    };
+  }, [techNodes]);
+
+  if (loading && techNodes.length === 0) {
+    return (
+      <div className="w-full h-24 flex items-center justify-center opacity-20">
+        <Loader2 className="w-6 h-6 animate-spin text-white" />
+      </div>
+    );
+  }
+
+  // Fallback items if registry is empty for initial bootstrap
+  const displayRow1 = row1.length > 0 ? row1 : [];
+  const displayRow2 = row2.length > 0 ? row2 : [];
+
+  if (displayRow1.length === 0) return null;
+
   return (
     <div className="w-full overflow-hidden py-4 space-y-2 select-none pointer-events-none opacity-20 group">
       {/* Row 1: Forward Motion */}
       <div className="flex whitespace-nowrap">
         <motion.div 
           className="flex gap-4 px-2"
-          animate={{ x: [0, -1032] }}
-          transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+          animate={{ x: [0, -1000] }}
+          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
         >
-          {[...ROW_1, ...ROW_1, ...ROW_1].map((tool, i) => (
-            <div key={i} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <tool.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
-            </div>
-          ))}
+          {[...displayRow1, ...displayRow1, ...displayRow1, ...displayRow1].map((tool, i) => {
+            const IconComp = ICON_MAP[tool.icon || 'Cpu'] || Cpu;
+            return (
+              <div key={`${tool.id}-${i}`} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2.5">
+                {tool.image ? (
+                  <div className="relative w-full h-full">
+                    <Image src={tool.image} alt="" fill className="object-contain grayscale brightness-200" />
+                  </div>
+                ) : (
+                  <IconComp className="w-full h-full text-white" />
+                )}
+              </div>
+            );
+          })}
         </motion.div>
       </div>
 
@@ -74,15 +102,24 @@ export function ToolsMarquee() {
       <div className="flex whitespace-nowrap">
         <motion.div 
           className="flex gap-4 px-2"
-          initial={{ x: -1032 }}
-          animate={{ x: [-1032, 0] }}
-          transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+          initial={{ x: -1000 }}
+          animate={{ x: [-1000, 0] }}
+          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
         >
-          {[...ROW_2, ...ROW_2, ...ROW_2].map((tool, i) => (
-            <div key={i} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <tool.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
-            </div>
-          ))}
+          {[...displayRow2, ...displayRow2, ...displayRow2, ...displayRow2].map((tool, i) => {
+            const IconComp = ICON_MAP[tool.icon || 'Cpu'] || Cpu;
+            return (
+              <div key={`${tool.id}-${i}`} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2.5">
+                {tool.image ? (
+                  <div className="relative w-full h-full">
+                    <Image src={tool.image} alt="" fill className="object-contain grayscale brightness-200" />
+                  </div>
+                ) : (
+                  <IconComp className="w-full h-full text-white" />
+                )}
+              </div>
+            );
+          })}
         </motion.div>
       </div>
     </div>
