@@ -62,6 +62,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
  * APN Personnel Pillars - QA STABILIZED
  * 
  * Precision identity cards with optimized vertical rhythm and brand highlights.
+ * Compact version for 650px Hero Section synchronization.
  */
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   const displayFounders = (!loading && founders.length > 0) ? founders.slice(0, 3) : DEFAULT_FOUNDERS;
@@ -82,7 +83,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full animate-fade-in-up" aria-label="APN Leadership Registry">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full animate-fade-in-up" aria-label="APN Leadership Registry">
       {displayFounders.map((founder, idx) => (
         <motion.div
           key={founder.id}
@@ -91,32 +92,32 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           transition={{ delay: 0.1 + (idx * 0.1), duration: 0.6 }}
         >
           <GlassCard className={cn(
-            "group p-4 sm:p-5 flex flex-row items-center gap-4 sm:gap-5 rounded-[2rem] transition-all duration-500 shadow-lg h-auto",
-            "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
+            "group p-2.5 sm:p-3.5 flex flex-row items-center gap-3 sm:gap-4 rounded-[1.8rem] transition-all duration-500 shadow-lg h-auto",
+            "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
           )}>
             <div className="relative shrink-0" aria-hidden="true">
-              <Avatar className="h-14 w-14 sm:h-16 sm:w-16 rounded-[1.2rem] sm:rounded-[1.4rem] border-2 border-primary/5 overflow-hidden">
+              <Avatar className="h-11 w-11 sm:h-13 sm:w-13 rounded-[1rem] sm:rounded-[1.2rem] border-2 border-primary/5 overflow-hidden">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                <AvatarFallback className="font-black text-sm sm:text-base uppercase bg-primary/10 text-primary">
+                <AvatarFallback className="font-black text-xs sm:text-sm uppercase bg-primary/10 text-primary">
                   {founder.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+              <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
             </div>
             
-            <div className="flex-1 space-y-1 min-w-0">
+            <div className="flex-1 space-y-0.5 min-w-0">
               <div className="flex flex-col gap-0.5">
-                <h3 className="font-black text-xs sm:text-sm uppercase tracking-tight text-foreground truncate leading-none font-headline">
+                <h3 className="font-black text-[11px] sm:text-xs uppercase tracking-tight text-foreground truncate leading-none font-headline">
                   {founder.name}
                 </h3>
                 <div className="flex">
-                  <Badge variant="outline" className={cn("text-[6.5px] md:text-[7px] font-black uppercase tracking-[0.2em] px-1.5 py-0.5 h-auto rounded-lg leading-none", getRoleStyles(founder.designation))}>
+                  <Badge variant="outline" className={cn("text-[6px] md:text-[6.5px] font-black uppercase tracking-[0.2em] px-1.5 py-0 h-auto rounded-lg leading-none", getRoleStyles(founder.designation))}>
                     {founder.designation}
                   </Badge>
                 </div>
               </div>
 
-              <p className="text-[9px] sm:text-[10px] font-medium text-muted-foreground leading-tight line-clamp-1 italic opacity-80">
+              <p className="text-[8px] sm:text-[9px] font-medium text-muted-foreground leading-tight line-clamp-1 italic opacity-70">
                 "{founder.bio}"
               </p>
 
@@ -131,9 +132,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                       href={url} 
                       target="_blank" 
                       aria-label={`${founder.name} ${social} profile`}
-                      className={cn("w-5 h-5 rounded-lg border flex items-center justify-center transition-all bg-background/50 focus-visible:ring-2 focus-visible:ring-primary outline-none", getIconStyles(founder.designation))}
+                      className={cn("w-4.5 h-4.5 rounded-lg border flex items-center justify-center transition-all bg-background/50 focus-visible:ring-2 focus-visible:ring-primary outline-none", getIconStyles(founder.designation))}
                     >
-                      <Icon className="w-2.5 h-2.5" />
+                      <Icon className="w-2 h-2" />
                     </Link>
                   );
                 })}
