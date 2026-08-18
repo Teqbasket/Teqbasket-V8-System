@@ -44,7 +44,7 @@ export default function Home() {
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
         {/* PHASE 2: TECHNICAL STACK - PULLED UP TO FILL SPACE */}
-        <div className="mt-8 md:mt-12">
+        <div className="-mt-12 md:-mt-16 z-20 relative">
           <ToolsMarquee />
         </div>
 
