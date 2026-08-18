@@ -19,6 +19,7 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 /**
  * APN Business OS - Home Page Registry
  * Orchestrates the definitive V8 discovery path with optimized section spacing.
+ * Recalibrated vertical hierarchy to pull the Tools Marquee up and stabilize the flow.
  */
 export default function Home() {
   const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
@@ -38,14 +39,16 @@ export default function Home() {
 
   return (
     <PublicLayoutShell>
-      <div className="relative flex flex-col space-y-24 md:space-y-32">
+      <div className="relative flex flex-col">
         {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        <div className="space-y-24 md:space-y-32">
-          {/* PHASE 2: TECHNICAL STACK */}
+        {/* PHASE 2: TECHNICAL STACK - PULLED UP TO FILL SPACE */}
+        <div className="mt-8 md:mt-12">
           <ToolsMarquee />
-          
+        </div>
+
+        <div className="space-y-24 md:space-y-32 mt-24 md:mt-32">
           {/* PHASE 3: MISSION MILESTONES */}
           <StatsBar />
 
@@ -72,7 +75,7 @@ export default function Home() {
         </div>
 
         {/* TERMINUS PHASE */}
-        <div className="pb-24">
+        <div className="pb-24 mt-24 md:mt-32">
           <ReadyToInnovate />
         </div>
       </div>
