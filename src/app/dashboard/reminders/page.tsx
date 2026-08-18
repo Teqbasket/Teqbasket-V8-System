@@ -139,9 +139,9 @@ export default function ReminderControlCenter() {
     !!user && permissionsLoaded
   );
   
-  const { data: staff } = useQueryMesh<any>('staff_members');
-  const { data: clients } = useQueryMesh<any>('clients');
-  const { data: projects } = useQueryMesh<any>('projects');
+  const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
+  const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)]);
+  const { data: projects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)]);
 
   const [form, setForm] = useState<Partial<Reminder>>({
     title: '',

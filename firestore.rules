@@ -37,7 +37,8 @@ service cloud.firestore {
     }
 
     match /staff_members/{userId} {
-      allow read: if isSignedIn(); // Public team and internal mentions
+      allow get: if isSignedIn(); // Individual member resolution for mentions/team cards
+      allow list: if isSignedIn(); // Directory listing for internal collaboration
       allow write: if isAdmin() || isOwner(userId);
     }
 
@@ -67,7 +68,6 @@ service cloud.firestore {
 
     match /tasks/{taskId} {
       // Logic: Staff see all; Clients see tasks linked to their ID. 
-      // Unified query: where('clientId', '==', uid)
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
 
@@ -121,7 +121,6 @@ service cloud.firestore {
 
     match /managed_content/{id=**} {
       allow read: if true; 
-      // STRICT PROTOCOL: Only Admins can modify public pricing and system nodes
       allow write: if isAdmin();
 
       match /history/{vId} {
@@ -186,7 +185,6 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
-    // ... (rest of the security mesh remains stabilized)
     match /chatRooms/{roomId} {
       allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       match /messages/{msgId} {
@@ -207,6 +205,19 @@ service cloud.firestore {
     match /sessions/{id=**} {
       allow read: if isStaff() || isOwner(resource.data.uid);
       allow write: if isStaff();
+    }
+    
+    match /rate_limits/{id=**} {
+      allow read, write: if true; // Internal logic handles IP-based limits
+    }
+
+    match /automationRules/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /automationLogs/{id=**} {
+      allow read: if isStaff();
+      allow write: if false;
     }
     
     match /exchange_rates/{id=**} {

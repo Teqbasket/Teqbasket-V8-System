@@ -113,9 +113,9 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
  * Personnel Hub: Mission-focused live telemetry
  */
 function PersonnelHub({ 
-  user, projects, tasks, timeEntries, notifications, activity 
+  user, projects, tasks, timeEntries, notifications, activity, staff 
 }: { 
-  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; activity: any[];
+  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; activity: any[]; staff: any[];
 }) {
   const userTasks = tasks.filter(t => t.assignees?.includes(user?.uid));
   
@@ -442,6 +442,7 @@ export default function DashboardHub() {
 
   const isClient = profile?.roles?.includes('CLIENT');
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // 1. Unified Data Synchronization Mesh
   const projectConstraints = useMemo(() => {
@@ -456,7 +457,7 @@ export default function DashboardHub() {
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
   const { data: allTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
   const { data: clients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
-  const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS);
+  const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS, 50, isStaffMember);
   const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
   const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
   const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
@@ -520,7 +521,8 @@ export default function DashboardHub() {
       ) : (
         <PersonnelHub 
           user={user} projects={projects} tasks={allTasks} 
-          timeEntries={timeEntries} notifications={notifications} activity={activity} 
+          timeEntries={timeEntries} notifications={notifications} activity={activity}
+          staff={staff}
         />
       )}
     </div>
