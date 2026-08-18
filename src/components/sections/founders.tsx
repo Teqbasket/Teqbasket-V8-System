@@ -36,7 +36,7 @@ interface FoundersSectionProps {
 /**
  * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
  * 
- * Consolidated to a 3-node executive mesh as requested:
+ * Consolidated to a definitive 3-node executive mesh within the 700px Hero.
  * - Princepuneet Singh -> CO-FOUNDER & CFO
  * - Jeeva Anujan -> CO-FOUNDER & CTO
  * - Nipun Atapattu -> CO-FOUNDER & COO
@@ -46,7 +46,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     id: 'f1',
     name: 'Princepuneet Singh',
     designation: 'CO-FOUNDER & CFO',
-    bio: 'Strategic financial orchestrator of the APN Business OS mesh.',
+    bio: 'Strategic financial orchestrator.',
     photoURL: 'https://picsum.photos/seed/prince/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   },
@@ -54,7 +54,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     id: 'f2',
     name: 'Jeeva Anujan',
     designation: 'CO-FOUNDER & CTO',
-    bio: 'Lead architect of V8 technical discovery cycles.',
+    bio: 'Lead architect of V8 technical cycles.',
     photoURL: 'https://picsum.photos/seed/jeeva/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   },
@@ -62,7 +62,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     id: 'f3',
     name: 'Nipun Atapattu',
     designation: 'CO-FOUNDER & COO',
-    bio: 'Ensuring zero-latency production node delivery.',
+    bio: 'Zero-latency production delivery.',
     photoURL: 'https://picsum.photos/seed/nipun/200/200',
     socialLinks: { linkedin: '#', twitter: '#', github: '#' }
   }
@@ -101,7 +101,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
       {resolvedFounders.map((founder, idx) => (
         <motion.div
           key={founder.id || idx}
@@ -110,7 +110,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           transition={{ delay: 0.1 + (idx * 0.1), duration: 0.6 }}
         >
           <GlassCard className={cn(
-            "group p-2.5 flex flex-row items-center gap-4 rounded-[2rem] transition-all duration-500 shadow-xl h-auto overflow-hidden",
+            "group p-3 sm:p-4 flex flex-row items-center gap-4 rounded-3xl transition-all duration-500 shadow-xl h-auto overflow-hidden",
             "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
           )}>
             {/* 👤 IDENTITY PHOTO NODE WITH ENERGY RING */}
@@ -127,11 +127,11 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             </div>
             
             <div className="flex-1 space-y-0.5 min-w-0">
-              <h3 className="font-black text-sm sm:text-base uppercase tracking-tight text-foreground truncate leading-tight font-headline">
+              <h3 className="font-black text-sm uppercase tracking-tight text-foreground truncate leading-tight font-headline">
                 {founder.name}
               </h3>
               <div className="flex mt-1">
-                <Badge variant="outline" className={cn("text-[7px] sm:text-[7.5px] font-black uppercase tracking-[0.15em] px-2 py-0.5 h-auto rounded-md leading-tight", getRoleStyles(founder.designation))}>
+                <Badge variant="outline" className={cn("text-[7px] font-black uppercase tracking-[0.15em] px-2 py-0.5 h-auto rounded-md leading-tight", getRoleStyles(founder.designation))}>
                   {founder.designation}
                 </Badge>
               </div>
