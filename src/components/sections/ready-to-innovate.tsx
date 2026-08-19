@@ -10,10 +10,11 @@ import { GlassCard, GlassButton } from '@/components/shared/glass';
 /**
  * APN Pre-Footer CTA Section
  * High-fidelity "Ready to Innovate" gateway with optimized spacing.
+ * Recalibrated for a compact vertical length.
  */
 export function ReadyToInnovate() {
   return (
-    <section className="py-16 md:py-24 relative overflow-hidden">
+    <section className="py-12 md:py-16 relative overflow-hidden">
       <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
       
       <div className="max-w-7xl mx-auto px-6">
