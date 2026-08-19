@@ -13,13 +13,12 @@ import { RequirementsShowcase } from '@/components/sections/requirements-showcas
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
-import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 
 /**
  * APN Business OS - Home Page Registry
  * Orchestrates the definitive V8 discovery path with optimized section spacing.
  * Recalibrated vertical hierarchy to achieve high-density flow and fill spatial gaps.
- * PHASE 2: Promoted ReadyToInnovate to a high-impact 3D bar near the top.
+ * PHASE 11: ReadyToInnovate has been forensicially promoted to the Global Layout Shell.
  */
 export default function Home() {
   const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
@@ -42,40 +41,35 @@ export default function Home() {
         {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        {/* PHASE 2: 3D COMMAND BAR - RELOCATED TO TOP */}
-        <div className="-mt-8 md:-mt-12 z-30 relative">
-          <ReadyToInnovate />
-        </div>
-
-        {/* PHASE 3: TECHNICAL STACK - ADJUSTED SPACING */}
+        {/* PHASE 2: TECHNICAL STACK - ADJUSTED SPACING */}
         <div className="mt-8 md:mt-12 z-20 relative">
           <ToolsMarquee />
         </div>
 
         <div className="space-y-12 md:space-y-16 mt-12 md:mt-16">
-          {/* PHASE 4: MISSION MILESTONES */}
+          {/* PHASE 3: MISSION MILESTONES */}
           <StatsBar />
 
-          {/* PHASE 5: INNOVATION HUB */}
+          {/* PHASE 4: INNOVATION HUB */}
           <CoreCapabilities />
 
-          {/* PHASE 6: VERTICALS */}
+          {/* PHASE 5: VERTICALS */}
           <div className="pt-2">
             <IndustriesShowcase />
           </div>
 
-          {/* PHASE 7: READINESS MESH */}
+          {/* PHASE 6: READINESS MESH */}
           <RequirementsShowcase />
 
-          {/* PHASE 8: STRATEGIC PARTNERS */}
+          {/* PHASE 7: STRATEGIC PARTNERS */}
           <div className="-mt-32 md:-mt-48 z-20">
             <PartnerMarquee />
           </div>
 
-          {/* PHASE 9: INVESTMENT MESH */}
+          {/* PHASE 8: INVESTMENT MESH */}
           <PricingShowcase />
 
-          {/* PHASE 10: PRODUCTION SHOWCASE */}
+          {/* PHASE 9: PRODUCTION SHOWCASE */}
           <div className="-mt-12 md:-mt-20">
             <ProjectsShowcase />
           </div>

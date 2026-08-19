@@ -19,6 +19,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { PublicFooter } from './public-footer';
 import { CurrencySelector } from '@/components/pricing/currency-selector';
 import { Button } from '@/components/ui/button';
+import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 
 /**
  * APN Public Layout Shell
@@ -201,6 +202,12 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="flex-1">{children}</main>
+
+      {/* GLOBAL PRE-FOOTER COMMAND BAR */}
+      <div className="relative z-50 -mb-8 md:-mb-12">
+        <ReadyToInnovate />
+      </div>
+
       <PublicFooter />
     </div>
   );
