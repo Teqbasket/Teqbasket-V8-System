@@ -1,12 +1,14 @@
 import 'server-only';
+import { cache } from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
 
 /**
  * APN Business OS - Server-Side Permission Kernel
  * Clinically verifies identity rights before executing privileged operations.
+ * Cached via React.cache to stabilize request performance and reduce Firestore I/O.
  */
-export async function verifyPermission(uid: string | undefined, permission: ApnPermission): Promise<boolean> {
+export const verifyPermission = cache(async (uid: string | undefined, permission: ApnPermission): Promise<boolean> => {
   if (!uid) return false;
 
   try {
@@ -36,12 +38,13 @@ export async function verifyPermission(uid: string | undefined, permission: ApnP
     console.error('[SECURITY KERNEL] Permission Verification Error:', error);
     return false;
   }
-}
+});
 
 /**
  * Verifies if a user has at least one of the required roles.
+ * Cached to prevent redundant registry handshakes.
  */
-export async function verifyRole(uid: string | undefined, requiredRoles: string[]): Promise<boolean> {
+export const verifyRole = cache(async (uid: string | undefined, requiredRoles: string[]): Promise<boolean> => {
   if (!uid) return false;
   
   try {
@@ -58,4 +61,4 @@ export async function verifyRole(uid: string | undefined, requiredRoles: string[
   } catch (error) {
     return false;
   }
-}
+});

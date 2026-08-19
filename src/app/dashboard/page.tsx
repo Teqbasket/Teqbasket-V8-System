@@ -46,10 +46,11 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * APN Business OS - Real-time Intelligence Dashboard
- * Orchestrates live operational telemetry with optimized vertical rhythm.
+ * Orchestrates live operational telemetry with non-blocking UI initialization.
  */
 
 function SyncIntelligenceBrief({ userId }: { userId: string }) {
@@ -65,7 +66,11 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
     load();
   }, [userId]);
 
-  if (loading || highlights.length === 0) return null;
+  if (loading) {
+    return <Skeleton className="h-48 w-full rounded-[3rem]" />;
+  }
+
+  if (highlights.length === 0) return null;
 
   return (
     <Card className="border-none glass-card bg-primary/[0.03] border border-primary/20 overflow-hidden animate-fade-in-up">
@@ -109,13 +114,10 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
   );
 }
 
-/**
- * Personnel Hub: Mission-focused live telemetry
- */
 function PersonnelHub({ 
-  user, projects, tasks, timeEntries, notifications, activity, staff 
+  user, projects, tasks, timeEntries, notifications, activity, staff, loading 
 }: { 
-  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; activity: any[]; staff: any[];
+  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; activity: any[]; staff: any[]; loading: boolean;
 }) {
   const userTasks = tasks.filter(t => t.assignees?.includes(user?.uid));
   
@@ -144,59 +146,25 @@ function PersonnelHub({
       <SyncIntelligenceBrief userId={user.uid} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-        <Card className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
-          <CardContent className="p-10 relative z-10">
-            <div className="flex justify-between items-start mb-8">
-              <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-                <Timer className="w-7 h-7 text-primary" />
+        {[
+          { label: 'Tracked Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', color: 'primary', iconColor: 'text-primary' },
+          { label: 'Active Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} FOCUS`, color: 'accent', iconColor: 'text-accent' },
+          { label: 'Unread Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, color: 'orange', iconColor: 'text-orange-500' },
+          { label: 'My Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} NODES`, color: 'purple', iconColor: 'text-purple-500' },
+        ].map((stat, i) => (
+          <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
+            <CardContent className="p-10 relative z-10">
+              <div className="flex justify-between items-start mb-8">
+                <div className={cn("p-4 rounded-2xl border", `bg-${stat.color}-500/10 border-${stat.color}-500/20`)}>
+                  <stat.icon className={cn("w-7 h-7", stat.iconColor)} />
+                </div>
+                <Badge variant={stat.color === 'orange' ? 'destructive' : 'default'} className="px-4 py-1.5 font-black">{stat.badge}</Badge>
               </div>
-              <Badge variant="success" className="gap-2 px-4 py-1.5 font-black">
-                <Zap className="w-3.5 h-3.5" /> LIVE
-              </Badge>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">{formatSeconds(totalTimeToday)}</p>
-            <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">Tracked Today</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
-          <CardContent className="p-10 relative z-10">
-            <div className="flex justify-between items-start mb-8">
-              <div className="p-4 rounded-2xl bg-accent/10 border border-accent/20">
-                <ClipboardCheck className="w-7 h-7 text-accent" />
-              </div>
-              <Badge variant="outline" className="px-4 py-1.5 font-black">{schedule.today.length + schedule.overdue.length} FOCUS</Badge>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">{userTasks.length}</p>
-            <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">Active Tasks</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
-          <CardContent className="p-10 relative z-10">
-            <div className="flex justify-between items-start mb-8">
-              <div className="p-4 rounded-2xl bg-orange-500/10 border border-orange-500/20">
-                <Bell className="w-7 h-7 text-orange-500" />
-              </div>
-              <Badge variant="destructive" className="px-4 py-1.5 font-black animate-pulse">{notifications.length} NEW</Badge>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">{notifications.length}</p>
-            <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">Unread Alerts</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
-          <CardContent className="p-10 relative z-10">
-            <div className="flex justify-between items-start mb-8">
-              <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20">
-                <Briefcase className="w-7 h-7 text-purple-500" />
-              </div>
-              <Badge variant="secondary" className="px-4 py-1.5 font-black">{userProjects.length} NODES</Badge>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">{userProjects.length}</p>
-            <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">My Projects</p>
-          </CardContent>
-        </Card>
+              {loading ? <Skeleton className="h-10 w-24" /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
+              <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">{stat.label}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -209,48 +177,58 @@ function PersonnelHub({
               </CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
-              {(schedule.urgent.length > 0 || schedule.overdue.length > 0) && (
-                <div className="space-y-6">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive flex items-center gap-3">
-                    <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> Critical Adjacency
-                  </h4>
-                  <div className="grid grid-cols-1 gap-4">
-                    {[...schedule.urgent, ...schedule.overdue].slice(0, 3).map((task) => (
-                      <Link key={task.id} href={`/dashboard/projects/${task.projectId}`}>
-                        <div className="flex items-center justify-between p-6 bg-destructive/5 rounded-[2rem] border border-destructive/20 hover:bg-destructive/10 transition-all group shadow-sm">
-                          <div className="flex items-center gap-6">
-                            <div className="w-12 h-12 rounded-[1.2rem] bg-destructive/10 flex items-center justify-center border border-destructive/20">
-                              <AlertCircle className="w-6 h-6 text-destructive" />
-                            </div>
-                            <div className="space-y-1">
-                              <p className="font-black text-sm">{task.title}</p>
-                              <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">{task.priority} • {task.displayId}</p>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-5 h-5 text-destructive opacity-40 group-hover:translate-x-1.5 transition-all" />
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
+              {loading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-20 w-full rounded-2xl" />
+                  <Skeleton className="h-20 w-full rounded-2xl" />
+                  <Skeleton className="h-20 w-full rounded-2xl" />
                 </div>
-              )}
-              <div className="space-y-6">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
-                  <Target className="w-4 h-4 text-primary" /> Today's Nodes
-                </h4>
-                {schedule.today.length === 0 ? (
-                  <p className="text-sm font-bold text-muted-foreground italic p-10 bg-secondary/5 rounded-[2.5rem] border border-dashed border-border/40 text-center uppercase tracking-widest opacity-60">No deadlines for current cycle.</p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {schedule.today.map((task) => (
-                      <div key={task.id} className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-transparent hover:border-primary/20 transition-all shadow-sm">
-                        <div className="flex items-center gap-5"><div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" /><p className="font-bold text-sm">{task.title}</p></div>
-                        <Badge variant="outline" className="text-[9px] font-black uppercase">{task.status}</Badge>
+              ) : (
+                <>
+                  {(schedule.urgent.length > 0 || schedule.overdue.length > 0) && (
+                    <div className="space-y-6">
+                      <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive flex items-center gap-3">
+                        <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> Critical Adjacency
+                      </h4>
+                      <div className="grid grid-cols-1 gap-4">
+                        {[...schedule.urgent, ...schedule.overdue].slice(0, 3).map((task) => (
+                          <Link key={task.id} href={`/dashboard/projects/${task.projectId}`}>
+                            <div className="flex items-center justify-between p-6 bg-destructive/5 rounded-[2rem] border border-destructive/20 hover:bg-destructive/10 transition-all group shadow-sm">
+                              <div className="flex items-center gap-6">
+                                <div className="w-12 h-12 rounded-[1.2rem] bg-destructive/10 flex items-center justify-center border border-destructive/20">
+                                  <AlertCircle className="w-6 h-6 text-destructive" />
+                                </div>
+                                <div className="space-y-1">
+                                  <p className="font-black text-sm">{task.title}</p>
+                                  <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">{task.priority} • {task.displayId}</p>
+                                </div>
+                              </div>
+                              <ChevronRight className="w-5 h-5 text-destructive opacity-40 group-hover:translate-x-1.5 transition-all" />
+                            </div>
+                          </Link>
+                        ))}
                       </div>
-                    ))}
+                    </div>
+                  )}
+                  <div className="space-y-6">
+                    <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                      <Target className="w-4 h-4 text-primary" /> Today's Nodes
+                    </h4>
+                    {schedule.today.length === 0 ? (
+                      <p className="text-sm font-bold text-muted-foreground italic p-10 bg-secondary/5 rounded-[2.5rem] border border-dashed border-border/40 text-center uppercase tracking-widest opacity-60">No deadlines for current cycle.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4">
+                        {schedule.today.map((task) => (
+                          <div key={task.id} className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-transparent hover:border-primary/20 transition-all shadow-sm">
+                            <div className="flex items-center gap-5"><div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" /><p className="font-bold text-sm">{task.title}</p></div>
+                            <Badge variant="outline" className="text-[9px] font-black uppercase">{task.status}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -263,7 +241,13 @@ function PersonnelHub({
               </div>
             </CardHeader>
             <CardContent className="p-10 space-y-8">
-               {activity.slice(0, 5).map((log, i) => (
+               {loading ? (
+                 <div className="space-y-6">
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                 </div>
+               ) : activity.slice(0, 5).map((log, i) => (
                  <div key={i} className="flex gap-6 group">
                     <div className="w-2 h-auto bg-border/20 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-primary border-4 border-background shadow-lg" /></div>
                     <div className="pb-8 space-y-2">
@@ -281,13 +265,10 @@ function PersonnelHub({
   );
 }
 
-/**
- * APN Executive Hub: Business telemetry with optimized spacing
- */
 function ExecutiveHub({ 
-  projects, clients, staff, income, expenses, invoices, security, activity, user
+  projects, clients, staff, income, expenses, invoices, security, activity, user, loading
 }: { 
-  projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any;
+  projects: any[]; clients: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any; loading: boolean;
 }) {
   const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
@@ -299,45 +280,26 @@ function ExecutiveHub({
     <div className="space-y-16">
       <SyncIntelligenceBrief userId={user.uid} />
 
-      {/* Financial Matrix */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-        <Card className="border-none glass-card bg-primary text-primary-foreground shadow-3xl shadow-primary/25 border-none">
-          <CardContent className="p-10">
-            <div className="flex justify-between items-start mb-10">
-              <div className="p-5 bg-white/10 rounded-2xl shadow-inner border border-white/5"><TrendingUp className="w-8 h-8" /></div>
-              <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE TELEMETRY</Badge>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">${revenue.toLocaleString()}</p>
-            <p className="text-[11px] font-black uppercase tracking-[0.3em] opacity-60 mt-4">Gross Revenue</p>
-          </CardContent>
-        </Card>
-        <Card className="border-none glass-card">
-          <CardContent className="p-10">
-            <div className="flex justify-between items-start mb-10">
-              <div className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20"><ArrowDownRight className="w-8 h-8 text-destructive" /></div>
-            </div>
-            <p className="text-5xl font-black tracking-tighter text-destructive leading-none">${totalExpenses.toLocaleString()}</p>
-            <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-4">Total Expenditure</p>
-          </CardContent>
-        </Card>
-        <Card className="border-none glass-card">
-          <CardContent className="p-10">
-            <div className="flex justify-between items-start mb-10">
-              <div className="p-5 bg-green-500/10 rounded-2xl border border-green-500/20"><Zap className="w-8 h-8 text-green-500" /></div>
-            </div>
-            <p className="text-5xl font-black tracking-tighter text-green-600 leading-none">${profit.toLocaleString()}</p>
-            <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-4">Net Stabilization</p>
-          </CardContent>
-        </Card>
-        <Card className="border-none glass-card">
-          <CardContent className="p-10">
-            <div className="flex justify-between items-start mb-10">
-              <div className="p-5 bg-accent/10 rounded-2xl border border-accent/20"><DollarSign className="w-8 h-8 text-accent" /></div>
-            </div>
-            <p className="text-5xl font-black tracking-tighter leading-none">{projects.filter(p => p.status === 'ACTIVE').length}</p>
-            <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-4">Active Projects</p>
-          </CardContent>
-        </Card>
+        {[
+          { label: 'Gross Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, color: 'primary', iconColor: 'text-white' },
+          { label: 'Total Expenditure', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, color: 'destructive', iconColor: 'text-destructive' },
+          { label: 'Net Stabilization', value: `$${profit.toLocaleString()}`, icon: Zap, color: 'green', iconColor: 'text-green-500' },
+          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: DollarSign, color: 'accent', iconColor: 'text-accent' },
+        ].map((stat, i) => (
+          <Card key={i} className={cn("border-none glass-card", stat.color === 'primary' ? "bg-primary text-primary-foreground shadow-3xl shadow-primary/25" : "")}>
+            <CardContent className="p-10">
+              <div className="flex justify-between items-start mb-10">
+                <div className={cn("p-5 rounded-2xl border", stat.color === 'primary' ? "bg-white/10 border-white/5" : `bg-${stat.color}-500/10 border-${stat.color}-500/20`)}>
+                  <stat.icon className={cn("w-8 h-8", stat.color === 'primary' ? 'text-white' : stat.iconColor)} />
+                </div>
+                {stat.color === 'primary' && <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE TELEMETRY</Badge>}
+              </div>
+              {loading ? <Skeleton className={cn("h-10 w-24", stat.color === 'primary' ? "bg-white/20" : "")} /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
+              <p className={cn("text-[11px] font-black uppercase tracking-[0.3em] mt-4", stat.color === 'primary' ? "opacity-60" : "text-muted-foreground")}>{stat.label}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -347,18 +309,16 @@ function ExecutiveHub({
                <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Briefcase className="w-7 h-7 text-primary" /> Production Mesh</CardTitle>
             </CardHeader>
             <CardContent className="p-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="p-8 bg-secondary/10 rounded-[2.5rem] space-y-6 border border-border/50">
-                 <p className="text-[11px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Active Projects</p>
-                 <p className="text-4xl font-black tracking-tighter">{projects.filter(p => p.status === 'ACTIVE').length}</p>
-              </div>
-              <div className="p-8 bg-destructive/5 border border-destructive/10 rounded-[2.5rem] space-y-6">
-                 <p className="text-[11px] font-black uppercase text-destructive tracking-widest">Overdue Nodes</p>
-                 <p className="text-4xl font-black text-destructive tracking-tighter">{overdueProjects.length}</p>
-              </div>
-              <div className="p-8 bg-orange-500/5 border border-orange-500/10 rounded-[2.5rem] space-y-6">
-                 <p className="text-[11px] font-black uppercase text-orange-500 tracking-widest">Personnel Nodes</p>
-                 <p className="text-4xl font-black text-orange-500 tracking-tighter">{staff.length}</p>
-              </div>
+              {[
+                { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), color: 'secondary' },
+                { label: 'Overdue Nodes', value: overdueProjects.length.toString(), color: 'destructive' },
+                { label: 'Personnel Nodes', value: staff.length.toString(), color: 'orange' },
+              ].map((m, i) => (
+                <div key={i} className={cn("p-8 rounded-[2.5rem] space-y-6 border", m.color === 'secondary' ? "bg-secondary/10 border-border/50" : `bg-${m.color}-500/5 border-${m.color}-500/10`)}>
+                   <p className={cn("text-[11px] font-black uppercase tracking-widest opacity-60", m.color !== 'secondary' ? `text-${m.color}-500` : "text-muted-foreground")}>{m.label}</p>
+                   {loading ? <Skeleton className="h-10 w-16" /> : <p className={cn("text-4xl font-black tracking-tighter", m.color !== 'secondary' ? `text-${m.color}-500` : "")}>{m.value}</p>}
+                </div>
+              ))}
             </CardContent>
           </Card>
 
@@ -367,7 +327,12 @@ function ExecutiveHub({
               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Users className="w-7 h-7 text-primary" /> Personnel Registry</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-4">
-               {staff.slice(0, 5).map((member) => (
+               {loading ? (
+                 <div className="space-y-4">
+                    <Skeleton className="h-20 w-full rounded-3xl" />
+                    <Skeleton className="h-20 w-full rounded-3xl" />
+                 </div>
+               ) : staff.slice(0, 5).map((member) => (
                  <div key={member.uid} className="flex items-center justify-between p-5 bg-secondary/5 rounded-3xl border border-transparent hover:border-primary/20 transition-all group">
                     <div className="flex items-center gap-6">
                        <Avatar className="h-12 w-12 border-2 border-primary/10 group-hover:scale-110 transition-transform">
@@ -391,7 +356,7 @@ function ExecutiveHub({
                <CardTitle className="text-xl font-black flex items-center gap-4 text-destructive font-headline"><ShieldAlert className="w-7 h-7" /> Security Feed</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-6">
-               {security.length === 0 ? (
+               {loading ? <Skeleton className="h-32 w-full rounded-[2rem]" /> : security.length === 0 ? (
                  <div className="p-10 bg-green-500/10 rounded-[2rem] border border-green-500/20 text-center space-y-3">
                     <ShieldCheck className="w-10 h-10 text-green-500 mx-auto" />
                     <p className="text-xs font-black uppercase tracking-widest text-green-700">Infrastructure Stable</p>
@@ -415,7 +380,7 @@ function ExecutiveHub({
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline"><Activity className="w-7 h-7 text-primary" /> Registry Feed</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
-               {activity.slice(0, 8).map((log, i) => (
+               {loading ? <Skeleton className="h-64 w-full rounded-2xl" /> : activity.slice(0, 8).map((log, i) => (
                  <div key={i} className="flex gap-6 group">
                     <div className="w-1.5 h-auto bg-border/20 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary shadow-xl" /></div>
                     <div className="pb-6 space-y-1">
@@ -444,7 +409,7 @@ export default function DashboardHub() {
   const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // 1. Unified Data Synchronization Mesh
+  // Unified Data Synchronization Mesh
   const projectConstraints = useMemo(() => {
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
@@ -455,18 +420,18 @@ export default function DashboardHub() {
   }, [isClient, user?.uid]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: allTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
-  const { data: clients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
-  const { data: staff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS, 50, isStaffMember);
-  const { data: notifications } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
-  const { data: activity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
-  const { data: security } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
+  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
+  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS, 50, isStaffMember);
+  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
+  const { data: activity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
+  const { data: security, loading: loadingSecurity } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
   
-  const { data: income } = useQueryMesh<any>('income', STATIC_CONSTRAINTS, 50, isExecutive);
-  const { data: expenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS, 50, isExecutive);
-  const { data: invoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
+  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', STATIC_CONSTRAINTS, 50, isExecutive);
+  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS, 50, isExecutive);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
 
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
+  const { data: timeEntries, loading: loadingTime } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
   ]);
@@ -482,10 +447,7 @@ export default function DashboardHub() {
     }
   };
 
-  if (loadingProjects) {
-    return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
-  }
-
+  // Orchestrated UI: Render structural shell immediately for high-velocity feel.
   return (
     <div className="space-y-12 md:space-y-16 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
@@ -517,12 +479,14 @@ export default function DashboardHub() {
           projects={projects} clients={clients} staff={staff} 
           income={income} expenses={expenses} invoices={invoices}
           security={security} activity={activity} user={user}
+          loading={loadingProjects || loadingClients || loadingStaff || loadingIncome || loadingExpenses || loadingInvoices}
         />
       ) : (
         <PersonnelHub 
           user={user} projects={projects} tasks={allTasks} 
           timeEntries={timeEntries} notifications={notifications} activity={activity}
           staff={staff}
+          loading={loadingProjects || loadingTasks || loadingTime || loadingNotifs || loadingActivity}
         />
       )}
     </div>

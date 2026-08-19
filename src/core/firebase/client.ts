@@ -35,20 +35,18 @@ if (!g._apn_storage) g._apn_storage = storage;
 
 /**
  * Resolves the canonical Firestore instance.
- * Explicitly checks for existing initialization to prevent "ve: -1" state corruption.
+ * Optimized for high-velocity real-time propagation.
  */
 function resolveDb(): Firestore {
   if (g._apn_db) return g._apn_db;
   
   let instance: Firestore;
   try {
-    // Attempt to resolve an existing instance first via standard SDK handshake
     instance = getFirestore(app);
   } catch (e) {
-    // Initialize only if no instance exists, enforcing mandatory cloud workstation settings
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      experimentalForceLongPolling: true, // Resolves proxy/websocket instability in workstations
+      // Transitioned to WebSockets for maximum discovery speed
     });
   }
   
