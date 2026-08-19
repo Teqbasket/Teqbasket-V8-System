@@ -12,7 +12,6 @@ import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
-import { PricingMode } from '@/types/domain';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 
@@ -20,6 +19,7 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
  * APN Business OS - Home Page Registry
  * Orchestrates the definitive V8 discovery path with optimized section spacing.
  * Recalibrated vertical hierarchy to achieve high-density flow and fill spatial gaps.
+ * PHASE 2: Promoted ReadyToInnovate to a high-impact 3D bar near the top.
  */
 export default function Home() {
   const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
@@ -42,46 +42,46 @@ export default function Home() {
         {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        {/* PHASE 2: TECHNICAL STACK - PULLED UP TO FILL SPACE */}
-        <div className="-mt-4 md:-mt-6 z-20 relative">
+        {/* PHASE 2: 3D COMMAND BAR - RELOCATED TO TOP */}
+        <div className="-mt-8 md:-mt-12 z-30 relative">
+          <ReadyToInnovate />
+        </div>
+
+        {/* PHASE 3: TECHNICAL STACK - ADJUSTED SPACING */}
+        <div className="mt-8 md:mt-12 z-20 relative">
           <ToolsMarquee />
         </div>
 
         <div className="space-y-12 md:space-y-16 mt-12 md:mt-16">
-          {/* PHASE 3: MISSION MILESTONES */}
+          {/* PHASE 4: MISSION MILESTONES */}
           <StatsBar />
 
-          {/* PHASE 4: INNOVATION HUB */}
+          {/* PHASE 5: INNOVATION HUB */}
           <CoreCapabilities />
 
-          {/* PHASE 5: VERTICALS */}
+          {/* PHASE 6: VERTICALS */}
           <div className="pt-2">
             <IndustriesShowcase />
           </div>
 
-          {/* PHASE 6: READINESS MESH */}
+          {/* PHASE 7: READINESS MESH */}
           <RequirementsShowcase />
 
-          {/* PHASE 7: STRATEGIC PARTNERS */}
+          {/* PHASE 8: STRATEGIC PARTNERS */}
           <div className="-mt-32 md:-mt-48 z-20">
             <PartnerMarquee />
           </div>
 
-          {/* PHASE 8: INVESTMENT MESH */}
+          {/* PHASE 9: INVESTMENT MESH */}
           <PricingShowcase />
 
-          {/* PHASE 9: PRODUCTION SHOWCASE - PULLED UP TO FILL VACANT SPACE */}
+          {/* PHASE 10: PRODUCTION SHOWCASE */}
           <div className="-mt-12 md:-mt-20">
             <ProjectsShowcase />
           </div>
 
-          {/* TERMINUS PHASE - ADJUSTED VERTICAL POSITIONING */}
-          <div className="mt-4 md:mt-8">
-            <ReadyToInnovate />
-          </div>
-
           {/* FINAL BOTTOM SPACING */}
-          <div className="pb-4" />
+          <div className="pb-16" />
         </div>
       </div>
     </PublicLayoutShell>
