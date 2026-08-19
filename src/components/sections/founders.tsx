@@ -42,7 +42,7 @@ interface FoundersSectionProps {
  * 
  * Recalibrated to a high-density "Small Length / Cover" format.
  * Identity photos promoted to h-16 (64px) for enhanced presence within 72px card.
- * SOCIAL MESH: Relocated beneath name node for optimized hierarchy.
+ * SOCIAL MESH: Relocated beneath designation node for optimized hierarchy.
  */
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -142,36 +142,6 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
                   {founder.name}
                 </h3>
-                
-                {/* 🌐 SOCIAL MESH RELOCATED UNDER NAME */}
-                <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
-                  {['linkedin', 'github', 'facebook', 'instagram', 'whatsapp'].map((social) => {
-                    const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
-                    if (!url) return null;
-                    
-                    let Icon: any;
-                    switch(social) {
-                      case 'linkedin': Icon = Linkedin; break;
-                      case 'github': Icon = Github; break;
-                      case 'facebook': Icon = Facebook; break;
-                      case 'instagram': Icon = Instagram; break;
-                      case 'whatsapp': Icon = WhatsAppIcon; break;
-                      default: return null;
-                    }
-
-                    return (
-                      <Link 
-                        key={social} 
-                        href={url} 
-                        target="_blank" 
-                        className="text-muted-foreground hover:text-primary transition-colors"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Icon className="w-2.5 h-2.5" />
-                      </Link>
-                    );
-                  })}
-                </div>
               </div>
               
               <div className="flex items-center justify-between">
@@ -185,6 +155,36 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                     <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
                   </div>
                 )}
+              </div>
+
+              {/* 🌐 SOCIAL MESH RELOCATED UNDER DESIGNATION */}
+              <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
+                {['linkedin', 'github', 'facebook', 'instagram', 'whatsapp'].map((social) => {
+                  const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
+                  if (!url) return null;
+                  
+                  let Icon: any;
+                  switch(social) {
+                    case 'linkedin': Icon = Linkedin; break;
+                    case 'github': Icon = Github; break;
+                    case 'facebook': Icon = Facebook; break;
+                    case 'instagram': Icon = Instagram; break;
+                    case 'whatsapp': Icon = WhatsAppIcon; break;
+                    default: return null;
+                  }
+
+                  return (
+                    <Link 
+                      key={social} 
+                      href={url} 
+                      target="_blank" 
+                      className="text-muted-foreground hover:text-primary transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Icon className="w-2.5 h-2.5" />
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           </GlassCard>
