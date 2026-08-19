@@ -18,7 +18,7 @@ import { GlassCard } from '@/components/shared/glass';
 
 /**
  * APN Readiness Mesh - High Fidelity Reconstruction
- * Refined spacing for high-density 9-node horizontal grid.
+ * Refined spacing for high-density 9-node horizontal grid with staggered animation.
  */
 
 const REQUIREMENTS = [
@@ -35,11 +35,11 @@ const REQUIREMENTS = [
 
 export function RequirementsShowcase() {
   return (
-    <section className="py-24 relative overflow-hidden" id="onboarding-mesh">
+    <section className="py-12 relative overflow-hidden" id="onboarding-mesh">
       <div className="max-w-[1440px] mx-auto px-6">
         
         {/* Header Node */}
-        <div className="text-center space-y-6 mb-24 animate-fade-in-up">
+        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
               WHAT WE NEED TO GET STARTED
            </h2>
@@ -48,45 +48,45 @@ export function RequirementsShowcase() {
            </p>
         </div>
 
-        {/* 9-Node Horizontal Mesh */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-6 md:gap-4">
+        {/* 9-Node Horizontal Mesh with Staggered Animation */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-4 md:gap-3">
           {REQUIREMENTS.map((item, idx) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.05, duration: 0.5 }}
-              viewport={{ once: true }}
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              whileInView={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ delay: idx * 0.1, duration: 0.5, ease: "easeOut" }}
+              viewport={{ once: true, margin: "-50px" }}
               className="relative"
             >
-              <GlassCard className="group p-8 h-full flex flex-col items-center justify-between text-center gap-10 rounded-[3rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl min-h-[200px]">
+              <GlassCard className="group p-6 h-full flex flex-col items-center justify-between text-center gap-8 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl min-h-[180px]">
                 
                 {/* ID Node */}
-                <span className="absolute top-6 left-8 text-[11px] font-black text-primary/30 uppercase select-none group-hover:text-primary transition-colors">
+                <span className="absolute top-4 left-6 text-[10px] font-black text-primary/30 uppercase select-none group-hover:text-primary transition-colors">
                   {item.id}
                 </span>
 
                 {/* Circular Icon Node */}
-                <div className="relative mt-6">
-                  <div className="w-16 h-16 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/5 group-hover:scale-110 group-hover:border-primary transition-all duration-500 shadow-inner">
-                    <item.icon className="w-7 h-7 text-primary" />
+                <div className="relative mt-4">
+                  <div className="w-14 h-14 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/5 group-hover:scale-110 group-hover:border-primary transition-all duration-500 shadow-inner">
+                    <item.icon className="w-6 h-6 text-primary" />
                   </div>
                   
                   {item.hasTarget && (
-                    <div className="absolute -top-3 -left-3 w-22 h-22 pointer-events-none scale-125">
-                       <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-primary" />
-                       <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-primary" />
-                       <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-primary" />
-                       <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-primary" />
+                    <div className="absolute -top-2 -left-2 w-18 h-18 pointer-events-none scale-125">
+                       <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-primary" />
+                       <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-primary" />
+                       <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-primary" />
+                       <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-primary" />
                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+                          <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse" />
                        </div>
                     </div>
                   )}
                 </div>
 
                 {/* Label Node */}
-                <h3 className="text-[10px] font-black italic uppercase tracking-wider text-foreground leading-tight px-1">
+                <h3 className="text-[9px] font-black italic uppercase tracking-wider text-foreground leading-tight px-1">
                   {item.title}
                 </h3>
               </GlassCard>
