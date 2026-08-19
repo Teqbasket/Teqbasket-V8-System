@@ -11,13 +11,12 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.2
+ * APN Pre-Footer CTA Section - RECALIBRATED v12.5
  * 
  * Orchestrates the "Ready to Innovate?" bar with absolute vertical density.
- * - Centered capsule geometry.
- * - Italic bold uppercase narrative.
+ * - Centered capsule geometry with expanded width (max-w-6xl).
+ * - Standard bold uppercase narrative (no italics).
  * - Optimized for ultra-small vertical length.
- * - Identity mesh and compliance terminus labels purged for maximum density.
  */
 export function ReadyToInnovate() {
   return (
@@ -27,7 +26,7 @@ export function ReadyToInnovate() {
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center">
         
         {/* THE COMMAND CAPSULE */}
-        <div className="max-w-5xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center group relative overflow-hidden">
+        <div className="max-w-6xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center group relative overflow-hidden">
           
           <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12 relative z-10">
             
@@ -43,7 +42,7 @@ export function ReadyToInnovate() {
 
               {/* 📝 NARRATIVE MESH */}
               <div className="text-center md:text-left space-y-0.5">
-                 <h2 className="text-2xl md:text-3xl font-black italic tracking-tight text-white leading-none uppercase font-headline">
+                 <h2 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-none uppercase font-headline">
                     Ready to Innovate?
                  </h2>
                  <p className="text-[9px] md:text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] opacity-40">
