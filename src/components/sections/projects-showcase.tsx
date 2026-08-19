@@ -13,16 +13,19 @@ import {
   GraduationCap, 
   Globe, 
   Calendar,
-  LayoutGrid
+  LayoutGrid,
+  ExternalLink,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Production Showcase Mesh - ULTRA-COMPACT v9.0
+ * APN Production Showcase Mesh - ULTRA-COMPACT v9.5
  * High-density grid spacing and card information hierarchy for minimal vertical length.
  * Optimized with 1/3 image and 2/3 content distribution.
+ * Dual Action Nodes: Live Preview & Full Details.
  */
 
 const FEATURED_PROJECTS = [
@@ -34,7 +37,8 @@ const FEATURED_PROJECTS = [
     desc: 'Modern car dealership website with high-fidelity inventory management and secure customer portals.',
     tech: ['JS', 'Node', 'SQL'],
     image: 'https://picsum.photos/seed/p1/600/400',
-    color: 'bg-blue-600'
+    color: 'bg-blue-600',
+    url: 'https://autodrive.apnwebworks.ca'
   },
   {
     id: '2',
@@ -44,7 +48,8 @@ const FEATURED_PROJECTS = [
     desc: 'Full-featured e-commerce store with secure payments and planetary-scale logistics synchronization.',
     tech: ['JS', 'Node', 'Stripe'],
     image: 'https://picsum.photos/seed/p2/600/400',
-    color: 'bg-purple-600'
+    color: 'bg-purple-600',
+    url: 'https://comfort.apnwebworks.ca'
   },
   {
     id: '3',
@@ -54,7 +59,8 @@ const FEATURED_PROJECTS = [
     desc: 'Custom ERP solution for enterprise management, human resources, and capital orchestration.',
     tech: ['JS', 'Node', 'MongoDB'],
     image: 'https://picsum.photos/seed/p3/600/400',
-    color: 'bg-green-600'
+    color: 'bg-green-600',
+    url: 'https://erp.apnwebworks.ca'
   },
   {
     id: '4',
@@ -64,7 +70,8 @@ const FEATURED_PROJECTS = [
     desc: 'Online courses and student tracking dashboard with real-time performance mesh integration.',
     tech: ['JS', 'Node', 'Firebase'],
     image: 'https://picsum.photos/seed/p4/600/400',
-    color: 'bg-blue-700'
+    color: 'bg-blue-700',
+    url: 'https://skillhub.apnwebworks.ca'
   }
 ];
 
@@ -142,10 +149,19 @@ export function ProjectsShowcase() {
                       ))}
                     </div>
 
-                    <div className="pt-0.5">
-                      <button className="flex items-center gap-2 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn">
-                        Explore Mission
-                        <ArrowRight className="w-3 h-3 group-hover:scale-110" />
+                    {/* Dual Action Nodes */}
+                    <div className="flex items-center gap-4 pt-1 border-t border-border/10">
+                      <a 
+                        href={project.url} 
+                        target="_blank" 
+                        className="flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:opacity-80 transition-all group/live"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 group-hover/live:scale-110 transition-transform" />
+                        Live Preview
+                      </a>
+                      <button className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-[8px] font-black uppercase tracking-widest transition-all group/details">
+                        See Full Details
+                        <ChevronRight className="w-2.5 h-2.5 group-hover/details:translate-x-0.5 transition-transform" />
                       </button>
                     </div>
                   </div>
