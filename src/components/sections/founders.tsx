@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -19,6 +20,7 @@ interface Founder {
   designation: string;
   bio: string;
   photoURL?: string;
+  status?: string;
   socialLinks?: {
     linkedin?: string;
     twitter?: string;
@@ -35,6 +37,7 @@ interface FoundersSectionProps {
  * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
  * 
  * Recalibrated to a high-density "Small Length / Cover" format.
+ * Includes conditional real-time presence indicators.
  */
 const DEFAULT_FOUNDERS: Founder[] = [
   {
@@ -43,6 +46,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & CFO',
     bio: 'Strategic financial orchestrator.',
     photoURL: 'https://picsum.photos/seed/prince/200/200',
+    status: 'offline',
     socialLinks: { linkedin: '#', github: '#' }
   },
   {
@@ -51,6 +55,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & CTO',
     bio: 'Lead architect of V8 technical cycles.',
     photoURL: 'https://picsum.photos/seed/jeeva/200/200',
+    status: 'offline',
     socialLinks: { linkedin: '#', github: '#' }
   },
   {
@@ -59,6 +64,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     designation: 'CO-FOUNDER & COO',
     bio: 'Zero-latency production delivery.',
     photoURL: 'https://picsum.photos/seed/nipun/200/200',
+    status: 'offline',
     socialLinks: { linkedin: '#', github: '#' }
   }
 ];
@@ -138,15 +144,17 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 </div>
               </div>
               
-              <div className="flex">
+              <div className="flex items-center justify-between">
                 <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.1em] px-1.5 py-0 h-auto rounded-md leading-none border-transparent", getRoleStyles(founder.designation))}>
                   {founder.designation}
                 </Badge>
-              </div>
-
-              <div className="flex items-center gap-1 mt-1 opacity-20 group-hover:opacity-60 transition-opacity">
-                 <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                 <span className="text-[6px] font-black uppercase tracking-widest text-muted-foreground">REGISTRY SYNCED</span>
+                
+                {/* Real-time Presence Node: Only show green dot if status is active */}
+                {founder.status === 'active' && (
+                  <div className="flex items-center mr-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
+                  </div>
+                )}
               </div>
             </div>
           </GlassCard>

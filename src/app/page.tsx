@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -24,12 +25,12 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 export default function Home() {
   const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
 
+  // Unified Identity Mesh Query - Fetching all public leadership to track presence in real-time
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
     [
       where('category', '==', 'leadership'), 
       where('isPublic', '==', true), 
-      where('status', '==', 'active'), 
       orderBy('displayOrder', 'asc')
     ]
   );
