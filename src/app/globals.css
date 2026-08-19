@@ -6,8 +6,8 @@
   :root {
     /* APN Brand Anchor Nodes (Constants) */
     --apn-navy: 212 82% 18%;   /* #082A52 */
-    --apn-cyan: 185 87% 35%;   /* Hardened for Light Mode Text Contrast */
-    --apn-lime: 75 74% 40%;    /* Hardened for Light Mode Text Contrast */
+    --apn-cyan: 186 86% 34%;   /* #0C92A1 - Primary Cyan */
+    --apn-lime: 69 83% 41%;    /* #A5BE12 - Primary Green */
 
     /* --- LIGHT MODE MESH (Premium Paper-Glass) --- */
     --background: 210 40% 98%;
@@ -53,7 +53,6 @@
 
   .dark {
     /* --- DARK MODE MESH (Premium Midnight Hybrid) --- */
-    /* Base Colors from Requirements: #050608, #090B0F */
     --background: 225 23% 2%;
     --foreground: 210 40% 98%;
     
@@ -63,7 +62,7 @@
     --secondary: 222 47% 6%;
     --secondary-foreground: 210 40% 98%;
 
-    --accent: 185 87% 55%;
+    --accent: 186 86% 55%;
     --accent-foreground: 222 47% 2%;
 
     --success: 142 70% 45%;
@@ -75,7 +74,7 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --info: 185 87% 55%;
+    --info: 186 86% 55%;
     --info-foreground: 222 47% 2%;
 
     --muted: 222 47% 10%;
@@ -83,7 +82,7 @@
 
     --border: 217 33% 12%;
     --input: 222 47% 10%;
-    --ring: 185 87% 55%;
+    --ring: 186 86% 55%;
 
     --card: 225 23% 3%;
     --card-foreground: 210 40% 98%;
@@ -102,17 +101,17 @@
   }
 
   .dark body {
-    /* Base Dark Background Implementation */
+    /* Base Dark Background Implementation with Primary Green and Cyan Mix */
     background-color: #050608;
     background-image: 
       /* Ultra-light Noise Overlay (< 3%) */
       url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E"),
-      /* Phase 1: Fixed Global Base Glows */
-      radial-gradient(at 0% 0%, hsla(75, 74%, 40%, 0.12) 0, transparent 60%),
-      radial-gradient(at 100% 0%, hsla(185, 87%, 34%, 0.12) 0, transparent 60%),
-      radial-gradient(at 0% 100%, hsla(185, 87%, 34%, 0.12) 0, transparent 60%),
-      radial-gradient(at 100% 100%, hsla(75, 74%, 40%, 0.12) 0, transparent 60%),
-      radial-gradient(at 50% 50%, hsla(185, 87%, 34%, 0.05) 0, transparent 70%);
+      /* Phase 1: Fixed Global Base Glows using exact HSL derived from #A5BE12 and #0C92A1 */
+      radial-gradient(at 0% 0%, hsla(69, 83%, 41%, 0.12) 0, transparent 60%),
+      radial-gradient(at 100% 0%, hsla(186, 86%, 34%, 0.12) 0, transparent 60%),
+      radial-gradient(at 0% 100%, hsla(186, 86%, 34%, 0.12) 0, transparent 60%),
+      radial-gradient(at 100% 100%, hsla(69, 83%, 41%, 0.12) 0, transparent 60%),
+      radial-gradient(at 50% 50%, hsla(186, 86%, 34%, 0.05) 0, transparent 70%);
     background-attachment: fixed;
   }
 
@@ -149,15 +148,15 @@
   }
   
   .liquid-mesh {
-    /* Premium Layered Ambient Animation Node */
+    /* Premium Layered Ambient Animation Node using exact hex-derived HSL values */
     position: absolute;
     inset: 0;
     z-index: -5;
     background-image: 
-      radial-gradient(at 10% 20%, hsla(75, 74%, 40%, 0.15) 0, transparent 50%),
-      radial-gradient(at 80% 10%, hsla(185, 87%, 34%, 0.15) 0, transparent 50%),
-      radial-gradient(at 90% 80%, hsla(185, 87%, 34%, 0.15) 0, transparent 50%),
-      radial-gradient(at 20% 90%, hsla(75, 74%, 40%, 0.15) 0, transparent 50%);
+      radial-gradient(at 10% 20%, hsla(69, 83%, 41%, 0.15) 0, transparent 50%),
+      radial-gradient(at 80% 10%, hsla(186, 86%, 34%, 0.15) 0, transparent 50%),
+      radial-gradient(at 90% 80%, hsla(186, 86%, 34%, 0.15) 0, transparent 50%),
+      radial-gradient(at 20% 90%, hsla(69, 83%, 41%, 0.15) 0, transparent 50%);
     @apply motion-safe:animate-liquid will-change-transform blur-[100px] opacity-60;
   }
 
