@@ -20,9 +20,9 @@ import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Production Showcase Mesh - COMPACT RECALIBRATION v8.6
+ * APN Production Showcase Mesh - COMPACT RECALIBRATION v8.7
  * High-density grid spacing and card information hierarchy for minimal vertical length.
- * Optimized for "Very Small Length" as per executive protocol.
+ * Fixed: Mobile image visibility node added via h-48 anchor.
  */
 
 const FEATURED_PROJECTS = [
@@ -98,8 +98,8 @@ export function ProjectsShowcase() {
               transition={{ delay: idx * 0.1, duration: 0.8 }}
             >
               <GlassCard className="group p-0 overflow-hidden flex flex-col sm:flex-row h-full bg-card/60 border-border/40 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-700 rounded-[2.5rem] min-h-[220px]">
-                {/* 🖼️ Left Side: Visual Area */}
-                <div className="relative w-full sm:w-2/5 aspect-[16/9] sm:aspect-auto overflow-hidden bg-secondary/50 shrink-0 border-r border-border/10">
+                {/* 🖼️ Left Side: Visual Area - Fixed h-48 for mobile visibility */}
+                <div className="relative w-full sm:w-2/5 h-48 sm:h-auto overflow-hidden bg-secondary/50 shrink-0 border-r border-border/10">
                   <Image 
                     src={project.image} 
                     alt={project.title} 
