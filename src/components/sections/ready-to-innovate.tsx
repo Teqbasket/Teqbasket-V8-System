@@ -11,14 +11,13 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.1
+ * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.2
  * 
- * Orchestrates the "Ready to Innovate?" bar with centered identity protection mesh.
+ * Orchestrates the "Ready to Innovate?" bar with absolute vertical density.
  * - Centered capsule geometry.
- * - Integrated security badge at top-center.
  * - Italic bold uppercase narrative.
  * - Optimized for ultra-small vertical length.
- * - Compliance terminus label purged for maximum density.
+ * - Identity mesh and compliance terminus labels purged for maximum density.
  */
 export function ReadyToInnovate() {
   return (
@@ -28,15 +27,9 @@ export function ReadyToInnovate() {
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center">
         
         {/* THE COMMAND CAPSULE */}
-        <div className="max-w-5xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center gap-4 group relative overflow-hidden">
+        <div className="max-w-5xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center group relative overflow-hidden">
           
-          {/* 🔐 INTEGRATED IDENTITY MESH: Centered Header */}
-          <div className="flex items-center justify-center gap-3 opacity-30 select-none animate-fade-in-up">
-             <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-             <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground">Identity Protected Mesh Handshake</span>
-          </div>
-
-          <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12">
+          <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12 relative z-10">
             
             <div className="flex items-center gap-6 md:gap-10 flex-1 justify-center md:justify-start">
               {/* 🛫 ICON NODE */}
