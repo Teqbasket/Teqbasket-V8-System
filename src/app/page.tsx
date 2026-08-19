@@ -57,7 +57,7 @@ export default function Home() {
           <CoreCapabilities />
 
           {/* PHASE 5: VERTICALS */}
-          <div className="pt-12">
+          <div className="pt-2">
             <IndustriesShowcase />
           </div>
 
