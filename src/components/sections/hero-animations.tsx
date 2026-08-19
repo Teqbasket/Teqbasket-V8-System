@@ -7,11 +7,11 @@ import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
 
 /**
- * APN HIGH-FIDELITY CANVAS ENGINE v8.8 - NO SIZE LIMIT
+ * APN HIGH-FIDELITY CANVAS ENGINE v8.9 - ITEM FOCUS RECALIBRATION
  * 
- * Orchestrates real-time technical visual nodes using hardware-accelerated 2D/3D projections.
- * Optimized for "Real View" aesthetics with high-density particle meshes.
- * Resize logic recalibrated to prioritize intensity-driven scale over container bounds.
+ * Recalibrated to implement the "Item-Only" visual mesh.
+ * Removed all internal background fills and atmospheric glows from individual drawing nodes.
+ * Refined the Global Telemetry Orb to strictly match high-fidelity technical references.
  */
 
 interface HeroAnimationProps {
@@ -280,7 +280,7 @@ function drawCustomCanvas(ctx: CanvasRenderingContext2D, w: number, h: number, t
 }
 
 // =========================================================================
-// REAL-VIEW DRAWING DEFS - REFINED FOR FIDELITY
+// REAL-VIEW DRAWING DEFS - REFINED FOR FIDELITY & ITEM-FOCUS
 // =========================================================================
 
 function drawNeuralSphere(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {
@@ -318,45 +318,53 @@ function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t
   const r = 200 * intensity;
   ctx.save();
   
-  // Atmosphere Glow
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
-  glow.addColorStop(0, `${COLORS.cyan}18`);
-  glow.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
+  // NOTE: Atmosphere background glow removed to implement "Item-Focus" visual mesh.
 
-  // High-Fidelity Vertical Lattice
-  ctx.strokeStyle = `${COLORS.cyan}55`;
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * Math.PI + t * 0.15;
+  // High-Fidelity Vertical Lattice (Longitude)
+  ctx.strokeStyle = `${COLORS.cyan}22`;
+  ctx.lineWidth = 0.6;
+  const lonCount = 12;
+  for (let i = 0; i < lonCount; i++) {
+    const angle = (i / lonCount) * Math.PI + t * 0.1;
     const curR = r * Math.sin(angle);
     ctx.beginPath();
     ctx.ellipse(cx, cy, Math.abs(curR), r, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Horizontal Handshake Mesh
+  // Horizontal Mesh (Latitude)
   ctx.strokeStyle = `${COLORS.cyan}22`;
-  for (let i = 0; i < 8; i++) {
-    const yOffset = (i / 8) * r * 2 - r;
-    const horizontalR = Math.sqrt(Math.pow(r, 2) - Math.pow(yOffset, 2));
+  const latCount = 14;
+  for (let i = 1; i < latCount; i++) {
+    const yRatio = (i / latCount) * 2 - 1;
+    const yOffset = yRatio * r;
+    const horizontalR = Math.sqrt(Math.max(0, Math.pow(r, 2) - Math.pow(yOffset, 2)));
     ctx.beginPath();
-    ctx.ellipse(cx, cy + yOffset, horizontalR, horizontalR * 0.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + yOffset, horizontalR, horizontalR * 0.1, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Dynamic Telemetry Nodes
-  for (let i = 0; i < 14; i++) {
-    const ang = t * 0.6 + i * (Math.PI / 7);
-    const bx = cx + Math.cos(ang) * r * 0.95;
-    const by = cy + Math.sin(ang * 0.4) * r * 0.8;
-    ctx.beginPath();
-    ctx.arc(bx, by, 4, 0, Math.PI * 2);
-    ctx.fillStyle = Math.sin(t * 3 + i) > 0 ? COLORS.lime : COLORS.cyan;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = ctx.fillStyle as string;
-    ctx.fill();
+  // Dynamic Telemetry Nodes (Dots) - Strictly following user reference
+  for (let i = 0; i < 20; i++) {
+    // Distribute nodes mostly on top and center for technical aesthetic
+    const lat = (i * 0.15) + (Math.PI * 0.1); 
+    const lon = (t * 0.4) + i * (Math.PI * 2 / 20); 
+    
+    const x = Math.sin(lat) * Math.cos(lon) * r;
+    const y = Math.cos(lat) * r;
+    const z = Math.sin(lat) * Math.sin(lon) * r;
+    
+    const px = cx + x;
+    const py = cy + y;
+    
+    // Only draw front half for realistic projection
+    if (z > -20) {
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 === 0 ? COLORS.lime : COLORS.cyan;
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -398,14 +406,7 @@ function drawV8Engine(ctx: CanvasRenderingContext2D, w: number, h: number, t: nu
   ctx.save();
   const p = 1 + Math.sin(t * 8) * 0.08;
   const r = 140 * intensity * p;
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.5);
-  grad.addColorStop(0, `${COLORS.cyan}44`);
-  grad.addColorStop(1, 'transparent');
-  ctx.fillStyle = grad;
-  ctx.globalAlpha = 0.3;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 2.5, 0, Math.PI * 2);
-  ctx.fill();
+  // NOTE: Background glow removed for Item-Focus mesh
   for (let i = 0; i < 8; i++) {
     const curR = (100 + i * 30) * intensity;
     ctx.lineWidth = 3;
@@ -827,7 +828,7 @@ function drawCircuitOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t
 }
 
 function drawGenericFallback(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
-  ctx.save(); ctx.fillStyle = COLORS.cyan; ctx.globalAlpha = 0.2;
+  ctx.save(); ctx.fillStyle = COLORS.cyan; ctx.globalAlpha = 0.1; // Reduced alpha for fallback
   ctx.beginPath(); ctx.arc(w / 2, h / 2, 120 + Math.sin(t) * 25, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }

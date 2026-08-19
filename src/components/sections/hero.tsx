@@ -10,11 +10,11 @@ import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - INFINITE SCALE RECALIBRATION
+ * APN Neural Hero Origin - ITEM FOCUS RECALIBRATION
  * 
  * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
- * Removed scale limits to allow "Real View" intensity to dictate visual footprint.
- * Visual Mesh: Absolute centered orchestration for zero-clipping at high intensity.
+ * Recalibrated for absolute visual isolation by removing ambient "overview" backgrounds.
+ * Focuses strictly on the core "item" (technical animation node).
  */
 interface HeroSectionProps {
   data?: any;
@@ -29,20 +29,11 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       aria-label="APN WebWorks Hero Origin"
     >
       
-      {/* --- PHASE 1: ATMOSPHERIC LIQUID MESH --- */}
-      <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none" aria-hidden="true">
-        <motion.div 
-          animate={{ 
-            translateX: [0, 40, 0], 
-            translateY: [0, -25, 0],
-            scale: [1, 1.05, 1],
-            opacity: [0.05, 0.1, 0.05]
-          }}
-          transition={{ duration: 40, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[10%] right-[5%] w-[70%] h-[80%] rounded-full bg-primary/5 dark:bg-primary/10 blur-[100px] md:blur-[150px] will-change-transform" 
-        />
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.04] to-white/[0.06] dark:via-white/[0.02] dark:to-white/[0.03]" />
-      </div>
+      {/* --- PHASE 1: BACKGROUND OVERVIEW PURGED --- */}
+      {/* 
+          Ambient blurred blobs and gradients have been forensicially removed 
+          to implement the requested "Item-Only" focus.
+      */}
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
@@ -96,7 +87,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             </div>
           </div>
 
-          {/* Right Column: Dynamic Visual Mesh (NO SIZE LIMIT) */}
+          {/* Right Column: Dynamic Visual Mesh (ITEM FOCUS) */}
           <div className="md:col-span-5 flex items-center justify-center md:justify-end min-h-[400px] md:min-h-[500px] relative mt-12 md:mt-0">
              <div className="absolute inset-0 flex items-center justify-center md:justify-end pointer-events-none">
                 <div className="w-[140%] h-[140%] md:w-[160%] md:h-[160%] flex items-center justify-center transition-all duration-700 will-change-transform">
