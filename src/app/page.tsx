@@ -80,10 +80,13 @@ export default function Home() {
             <ProjectsShowcase />
           </div>
 
-          {/* TERMINUS PHASE - PULLED UP TO FILL VACANT SPACE */}
-          <div className="pb-4">
+          {/* TERMINUS PHASE - ADJUSTED VERTICAL POSITIONING */}
+          <div className="mt-4 md:mt-8">
             <ReadyToInnovate />
           </div>
+
+          {/* FINAL BOTTOM SPACING */}
+          <div className="pb-4" />
         </div>
       </div>
     </PublicLayoutShell>
