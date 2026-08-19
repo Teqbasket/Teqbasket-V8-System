@@ -20,9 +20,9 @@ import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Production Showcase Mesh - COMPACT RECALIBRATION v8.7
+ * APN Production Showcase Mesh - ULTRA-COMPACT v9.0
  * High-density grid spacing and card information hierarchy for minimal vertical length.
- * Fixed: Mobile image visibility node added via h-48 anchor.
+ * Optimized with 1/3 image and 2/3 content distribution.
  */
 
 const FEATURED_PROJECTS = [
@@ -97,9 +97,9 @@ export function ProjectsShowcase() {
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1, duration: 0.8 }}
             >
-              <GlassCard className="group p-0 overflow-hidden flex flex-col sm:flex-row h-full bg-card/60 border-border/40 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-700 rounded-[2.5rem] min-h-[220px]">
-                {/* 🖼️ Left Side: Visual Area - Fixed h-48 for mobile visibility */}
-                <div className="relative w-full sm:w-2/5 h-48 sm:h-auto overflow-hidden bg-secondary/50 shrink-0 border-r border-border/10">
+              <GlassCard className="group p-0 overflow-hidden flex flex-col sm:flex-row h-full bg-card/60 border-border/40 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-700 rounded-[2rem] min-h-[160px]">
+                {/* 🖼️ Left Side: Visual Area - Ultra Compact Width */}
+                <div className="relative w-full sm:w-1/3 h-40 sm:h-auto overflow-hidden bg-secondary/50 shrink-0 border-r border-border/10">
                   <Image 
                     src={project.image} 
                     alt={project.title} 
@@ -108,34 +108,34 @@ export function ProjectsShowcase() {
                     data-ai-hint="project mockup"
                   />
                   
-                  {/* Category Badge */}
-                  <div className="absolute top-3 left-3 z-20">
-                    <Badge className={cn("px-2.5 py-1 rounded-lg border-none text-[7px] font-black uppercase tracking-widest text-white shadow-xl gap-2", project.color)}>
-                      <project.icon className="w-2.5 h-2.5" />
+                  {/* Category Badge - High Density */}
+                  <div className="absolute top-2 left-2 z-20">
+                    <Badge className={cn("px-2 py-0.5 rounded-lg border-none text-[6px] font-black uppercase tracking-widest text-white shadow-xl gap-1.5", project.color)}>
+                      <project.icon className="w-2 h-2" />
                       {project.category}
                     </Badge>
                   </div>
                 </div>
 
                 {/* 📝 Right Side: Information Mesh */}
-                <div className="w-full sm:w-3/5 p-5 md:p-6 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight font-headline">
+                <div className="w-full sm:w-2/3 p-4 md:p-5 flex flex-col justify-between">
+                  <div className="space-y-1">
+                    <h3 className="text-lg font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight font-headline">
                       {project.title}
                     </h3>
-                    <p className="text-[11px] md:text-xs font-medium text-muted-foreground leading-relaxed line-clamp-3 opacity-90">
+                    <p className="text-[10px] md:text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
                       {project.desc}
                     </p>
                   </div>
 
-                  <div className="space-y-4 pt-4 mt-auto">
+                  <div className="space-y-3 pt-3 mt-auto">
                     {/* Technology Ribbon */}
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1">
                       {project.tech.map((t) => (
                         <Badge 
                           key={t} 
                           variant="secondary" 
-                          className="bg-secondary/40 text-muted-foreground text-[7px] font-black uppercase tracking-widest border-border/30 px-2 py-0.5 rounded-md"
+                          className="bg-secondary/40 text-muted-foreground text-[6px] font-black uppercase tracking-widest border-border/30 px-1.5 py-0 rounded-md h-4"
                         >
                           {t}
                         </Badge>
@@ -143,8 +143,8 @@ export function ProjectsShowcase() {
                     </div>
 
                     <div className="pt-0.5">
-                      <button className="flex items-center gap-2 text-primary text-[9px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn">
-                        Explore Case Study
+                      <button className="flex items-center gap-2 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn">
+                        Explore Mission
                         <ArrowRight className="w-3 h-3 group-hover:scale-110" />
                       </button>
                     </div>
