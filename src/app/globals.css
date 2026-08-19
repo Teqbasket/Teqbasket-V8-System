@@ -52,14 +52,15 @@
   }
 
   .dark {
-    /* --- DARK MODE MESH (Midnight Slate Redesign) --- */
-    --background: 222 47% 2%;
+    /* --- DARK MODE MESH (Premium Midnight Hybrid) --- */
+    /* Base Colors from Requirements: #050608, #090B0F */
+    --background: 225 23% 2%;
     --foreground: 210 40% 98%;
     
     --primary: 212 82% 55%; 
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 222 47% 10%;
+    --secondary: 222 47% 6%;
     --secondary-foreground: 210 40% 98%;
 
     --accent: 185 87% 55%;
@@ -77,19 +78,19 @@
     --info: 185 87% 55%;
     --info-foreground: 222 47% 2%;
 
-    --muted: 222 47% 14%;
+    --muted: 222 47% 10%;
     --muted-foreground: 215 15% 65%;
 
-    --border: 217 33% 18%;
-    --input: 222 47% 15%;
+    --border: 217 33% 12%;
+    --input: 222 47% 10%;
     --ring: 185 87% 55%;
 
-    --card: 222 47% 6%;
+    --card: 225 23% 3%;
     --card-foreground: 210 40% 98%;
 
-    --glass-bg: 222 47% 4% / 0.85;
-    --glass-border: 222 47% 25% / 0.4;
-    --glass-shadow: 0 0% 0% / 0.8;
+    --glass-bg: 225 23% 3% / 0.7;
+    --glass-border: 225 23% 25% / 0.3;
+    --glass-shadow: 0 0% 0% / 0.9;
   }
 }
 
@@ -98,16 +99,21 @@
   
   body { 
     @apply bg-background text-foreground font-sans antialiased leading-relaxed selection:bg-primary/20 transition-colors duration-500;
-    background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.04) 0, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.02) 0, transparent 50%);
   }
 
   .dark body {
+    /* Base Dark Background Implementation */
+    background-color: #050608;
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.15) 0, transparent 60%),
-      radial-gradient(at 100% 100%, hsla(var(--apn-cyan), 0.05) 0, transparent 50%),
-      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L30 30' stroke='%23ffffff' stroke-opacity='0.02' stroke-width='1'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23ffffff' fill-opacity='0.02'/%3E%3C/svg%3E");
+      /* Ultra-light Noise Overlay (< 3%) */
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E"),
+      /* Phase 1: Fixed Global Base Glows */
+      radial-gradient(at 0% 0%, hsla(75, 74%, 40%, 0.12) 0, transparent 60%),
+      radial-gradient(at 100% 0%, hsla(185, 87%, 34%, 0.12) 0, transparent 60%),
+      radial-gradient(at 0% 100%, hsla(185, 87%, 34%, 0.12) 0, transparent 60%),
+      radial-gradient(at 100% 100%, hsla(75, 74%, 40%, 0.12) 0, transparent 60%),
+      radial-gradient(at 50% 50%, hsla(185, 87%, 34%, 0.05) 0, transparent 70%);
+    background-attachment: fixed;
   }
 
   a {
@@ -139,22 +145,20 @@
 @layer utilities {
   .glass-card {
     background-color: hsl(var(--glass-bg));
-    @apply backdrop-blur-xl border border-[hsl(var(--glass-border))] shadow-2xl;
+    @apply backdrop-blur-3xl border border-[hsl(var(--glass-border))] shadow-2xl;
   }
   
   .liquid-mesh {
+    /* Premium Layered Ambient Animation Node */
+    position: absolute;
+    inset: 0;
+    z-index: -5;
     background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.08) 0, transparent 60%),
-      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.05) 0, transparent 60%),
-      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.05) 0, transparent 60%);
-    @apply motion-safe:animate-liquid will-change-transform;
-  }
-
-  .dark .liquid-mesh {
-    background-image: 
-      radial-gradient(at 0% 0%, hsla(var(--apn-navy), 0.2) 0, transparent 60%),
-      radial-gradient(at 50% 0%, hsla(var(--apn-cyan), 0.15) 0, transparent 60%),
-      radial-gradient(at 100% 0%, hsla(var(--apn-lime), 0.15) 0, transparent 60%);
+      radial-gradient(at 10% 20%, hsla(75, 74%, 40%, 0.15) 0, transparent 50%),
+      radial-gradient(at 80% 10%, hsla(185, 87%, 34%, 0.15) 0, transparent 50%),
+      radial-gradient(at 90% 80%, hsla(185, 87%, 34%, 0.15) 0, transparent 50%),
+      radial-gradient(at 20% 90%, hsla(75, 74%, 40%, 0.15) 0, transparent 50%);
+    @apply motion-safe:animate-liquid will-change-transform blur-[100px] opacity-60;
   }
 
   .text-gradient {

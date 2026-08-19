@@ -99,9 +99,14 @@ export default {
         },
         'liquid': {
           '0%': { transform: 'translate3d(0, 0, 0) scale(1)' },
-          '33%': { transform: 'translate3d(5px, -5px, 0) scale(1.02)' },
-          '66%': { transform: 'translate3d(-5px, 5px, 0) scale(0.98)' },
+          '33%': { transform: 'translate3d(10px, -10px, 0) scale(1.05)' },
+          '66%': { transform: 'translate3d(-10px, 10px, 0) scale(0.95)' },
           '100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+        },
+        'ambient-drift': {
+          '0%': { transform: 'translate3d(0, 0, 0)' },
+          '50%': { transform: 'translate3d(2%, -2%, 0)' },
+          '100%': { transform: 'translate3d(0, 0, 0)' },
         },
         'shine-pass': {
           '0%': { transform: 'translate3d(-100%, 0, 0) skewX(-20deg)', opacity: '0' },
@@ -119,7 +124,8 @@ export default {
         'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
         'fade-out-down': 'fade-out-down 0.3s ease-in forwards',
         'scale-in': 'scale-in 0.2s ease-out forwards',
-        'liquid': 'liquid 25s ease-in-out infinite',
+        'liquid': 'liquid 35s ease-in-out infinite',
+        'ambient-drift': 'ambient-drift 40s ease-in-out infinite',
         'shine-pass': 'shine-pass 12s ease-in-out infinite',
         'gradient-text': 'gradient-text 10s linear infinite',
       },

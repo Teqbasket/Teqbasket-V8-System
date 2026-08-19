@@ -23,15 +23,15 @@ export const GlassSurface = React.forwardRef<HTMLDivElement, GlassProps>(
   ({ className, intensity = 'medium', accent = 'none', ...props }, ref) => {
     const intensityMap = {
       low: "bg-background/20 backdrop-blur-md",
-      medium: "bg-background/50 backdrop-blur-xl border-white/10", 
-      high: "bg-background/80 backdrop-blur-2xl border-white/20", 
+      medium: "bg-background/40 backdrop-blur-2xl border-white/5 dark:border-white/10", 
+      high: "bg-background/60 backdrop-blur-3xl border-white/10 dark:border-white/15", 
     };
 
     const accentMap = {
-      none: "border-border shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)]",
-      cyan: "border-accent/40 shadow-[0_0_40px_rgba(var(--apn-cyan),0.1)]",
-      lime: "border-success/40 shadow-[0_0_40px_rgba(var(--apn-lime),0.1)]",
-      navy: "border-primary/40 shadow-[0_0_40px_rgba(var(--apn-navy),0.1)]",
+      none: "border-border shadow-[0_20px_50px_rgba(0,0,0,0.03)] dark:shadow-[0_40px_100px_rgba(0,0,0,0.6)]",
+      cyan: "border-accent/30 shadow-[0_0_40px_rgba(var(--apn-cyan),0.08)]",
+      lime: "border-success/30 shadow-[0_0_40px_rgba(var(--apn-lime),0.08)]",
+      navy: "border-primary/30 shadow-[0_0_40px_rgba(var(--apn-navy),0.08)]",
     };
 
     return (
@@ -63,7 +63,7 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassProps>(
       accent={accent}
       className={cn(
         "p-8 md:p-12 shadow-2xl hover:shadow-3xl hover:border-primary/40 transition-all duration-700 relative overflow-hidden",
-        "before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/10 before:to-transparent before:pointer-events-none",
+        "before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/5 before:to-transparent before:pointer-events-none before:opacity-0 hover:before:opacity-100 before:transition-opacity",
         className
       )}
       {...props}
@@ -81,7 +81,7 @@ export const GlassPanel = React.forwardRef<HTMLDivElement, GlassProps>(
     <div
       ref={ref}
       className={cn(
-        "bg-card/60 dark:bg-black/60 backdrop-blur-3xl border-r border-border shadow-2xl",
+        "bg-card/40 dark:bg-black/40 backdrop-blur-3xl border-r border-border/50 shadow-2xl",
         "motion-reduce:backdrop-blur-none transition-all duration-500",
         className
       )}
@@ -100,9 +100,9 @@ export const GlassNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <header
       ref={ref}
       className={cn(
-        "sticky top-0 z-[100] w-full bg-background/70 backdrop-blur-2xl border-b border-border px-6 py-5",
+        "sticky top-0 z-[100] w-full bg-background/60 backdrop-blur-2xl border-b border-border/40 px-6 py-5",
         "motion-reduce:backdrop-blur-none transition-all duration-500",
-        "before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/30 before:to-transparent",
+        "before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
         className
       )}
       {...props}
@@ -121,7 +121,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLA
       ref={ref}
       className={cn(
         "inline-flex items-center justify-center rounded-2xl px-8 py-4",
-        "bg-white/10 dark:bg-white/5 border-2 border-white/20 dark:border-white/15 backdrop-blur-xl",
+        "bg-white/5 dark:bg-white/5 border-2 border-white/10 dark:border-white/10 backdrop-blur-xl",
         "text-[10px] font-black uppercase tracking-[0.2em] text-foreground",
         "hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-2xl hover:shadow-primary/30",
         "active:scale-[0.97] transition-all duration-500 shadow-xl",
