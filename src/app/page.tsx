@@ -64,7 +64,7 @@ export default function Home() {
           {/* PHASE 6: READINESS MESH */}
           <RequirementsShowcase />
 
-          {/* PHASE 7: STRATEGIC PARTNERS - PULLED UP FURTHER TO FILL VACANT SPACE */}
+          {/* PHASE 7: STRATEGIC PARTNERS */}
           <div className="-mt-32 md:-mt-48 z-20">
             <PartnerMarquee />
           </div>
@@ -75,8 +75,10 @@ export default function Home() {
           {/* PHASE 9: INTELLIGENCE */}
           <AssistantOrbit config={assistantData as any} services={services} />
 
-          {/* PHASE 10: PRODUCTION SHOWCASE */}
-          <ProjectsShowcase />
+          {/* PHASE 10: PRODUCTION SHOWCASE - PULLED UP TO FILL VACANT SPACE */}
+          <div className="-mt-12 md:-mt-20">
+            <ProjectsShowcase />
+          </div>
         </div>
 
         {/* TERMINUS PHASE */}
