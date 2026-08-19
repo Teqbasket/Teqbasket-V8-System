@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -36,7 +35,7 @@ interface FoundersSectionProps {
 /**
  * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
  * 
- * Recalibrated to a high-density "Small Length / Cover" format.
+ * Recalibrated to a high-density "Small Length / Cover" format with larger avatars.
  * Includes conditional real-time presence indicators.
  */
 const DEFAULT_FOUNDERS: Founder[] = [
@@ -112,9 +111,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
               <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
 
-              <Avatar className="h-11 w-11 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
+              <Avatar className="h-14 w-14 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                <AvatarFallback className="font-black text-[10px] uppercase bg-primary/10 text-primary">
+                <AvatarFallback className="font-black text-[12px] uppercase bg-primary/10 text-primary">
                   {founder.name?.charAt(0) || '?'}
                 </AvatarFallback>
               </Avatar>
