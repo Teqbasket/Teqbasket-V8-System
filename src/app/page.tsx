@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -14,6 +13,7 @@ import { RequirementsShowcase } from '@/components/sections/requirements-showcas
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { AssistantOrbit } from '@/components/sections/assistant-orbit';
+import { PricingMode } from '@/types/domain';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 
@@ -49,7 +49,7 @@ export default function Home() {
           <ToolsMarquee />
         </div>
 
-        <div className="space-y-24 md:space-y-32 mt-24 md:mt-32">
+        <div className="space-y-24 md:space-y-32 mt-12 md:mt-16">
           {/* PHASE 3: MISSION MILESTONES */}
           <StatsBar />
 
