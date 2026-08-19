@@ -65,7 +65,7 @@ export default function Home() {
           <RequirementsShowcase />
 
           {/* PHASE 7: STRATEGIC PARTNERS - PULLED UP FURTHER TO FILL VACANT SPACE */}
-          <div className="-mt-16 md:-mt-24 z-20">
+          <div className="-mt-32 md:-mt-48 z-20">
             <PartnerMarquee />
           </div>
 
