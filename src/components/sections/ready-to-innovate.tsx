@@ -6,13 +6,12 @@ import {
   ArrowRight,
   User,
   Send,
-  LayoutGrid,
   ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - IMAGE MATCHED v8.9
+ * APN Pre-Footer CTA Section - IMAGE MATCHED v9.0
  * High-fidelity "Ready to Innovate" gateway with footer-style dark mesh.
  * Centered layout with high-density vertical profile.
  */
@@ -23,15 +22,6 @@ export function ReadyToInnovate() {
       
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center gap-6">
         
-        {/* Top Centered Gateway - VIEW ALL PROJECTS */}
-        <Link href="/dashboard" className="animate-fade-in-up">
-           <button className="inline-flex items-center gap-3 px-8 py-3 bg-[#1e7c4a] hover:bg-[#166534] text-white rounded-full text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all group border border-white/10">
-              <LayoutGrid className="w-4 h-4" />
-              View All Projects
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-           </button>
-        </Link>
-
         {/* The Main Command Bar - IMAGE STYLE */}
         <div className="w-full bg-[#05162d] border border-white/10 rounded-full md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.4)] p-4 md:p-5 flex flex-col md:flex-row items-center justify-between gap-6 group relative overflow-hidden min-h-[90px]">
           {/* Subtle Atmosphere */}
