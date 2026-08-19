@@ -97,7 +97,7 @@ export function CoreCapabilities() {
            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em]">
               INNOVATION HUB
            </div>
-           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
               CORE CAPABILITIES
            </h2>
         </div>

@@ -40,7 +40,7 @@ export function RequirementsShowcase() {
         
         {/* Header Node */}
         <div className="text-center space-y-4 mb-16 animate-fade-in-up">
-           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black italic tracking-tighter text-foreground uppercase leading-none font-headline">
+           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
               WHAT WE NEED TO GET STARTED
            </h2>
            <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.4em] text-muted-foreground opacity-80">
@@ -86,7 +86,7 @@ export function RequirementsShowcase() {
                 </div>
 
                 {/* Label Node */}
-                <h3 className="text-[9px] font-black italic uppercase tracking-wider text-foreground leading-tight px-1">
+                <h3 className="text-[9px] font-black uppercase tracking-wider text-foreground leading-tight px-1">
                   {item.title}
                 </h3>
               </GlassCard>

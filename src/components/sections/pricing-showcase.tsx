@@ -141,7 +141,7 @@ export function PricingShowcase() {
            <div className="inline-flex items-center gap-3 px-4 py-2 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.35em] mb-2">
               <CreditCard className="w-4 h-4 text-primary" /> Capital Mesh Protocol
            </div>
-           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline">
+           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
               WEBSITE PACKAGES
            </h2>
            <p className="text-[10px] md:text-sm font-bold uppercase tracking-[0.25em] text-muted-foreground max-w-xl mx-auto opacity-70">

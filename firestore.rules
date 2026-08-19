@@ -37,8 +37,7 @@ service cloud.firestore {
     }
 
     match /staff_members/{userId} {
-      allow get: if isSignedIn(); // Individual member resolution for mentions/team cards
-      allow list: if isSignedIn(); // Directory listing for internal collaboration
+      allow read: if true; // Allowed for public discovery of team/founders
       allow write: if isAdmin() || isOwner(userId);
     }
 

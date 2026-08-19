@@ -159,6 +159,7 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-foreground via-apn-cyan to-apn-lime animate-gradient-text;
+    background-size: 300% auto;
   }
 
   .animate-shine-pass {
@@ -177,4 +178,10 @@
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
   @apply bg-primary/20 rounded-full hover:bg-primary/40 transition-colors;
+}
+
+@keyframes gradient-text {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
