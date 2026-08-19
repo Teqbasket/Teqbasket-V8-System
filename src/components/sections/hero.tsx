@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
  * 
  * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
  * Recalibrated to 700px fixed height with standardized max-w-7xl content alignment.
+ * Alignment Mesh: Synchronized px-6 with other sections.
  */
 interface HeroSectionProps {
   data?: any;
@@ -24,7 +25,7 @@ interface HeroSectionProps {
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section 
-      className="relative h-[700px] pt-16 pb-8 px-4 sm:px-6 flex flex-col items-center justify-center overflow-hidden"
+      className="relative h-[700px] pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden"
       aria-label="APN WebWorks Hero Origin"
     >
       
@@ -44,7 +45,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       </div>
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-between relative z-10">
+      <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
           {/* Left Column: Mission Narrative */}
