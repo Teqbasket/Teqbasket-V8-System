@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -48,19 +47,7 @@ export function AssistantOrbit({ config, services }: AssistantOrbitProps) {
   }, [services]);
 
   return (
-    <section className="py-32 relative overflow-hidden flex flex-col items-center">
-      <div className="max-w-7xl mx-auto px-6 text-center space-y-4 mb-20 z-10">
-         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.3em]">
-            <Bot className="w-3 h-3" /> APN Core Intelligence
-         </div>
-         <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-gradient leading-none">
-            {config?.title || "Your Technical Ally."}
-         </h2>
-         <p className="text-muted-foreground font-medium max-w-xl mx-auto">
-            {config?.subtitle || "Orchestrating a planetary mesh of elite services to stabilize your digital empire."}
-         </p>
-      </div>
-
+    <section className="py-16 relative overflow-hidden flex flex-col items-center">
       <div className="relative w-full h-[600px] flex items-center justify-center">
         {/* Background Radial Glow */}
         <div className="absolute inset-0 bg-primary/5 rounded-full blur-[120px] scale-75 opacity-40 -z-10" />
