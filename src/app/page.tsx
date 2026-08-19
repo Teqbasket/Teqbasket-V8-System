@@ -64,8 +64,8 @@ export default function Home() {
           {/* PHASE 6: READINESS MESH */}
           <RequirementsShowcase />
 
-          {/* PHASE 7: STRATEGIC PARTNERS - PULLED UP TO FILL VACANT SPACE */}
-          <div className="-mt-8 md:-mt-12">
+          {/* PHASE 7: STRATEGIC PARTNERS - PULLED UP FURTHER TO FILL VACANT SPACE */}
+          <div className="-mt-16 md:-mt-24 z-20">
             <PartnerMarquee />
           </div>
 
