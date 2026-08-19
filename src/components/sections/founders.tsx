@@ -35,8 +35,8 @@ interface FoundersSectionProps {
 /**
  * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
  * 
- * Recalibrated to a high-density "Small Length / Cover" format with larger avatars.
- * Includes conditional real-time presence indicators.
+ * Recalibrated to a high-density "Small Length / Cover" format.
+ * Identity photos promoted to h-16 (64px) for enhanced presence within 72px card.
  */
 const DEFAULT_FOUNDERS: Founder[] = [
   {
@@ -103,15 +103,15 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
           className="w-full"
         >
           <GlassCard className={cn(
-            "group p-2 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[72px]",
+            "group p-1 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[72px]",
             "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
           )}>
-            {/* 👤 IDENTITY PHOTO NODE WITH ENERGY RING */}
+            {/* 👤 IDENTITY PHOTO NODE WITH ENERGY RING - Enlarged to h-16 */}
             <div className="relative shrink-0 flex items-center justify-center p-0.5" aria-hidden="true">
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
               <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
 
-              <Avatar className="h-14 w-14 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
+              <Avatar className="h-16 w-16 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
                 <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                 <AvatarFallback className="font-black text-[12px] uppercase bg-primary/10 text-primary">
                   {founder.name?.charAt(0) || '?'}
@@ -119,7 +119,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               </Avatar>
             </div>
             
-            <div className="flex-1 space-y-0.5 min-w-0">
+            <div className="flex-1 space-y-0.5 min-w-0 pr-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
                   {founder.name}
@@ -148,7 +148,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                   {founder.designation}
                 </Badge>
                 
-                {/* Real-time Presence Node: Only show green dot if status is active */}
+                {/* Real-time Presence Node */}
                 {founder.status === 'active' && (
                   <div className="flex items-center mr-1">
                     <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
