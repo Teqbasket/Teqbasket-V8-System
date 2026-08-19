@@ -30,6 +30,7 @@ export default function SystemDetailPage() {
     [
       where('slug', '==', slug),
       where('status', '==', 'published'),
+      where('category', '==', 'SYSTEM'),
       limit(1)
     ]
   );

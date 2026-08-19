@@ -121,103 +121,6 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
 ];
 
-const CURRENCY_OPTIONS = [
-  { value: 'USD', label: 'US Dollar ($)' },
-  { value: 'CAD', label: 'CA Dollar ($)' },
-  { value: 'EUR', label: 'Euro (€)' },
-  { value: 'GBP', label: 'Pound (£)' },
-  { value: 'INR', label: 'Indian Rupee (₹)' },
-  { value: 'LKR', label: 'Sri Lankan Rupee (Rs)' },
-];
-
-const COUNTRY_OVERRIDE_LIST = [
-  { label: 'Canada', currency: 'CAD', key: 'CA' },
-  { label: 'United States', currency: 'USD', key: 'US' },
-  { label: 'United Kingdom', currency: 'GBP', key: 'GB' },
-  { label: 'India', currency: 'INR', key: 'IN' },
-  { label: 'Sri Lanka', currency: 'LKR', key: 'LK' }
-];
-
-/**
- * APN Pricing Simulation Hub
- */
-function PricingSimulationNode({ 
-  basePrice, 
-  baseCurrency, 
-  pricingMode, 
-  countryPrices 
-}: { 
-  basePrice: number; 
-  baseCurrency: string; 
-  pricingMode: PricingMode; 
-  countryPrices: Record<string, string>;
-}) {
-  const [simCountry, setSimCountry] = useState('US');
-  const [simCurrency, setSimCurrency] = useState('USD');
-
-  const resolved = usePriceResolver(
-    basePrice, 
-    baseCurrency, 
-    pricingMode, 
-    countryPrices, 
-    { simulateCountry: simCountry, simulateCurrency: simCurrency }
-  );
-
-  const handleCountryChange = (countryKey: string) => {
-    setSimCountry(countryKey);
-    const targetCurr = COUNTRY_OVERRIDE_LIST.find(c => c.key === countryKey)?.currency || 'USD';
-    setSimCurrency(targetCurr);
-  };
-
-  return (
-    <div className="space-y-6">
-       <div className="flex items-center justify-between px-1">
-          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-             <MonitorCheck className="w-4 h-4" /> Global Propagation Simulation
-          </h4>
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 uppercase font-black text-[8px]">Simulation Mesh</Badge>
-       </div>
-
-       <div className="p-8 bg-background border border-border/50 rounded-[2rem] shadow-2xl flex flex-col md:flex-row items-center gap-10">
-          <div className="space-y-4 flex-1">
-             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mock Visitor Origin</Label>
-             <Select value={simCountry} onValueChange={handleCountryChange}>
-                <SelectTrigger className="h-12 rounded-2xl bg-secondary/10 border-transparent">
-                   <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                   {COUNTRY_OVERRIDE_LIST.map(loc => (
-                     <SelectItem key={loc.key} value={loc.key}>{loc.label} ({loc.currency})</SelectItem>
-                   ))}
-                </SelectContent>
-             </Select>
-          </div>
-
-          <div className="w-full md:w-auto min-w-[240px] p-8 bg-secondary/5 rounded-[2rem] border border-border/40 flex flex-col items-center justify-center text-center space-y-4">
-             {resolved.isLoading ? (
-               <Loader2 className="w-8 h-8 animate-spin text-primary opacity-20" />
-             ) : (
-               <>
-                  <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary/60">Resolved Production Price</p>
-                  <div className="flex items-baseline gap-2">
-                     <span className="text-4xl font-black tracking-tighter">
-                        {resolved.symbol}{resolved.amount.toLocaleString()}
-                     </span>
-                     <span className="text-xs font-black uppercase text-muted-foreground">{resolved.currency}</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-2">
-                    <Badge variant={resolved.isFallback ? "outline" : "success"} className="text-[8px] px-3 py-1 font-black">
-                      {resolved.isFallback ? 'REGISTRY FALLBACK' : 'VALIDATED OVERRIDE'}
-                    </Badge>
-                  </div>
-               </>
-             )}
-          </div>
-       </div>
-    </div>
-  );
-}
-
 export default function CMSArchitect() {
   const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
   const { toast } = useToast();
@@ -227,7 +130,6 @@ export default function CMSArchitect() {
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
   
   const [form, setForm] = useState({
@@ -237,7 +139,6 @@ export default function CMSArchitect() {
   });
 
   const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content');
-  const { data: staffMembers } = useQueryMesh<any>('staff_members');
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   const [heroForm, setHeroForm] = useState({
@@ -272,15 +173,6 @@ export default function CMSArchitect() {
     }
   }, [heroDoc]);
 
-  const selectedAnimationConfig = useMemo(() => 
-    HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset), 
-    [heroForm.animationPreset]
-  );
-
-  const filteredNodes = useMemo(() => {
-    return allNodes.filter(n => n.category === activeTab && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
-  }, [allNodes, activeTab, searchQuery]);
-
   const handleSaveHero = async () => {
     if (!user) return;
     setIsProcessing('hero');
@@ -305,7 +197,8 @@ export default function CMSArchitect() {
     } else {
       setSelectedNode(null);
       setForm({ 
-        title: '', slug: '', description: '', category: (activeTab === 'HERO' || activeTab === 'TEAM' ) ? 'SYSTEM' : activeTab as ManagedCategory, 
+        title: '', slug: '', description: '', 
+        category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'ASSISTANT' || activeTab === 'FOOTER') ? 'SYSTEM' : activeTab as ManagedCategory, 
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {}
       });
@@ -422,9 +315,9 @@ export default function CMSArchitect() {
                             <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
                           </h4>
                           <div className="flex gap-2">
-                             {selectedAnimationConfig?.supportsLogo && <Badge variant="outline" className="text-[7px] font-black bg-primary/5 border-primary/20">LOGO READY</Badge>}
-                             {selectedAnimationConfig?.supportsParticles && <Badge variant="outline" className="text-[7px] font-black bg-accent/5 border-accent/20">PARTICLES</Badge>}
-                             {selectedAnimationConfig?.supportsGlow && <Badge variant="outline" className="text-[7px] font-black bg-apn-lime/5 border-apn-lime/20">GLOW READY</Badge>}
+                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsLogo && <Badge variant="outline" className="text-[7px] font-black bg-primary/5 border-primary/20">LOGO READY</Badge>}
+                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsParticles && <Badge variant="outline" className="text-[7px] font-black bg-accent/5 border-accent/20">PARTICLES</Badge>}
+                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsGlow && <Badge variant="outline" className="text-[7px] font-black bg-apn-lime/5 border-apn-lime/20">GLOW READY</Badge>}
                           </div>
                        </div>
                        
@@ -455,16 +348,11 @@ export default function CMSArchitect() {
                                </div>
                             </div>
                             <Textarea 
-                              placeholder="// Arguments: ctx, w, h, t, intensity, COLORS&#10;ctx.fillStyle = COLORS.cyan;&#10;ctx.fillRect(w/2, h/2, 50, 50);" 
+                              placeholder="// Arguments: ctx, w, h, t, intensity, COLORS" 
                               className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20 leading-relaxed"
                               value={heroForm.customCanvasCode}
                               onChange={e => setHeroForm({...heroForm, customCanvasCode: e.target.value})}
                             />
-                            <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
-                               <p className="text-[9px] font-medium text-muted-foreground leading-relaxed italic">
-                                  Scoped parameters: <span className="text-primary font-bold">ctx</span> (Canvas2D), <span className="text-primary font-bold">w/h</span> (Viewport), <span className="text-primary font-bold">t</span> (Temporal Delta), <span className="text-primary font-bold">intensity</span> (User Scale), <span className="text-primary font-bold">COLORS</span> (Brand Triad).
-                               </p>
-                            </div>
                          </div>
                        )}
                        
@@ -535,45 +423,50 @@ export default function CMSArchitect() {
            </div>
         </TabsContent>
 
-        {/* Dynamic Category List */}
-        <TabsContent value={activeTab} className="animate-fade-in-up">
-           {loadingNodes ? (
-             <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-           ) : filteredNodes.length === 0 ? (
-             <EmptyState icon={Layout} title="Registry Quiescent" description={`No nodes initialized for ${activeTab}.`} />
-           ) : (
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-               {filteredNodes.map(node => (
-                 <Card key={node.id} className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden">
-                    <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between space-y-0">
-                       <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
-                          {node.image ? (
-                            <Image src={node.image} alt="" width={32} height={32} className="object-contain" />
-                          ) : <FileText className="w-6 h-6 text-primary" />}
-                       </div>
-                       <StatusIndicator status={node.status} label={node.status} />
-                    </CardHeader>
-                    <CardContent className="p-8 pt-0 space-y-6">
-                       <div className="space-y-1">
-                          <h3 className="text-xl font-black truncate">{node.title}</h3>
-                          <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
-                       </div>
-                       <div className="flex justify-between items-center pt-6 border-t border-border/10">
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
-                             <Edit3 className="w-3.5 h-3.5" /> Edit
-                          </Button>
-                          <Link href={`/dashboard/cms/editor/${node.id}`}>
-                             <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
-                                <Code className="w-3.5 h-3.5" /> Architect
-                             </Button>
-                          </Link>
-                       </div>
-                    </CardContent>
-                 </Card>
-               ))}
-             </div>
-           )}
-        </TabsContent>
+        {CMS_CATEGORIES.map(cat => {
+          const catNodes = allNodes.filter(n => n.category === cat.id && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
+          
+          return (
+            <TabsContent key={cat.id} value={cat.id} className="animate-fade-in-up">
+              {loadingNodes ? (
+                <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+              ) : catNodes.length === 0 ? (
+                <EmptyState icon={Layout} title="Registry Quiescent" description={`No nodes initialized for ${cat.label}.`} />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {catNodes.map(node => (
+                    <Card key={node.id} className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden">
+                        <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between space-y-0">
+                          <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
+                              {node.image ? (
+                                <Image src={node.image} alt="" width={32} height={32} className="object-contain" />
+                              ) : <FileText className="w-6 h-6 text-primary" />}
+                          </div>
+                          <StatusIndicator status={node.status} label={node.status} />
+                        </CardHeader>
+                        <CardContent className="p-8 pt-0 space-y-6">
+                          <div className="space-y-1">
+                              <h3 className="text-xl font-black truncate">{node.title}</h3>
+                              <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                          </div>
+                          <div className="flex justify-between items-center pt-6 border-t border-border/10">
+                              <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
+                                <Edit3 className="w-3.5 h-3.5" /> Edit
+                              </Button>
+                              <Link href={`/dashboard/cms/editor/${node.id}`}>
+                                <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
+                                    <Code className="w-3.5 h-3.5" /> Architect
+                                </Button>
+                              </Link>
+                          </div>
+                        </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          );
+        })}
       </Tabs>
 
       {/* Node Architect Dialog */}
@@ -624,7 +517,6 @@ export default function CMSArchitect() {
                 </div>
              </div>
 
-             {/* IMAGE / LOGO UPLOAD MESH */}
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                    <ImageIcon className="w-4 h-4" /> Technical Asset (Logo)
@@ -664,7 +556,6 @@ export default function CMSArchitect() {
                 </div>
              </div>
 
-             {/* SEO CONFIGURATION MESH */}
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Discovery Optimization (SEO)</h4>
                 <div className="space-y-6">
