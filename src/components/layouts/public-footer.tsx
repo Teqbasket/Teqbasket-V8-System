@@ -142,13 +142,6 @@ export function PublicFooter() {
                 </div>
               </div>
             </div>
-            
-            <Link href="/bookings/new">
-               <div className="p-4 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/20 flex items-center justify-between hover:bg-primary/10 dark:hover:bg-primary/20 transition-all cursor-pointer group">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">Initialize Technical Audit</span>
-                  <ArrowUpRight className="w-4 h-4 text-primary group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-               </div>
-            </Link>
           </div>
         </div>
 
