@@ -81,7 +81,7 @@ export default function Home() {
           </div>
 
           {/* TERMINUS PHASE - PULLED UP TO FILL VACANT SPACE */}
-          <div className="pb-24 -mt-12 md:-mt-20">
+          <div className="pb-12 -mt-12 md:-mt-20">
             <ReadyToInnovate />
           </div>
         </div>
