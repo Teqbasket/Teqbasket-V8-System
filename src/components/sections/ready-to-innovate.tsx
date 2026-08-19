@@ -11,13 +11,14 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.0
+ * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.1
  * 
  * Orchestrates the "Ready to Innovate?" bar with centered identity protection mesh.
  * - Centered capsule geometry.
  * - Integrated security badge at top-center.
  * - Italic bold uppercase narrative.
  * - Optimized for ultra-small vertical length.
+ * - Compliance terminus label purged for maximum density.
  */
 export function ReadyToInnovate() {
   return (
@@ -78,12 +79,6 @@ export function ReadyToInnovate() {
 
           {/* Subtle Reflective Pass */}
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-50" />
-        </div>
-
-        {/* COMPLIANCE TERMINUS - Subtle Sub-label */}
-        <div className="mt-6 flex items-center justify-center gap-3 opacity-20 select-none">
-           <ShieldCheck className="w-3 h-3 text-primary" />
-           <span className="text-[7px] font-black uppercase tracking-[0.5em] text-muted-foreground">APN OS-V8.0-KERNEL • SECURE REGISTRY NODE</span>
         </div>
       </div>
     </section>
