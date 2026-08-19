@@ -37,17 +37,9 @@ interface FoundersSectionProps {
  * 
  * Recalibrated to a high-density "Small Length / Cover" format.
  * Identity photos promoted to h-16 (64px) for enhanced presence within 72px card.
+ * ORDER: 1. Jeeva Anujan (CTO), 2. Nipun Atapattu (COO), 3. Princepuneet Singh (CFO)
  */
 const DEFAULT_FOUNDERS: Founder[] = [
-  {
-    id: 'f1',
-    name: 'Princepuneet Singh',
-    designation: 'CO-FOUNDER & CFO',
-    bio: 'Strategic financial orchestrator.',
-    photoURL: 'https://picsum.photos/seed/prince/200/200',
-    status: 'offline',
-    socialLinks: { linkedin: '#', github: '#' }
-  },
   {
     id: 'f2',
     name: 'Jeeva Anujan',
@@ -65,6 +57,15 @@ const DEFAULT_FOUNDERS: Founder[] = [
     photoURL: 'https://picsum.photos/seed/nipun/200/200',
     status: 'offline',
     socialLinks: { linkedin: '#', github: '#' }
+  },
+  {
+    id: 'f1',
+    name: 'Princepuneet Singh',
+    designation: 'CO-FOUNDER & CFO',
+    bio: 'Strategic financial orchestrator.',
+    photoURL: 'https://picsum.photos/seed/prince/200/200',
+    status: 'offline',
+    socialLinks: { linkedin: '#', github: '#' }
   }
 ];
 
@@ -78,9 +79,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
     };
 
     return [
-      { ...findPerson('Princepuneet', 0), designation: 'CO-FOUNDER & CFO' },
-      { ...findPerson('Jeeva', 1), designation: 'CO-FOUNDER & CTO' },
-      { ...findPerson('Nipun', 2), designation: 'CO-FOUNDER & COO' }
+      { ...findPerson('Jeeva', 0), designation: 'CO-FOUNDER & CTO' },
+      { ...findPerson('Nipun', 1), designation: 'CO-FOUNDER & COO' },
+      { ...findPerson('Princepuneet', 2), designation: 'CO-FOUNDER & CFO' }
     ];
   }, [founders, loading]);
 
