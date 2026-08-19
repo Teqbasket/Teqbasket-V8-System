@@ -49,7 +49,7 @@ export default function Home() {
           <ToolsMarquee />
         </div>
 
-        <div className="space-y-24 md:space-y-32 mt-12 md:mt-16">
+        <div className="space-y-12 md:space-y-16 mt-12 md:mt-16">
           {/* PHASE 3: MISSION MILESTONES */}
           <StatsBar />
 
@@ -57,7 +57,9 @@ export default function Home() {
           <CoreCapabilities />
 
           {/* PHASE 5: VERTICALS */}
-          <IndustriesShowcase />
+          <div className="pt-12">
+            <IndustriesShowcase />
+          </div>
 
           {/* PHASE 6: READINESS MESH */}
           <RequirementsShowcase />
