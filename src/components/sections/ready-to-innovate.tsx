@@ -11,22 +11,19 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - RECALIBRATED v12.5
+ * APN Pre-Footer CTA Section - RECALIBRATED v12.6
  * 
  * Orchestrates the "Ready to Innovate?" bar with absolute vertical density.
- * - Centered capsule geometry with expanded width (max-w-6xl).
+ * - Removed outer background mesh and shadow for a streamlined look.
  * - Standard bold uppercase narrative (no italics).
- * - Optimized for ultra-small vertical length.
  */
 export function ReadyToInnovate() {
   return (
     <section className="py-2 md:py-4 relative overflow-hidden flex flex-col items-center">
-      <div className="absolute inset-0 -z-10 liquid-mesh opacity-10" />
-      
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center">
         
         {/* THE COMMAND CAPSULE */}
-        <div className="max-w-6xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center group relative overflow-hidden">
+        <div className="max-w-6xl w-full bg-[#050b16] rounded-[2rem] md:rounded-[3rem] p-4 md:p-6 flex flex-col items-center justify-center group relative overflow-hidden">
           
           <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12 relative z-10">
             
