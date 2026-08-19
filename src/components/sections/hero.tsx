@@ -10,10 +10,10 @@ import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - FINAL QA STABILIZED
+ * APN Neural Hero Origin - MOBILE CUSTOMIZED & QA STABILIZED
  * 
  * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
- * Recalibrated to 700px fixed height with standardized max-w-7xl content alignment.
+ * Recalibrated to a responsive height model (md:h-[700px] h-auto) for mobile optimization.
  * Alignment Mesh: Synchronized px-6 with other sections.
  */
 interface HeroSectionProps {
@@ -25,7 +25,7 @@ interface HeroSectionProps {
 export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section 
-      className="relative h-[700px] pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden"
+      className="relative md:h-[700px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden"
       aria-label="APN WebWorks Hero Origin"
     >
       
@@ -49,7 +49,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
           {/* Left Column: Mission Narrative */}
-          <div className="md:col-span-8 space-y-4 md:space-y-6 animate-fade-in-up text-center md:text-left flex flex-col justify-center">
+          <div className="md:col-span-8 space-y-6 md:space-y-6 animate-fade-in-up text-center md:text-left flex flex-col justify-center py-8 md:py-0">
             
             {/* Pulsing Identity Badge */}
             <div className="inline-flex items-center self-center md:self-start gap-3 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-5 py-2 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl select-none">
@@ -57,8 +57,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               {data?.badge || 'TRUSTED IT & WEB SOLUTIONS IN CANADA'}
             </div>
             
-            <div className="space-y-3 md:space-y-5 relative">
-              <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground">
+            <div className="space-y-4 md:space-y-5 relative">
+              <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
                  {data?.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                    <React.Fragment key={i}>
                      <span className={cn(i === arr.length - 1 ? "text-apn-lime drop-shadow-[0_0_20px_rgba(var(--apn-lime),0.2)]" : "")}>
@@ -75,12 +75,12 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                  )}
               </h1>
               
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90">
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-2xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {data?.subtitle || 'APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.'}
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 md:gap-6 pt-2">
+            <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 md:gap-6 pt-4 md:pt-2">
               <Link href={data?.primaryCtaLink || "/bookings/new"} className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
                   <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" aria-hidden="true" />
@@ -97,8 +97,8 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           </div>
 
           {/* Right Column: Visual Mesh Stacking */}
-          <div className="md:col-span-4 flex flex-col items-center md:items-end gap-10 mt-8 md:mt-0 relative">
-             <div className="w-full h-full flex items-center justify-center scale-90 sm:scale-105 lg:scale-120 xl:scale-125 transition-transform duration-700 will-change-transform">
+          <div className="md:col-span-4 flex flex-col items-center md:items-end gap-10 mt-4 md:mt-0 relative pb-12 md:pb-0">
+             <div className="w-full h-full flex items-center justify-center scale-95 sm:scale-105 lg:scale-120 xl:scale-125 transition-transform duration-700 will-change-transform">
                 <HeroAnimation 
                   preset={data?.animationPreset || 'BRAND_VISUAL'} 
                   speed={data?.animationSpeed || 1}
@@ -110,7 +110,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         </div>
 
         {/* Personnel Registry Terminus - Fixed to bottom */}
-        <div className="w-full pt-6 border-t border-border/10">
+        <div className="w-full pt-6 mt-8 md:mt-0 border-t border-border/10">
            <FoundersSection founders={founders} loading={loading} />
         </div>
       </div>
