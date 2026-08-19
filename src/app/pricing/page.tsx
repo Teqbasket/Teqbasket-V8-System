@@ -3,28 +3,23 @@
 import React from 'react';
 import Link from 'next/link';
 import { 
-  Cpu, 
-  ChevronRight,
-  CheckCircle2,
-  Zap,
-  Shield,
-  Loader2,
-  Target,
-  CreditCard,
-  ArrowRight,
-  Sparkles,
-  ShieldCheck,
-  Star
+  CheckCircle2, 
+  ArrowRight, 
+  Shield, 
+  Zap, 
+  Target, 
+  Loader2, 
+  Star 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
-import { GlassCard, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
+import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
 import { PriceDisplay } from '@/components/pricing/price-display';
+import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
 
 export default function PricingPage() {
-  // Synchronize with the unified managed_content registry for clinical pricing nodes
   const { data: packages, loading } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -35,42 +30,8 @@ export default function PricingPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background selection:bg-primary selection:text-primary-foreground relative">
-      {/* Background Mesh Propagation */}
-      <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
-
-      {/* Liquid Navigation */}
-      <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black text-xl tracking-tighter leading-none font-headline">APN</span>
-              <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Business OS</span>
-            </div>
-          </Link>
-          
-          <div className="hidden lg:flex items-center gap-10">
-            <Link href="/industries" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
-            <Link href="/systems" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Systems</Link>
-            <Link href="/team" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Team</Link>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Link href="/dashboard">
-              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-[10px] font-black uppercase tracking-widest">
-                Command Center
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </GlassButton>
-            </Link>
-          </div>
-        </div>
-      </GlassNav>
-
+    <PublicLayoutShell>
       <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
-        {/* Hero Section */}
         <section className="text-center space-y-10 animate-fade-in-up">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
             Capital Investment Mesh
@@ -91,7 +52,7 @@ export default function PricingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 items-stretch">
             {packages.map((pkg) => {
               const meta = pkg.metadata || {};
-              const isPopular = meta.isPopular || pkg.displayOrder === 2; // Logic fallback for UI demo
+              const isPopular = meta.isPopular || pkg.displayOrder === 2;
               
               return (
                 <GlassCard key={pkg.id} className={cn(
@@ -185,23 +146,6 @@ export default function PricingPage() {
           </div>
         </section>
       </main>
-
-      <footer className="py-24 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
-        <div className="max-w-7xl mx-auto px-6 text-center space-y-12">
-          <div className="flex items-center justify-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            <span className="font-black tracking-tighter text-2xl font-headline">APN WebWorks</span>
-          </div>
-          <div className="flex justify-center items-center gap-4 opacity-40 grayscale group-hover:opacity-100 transition-all select-none">
-             <ShieldCheck className="w-5 h-5 text-primary" />
-             <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground">
-               &copy; 2025 APN GLOBAL • MISSION CRITICAL REGISTRY
-             </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </PublicLayoutShell>
   );
 }

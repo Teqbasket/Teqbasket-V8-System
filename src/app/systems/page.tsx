@@ -5,23 +5,15 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { 
   Cpu, 
-  ChevronRight, 
   ArrowRight, 
   Layers, 
   Loader2, 
-  Globe, 
-  Zap, 
-  Target, 
-  Settings,
-  Database,
-  Briefcase,
-  Smartphone,
   ShieldCheck
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
-import { GlassCard, GlassNav, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
+import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
 import { Badge } from '@/components/ui/badge';
 
@@ -36,38 +28,7 @@ export default function SystemsDirectory() {
   );
 
   return (
-    <div className="flex flex-col min-h-screen bg-background relative selection:bg-primary selection:text-primary-foreground">
-      <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
-
-      <GlassNav className="px-6 h-20 flex items-center justify-between border-t-0 border-x-0">
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black text-xl tracking-tighter leading-none">APN WebWorks</span>
-              <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Systems Registry</span>
-            </div>
-          </Link>
-          
-          <div className="hidden lg:flex items-center gap-10">
-            <Link href="/industries" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Industries</Link>
-            <Link href="/pricing" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
-            <Link href="/team" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">Team</Link>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <Link href="/dashboard">
-              <GlassButton className="px-8 h-12 bg-primary text-primary-foreground border-primary shadow-primary/20 text-xs">
-                Launch Hub
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </GlassButton>
-            </Link>
-          </div>
-        </div>
-      </GlassNav>
-
+    <PublicLayoutShell>
       <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
         <section className="text-center space-y-10 animate-fade-in-up">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
@@ -134,20 +95,6 @@ export default function SystemsDirectory() {
           </div>
         )}
       </main>
-
-      <footer className="py-20 border-t border-border/40 bg-background/50 backdrop-blur-3xl">
-        <div className="max-w-7xl mx-auto px-6 text-center space-y-8">
-          <div className="flex items-center justify-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-xl flex items-center justify-center shadow-lg">
-              <Cpu className="text-primary-foreground w-5 h-5" />
-            </div>
-            <span className="font-black tracking-tighter text-xl">APN WebWorks</span>
-          </div>
-          <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground/60">
-            &copy; 2025 APN GLOBAL • ENTERPRISE SYSTEMS REGISTRY
-          </p>
-        </div>
-      </footer>
-    </div>
+    </PublicLayoutShell>
   );
 }
