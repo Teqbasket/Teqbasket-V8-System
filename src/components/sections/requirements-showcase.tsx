@@ -18,7 +18,7 @@ import { GlassCard } from '@/components/shared/glass';
 
 /**
  * APN Readiness Mesh - High Fidelity Reconstruction
- * Refined spacing for high-density 9-node horizontal grid with staggered animation.
+ * Refined spacing for high-density 9-node horizontal grid with standardized max-w-7xl alignment.
  */
 
 const REQUIREMENTS = [
@@ -36,7 +36,7 @@ const REQUIREMENTS = [
 export function RequirementsShowcase() {
   return (
     <section className="py-12 relative overflow-hidden" id="onboarding-mesh">
-      <div className="max-w-[1440px] mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-6">
         
         {/* Header Node */}
         <div className="text-center space-y-4 mb-16 animate-fade-in-up">

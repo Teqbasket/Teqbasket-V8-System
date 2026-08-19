@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * APN Neural Hero Origin - FINAL QA STABILIZED
  * 
  * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
- * Recalibrated to 700px fixed height with optimized internal spacing to prevent clipping.
+ * Recalibrated to 700px fixed height with standardized max-w-7xl content alignment.
  */
 interface HeroSectionProps {
   data?: any;
@@ -44,7 +44,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
       </div>
 
       {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
-      <div className="max-w-[1500px] mx-auto w-full flex-1 flex flex-col justify-between relative z-10">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
           {/* Left Column: Mission Narrative */}
@@ -69,7 +69,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                    <>
                      <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
                      <span className="text-apn-cyan drop-shadow-[0_0_20px_rgba(13,175,190,0.2)]">Powerful Digital Solutions</span><br className="hidden md:block" />
-                     <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime italic">Growing Businesses</span>
+                     <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime">Growing Businesses</span>
                    </>
                  )}
               </h1>

@@ -28,7 +28,7 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * APN Pricing & Investment Mesh
- * Refined card layouts and vertical hierarchy for enterprise engagement.
+ * Refined card layouts and standardized max-w-7xl alignment for enterprise engagement.
  * Recalibrated for compact vertical length and non-italic typography.
  */
 
@@ -134,11 +134,11 @@ export function PricingShowcase() {
 
   return (
     <section className="py-16 relative overflow-hidden bg-secondary/5" id="pricing-mesh">
-      <div className="max-w-[1440px] mx-auto px-6 space-y-12">
+      <div className="max-w-7xl mx-auto px-6 space-y-12">
         
         {/* Header Node */}
         <div className="text-center space-y-4 animate-fade-in-up">
-           <div className="inline-flex items-center gap-3 px-4 py-2 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.35em] mb-2">
+           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.35em] mb-2">
               <CreditCard className="w-4 h-4 text-primary" /> Capital Mesh Protocol
            </div>
            <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">

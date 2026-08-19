@@ -21,7 +21,7 @@ import { GlassCard } from '@/components/shared/glass';
 
 /**
  * APN Core Capabilities Mesh - COMPACT RECALIBRATION
- * High-fidelity 12-node grid with optimized high-density spacing.
+ * High-fidelity 12-node grid with standardized max-w-7xl alignment.
  */
 
 const CAPABILITIES = [
@@ -90,7 +90,7 @@ const CAPABILITIES = [
 export function CoreCapabilities() {
   return (
     <section className="py-10 relative overflow-hidden" id="capabilities">
-      <div className="max-w-[1440px] mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-6">
         
         {/* Header Node */}
         <div className="text-center space-y-4 mb-12 animate-fade-in-up">
@@ -115,7 +115,7 @@ export function CoreCapabilities() {
               <GlassCard className="group p-6 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl">
                 {/* 🌀 Icon Node */}
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
-                  <item.icon className="w-5 h-5 text-primary group-hover:text-white transition-colors" />
+                  <item.icon className="w-5 h-5 text-primary" />
                 </div>
 
                 {/* 📝 Narrative Node */}

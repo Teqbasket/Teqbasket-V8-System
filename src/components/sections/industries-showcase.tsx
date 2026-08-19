@@ -23,7 +23,7 @@ import { GlassCard } from '@/components/shared/glass';
 
 /**
  * APN Industries Mesh - High Fidelity Reconstruction
- * Optimized vertical hierarchy and card spacing for a compact format.
+ * Optimized vertical hierarchy and card spacing with standardized max-w-7xl alignment.
  */
 
 const INDUSTRY_VERTICALS = [
@@ -92,7 +92,7 @@ const INDUSTRY_VERTICALS = [
 export function IndustriesShowcase() {
   return (
     <section className="py-12 relative overflow-hidden" id="industries">
-      <div className="max-w-[1440px] mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-6">
         
         {/* Header Node */}
         <div className="text-center space-y-4 mb-12 animate-fade-in-up">
