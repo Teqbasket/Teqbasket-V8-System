@@ -11,23 +11,23 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - HIGH FIDELITY VISUAL SYNC v11.0
+ * APN Pre-Footer CTA Section - ULTRA COMPACT RECALIBRATION v12.0
  * 
  * Orchestrates the "Ready to Innovate?" bar with centered identity protection mesh.
  * - Centered capsule geometry.
  * - Integrated security badge at top-center.
  * - Italic bold uppercase narrative.
- * - Ultra-compact vertical footprint.
+ * - Optimized for ultra-small vertical length.
  */
 export function ReadyToInnovate() {
   return (
-    <section className="py-6 md:py-8 relative overflow-hidden flex flex-col items-center">
+    <section className="py-2 md:py-4 relative overflow-hidden flex flex-col items-center">
       <div className="absolute inset-0 -z-10 liquid-mesh opacity-10" />
       
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center">
         
         {/* THE COMMAND CAPSULE */}
-        <div className="max-w-5xl w-full bg-[#050b16] border border-white/10 rounded-[2.5rem] md:rounded-[4rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-6 md:p-8 flex flex-col items-center justify-center gap-6 group relative overflow-hidden">
+        <div className="max-w-5xl w-full bg-[#050b16] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.5)] p-4 md:p-6 flex flex-col items-center justify-center gap-4 group relative overflow-hidden">
           
           {/* 🔐 INTEGRATED IDENTITY MESH: Centered Header */}
           <div className="flex items-center justify-center gap-3 opacity-30 select-none animate-fade-in-up">
@@ -35,7 +35,7 @@ export function ReadyToInnovate() {
              <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground">Identity Protected Mesh Handshake</span>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-between w-full gap-8 md:gap-12">
+          <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12">
             
             <div className="flex items-center gap-6 md:gap-10 flex-1 justify-center md:justify-start">
               {/* 🛫 ICON NODE */}
@@ -61,14 +61,14 @@ export function ReadyToInnovate() {
             {/* 🔘 INTERACTION NODES */}
             <div className="flex items-center gap-3 relative z-10 w-full md:w-auto">
                <Link href="/auth/login" className="flex-1 md:flex-none">
-                  <button className="w-full inline-flex items-center justify-center gap-2 px-6 h-12 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-[9px] font-black uppercase tracking-widest rounded-xl transition-all">
+                  <button className="w-full inline-flex items-center justify-center gap-2 px-6 h-11 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-[9px] font-black uppercase tracking-widest rounded-xl transition-all">
                      <User className="w-3.5 h-3.5 opacity-40" />
                      Portal
                   </button>
                </Link>
                
                <Link href="/bookings/new" className="flex-1 md:flex-none">
-                  <button className="w-full inline-flex items-center justify-center gap-3 px-10 h-12 bg-[#76ff03] hover:bg-[#64dd17] text-black text-[10px] font-black uppercase tracking-[0.1em] rounded-xl shadow-xl shadow-[#76ff03]/20 group/btn transition-all">
+                  <button className="w-full inline-flex items-center justify-center gap-3 px-10 h-11 bg-[#76ff03] hover:bg-[#64dd17] text-black text-[10px] font-black uppercase tracking-[0.1em] rounded-xl shadow-xl shadow-[#76ff03]/20 group/btn transition-all">
                     Request Audit
                     <ArrowRight className="w-3.5 h-3.5 group/btn-arrow group-hover/btn:translate-x-1 transition-transform" />
                   </button>
@@ -81,7 +81,7 @@ export function ReadyToInnovate() {
         </div>
 
         {/* COMPLIANCE TERMINUS - Subtle Sub-label */}
-        <div className="mt-8 flex items-center justify-center gap-3 opacity-20 select-none">
+        <div className="mt-6 flex items-center justify-center gap-3 opacity-20 select-none">
            <ShieldCheck className="w-3 h-3 text-primary" />
            <span className="text-[7px] font-black uppercase tracking-[0.5em] text-muted-foreground">APN OS-V8.0-KERNEL • SECURE REGISTRY NODE</span>
         </div>
