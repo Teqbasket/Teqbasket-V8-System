@@ -12,7 +12,6 @@ import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
-import { AssistantOrbit } from '@/components/sections/assistant-orbit';
 import { PricingMode } from '@/types/domain';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
@@ -36,7 +35,6 @@ export default function Home() {
   );
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
-  const { data: assistantData } = useDocMesh<any>('managed_content', 'assistant-configuration');
 
   return (
     <PublicLayoutShell>
@@ -72,10 +70,7 @@ export default function Home() {
           {/* PHASE 8: INVESTMENT MESH */}
           <PricingShowcase />
 
-          {/* PHASE 9: INTELLIGENCE */}
-          <AssistantOrbit config={assistantData as any} services={services} />
-
-          {/* PHASE 10: PRODUCTION SHOWCASE - PULLED UP TO FILL VACANT SPACE */}
+          {/* PHASE 9: PRODUCTION SHOWCASE - PULLED UP TO FILL VACANT SPACE */}
           <div className="-mt-12 md:-mt-20">
             <ProjectsShowcase />
           </div>
