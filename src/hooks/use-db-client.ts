@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -52,7 +51,7 @@ export function useQueryMesh<T>(
     return constraints.map(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      const type = internal.type || 'unknown';
+      const type = internal.type || internal._type || 'unknown';
       const op = internal._op || '';
       const value = String(internal._value || '');
       const direction = internal._direction || '';
@@ -69,7 +68,8 @@ export function useQueryMesh<T>(
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
 
-    // 1. Logic Node: Soft-Delete Compliance
+    // 1. Logic Node: Robust Constraint Detection
+    // We inspect the internal structure to detect existing filters and ordering
     const queryConstraints = [...constraints];
     
     const hasIsDeleted = constraints.some(c => {
@@ -84,8 +84,8 @@ export function useQueryMesh<T>(
     }
 
     // 2. Logic Node: Temporal Ordering
-    // Only apply default if no explicit orderBy is present
-    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
+    // Only apply default if no explicit orderBy is present in the mesh
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || (c as any)._type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -177,8 +177,8 @@ export function useFetchMesh<T>(
     return constraints.map(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      const type = internal.type || 'unknown';
-      return `${type}_${field}_${internal._op}_${internal._value}`;
+      const type = internal.type || internal._type || 'unknown';
+      return `${type}_${field}`;
     }).join('|');
   }, [constraints]);
 
@@ -203,7 +203,7 @@ export function useFetchMesh<T>(
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || (c as any)._type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -295,7 +295,7 @@ export function usePaginatedFetchMesh<T>(
     return constraints.map(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      const type = internal.type || 'unknown';
+      const type = internal.type || internal._type || 'unknown';
       return `${type}_${field}`;
     }).join('|');
   }, [constraints]);
