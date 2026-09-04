@@ -1,3 +1,4 @@
+
 # APN Production Query Audit & Optimization Mesh
 
 ## 1. Executive Summary
@@ -19,10 +20,15 @@ The following index nodes must be stabilized in the Firebase console to support 
 | `projects` | `clientId` + `status` + `isDeleted` + `createdAt` | DESC | Client portal isolation mesh. |
 | `invoices` | `isDeleted` + `createdAt` | DESC | Financial ledger status. |
 | `invoices` | `clientId` + `isDeleted` + `createdAt` | DESC | Client-specific billing mesh. |
+| `tasks` | `isDeleted` + `createdAt` | DESC | Mission-critical task ledger. |
 | `tasks` | `projectId` + `isDeleted` + `createdAt` | DESC | Mission-critical task coordination. |
 | `tasks` | `assignees` (ARRAY) + `isDeleted` + `createdAt` | DESC | Personnel-specific mission hub. |
 | `income` | `isDeleted` + `createdAt` | DESC | Revenue telemetry. |
 | `expenses` | `isDeleted` + `createdAt` | DESC | Expenditure telemetry. |
+| `managed_content` | `category` + `isDeleted` + `status` + `createdAt` | DESC | Filtered content discovery (Standard Costs). |
+| `managed_content` | `category` + `isDeleted` + `status` + `displayOrder` | ASC | Ordered content registry (Systems/Industries). |
+| `leave_requests` | `isDeleted` + `status` + `createdAt` | DESC | Approved leave calendar sync. |
+| `timeEntries` | `userId` + `date` + `isDeleted` + `createdAt` | DESC | Dashboard real-time time tracking. |
 
 ## 4. High-Intensity Telemetry Nodes (Cost Oversight)
 | Node Mesh | Intensity | Logic | Stabilization Strategy |
@@ -33,4 +39,4 @@ The following index nodes must be stabilized in the Firebase console to support 
 | **Security Events** | Low | Critical anomalies. | Immediate administrative dispatch. |
 
 ---
-*Authorized by APN Intelligence Kernel • Revision 1.2.0*
+*Authorized by APN Intelligence Kernel • Revision 1.4.0*
