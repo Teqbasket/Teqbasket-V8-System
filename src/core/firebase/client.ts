@@ -35,19 +35,25 @@ if (!g._apn_storage) g._apn_storage = storage;
 
 /**
  * Resolves the canonical Firestore instance.
- * Optimized for high-velocity real-time propagation.
+ * Optimized for high-velocity real-time propagation in proxied environments.
  */
 function resolveDb(): Firestore {
   if (g._apn_db) return g._apn_db;
   
   let instance: Firestore;
   try {
-    instance = getFirestore(app);
-  } catch (e) {
+    /**
+     * TECHNICAL DISCOVERY:
+     * experimentalForceLongPolling is mandatory in Workstation environments
+     * to prevent gRPC/WebSocket handshake failures (ca9 assertion).
+     */
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      // Transitioned to WebSockets for maximum discovery speed
+      experimentalForceLongPolling: true,
     });
+  } catch (e) {
+    // Fallback if already initialized by another node
+    instance = getFirestore(app);
   }
   
   g._apn_db = instance;
