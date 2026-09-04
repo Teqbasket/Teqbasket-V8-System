@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { orderBy, where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -21,13 +21,15 @@ import { ProjectsShowcase } from '@/components/sections/projects-showcase';
  */
 export default function Home() {
   // Unified Identity Mesh Query - Fetching all public leadership to track presence in real-time
+  const leadershipConstraints = useMemo(() => [
+    where('category', '==', 'leadership'), 
+    where('isPublic', '==', true), 
+    orderBy('displayOrder', 'asc')
+  ], []);
+
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
-    [
-      where('category', '==', 'leadership'), 
-      where('isPublic', '==', true), 
-      orderBy('displayOrder', 'asc')
-    ]
+    leadershipConstraints
   );
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');

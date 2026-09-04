@@ -19,7 +19,6 @@ import { firebaseConfig } from './config';
 /**
  * Hardened Singleton Mesh
  * We utilize globalThis to preserve service instances across Next.js HMR cycles.
- * This definitively resolves the "INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)" anomaly.
  */
 const g = globalThis as any;
 
@@ -53,6 +52,7 @@ function resolveDb(): Firestore {
   
   let instance: Firestore;
   try {
+    // Attempt absolute clean initialization
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       // Force memory-only cache to prevent IndexedDB locking in containers
@@ -60,10 +60,11 @@ function resolveDb(): Firestore {
       // Force stable heartbeat protocol over proxies
       forceLongPolling: true,
     });
-    console.log('✅ APN Data Mesh: Stabilized with Long-Polling & Memory-Cache');
+    console.log('✅ APN Data Mesh: Initialized (Long-Polling & Memory-Cache)');
   } catch (e) {
-    // Already initialized or fallback required
+    // Fallback if already initialized (common during HMR)
     instance = getFirestore(app);
+    console.log('⚠️ APN Data Mesh: Reconnected Existing Instance');
   }
   
   g._apn_db = instance;

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { 
   CheckCircle2, 
@@ -20,13 +20,15 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
 
 export default function PricingPage() {
+  const packageConstraints = useMemo(() => [
+    where('category', '==', 'PACKAGES'),
+    where('status', '==', 'published'),
+    orderBy('displayOrder', 'asc')
+  ], []);
+
   const { data: packages, loading } = useQueryMesh<ManagedContentNode>(
     'managed_content',
-    [
-      where('category', '==', 'PACKAGES'),
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
-    ]
+    packageConstraints
   );
 
   return (

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { 
   Briefcase, 
@@ -29,13 +29,15 @@ const ICON_MAP: Record<string, any> = {
 };
 
 export default function IndustriesDirectory() {
+  const industryConstraints = useMemo(() => [
+    where('category', '==', 'INDUSTRY'),
+    where('status', '==', 'published'),
+    orderBy('displayOrder', 'asc')
+  ], []);
+
   const { data: industries, loading } = useQueryMesh<ManagedContentNode>(
     'managed_content',
-    [
-      where('category', '==', 'INDUSTRY'),
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
-    ]
+    industryConstraints
   );
 
   return (

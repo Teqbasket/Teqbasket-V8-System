@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   collection, 
   query, 
@@ -24,6 +24,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
+ * Implements clinical constraint stabilization to prevent "ca9" assertion failures.
  */
 
 /**
@@ -43,8 +44,18 @@ export function useQueryMesh<T>(
   const activeListenerRef = useRef<string | null>(null);
   const lastQueryRef = useRef<any>(null);
 
+  // --- CONSTRAINT STABILIZATION MESH ---
+  // Forensicially stabilize the incoming constraints array to prevent redundant effect triggers
+  const stabilizedConstraintsKey = useMemo(() => {
+    return constraints.map(c => {
+      const internal = c as any;
+      // Capture structural segments to form a stable identity for the query
+      return `${internal.type}_${internal._field?.segments?.join('.')}_${internal._op}_${internal._value}_${internal._direction}`;
+    }).join('|');
+  }, [constraints]);
+
   useEffect(() => {
-    // 1. Guard Handshake: Ensure database is initialized and feature is enabled
+    // 1. Guard Handshake
     if (!db || !enabled) {
       if (enabled) setLoading(false);
       return;
@@ -57,17 +68,16 @@ export function useQueryMesh<T>(
     const queryConstraints = [...constraints];
     
     // Forensic check for soft-delete filter
-    // Improved detection to handle various field representation styles in the SDK
     const hasIsDeleted = constraints.some(c => {
-      const cStr = JSON.stringify(c);
-      return cStr.includes('"isDeleted"') || (c as any).fieldPath === 'isDeleted' || (c as any)._field?.segments?.[0] === 'isDeleted';
+      const internal = c as any;
+      return internal._field?.segments?.includes('isDeleted') || internal.fieldPath === 'isDeleted';
     });
     
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || JSON.stringify(c).includes('"orderBy"'));
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -85,7 +95,7 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Stabilization: Prevent redundant listener re-initialization (HMR safety)
+    // 3. Stabilization: Prevent redundant listener re-initialization (Bypasses ca9 error)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       if (!loading) return;
     }
@@ -136,7 +146,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query || c)), dataLimit, enabled]);
+  }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
   return { data, loading, error };
 }
@@ -155,6 +165,13 @@ export function useFetchMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
+  const stabilizedConstraintsKey = useMemo(() => {
+    return constraints.map(c => {
+      const internal = c as any;
+      return `${internal.type}_${internal._field?.segments?.join('.')}_${internal._op}_${internal._value}_${internal._direction}`;
+    }).join('|');
+  }, [constraints]);
+
   useEffect(() => {
     if (!db || !enabled) {
       if (enabled) setLoading(false);
@@ -167,15 +184,15 @@ export function useFetchMesh<T>(
         const queryConstraints = [...constraints];
         
         const hasIsDeleted = constraints.some(c => {
-          const cStr = JSON.stringify(c);
-          return cStr.includes('"isDeleted"') || (c as any).fieldPath === 'isDeleted' || (c as any)._field?.segments?.[0] === 'isDeleted';
+          const internal = c as any;
+          return internal._field?.segments?.includes('isDeleted') || internal.fieldPath === 'isDeleted';
         });
         
         if (!hasIsDeleted) {
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || JSON.stringify(c).includes('"orderBy"'));
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -195,7 +212,7 @@ export function useFetchMesh<T>(
     };
 
     fetchData();
-  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query || c)), dataLimit, enabled]);
+  }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
   return { data, loading, error, refetch: () => setLoading(true) };
 }
@@ -263,6 +280,13 @@ export function usePaginatedFetchMesh<T>(
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  const stabilizedConstraintsKey = useMemo(() => {
+    return constraints.map(c => {
+      const internal = c as any;
+      return `${internal.type}_${internal._field?.segments?.join('.')}_${internal._op}_${internal._value}_${internal._direction}`;
+    }).join('|');
+  }, [constraints]);
+
   const fetchData = async (isInitial = true) => {
     if (!db) return;
     
@@ -306,7 +330,7 @@ export function usePaginatedFetchMesh<T>(
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, pageSize]);
+  }, [collectionName, stabilizedConstraintsKey, pageSize]);
 
   return { 
     data, 

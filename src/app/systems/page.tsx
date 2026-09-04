@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
@@ -18,13 +18,15 @@ import type { ManagedContentNode } from '@/types/domain';
 import { Badge } from '@/components/ui/badge';
 
 export default function SystemsDirectory() {
+  const systemConstraints = useMemo(() => [
+    where('category', '==', 'SYSTEM'),
+    where('status', '==', 'published'),
+    orderBy('displayOrder', 'asc')
+  ], []);
+
   const { data: systems, loading } = useQueryMesh<ManagedContentNode>(
     'managed_content',
-    [
-      where('category', '==', 'SYSTEM'),
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
-    ]
+    systemConstraints
   );
 
   return (
