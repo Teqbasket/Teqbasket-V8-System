@@ -68,11 +68,12 @@ import {
   BadgeCheck,
   Lock,
   Binary,
-  Save
+  Save,
+  Upload
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from '@/core/firebase/client';
+import { db, storage } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -113,6 +114,9 @@ import {
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Image from 'next/image';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+
+const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -139,6 +143,7 @@ export default function ProjectDetailNode() {
   const { triggerSound } = useAudio();
   const { profile, hasPermission } = usePermissions();
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -148,6 +153,7 @@ export default function ProjectDetailNode() {
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [timerLoading, setTimerLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -317,6 +323,37 @@ export default function ProjectDetailNode() {
       if (isRunning) { await pauseTimer(user.uid, task.id); triggerSound('RECEIVED'); }
       else { await startTimer(user.uid, task.id, id as string); triggerSound('SENT'); }
     } finally { setTimerLoading(false); }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !project) return;
+
+    if (file.size > MAX_LOGO_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Logo asset exceeds 2MB limit." });
+      return;
+    }
+
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    const storagePath = `projects/logos/${project.id}/${timestamp}_${safeName}`;
+    const storageRef = ref(storage, storagePath);
+    const uploadTask = uploadBytesResumable(storageRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+      },
+      (error) => {
+        toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+      },
+      async () => {
+        const url = await getDownloadURL(uploadTask.snapshot.ref);
+        setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
+        setUploadProgress(0);
+        toast({ title: "Logo Synchronized" });
+      }
+    );
   };
 
   const handleUpdateShowcase = async () => {
@@ -500,8 +537,8 @@ export default function ProjectDetailNode() {
                      </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                     <div className="space-y-6">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
+                     <div className="space-y-8">
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Display Name</Label>
                            <Input 
@@ -518,6 +555,76 @@ export default function ProjectDetailNode() {
                             onChange={e => setShowcaseForm({...showcaseForm, tagline: e.target.value})}
                            />
                         </div>
+                        
+                        <div className="space-y-6 pt-6 border-t border-border/20">
+                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                             <ImageIcon className="w-4 h-4" /> Brand Identity Node
+                           </h4>
+                           <div className="flex flex-col sm:flex-row items-center gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                              <div className="relative group shrink-0">
+                                 <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                                    {showcaseForm.clientLogo ? (
+                                      <Image src={showcaseForm.clientLogo} alt="" width={64} height={64} className="object-contain" />
+                                    ) : (
+                                      <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                    )}
+                                    {uploadProgress > 0 && (
+                                       <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                          <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                          <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                                       </div>
+                                    )}
+                                 </div>
+                                 <button 
+                                   onClick={() => logoInputRef.current?.click()}
+                                   disabled={uploadProgress > 0}
+                                   className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                 >
+                                    <Upload className="w-4 h-4" />
+                                 </button>
+                                 <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                              </div>
+                              <div className="flex-1 space-y-3">
+                                 <div className="space-y-1">
+                                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Logo Registry URL (Override)</p>
+                                    <div className="relative">
+                                      <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
+                                      <Input 
+                                        placeholder="https://..." 
+                                        value={showcaseForm.clientLogo}
+                                        onChange={e => setShowcaseForm({...showcaseForm, clientLogo: e.target.value})}
+                                        className="h-10 text-[10px] pl-9"
+                                      />
+                                    </div>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+
+                     <div className="space-y-8">
+                        <div className="grid grid-cols-2 gap-6">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label>
+                              <Input 
+                                type="number" 
+                                value={showcaseForm.displayOrder}
+                                onChange={e => setShowcaseForm({...showcaseForm, displayOrder: parseInt(e.target.value) || 0})}
+                              />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Logo Usage Permission</Label>
+                              <div className="h-11 flex items-center gap-3 px-4 bg-secondary/10 rounded-xl border border-border/50">
+                                 <Checkbox 
+                                  id="publication-approval" 
+                                  checked={showcaseForm.isApproved} 
+                                  onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isApproved: c === true})} 
+                                 />
+                                 <Label htmlFor="publication-approval" className="text-[9px] font-bold uppercase tracking-widest cursor-pointer leading-tight">Permit Public Registry Usage</Label>
+                              </div>
+                           </div>
+                        </div>
+
                         <div className="space-y-6 pt-4 border-t border-border/20">
                            <div className="space-y-2">
                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Destination Protocol</Label>
@@ -541,47 +648,11 @@ export default function ProjectDetailNode() {
                                     placeholder="https://..." 
                                     className="pl-12"
                                     value={showcaseForm.portfolioLink}
-                                    onChange={e => showcaseForm.linkType === 'CUSTOM' ? setShowcaseForm({...showcaseForm, portfolioLink: e.target.value}) : null}
+                                    onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})}
                                    />
                                 </div>
                              </div>
                            )}
-                        </div>
-                     </div>
-
-                     <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-6">
-                           <div className="space-y-2">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label>
-                              <Input 
-                                type="number" 
-                                value={showcaseForm.displayOrder}
-                                onChange={e => setShowcaseForm({...showcaseForm, displayOrder: parseInt(e.target.value) || 0})}
-                              />
-                           </div>
-                           <div className="space-y-2">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Logo Usage Permission</Label>
-                              <div className="h-11 flex items-center gap-3 px-4 bg-secondary/10 rounded-xl border border-border/50">
-                                 <Checkbox 
-                                  id="publication-approval" 
-                                  checked={showcaseForm.isApproved} 
-                                  onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isApproved: c === true})} 
-                                 />
-                                 <Label htmlFor="publication-approval" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">Permit Public Logo/Showcase Usage</Label>
-                              </div>
-                           </div>
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Identity Node (Logo URL)</Label>
-                           <div className="relative">
-                              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-                              <Input 
-                                placeholder="https://..." 
-                                className="pl-12"
-                                value={showcaseForm.clientLogo}
-                                onChange={e => setShowcaseForm({...showcaseForm, clientLogo: e.target.value})}
-                              />
-                           </div>
                         </div>
                      </div>
                   </div>
@@ -592,7 +663,7 @@ export default function ProjectDetailNode() {
                         <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                            <Binary className="w-4 h-4" /> Technical Discovery Mesh (Tech Stack)
                         </h4>
-                        <Badge variant="secondary" className="font-mono text-[9px]">{showcaseForm.technologies.length} Nodes Selected</Badge>
+                        <Badge variant="secondary" className="font-mono text-[9px]">{showcaseForm.technologies?.length || 0} Nodes Selected</Badge>
                      </div>
                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[300px] overflow-y-auto p-4 bg-secondary/5 rounded-[2rem] border border-border/50 custom-scrollbar">
                         {techStack.map((tech: any) => (
@@ -601,21 +672,21 @@ export default function ProjectDetailNode() {
                              onClick={() => toggleTechnology(tech.id)}
                              className={cn(
                                "flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer group",
-                               showcaseForm.technologies.includes(tech.id) 
+                               showcaseForm.technologies?.includes(tech.id) 
                                  ? "bg-primary text-primary-foreground border-primary shadow-lg" 
                                  : "bg-background border-border/50 hover:border-primary/40"
                              )}
                            >
                               <div className={cn(
                                 "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 p-1",
-                                showcaseForm.technologies.includes(tech.id) ? "bg-white/20" : "bg-primary/5"
+                                showcaseForm.technologies?.includes(tech.id) ? "bg-white/20" : "bg-primary/5"
                               )}>
                                  {tech.image ? (
                                    <Image src={tech.image} alt="" width={24} height={24} className="object-contain" />
                                  ) : <Binary className="w-4 h-4" />}
                               </div>
                               <span className="text-[10px] font-bold truncate flex-1">{tech.title}</span>
-                              {showcaseForm.technologies.includes(tech.id) && <CheckCircle2 className="w-3 h-3 text-white" />}
+                              {showcaseForm.technologies?.includes(tech.id) && <CheckCircle2 className="w-3 h-3 text-white" />}
                            </div>
                         ))}
                      </div>

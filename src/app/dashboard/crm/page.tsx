@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Users, 
@@ -27,8 +27,11 @@ import {
   StickyNote,
   Zap,
   ImageIcon,
-  AlertCircle
+  AlertCircle,
+  Upload,
+  Link as LinkIcon
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -52,7 +55,6 @@ import { useUser } from '@/hooks/use-user';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { promoteClientToActive, stabilizeClientNode } from '@/app/actions/client-management';
 import { where } from 'firebase/firestore';
-import type { Client, ClientStatus, ClientContact } from '@/types/domain';
 import { 
   Table, 
   TableBody, 
@@ -62,6 +64,11 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/core/firebase/client';
+
+const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
 
 export default function CRMPage() {
   const [activeTab, setActiveTab] = useState('clients');
@@ -70,6 +77,8 @@ export default function CRMPage() {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Client Dialog State
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
@@ -93,7 +102,6 @@ export default function CRMPage() {
   const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients');
   const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads');
 
-  // Industry Mesh Synchronization: Load from existing CMS Industry nodes
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),
     where('status', '==', 'published')
@@ -116,6 +124,7 @@ export default function CRMPage() {
 
   const handleOpenClientDialog = (client: any | null = null) => {
     setEmailError(null);
+    setUploadProgress(0);
     if (client) {
       setSelectedClient(client);
       setClientForm({
@@ -144,10 +153,40 @@ export default function CRMPage() {
     setIsClientDialogOpen(true);
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > MAX_LOGO_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Logo asset exceeds 2MB clinical limit." });
+      return;
+    }
+
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    const storagePath = `clients/logos/${timestamp}_${safeName}`;
+    const storageRef = ref(storage, storagePath);
+    const uploadTask = uploadBytesResumable(storageRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+      },
+      (error) => {
+        toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+      },
+      async () => {
+        const url = await getDownloadURL(uploadTask.snapshot.ref);
+        setClientForm(prev => ({ ...prev, logo: url }));
+        setUploadProgress(0);
+        toast({ title: "Logo Synchronized" });
+      }
+    );
+  };
+
   const handleSaveClient = async () => {
     if (!user) return;
     
-    // Final Syntax Validation Handshake
     if (!validateEmail(clientForm.email)) {
       toast({ variant: "destructive", title: "Validation Failure", description: "Email node does not meet technical compliance." });
       return;
@@ -257,7 +296,13 @@ export default function CRMPage() {
                       "w-12 h-12 rounded-2xl flex items-center justify-center border transition-transform duration-500",
                       client.status === 'PLANNED' ? "bg-secondary/10 border-border/50" : "bg-primary/10 border-primary/20 group-hover:scale-110"
                     )}>
-                      {client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />}
+                      {client.logo ? (
+                        <div className="relative w-8 h-8">
+                          <Image src={client.logo} alt="" fill className="object-contain" />
+                        </div>
+                      ) : (
+                        client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />
+                      )}
                     </div>
                     <div className="flex gap-1 md:gap-2">
                       <button onClick={() => handleOpenClientDialog(client)} className="p-2 rounded-xl hover:bg-secondary/50 text-muted-foreground hover:text-primary transition-colors">
@@ -366,7 +411,7 @@ export default function CRMPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Name</label>
-                <Input placeholder="Company Name" value={clientForm.company} onChange={e => setForm({...clientForm, company: e.target.value})} />
+                <Input placeholder="Company Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Market Sector</label>
@@ -404,7 +449,7 @@ export default function CRMPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</label>
-                <Select value={clientForm.status} onValueChange={(v: ClientStatus) => setClientForm({...clientForm, status: v})}>
+                <Select value={clientForm.status} onValueChange={(v: any) => setClientForm({...clientForm, status: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="PLANNED">INTERNAL (PLANNED)</SelectItem>
@@ -424,16 +469,44 @@ export default function CRMPage() {
                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                  <ImageIcon className="w-4 h-4" /> Showcase Architecture
                </h4>
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Public Display Name</Label>
-                    <Input placeholder="e.g. Solis Global" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Brand Node (Logo URL)</Label>
-                    <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} />
-                  </div>
-               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                   <div className="relative group shrink-0 mx-auto md:mx-0">
+                      <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                         {clientForm.logo ? (
+                           <Image src={clientForm.logo} alt="" width={64} height={64} className="object-contain" />
+                         ) : (
+                           <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                         )}
+                         {uploadProgress > 0 && (
+                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                               <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                               <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                            </div>
+                         )}
+                      </div>
+                      <button 
+                        onClick={() => logoInputRef.current?.click()}
+                        disabled={uploadProgress > 0}
+                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                      >
+                         <Upload className="w-4 h-4" />
+                      </button>
+                      <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                   </div>
+                   <div className="flex-1 space-y-4">
+                      <div className="space-y-1">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Display Name</Label>
+                        <Input placeholder="e.g. Solis Global" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo Registry URL (Override)</Label>
+                        <div className="relative">
+                          <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
+                          <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px] pl-9" />
+                        </div>
+                      </div>
+                   </div>
+                </div>
             </div>
 
             <div className="space-y-2">
