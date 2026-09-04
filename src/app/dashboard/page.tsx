@@ -59,6 +59,7 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
 
   useEffect(() => {
     async function load() {
+      if (!userId) return;
       const result = await getSyncHighlights(userId);
       if (result.success) setHighlights(result.highlights);
       setLoading(false);
@@ -140,6 +141,8 @@ function PersonnelHub({
     const m = Math.floor((s % 3600) / 60);
     return `${h}h ${m}m`;
   };
+
+  if (!user) return null;
 
   return (
     <div className="space-y-16">
@@ -276,6 +279,8 @@ function ExecutiveHub({
 
   const overdueProjects = projects.filter(p => p.targetDate && isBefore(new Date(p.targetDate.toDate()), new Date()) && p.status !== 'COMPLETED');
 
+  if (!user) return null;
+
   return (
     <div className="space-y-16">
       <SyncIntelligenceBrief userId={user.uid} />
@@ -400,8 +405,8 @@ function ExecutiveHub({
 const STATIC_CONSTRAINTS = [where('isDeleted', '==', false)];
 
 export default function DashboardHub() {
-  const { hasPermission, profile } = usePermissions();
-  const { user } = useUser();
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -446,6 +451,12 @@ export default function DashboardHub() {
       setIsSyncing(false);
     }
   };
+
+  const isLoading = userLoading || !permissionsLoaded || loadingProjects || loadingClients || (isStaffMember && loadingStaff) || loadingActivity || loadingSecurity || (isExecutive ? (loadingIncome || loadingExpenses) : (loadingTasks || loadingTime || loadingNotifs));
+
+  if (isLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
+
+  if (!user) return null;
 
   // Orchestrated UI: Render structural shell immediately for high-velocity feel.
   return (
