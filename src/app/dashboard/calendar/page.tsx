@@ -7,30 +7,23 @@ import {
   ChevronRight, 
   Clock, 
   Target, 
-  Plane, 
   Briefcase, 
   Loader2, 
   Zap, 
   ShieldCheck,
   CheckCircle2,
-  Info,
-  ExternalLink,
-  Users,
   HeartPulse,
   LayoutGrid,
   ListTodo,
-  CalendarDays,
   FileText,
   Globe,
   Radio,
   Filter,
-  Plus,
   ArrowUpRight,
-  MoreVertical,
-  X,
-  Bell
+  Bell,
+  AlertCircle
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -54,16 +47,15 @@ import {
   isSameMonth,
   eachHourOfInterval,
   setHours,
-  setMinutes,
   startOfDay,
   endOfDay,
   isAfter,
   isBefore
 } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { GlassCard, GlassSurface } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { where, orderBy } from 'firebase/firestore';
+import { where } from 'firebase/firestore';
 
 type CalendarView = 'month' | 'week' | 'day' | 'agenda';
 
@@ -84,28 +76,32 @@ export default function BusinessCalendarHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [activeView, setActiveView] = useState<CalendarView>('month');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
-  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
 
   const isClient = profile?.roles?.includes('CLIENT');
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // 1. High-Fidelity Data Sync Mesh with Identity Isolation
-  const clientConstraints = useMemo(() => isClient ? [where('clientId', '==', profile?.uid || '')] : [], [isClient, profile?.uid]);
+  const clientConstraints = useMemo(() => {
+    if (!profile?.uid) return [where('isDeleted', '==', true)];
+    return isClient ? [where('clientId', '==', profile.uid)] : [];
+  }, [isClient, profile?.uid]);
   
   // --- REMINDER REGISTRY CONSTRAINTS ---
   const reminderConstraints = useMemo(() => {
-    if (!profile?.uid || !permissionsLoaded) return [where('isDeleted', '==', true)]; // Safe block
+    if (!profile?.uid) return [where('isDeleted', '==', true)];
     if (isStaffMember) return [];
     return [where('participants', 'array-contains', profile.uid)];
-  }, [profile?.uid, isStaffMember, permissionsLoaded]);
+  }, [profile?.uid, isStaffMember]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', clientConstraints);
-  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', clientConstraints);
-  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', isClient ? [where('employeeId', '==', 'NEVER')] : [where('status', '==', 'APPROVED')]);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints);
-  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains', clientConstraints);
-  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', isClient ? [where('isDeleted', '==', true), where('isDeleted', '==', false)] : []); 
-  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, !!profile?.uid && permissionsLoaded);
+  // Synchronize listeners only when identity is resolved
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded);
+  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', clientConstraints, 100, permissionsLoaded);
+  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, permissionsLoaded && !isClient);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints, 100, permissionsLoaded);
+  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains', clientConstraints, 100, permissionsLoaded);
+  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', [], 100, permissionsLoaded && !isClient); 
+  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, permissionsLoaded);
 
   // 2. Unified Event Synthesis Kernel
   const allEvents = useMemo(() => {
@@ -125,13 +121,15 @@ export default function BusinessCalendarHub() {
       });
     });
 
-    leave.forEach(l => {
-      events.push({
-        id: `lev-${l.id}`, type: 'LEAVE', title: `${l.employeeName} (${l.type})`,
-        start: l.startDate.toDate(), end: l.endDate.toDate(), allDay: true,
-        color: 'bg-orange-500', icon: HeartPulse, resourceId: l.employeeId
+    if (!isClient) {
+      leave.forEach(l => {
+        events.push({
+          id: `lev-${l.id}`, type: 'LEAVE', title: `${l.employeeName} (${l.type})`,
+          start: l.startDate.toDate(), end: l.endDate.toDate(), allDay: true,
+          color: 'bg-orange-500', icon: HeartPulse, resourceId: l.employeeId
+        });
       });
-    });
+    }
 
     invoices.forEach(i => {
       if (i.dueDate) events.push({
@@ -151,12 +149,14 @@ export default function BusinessCalendarHub() {
       });
     });
 
-    campaigns.forEach(c => {
-      if (c.scheduledAt) events.push({
-        id: `camp-${c.id}`, type: 'CAMPAIGN', title: c.subject,
-        start: new Date(c.scheduledAt), color: 'bg-rose-500', icon: Radio, resourceId: c.id
+    if (!isClient) {
+      campaigns.forEach(c => {
+        if (c.scheduledAt) events.push({
+          id: `camp-${c.id}`, type: 'CAMPAIGN', title: c.subject,
+          start: new Date(c.scheduledAt), color: 'bg-rose-500', icon: Radio, resourceId: c.id
+        });
       });
-    });
+    }
 
     reminders.forEach(r => {
       if (r.nextOccurrence) events.push({
@@ -166,14 +166,14 @@ export default function BusinessCalendarHub() {
     });
 
     return events;
-  }, [projects, tasks, leave, invoices, domains, campaigns, reminders]);
+  }, [projects, tasks, leave, invoices, domains, campaigns, reminders, isClient]);
 
   const filteredEvents = useMemo(() => {
     if (activeFilter === 'ALL') return allEvents;
     return allEvents.filter(e => e.type === activeFilter);
   }, [allEvents, activeFilter]);
 
-  // 3. Navigation Controls
+  // Navigation Controls
   const next = () => {
     if (activeView === 'month') setCurrentDate(addMonths(currentDate, 1));
     else if (activeView === 'week') setCurrentDate(addWeeks(currentDate, 1));
@@ -186,27 +186,26 @@ export default function BusinessCalendarHub() {
     else setCurrentDate(subDays(currentDate, 1));
   };
 
-  const isLoading = loadingProjects || loadingTasks || loadingLeave || loadingInvoices || loadingDomains || loadingCampaigns || loadingReminders;
+  const isLoading = !permissionsLoaded || loadingProjects || loadingTasks || (loadingLeave && !isClient) || loadingInvoices || loadingDomains || (loadingCampaigns && !isClient) || loadingReminders;
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Temporal Registry...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Syncing calendar data...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-12 pb-32">
-      {/* Header Node */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Business Calendar
+            Calendar
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Planetary orchestration of mission termini, personnel availability, and capital cycles.
+            View project deadlines, schedule, and team availability in one place.
           </p>
         </div>
         
@@ -233,7 +232,6 @@ export default function BusinessCalendarHub() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Main Viewport */}
         <div className="lg:col-span-3">
           <Card className="border-none glass-card overflow-hidden shadow-2xl">
             <CardContent className="p-0">
@@ -245,26 +243,25 @@ export default function BusinessCalendarHub() {
           </Card>
         </div>
 
-        {/* Control & Legend Sidebar */}
         <div className="space-y-8">
            <GlassCard className="p-8 space-y-8">
               <div className="space-y-2">
                  <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                    <Filter className="w-4 h-4" /> Telemetry Mesh
+                    <Filter className="w-4 h-4" /> Event Filters
                  </h3>
-                 <p className="text-[10px] font-medium text-muted-foreground">Select data sources for clinical visualization.</p>
+                 <p className="text-[10px] font-medium text-muted-foreground">Select data sources to show on the calendar.</p>
               </div>
               
               <div className="space-y-2">
                  {[
-                    { id: 'ALL', label: 'All Sources', icon: LayoutGrid },
-                    { id: 'PROJECT', label: 'Mission Termini', icon: Briefcase, restricted: false },
-                    { id: 'TASK', label: 'Mission Tasks', icon: ListTodo, restricted: false },
-                    { id: 'LEAVE', label: 'Personnel Absence', icon: HeartPulse, restricted: isClient },
-                    { id: 'INVOICE', label: 'Capital Handshakes', icon: FileText, restricted: false },
+                    { id: 'ALL', label: 'All Events', icon: LayoutGrid },
+                    { id: 'PROJECT', label: 'Project Deadlines', icon: Briefcase, restricted: false },
+                    { id: 'TASK', label: 'Tasks', icon: ListTodo, restricted: false },
+                    { id: 'LEAVE', label: 'Absence', icon: HeartPulse, restricted: isClient },
+                    { id: 'INVOICE', label: 'Invoices', icon: FileText, restricted: false },
                     { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe, restricted: false },
-                    { id: 'CAMPAIGN', label: 'Newsletter Dispatches', icon: Radio, restricted: isClient },
-                    { id: 'REMINDER', label: 'Registry Alerts', icon: Bell, restricted: false },
+                    { id: 'CAMPAIGN', label: 'Campaigns', icon: Radio, restricted: isClient },
+                    { id: 'REMINDER', label: 'Reminders', icon: Bell, restricted: false },
                  ].filter(s => !s.restricted).map((source) => (
                    <button
                     key={source.id}
@@ -282,15 +279,15 @@ export default function BusinessCalendarHub() {
            </GlassCard>
 
            <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6">
-              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Regional Protocol</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Timezone Status</h4>
               <div className="space-y-4">
                  <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-muted-foreground">Active Timezone</span>
                     <Badge variant="outline" className="text-[9px] font-mono">{Intl.DateTimeFormat().resolvedOptions().timeZone}</Badge>
                  </div>
                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground">Mesh Status</span>
-                    <StatusIndicator status="success" label="Synchronized" showDot={true} />
+                    <span className="text-[10px] font-bold text-muted-foreground">Status</span>
+                    <StatusIndicator status="success" label="Synced" showDot={true} />
                  </div>
               </div>
            </div>
@@ -299,8 +296,6 @@ export default function BusinessCalendarHub() {
     </div>
   );
 }
-
-// --- SUB-VIEW COMPONENTS ---
 
 function MonthView({ date, events }: { date: Date, events: CalendarEvent[] }) {
   const monthStart = startOfMonth(date);
@@ -349,7 +344,7 @@ function MonthView({ date, events }: { date: Date, events: CalendarEvent[] }) {
                     </div>
                   ))}
                   {dayEvents.length > 4 && (
-                    <p className="text-[8px] font-black uppercase text-muted-foreground text-center pt-1">+{dayEvents.length - 4} more nodes</p>
+                    <p className="text-[8px] font-black uppercase text-muted-foreground text-center pt-1">+{dayEvents.length - 4} more</p>
                   )}
                 </div>
               </div>
@@ -432,9 +427,9 @@ function DayView({ date, events }: { date: Date, events: CalendarEvent[] }) {
        <div className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center">
           <div className="space-y-1">
              <h2 className="text-3xl font-black tracking-tighter">{format(date, 'EEEE, MMMM dd')}</h2>
-             <p className="text-[10px] font-black uppercase tracking-widest text-primary">{dayEvents.length} Operational Nodes Today</p>
+             <p className="text-[10px] font-black uppercase tracking-widest text-primary">{dayEvents.length} Events Today</p>
           </div>
-          <Badge variant="outline" className="px-4 py-1.5 uppercase font-black tracking-widest">{isToday(date) ? 'Synchronized Live' : 'Registry Entry'}</Badge>
+          <Badge variant="outline" className="px-4 py-1.5 uppercase font-black tracking-widest">{isToday(date) ? 'Live' : 'Calendar Entry'}</Badge>
        </div>
        <div className="flex-1 overflow-y-auto custom-scrollbar flex">
           <div className="w-24 shrink-0 bg-secondary/5 border-r border-border/20">
@@ -489,14 +484,14 @@ function AgendaView({ date, events }: { date: Date, events: CalendarEvent[] }) {
   return (
     <div className="flex flex-col">
        <div className="p-8 border-b border-border/30 bg-secondary/5">
-          <h2 className="text-2xl font-black tracking-tight">Mission Agenda</h2>
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Approaching Registry Termini</p>
+          <h2 className="text-2xl font-black tracking-tight">Upcoming Schedule</h2>
+          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Nearing deadlines and events</p>
        </div>
        <div className="p-8 space-y-4">
           {upcoming.length === 0 ? (
             <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
                <Info className="w-12 h-12 mx-auto mb-4" />
-               <p className="text-sm font-black uppercase tracking-widest">No approaching nodes resolved.</p>
+               <p className="text-sm font-black uppercase tracking-widest">No upcoming schedule found.</p>
             </div>
           ) : (
             upcoming.map((ev) => (
@@ -518,7 +513,7 @@ function AgendaView({ date, events }: { date: Date, events: CalendarEvent[] }) {
                     </div>
                  </div>
                  <div className="mt-4 md:mt-0 flex gap-4">
-                    <StatusIndicator status="success" label="Active Node" />
+                    <StatusIndicator status="success" label="Active" />
                     <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 opacity-0 group-hover:opacity-100 transition-opacity"><MoreVertical className="w-4 h-4" /></Button>
                  </div>
               </div>
