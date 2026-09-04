@@ -211,6 +211,16 @@
       ]
     },
     {
+      "collectionGroup": "staff_members",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "category", "order": "ASCENDING" },
+        { "fieldPath": "isDeleted", "order": "ASCENDING" },
+        { "fieldPath": "isPublic", "order": "ASCENDING" },
+        { "fieldPath": "displayOrder", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "hr_employees",
       "queryScope": "COLLECTION",
       "fields": [

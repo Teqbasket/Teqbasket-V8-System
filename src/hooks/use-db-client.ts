@@ -57,6 +57,7 @@ export function useQueryMesh<T>(
     const queryConstraints = [...constraints];
     
     // Forensic check for soft-delete filter
+    // Refined to look deeper into constraints to prevent redundant where() injections
     const hasIsDeleted = constraints.some(c => {
       const field = (c as any).fieldPath || (c as any)._field?.segments?.[0];
       return field === 'isDeleted';
