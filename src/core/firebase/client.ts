@@ -3,12 +3,13 @@
  * APN Business OS - Firebase Client Node
  * Synchronizes browser-side SDK with the Google Identity Mesh.
  * 
- * Hardened for Google Cloud Workstations to prevent ca9 assertion failures.
+ * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1).
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { 
   initializeFirestore, 
+  memoryLocalCache,
   type Firestore, 
   getFirestore 
 } from 'firebase/firestore';
@@ -42,8 +43,10 @@ export const storage: FirebaseStorage = g._apn_storage;
 
 /**
  * Resolves the canonical Firestore instance.
- * Using forceLongPolling is mandatory in Workstation environments to prevent 
- * gRPC/WebSocket handshake failures (ca9 assertion).
+ * 
+ * CRITICAL WORKSTATION FIX:
+ * We use memoryLocalCache() and forceLongPolling to bypass the ca9 assertion failure 
+ * triggered by WebSocket and IndexedDB desynchronization in proxied environments.
  */
 function resolveDb(): Firestore {
   if (g._apn_db) return g._apn_db;
@@ -52,11 +55,14 @@ function resolveDb(): Firestore {
   try {
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      // Preferred setting for high-fidelity stability in proxied environments
+      // Force memory-only cache to prevent IndexedDB locking in containers
+      localCache: memoryLocalCache(),
+      // Force stable heartbeat protocol over proxies
       forceLongPolling: true,
     });
+    console.log('✅ APN Data Mesh: Stabilized with Long-Polling & Memory-Cache');
   } catch (e) {
-    // Already initialized by another node or during HMR cycle
+    // Already initialized or fallback required
     instance = getFirestore(app);
   }
   

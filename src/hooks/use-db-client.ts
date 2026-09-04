@@ -79,7 +79,7 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Stabilization: Prevent redundant listener re-initialization
+    // 3. Stabilization: Prevent redundant listener re-initialization (HMR safety)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       if (!loading) return;
     }
@@ -111,6 +111,8 @@ export function useQueryMesh<T>(
               operation: 'list',
             });
             errorEmitter.emit('permission-error', permissionError);
+          } else {
+            console.error(`[REGISTRY SYNC] Listener Error (${collectionName}):`, err.message);
           }
           
           setError(err as Error);
@@ -128,7 +130,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit, enabled]);
+  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query)), dataLimit, enabled]);
 
   return { data, loading, error };
 }
@@ -179,7 +181,7 @@ export function useFetchMesh<T>(
     };
 
     fetchData();
-  }, [collectionName, constraints, dataLimit, enabled]);
+  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query)), dataLimit, enabled]);
 
   return { data, loading, error, refetch: () => setLoading(true) };
 }
