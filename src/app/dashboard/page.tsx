@@ -402,8 +402,6 @@ function ExecutiveHub({
   );
 }
 
-const STATIC_CONSTRAINTS = [where('isDeleted', '==', false)];
-
 export default function DashboardHub() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
@@ -411,35 +409,37 @@ export default function DashboardHub() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const isClient = profile?.roles?.includes('CLIENT');
-  const isExecutive = hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ);
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // Unified Data Synchronization Mesh
+  // 1. Unified Data Synchronization Mesh
+  // Memoize constraints to prevent query instantiation loops
   const projectConstraints = useMemo(() => {
-    const base = [where('isDeleted', '==', false)];
+    if (!user) return [where('isDeleted', '==', false)];
+    const base = [];
     if (isClient) {
-      base.push(where('clientId', '==', user?.uid || ''));
+      base.push(where('clientId', '==', user.uid));
       base.push(where('status', '!=', 'PLANNING'));
     }
     return base;
   }, [isClient, user?.uid]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', STATIC_CONSTRAINTS);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', STATIC_CONSTRAINTS);
-  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members', STATIC_CONSTRAINTS, 50, isStaffMember);
-  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10);
-  const { data: activity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', STATIC_CONSTRAINTS, 10);
-  const { data: security, loading: loadingSecurity } = useQueryMesh<any>('securityEvents', STATIC_CONSTRAINTS, 5);
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
+  const { data: allTasks, loading: loadingTasks, error: taskError } = useQueryMesh<any>('tasks', [], 50, permissionsLoaded);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
+  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members', [], 50, isStaffMember);
+  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded);
+  const { data: activity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [], 10, permissionsLoaded);
+  const { data: security, loading: loadingSecurity } = useQueryMesh<any>('securityEvents', [], 5, permissionsLoaded);
   
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', STATIC_CONSTRAINTS, 50, isExecutive);
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', STATIC_CONSTRAINTS, 50, isExecutive);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', STATIC_CONSTRAINTS);
+  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', [], 50, isExecutive);
+  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', [], 50, isExecutive);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', [], 50, permissionsLoaded);
 
   const { data: timeEntries, loading: loadingTime } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
-  ]);
+  ], 10, permissionsLoaded);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
@@ -454,11 +454,40 @@ export default function DashboardHub() {
 
   const isLoading = userLoading || !permissionsLoaded || loadingProjects || loadingClients || (isStaffMember && loadingStaff) || loadingActivity || loadingSecurity || (isExecutive ? (loadingIncome || loadingExpenses) : (loadingTasks || loadingTime || loadingNotifs));
 
-  if (isLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
+  // Determine if there is a critical sync failure
+  const hasError = projectError || taskError;
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 space-y-6">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <div className="text-center space-y-1">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing Registry...</p>
+          {!permissionsLoaded && <p className="text-[8px] font-bold text-primary/40 uppercase tracking-widest">Resolving Identity Node</p>}
+        </div>
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
+        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
+          <TriangleAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-3">
+          <h2 className="text-3xl font-black tracking-tight">Sync Anomaly Detected</h2>
+          <p className="text-muted-foreground font-medium">The dashboard was unable to forensicially stabilize the data mesh. This might be due to a connection disruption or permission barrier.</p>
+        </div>
+        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
+          <RefreshCcw className="w-4 h-4" /> Reset Mesh Handshake
+        </Button>
+      </div>
+    );
+  }
 
   if (!user) return null;
 
-  // Orchestrated UI: Render structural shell immediately for high-velocity feel.
   return (
     <div className="space-y-12 md:space-y-16 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
@@ -490,14 +519,14 @@ export default function DashboardHub() {
           projects={projects} clients={clients} staff={staff} 
           income={income} expenses={expenses} invoices={invoices}
           security={security} activity={activity} user={user}
-          loading={loadingProjects || loadingClients || loadingStaff || loadingIncome || loadingExpenses || loadingInvoices}
+          loading={isLoading}
         />
       ) : (
         <PersonnelHub 
           user={user} projects={projects} tasks={allTasks} 
           timeEntries={timeEntries} notifications={notifications} activity={activity}
           staff={staff}
-          loading={loadingProjects || loadingTasks || loadingTime || loadingNotifs || loadingActivity}
+          loading={isLoading}
         />
       )}
     </div>

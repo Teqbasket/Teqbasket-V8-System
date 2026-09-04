@@ -41,9 +41,8 @@ export function useQueryMesh<T>(
   const lastQueryRef = useRef<any>(null);
 
   useEffect(() => {
-    // Defensively verify db existence before collection initialization
-    // Resolves: INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)
-    if (!db || !enabled || typeof (db as any).type !== 'string') {
+    // 1. Logic Node: Termination Guard
+    if (!db || !enabled) {
       if (!enabled) setLoading(false);
       return;
     }
@@ -51,22 +50,42 @@ export function useQueryMesh<T>(
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
 
-    // 1. Synthesize Query Parameters
+    // 2. Synthesize Query Parameters
     // We append the standard APN order by unless custom ordering is detected
-    const currentQuery = query(
-      collection(db, collectionName),
-      where('isDeleted', '==', false),
-      ...constraints,
-      orderBy('createdAt', 'desc'),
-      firestoreLimit(dataLimit)
-    );
+    // Check if isDeleted is already in constraints to avoid duplicate filter errors
+    const hasIsDeleted = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
+    
+    const queryConstraints = [...constraints];
+    if (!hasIsDeleted) {
+      queryConstraints.unshift(where('isDeleted', '==', false));
+    }
 
-    // 2. Query Equality Handshake (Prevent redundant listener initialization)
+    // Only append default order by if no explicit order by exists in constraints
+    const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
+    if (!hasOrderBy) {
+      queryConstraints.push(orderBy('createdAt', 'desc'));
+    }
+    
+    queryConstraints.push(firestoreLimit(dataLimit));
+
+    let currentQuery;
+    try {
+      currentQuery = query(collection(db, collectionName), ...queryConstraints);
+    } catch (err) {
+      console.error(`[QUERY MESH] Constraint Error (${collectionName}):`, err);
+      if (isMounted) {
+        setError(err as Error);
+        setLoading(false);
+      }
+      return;
+    }
+
+    // 3. Query Equality Handshake (Prevent redundant listener initialization)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       return;
     }
 
-    // 3. Clinical Teardown of Previous Node
+    // 4. Clinical Teardown of Previous Node
     activeListenerRef.current = currentListenerId;
     lastQueryRef.current = currentQuery;
 
@@ -122,7 +141,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!db || !docId || typeof (db as any).type !== 'string') {
+    if (!db || !docId) {
       setLoading(false);
       return;
     }

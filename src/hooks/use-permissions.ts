@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useEffect, useState } from 'react';
@@ -17,19 +16,27 @@ export function usePermissions() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !db) {
       setProfile(null);
       setLoading(false);
       return;
     }
 
+    // 1. Logic Node: Identity Registry Handshake
     // Subscribe to real-time profile updates for reactive UI permissions
-    const unsubscribe = onSnapshot(doc(db, 'users', user.uid), (snap) => {
-      if (snap.exists()) {
-        setProfile(snap.data());
+    const unsubscribe = onSnapshot(doc(db, 'users', user.uid), 
+      (snap) => {
+        if (snap.exists()) {
+          setProfile(snap.data());
+        }
+        setLoading(false);
+      },
+      (err) => {
+        console.error('[PERMISSIONS] Identity Mesh Sync Failure:', err.message);
+        // Terminate loading even on failure to prevent UI hang
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    );
 
     return () => unsubscribe();
   }, [user]);
