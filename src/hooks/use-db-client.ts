@@ -56,8 +56,13 @@ export function useQueryMesh<T>(
     // 2. Query Synthesis
     const queryConstraints = [...constraints];
     
-    const hasWhere = constraints.some(c => (c as any).type === 'where');
-    if (!hasWhere) {
+    // Forensic check for soft-delete filter
+    const hasIsDeleted = constraints.some(c => {
+      const field = (c as any).fieldPath || (c as any)._field?.segments?.[0];
+      return field === 'isDeleted';
+    });
+    
+    if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
@@ -159,8 +164,16 @@ export function useFetchMesh<T>(
       setLoading(true);
       try {
         const queryConstraints = [...constraints];
-        const hasWhere = constraints.some(c => (c as any).type === 'where');
-        if (!hasWhere) queryConstraints.unshift(where('isDeleted', '==', false));
+        
+        const hasIsDeleted = constraints.some(c => {
+          const field = (c as any).fieldPath || (c as any)._field?.segments?.[0];
+          return field === 'isDeleted';
+        });
+        
+        if (!hasIsDeleted) {
+          queryConstraints.unshift(where('isDeleted', '==', false));
+        }
+
         const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
