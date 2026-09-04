@@ -57,17 +57,17 @@ export function useQueryMesh<T>(
     const queryConstraints = [...constraints];
     
     // Forensic check for soft-delete filter
-    // Refined to look deeper into constraints to prevent redundant where() injections
+    // Improved detection to handle various field representation styles in the SDK
     const hasIsDeleted = constraints.some(c => {
-      const field = (c as any).fieldPath || (c as any)._field?.segments?.[0];
-      return field === 'isDeleted';
+      const cStr = JSON.stringify(c);
+      return cStr.includes('"isDeleted"') || (c as any).fieldPath === 'isDeleted' || (c as any)._field?.segments?.[0] === 'isDeleted';
     });
     
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || JSON.stringify(c).includes('"orderBy"'));
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -136,7 +136,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query)), dataLimit, enabled]);
+  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query || c)), dataLimit, enabled]);
 
   return { data, loading, error };
 }
@@ -167,15 +167,15 @@ export function useFetchMesh<T>(
         const queryConstraints = [...constraints];
         
         const hasIsDeleted = constraints.some(c => {
-          const field = (c as any).fieldPath || (c as any)._field?.segments?.[0];
-          return field === 'isDeleted';
+          const cStr = JSON.stringify(c);
+          return cStr.includes('"isDeleted"') || (c as any).fieldPath === 'isDeleted' || (c as any)._field?.segments?.[0] === 'isDeleted';
         });
         
         if (!hasIsDeleted) {
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || JSON.stringify(c).includes('"orderBy"'));
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -195,7 +195,7 @@ export function useFetchMesh<T>(
     };
 
     fetchData();
-  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query)), dataLimit, enabled]);
+  }, [collectionName, JSON.stringify(constraints.map(c => (c as any)._query || c)), dataLimit, enabled]);
 
   return { data, loading, error, refetch: () => setLoading(true) };
 }
