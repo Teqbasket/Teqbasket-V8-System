@@ -27,7 +27,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { 
   format, 
@@ -81,29 +81,33 @@ export default function BusinessCalendarHub() {
   const isClient = profile?.roles?.includes('CLIENT');
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // 1. High-Fidelity Data Sync Mesh with Identity Isolation
+  // --- OPTIMIZED CALENDAR MESH ---
+  // We use Fetch (one-time) for almost everything as calendar events change rarely while viewing.
+  // Only Reminders stay Real-time for immediate alert visual feedback.
+
   const clientConstraints = useMemo(() => {
     if (!profile?.uid) return [where('isDeleted', '==', true)];
     return isClient ? [where('clientId', '==', profile.uid)] : [];
   }, [isClient, profile?.uid]);
   
-  // --- REMINDER REGISTRY CONSTRAINTS ---
   const reminderConstraints = useMemo(() => {
     if (!profile?.uid) return [where('isDeleted', '==', true)];
     if (isStaffMember) return [];
     return [where('participants', 'array-contains', profile.uid)];
   }, [profile?.uid, isStaffMember]);
 
-  // Synchronize listeners only when identity is resolved
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded);
-  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', clientConstraints, 100, permissionsLoaded);
-  const { data: leave, loading: loadingLeave } = useQueryMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, permissionsLoaded && !isClient);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints, 100, permissionsLoaded);
-  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains', clientConstraints, 100, permissionsLoaded);
-  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns', [], 100, permissionsLoaded && !isClient); 
-  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, permissionsLoaded);
+  const fetchEnabled = !!profile && permissionsLoaded;
 
-  // 2. Unified Event Synthesis Kernel
+  const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', clientConstraints, 100, fetchEnabled);
+  const { data: tasks, loading: loadingTasks } = useFetchMesh<any>('tasks', clientConstraints, 100, fetchEnabled);
+  const { data: leave, loading: loadingLeave } = useFetchMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, fetchEnabled && !isClient);
+  const { data: invoices, loading: loadingInvoices } = useFetchMesh<any>('invoices', clientConstraints, 100, fetchEnabled);
+  const { data: domains, loading: loadingDomains } = useFetchMesh<any>('domains', clientConstraints, 100, fetchEnabled);
+  const { data: campaigns, loading: loadingCampaigns } = useFetchMesh<any>('newsletter_campaigns', [], 100, fetchEnabled && !isClient); 
+  
+  // Keep Reminders Real-time for immediate synchronization of new alerts
+  const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, fetchEnabled);
+
   const allEvents = useMemo(() => {
     const events: CalendarEvent[] = [];
 
@@ -173,7 +177,6 @@ export default function BusinessCalendarHub() {
     return allEvents.filter(e => e.type === activeFilter);
   }, [allEvents, activeFilter]);
 
-  // Navigation Controls
   const next = () => {
     if (activeView === 'month') setCurrentDate(addMonths(currentDate, 1));
     else if (activeView === 'week') setCurrentDate(addWeeks(currentDate, 1));

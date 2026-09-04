@@ -23,10 +23,13 @@ import { FirestorePermissionError } from '@/firebase/errors';
 /**
  * APN Business OS - Registry Synchronization Mesh
  * 
- * Clinical real-time listeners for Firestore collections and documents.
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
  */
 
+/**
+ * High-Fidelity Real-time Listener.
+ * Use ONLY for data requiring instantaneous propagation (Chat, Active Missions, Notifications).
+ */
 export function useQueryMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
@@ -41,7 +44,6 @@ export function useQueryMesh<T>(
   const lastQueryRef = useRef<any>(null);
 
   useEffect(() => {
-    // 1. Logic Node: Termination Guard
     if (!db || !enabled) {
       if (enabled) setLoading(false);
       return;
@@ -50,10 +52,8 @@ export function useQueryMesh<T>(
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
 
-    // 2. Synthesize Query Parameters
     const queryConstraints = [...constraints];
     
-    // Check if filters/sorts are already present to avoid redundant injection
     const hasWhere = constraints.some(c => (c as any).type === 'where');
     if (!hasWhere) {
       queryConstraints.unshift(where('isDeleted', '==', false));
@@ -70,7 +70,6 @@ export function useQueryMesh<T>(
     try {
       currentQuery = query(collection(db, collectionName), ...queryConstraints);
     } catch (err) {
-      console.error(`[QUERY MESH] Constraint Error (${collectionName}):`, err);
       if (isMounted) {
         setError(err as Error);
         setLoading(false);
@@ -78,12 +77,10 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Query Equality Handshake
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       if (!loading) return;
     }
 
-    // 4. Clinical Teardown of Previous Node
     activeListenerRef.current = currentListenerId;
     lastQueryRef.current = currentQuery;
 
@@ -128,9 +125,60 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, constraints, dataLimit, enabled]); // Removed unstable JSON.stringify
+  }, [collectionName, constraints, dataLimit, enabled]);
 
   return { data, loading, error };
+}
+
+/**
+ * Clinical One-Time Fetch.
+ * Use for static or slow-changing registries (Clients, Staff, Historical Stats).
+ */
+export function useFetchMesh<T>(
+  collectionName: string,
+  constraints: QueryConstraint[] = [],
+  dataLimit: number = 50,
+  enabled: boolean = true
+) {
+  const [data, setData] = useState<T[]>([]);
+  const [loading, setLoading] = useState(enabled);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (!db || !enabled) {
+      if (enabled) setLoading(false);
+      return;
+    }
+
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const queryConstraints = [...constraints];
+        const hasWhere = constraints.some(c => (c as any).type === 'where');
+        if (!hasWhere) queryConstraints.unshift(where('isDeleted', '==', false));
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
+        if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
+        queryConstraints.push(firestoreLimit(dataLimit));
+
+        const q = query(collection(db, collectionName), ...queryConstraints);
+        const snapshot = await getDocs(q);
+        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+        setData(items);
+        setError(null);
+      } catch (err: any) {
+        if (err.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: collectionName, operation: 'list' }));
+        }
+        setError(err as Error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [collectionName, constraints, dataLimit, enabled]);
+
+  return { data, loading, error, refetch: () => setLoading(true) };
 }
 
 export function useDocMesh<T>(collectionName: string, docId: string) {

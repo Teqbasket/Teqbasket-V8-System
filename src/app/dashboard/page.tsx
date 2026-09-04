@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { where, orderBy, limit } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -50,7 +50,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * APN Business OS - Real-time Intelligence Dashboard
- * Orchestrates live operational telemetry with non-blocking UI initialization.
+ * Orchestrates live operational telemetry with optimized fetch strategy.
  */
 
 function SyncIntelligenceBrief({ userId }: { userId: string }) {
@@ -412,34 +412,38 @@ export default function DashboardHub() {
   const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // 1. Unified Data Synchronization Mesh
-  // Memoize constraints to prevent query instantiation loops
+  // --- OPTIMIZED SYNC MESH ---
+  // We use Real-time (useQueryMesh) ONLY for data requiring immediate visual feedback.
+  // Static stats and history use One-time Fetch (useFetchMesh).
+
   const projectConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', false)];
-    const base = [];
+    const base = [where('isDeleted', '==', false)];
     if (isClient) {
       base.push(where('clientId', '==', user.uid));
       base.push(where('status', '!=', 'PLANNING'));
+      base.push(orderBy('status', 'asc'));
+      base.push(orderBy('createdAt', 'desc'));
     }
     return base;
   }, [isClient, user?.uid]);
 
-  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
-  const { data: allTasks, loading: loadingTasks, error: taskError } = useQueryMesh<any>('tasks', [], 50, permissionsLoaded);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
-  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members', [], 50, isStaffMember);
+  // Reactive Nodes (Real-time)
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
+  const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks', [], 50, permissionsLoaded);
   const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded);
-  const { data: activity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [], 10, permissionsLoaded);
-  const { data: security, loading: loadingSecurity } = useQueryMesh<any>('securityEvents', [], 5, permissionsLoaded);
-  
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', [], 50, isExecutive);
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', [], 50, isExecutive);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', [], 50, permissionsLoaded);
-
   const { data: timeEntries, loading: loadingTime } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
   ], 10, permissionsLoaded);
+
+  // Static Nodes (One-time Fetch)
+  const { data: clients } = useFetchMesh<any>('clients', [], 50, permissionsLoaded);
+  const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember);
+  const { data: activity } = useFetchMesh<any>('auditLogs', [], 10, permissionsLoaded);
+  const { data: security } = useFetchMesh<any>('securityEvents', [], 5, permissionsLoaded);
+  const { data: income } = useFetchMesh<any>('income', [], 50, isExecutive);
+  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isExecutive);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
@@ -452,36 +456,13 @@ export default function DashboardHub() {
     }
   };
 
-  const isLoading = userLoading || !permissionsLoaded || loadingProjects || loadingClients || (isStaffMember && loadingStaff) || loadingActivity || loadingSecurity || (isExecutive ? (loadingIncome || loadingExpenses) : (loadingTasks || loadingTime || loadingNotifs));
-
-  // Determine if there is a critical sync failure
-  const hasError = projectError || taskError;
+  const isLoading = userLoading || !permissionsLoaded || loadingProjects || loadingTasks || loadingNotifs || loadingTime;
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <div className="text-center space-y-1">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Loading Dashboard...</p>
-          {!permissionsLoaded && <p className="text-[8px] font-bold text-primary/40 uppercase tracking-widest">Identifying User</p>}
-        </div>
-      </div>
-    );
-  }
-
-  if (hasError) {
-    return (
-      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
-        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
-          <TriangleAlert className="w-10 h-10 text-destructive" />
-        </div>
-        <div className="space-y-3">
-          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
-          <p className="text-muted-foreground font-medium">We were unable to load the latest data. This might be a connection issue.</p>
-        </div>
-        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
-          <RefreshCcw className="w-4 h-4" /> Retry Connection
-        </Button>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing Dashboard Mesh...</p>
       </div>
     );
   }
@@ -507,7 +488,7 @@ export default function DashboardHub() {
         {!isClient && (
           <div className="flex gap-4">
             <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-8 py-4 border-2 border-border/50 glass-card hover:bg-secondary/80 hover:border-primary/40 transition-all text-xs font-black uppercase tracking-widest rounded-[1.5rem] gap-3 shadow-xl group">
-              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-700" />}
+              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
               Sync Data
             </button>
           </div>
@@ -517,7 +498,7 @@ export default function DashboardHub() {
       {isExecutive ? (
         <ExecutiveHub 
           projects={projects} clients={clients} staff={staff} 
-          income={income} expenses={expenses} invoices={invoices}
+          income={income} expenses={expenses} invoices={[]}
           security={security} activity={activity} user={user}
           loading={isLoading}
         />
