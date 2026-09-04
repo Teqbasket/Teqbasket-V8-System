@@ -133,7 +133,7 @@ export default function ProjectDesk() {
 
       const result = await createProjectNode(payload);
       if (result.success) {
-        toast({ title: "Project Added", description: `Project ${result.displayId} created.` });
+        toast({ title: "Project Added", description: `Project ${result.displayId} created successfully.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
@@ -209,7 +209,7 @@ export default function ProjectDesk() {
             Projects
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {isClient ? 'Track your active projects and progress.' : 'Manage active production and project pipelines.'}
+            {isClient ? 'Track your active projects and progress.' : 'Manage your current projects and production pipelines.'}
           </p>
         </div>
         <div className="flex gap-4">
@@ -218,7 +218,7 @@ export default function ProjectDesk() {
             <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           {!isClient && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 shadow-2xl">
+            <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl">
               <Plus className="w-5 h-5" /> Add Project
             </Button>
           )}
@@ -252,17 +252,17 @@ export default function ProjectDesk() {
       {loadingProjects ? (
         <div className="flex flex-col items-center justify-center p-24 gap-4">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing Registry...</p>
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Loading Projects...</p>
         </div>
       ) : projectError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-          <p className="text-sm font-black uppercase tracking-widest text-destructive">Sync Error</p>
-          <p className="text-xs font-medium text-muted-foreground mt-2">{projectError.message}</p>
+          <p className="text-sm font-black uppercase tracking-widest text-destructive">Connection Error</p>
+          <p className="text-xs font-medium text-muted-foreground mt-2">Unable to load project data from the database.</p>
           <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Retry Connection</Button>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No Projects Resolved" description={isClient ? "No active projects were found for your identity node." : "No project nodes have been stabilized yet."} />
+        <EmptyState icon={Briefcase} title="No Projects Found" description={isClient ? "No active projects were found for your account." : "No projects have been added yet."} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {filteredProjects.map((project: any) => (
@@ -285,11 +285,11 @@ export default function ProjectDesk() {
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Users className="w-4 h-4 text-accent" />
-                    {project.team?.length || 0} Members
+                    {project.team?.length || 0} Team Members
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Calendar className="w-4 h-4 text-orange-500" />
-                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Deadline'}
+                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Target Date'}
                   </div>
                 </div>
               </CardHeader>
@@ -324,7 +324,7 @@ export default function ProjectDesk() {
                       </Button>
                     )}
                     <Link href={`/dashboard/projects/${project.id}`} className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all">
-                      Details <ArrowUpRight className="w-4 h-4" />
+                      View Details <ArrowUpRight className="w-4 h-4" />
                     </Link>
                   </div>
                 </div>
@@ -334,18 +334,18 @@ export default function ProjectDesk() {
         </div>
       )}
 
-      {/* Initiation Dialog */}
+      {/* New Project Dialog */}
       {!isClient && (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
               <DialogTitle className="text-3xl font-black tracking-tight">New Project</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Add a new project to the management system.</DialogDescription>
+              <DialogDescription className="text-lg font-medium">Add a new project to the system to begin tracking.</DialogDescription>
             </DialogHeader>
             <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Details & Scope</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Project Information</h3>
                     <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Title</Label>
                       <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
@@ -358,7 +358,7 @@ export default function ProjectDesk() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Description</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Description</Label>
                       <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -389,7 +389,7 @@ export default function ProjectDesk() {
 
                      <div className="space-y-6">
                         <div className="flex justify-between items-center px-1">
-                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Category Limits</h4>
+                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Budget Categories</h4>
                            <div className="flex items-center gap-3">
                               <Label className="text-[9px] font-black uppercase opacity-60">Alert Threshold</Label>
                               <Select value={form.budgetWarningThreshold} onValueChange={v => setForm({...form, budgetWarningThreshold: v})}>

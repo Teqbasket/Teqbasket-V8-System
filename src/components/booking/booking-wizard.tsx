@@ -94,7 +94,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const handleFinalSubmit = async () => {
     if (!form.email || !form.name) {
-      toast({ variant: "destructive", title: "Incomplete Handshake", description: "Liaison identity nodes are required." });
+      toast({ variant: "destructive", title: "Missing Information", description: "Contact details are required." });
       setStep(1);
       return;
     }
@@ -114,15 +114,15 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         if (result.checkoutUrl) {
           window.location.href = result.checkoutUrl;
         } else {
-          toast({ title: "Mission Synchronized", description: `Booking ${result.displayId} propagated successfully.` });
+          toast({ title: "Request Sent", description: `Project request ${result.displayId} has been sent successfully.` });
           if (onClose) onClose();
           router.push('/');
         }
       } else {
-        toast({ variant: "destructive", title: "Propagation Failed", description: result.error || "Ecosystem handshake timeout." });
+        toast({ variant: "destructive", title: "Error", description: result.error || "Unable to send request." });
       }
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Kernel Panic", description: err.message });
+      toast({ variant: "destructive", title: "System Error", description: err.message });
     } finally {
       setIsProcessing(false);
     }
@@ -136,18 +136,18 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         <div className="flex flex-col md:flex-row justify-between items-center gap-6 md:gap-8">
           <div className="space-y-2 text-center md:text-left">
             <Badge variant="default" className="bg-primary/10 text-primary border-primary/20 px-4 py-1">
-              Phase {step} of {totalSteps}
+              Step {step} of {totalSteps}
             </Badge>
             <h1 className="text-3xl md:text-6xl font-black tracking-tighter text-gradient leading-none">
-              Project Initiation
+              Project Setup
             </h1>
             <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[8px] md:text-[10px]">
-              Neural Intake Mesh • Registry V2.0
+              New Project Request Form
             </p>
           </div>
           <div className="flex items-center gap-4">
              <div className="text-right hidden sm:block">
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Progression</p>
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Progress</p>
                <p className="text-xl md:text-2xl font-black text-primary">{Math.round(progress)}%</p>
              </div>
              <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border-4 border-primary/10 flex items-center justify-center p-1 shrink-0">
@@ -160,12 +160,12 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       {isModal && (
         <div className="flex items-center justify-between mb-8">
           <div>
-            <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[9px] mb-2">Phase {step} of {totalSteps}</Badge>
-            <h2 className="text-3xl font-black tracking-tight leading-none">Project Initiation</h2>
+            <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[9px] mb-2">Step {step} of {totalSteps}</Badge>
+            <h2 className="text-3xl font-black tracking-tight leading-none">New Project Request</h2>
           </div>
           {selectedPackage && (
             <div className="text-right">
-              <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Selected Tier</p>
+              <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Plan</p>
               <Badge variant="default" className="font-black">{selectedPackage.name}</Badge>
             </div>
           )}
@@ -175,44 +175,44 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       {!isModal && <Progress value={progress} className="h-1 md:h-1.5 bg-secondary/20" />}
 
       <div className={cn("flex-1 flex flex-col justify-center", isModal ? "min-h-[400px]" : "min-h-[450px]")}>
-        {/* Step 1: Identity Handshake */}
+        {/* Step 1: Contact Info */}
         {step === 1 && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
               <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-3">
-                <Briefcase className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Identity Mesh
+                <Briefcase className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Contact Information
               </h3>
-              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Define your corporate liaison node.</p>
+              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Please enter your contact details.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-1.5">
-                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Liaison Name</label>
-                <Input placeholder="Full Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-11 md:h-12 rounded-xl" />
+                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Full Name</label>
+                <Input placeholder="John Doe" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-11 md:h-12 rounded-xl" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Corporate Email</label>
-                <Input type="email" placeholder="officer@entity.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="h-11 md:h-12 rounded-xl" />
+                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Email Address</label>
+                <Input type="email" placeholder="john@company.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="h-11 md:h-12 rounded-xl" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Company Hub</label>
-                <Input placeholder="Entity Name" value={form.company} onChange={e => setForm({...form, company: e.target.value})} className="h-11 md:h-12 rounded-xl" />
+                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Company Name</label>
+                <Input placeholder="Acme Corp" value={form.company} onChange={e => setForm({...form, company: e.target.value})} className="h-11 md:h-12 rounded-xl" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Phone Terminal</label>
+                <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest ml-1 opacity-60">Phone Number</label>
                 <Input placeholder="+1 (000) 000-0000" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="h-11 md:h-12 rounded-xl" />
               </div>
             </div>
           </div>
         )}
 
-        {/* Step 2: Service Mesh */}
+        {/* Step 2: Service Selection */}
         {step === 2 && !skipSelection && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
               <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-3">
-                <Layers className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Core Module
+                <Layers className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Select a Service
               </h3>
-              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Select your primary production objective.</p>
+              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Select the service you need for your project.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
               {loadingServices ? (
@@ -236,14 +236,14 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* Step 3: Strategic Tier */}
+        {/* Step 3: Package Plan */}
         {step === 3 && !skipSelection && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
               <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-3">
-                <CreditCard className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Resource Tier
+                <CreditCard className="w-6 h-6 md:w-8 md:h-8 text-primary" /> Pricing Package
               </h3>
-              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Scale-aligned technical infrastructure.</p>
+              <p className="text-muted-foreground text-base md:text-lg font-medium leading-tight">Select a plan that fits your business needs.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
               {loadingPackages ? (
@@ -277,32 +277,32 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                 <Target className="w-10 h-10 text-muted-foreground/40" />
              </div>
              <div className="space-y-2">
-                <h3 className="text-2xl font-black tracking-tight">Phase {step}: Discovery Detail</h3>
-                <p className="text-muted-foreground text-sm font-medium">Registry synchronization active...</p>
+                <h3 className="text-2xl font-black tracking-tight">Step {step}: Project Details</h3>
+                <p className="text-muted-foreground text-sm font-medium">Please wait while we prepare the next step...</p>
              </div>
              <div className="flex justify-center pt-8">
-                <Button variant="ghost" onClick={nextStep} className="text-[10px] font-black uppercase tracking-widest border border-border/50 rounded-xl px-10">Skip Configuration Layer</Button>
+                <Button variant="ghost" onClick={nextStep} className="text-[10px] font-black uppercase tracking-widest border border-border/50 rounded-xl px-10">Skip this section</Button>
              </div>
           </div>
         )}
 
-        {/* Step 14: Final Handshake */}
+        {/* Step 14: Confirm Request */}
         {step === 14 && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up text-center">
             <div className="w-20 h-20 md:w-24 md:h-24 bg-primary/10 rounded-[2rem] md:rounded-[2.5rem] flex items-center justify-center mx-auto mb-4 md:mb-8 border border-primary/20">
               <Shield className="w-10 h-10 md:w-12 md:h-12 text-primary" />
             </div>
             <div className="space-y-4 md:space-y-6">
-              <h3 className="text-3xl md:text-5xl font-black tracking-tight">Registry Stabilization</h3>
+              <h3 className="text-3xl md:text-5xl font-black tracking-tight">Review & Confirm</h3>
               <p className="text-muted-foreground text-base md:text-xl font-medium max-w-lg mx-auto leading-relaxed">
-                By clicking finalize, you initiate clinical propagation of your service request to the APN command registry.
+                Review your project details below. Clicking finalize will send your request to our team for review.
               </p>
             </div>
             
             <div className="flex items-center justify-center space-x-3 p-6 bg-primary/5 rounded-[2rem] border border-primary/20 max-w-md mx-auto mt-8">
                <Checkbox id="pay-priority" checked={form.advancePayment} onCheckedChange={(c) => setForm({...form, advancePayment: c === true})} />
                <label htmlFor="pay-priority" className="text-[10px] font-black uppercase tracking-widest text-primary cursor-pointer">
-                  Initialize Discovery Deposit ({selectedCurrency})
+                  Pay Deposit Now ({selectedCurrency})
                </label>
             </div>
           </div>
@@ -317,8 +317,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
             </Button>
           )}
           {!isModal && (
-            <Button variant="outline" onClick={() => toast({ title: "Draft Stabilized" })} className="flex-1 sm:flex-none gap-2 px-6 md:px-8 rounded-xl font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
-              <Save className="w-4 h-4" /> Save
+            <Button variant="outline" onClick={() => toast({ title: "Draft Saved" })} className="flex-1 sm:flex-none gap-2 px-6 md:px-8 rounded-xl font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
+              <Save className="w-4 h-4" /> Save Draft
             </Button>
           )}
         </div>
@@ -326,12 +326,12 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         <div className="w-full sm:w-auto flex gap-4">
           {step < totalSteps ? (
             <Button onClick={nextStep} className="w-full sm:w-auto gap-2 px-10 md:px-12 h-14 rounded-xl font-black uppercase text-xs tracking-widest shadow-2xl">
-              Next Phase <ChevronRight className="w-4 h-4" />
+              Next Step <ChevronRight className="w-4 h-4" />
             </Button>
           ) : (
             <Button onClick={handleFinalSubmit} disabled={isProcessing} className="w-full sm:w-auto gap-2 px-12 md:px-16 h-14 rounded-xl font-black uppercase text-xs tracking-widest shadow-2xl bg-primary">
               {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Zap className="w-5 h-5 mr-2" />}
-              Finalize Mission
+              Finalize Request
             </Button>
           )}
         </div>
