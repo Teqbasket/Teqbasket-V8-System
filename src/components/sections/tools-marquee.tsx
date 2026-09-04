@@ -36,8 +36,13 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Real-time Technical Stack Marquee
- * Dynamically resolves tools from the 'TECHNOLOGY' managed_content registry.
+ * APN Real-time Technical Stack Marquee - RECALIBRATED v10.0
+ * 
+ * Matches high-fidelity reference image with:
+ * 1. Dual-directional movement (Left/Right)
+ * 2. High-contrast visibility (Removed global opacity)
+ * 3. Compact rounded square item geometry (w-14 h-14)
+ * 4. Real-color asset nodes
  */
 export function ToolsMarquee() {
   const { data: techNodes, loading } = useQueryMesh<any>(
@@ -60,37 +65,49 @@ export function ToolsMarquee() {
 
   if (loading && techNodes.length === 0) {
     return (
-      <div className="w-full h-24 flex items-center justify-center opacity-20">
-        <Loader2 className="w-6 h-6 animate-spin text-white" />
+      <div className="w-full h-24 flex items-center justify-center opacity-40">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
       </div>
     );
   }
 
-  // Fallback items if registry is empty for initial bootstrap
   const displayRow1 = row1.length > 0 ? row1 : [];
   const displayRow2 = row2.length > 0 ? row2 : [];
 
   if (displayRow1.length === 0) return null;
 
   return (
-    <div className="w-full overflow-hidden py-4 space-y-2 select-none pointer-events-none opacity-20 group">
-      {/* Row 1: Forward Motion */}
+    <div className="w-full overflow-hidden py-6 space-y-4 select-none pointer-events-none group">
+      
+      {/* Row 1: Forward Motion (Left) */}
       <div className="flex whitespace-nowrap">
         <motion.div 
           className="flex gap-4 px-2"
-          animate={{ x: [0, -1000] }}
-          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+          animate={{ x: [0, -1500] }}
+          transition={{ 
+            duration: 60, 
+            repeat: Infinity, 
+            ease: "linear" 
+          }}
         >
-          {[...displayRow1, ...displayRow1, ...displayRow1, ...displayRow1].map((tool, i) => {
+          {[...displayRow1, ...displayRow1, ...displayRow1, ...displayRow1, ...displayRow1].map((tool, i) => {
             const IconComp = ICON_MAP[tool.icon || 'Cpu'] || Cpu;
             return (
-              <div key={`${tool.id}-${i}`} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2.5">
+              <div 
+                key={`${tool.id}-${i}`} 
+                className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-white/5 border border-white/10 dark:bg-white/[0.03] dark:border-white/5 flex items-center justify-center shrink-0 overflow-hidden p-3 shadow-xl"
+              >
                 {tool.image ? (
                   <div className="relative w-full h-full">
-                    <Image src={tool.image} alt="" fill className="object-contain grayscale brightness-200" />
+                    <Image 
+                      src={tool.image} 
+                      alt="" 
+                      fill 
+                      className="object-contain"
+                    />
                   </div>
                 ) : (
-                  <IconComp className="w-full h-full text-white" />
+                  <IconComp className="w-full h-full text-primary/80" />
                 )}
               </div>
             );
@@ -98,24 +115,36 @@ export function ToolsMarquee() {
         </motion.div>
       </div>
 
-      {/* Row 2: Reverse Motion */}
+      {/* Row 2: Reverse Motion (Right) */}
       <div className="flex whitespace-nowrap">
         <motion.div 
           className="flex gap-4 px-2"
-          initial={{ x: -1000 }}
-          animate={{ x: [-1000, 0] }}
-          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+          initial={{ x: -1500 }}
+          animate={{ x: [-1500, 0] }}
+          transition={{ 
+            duration: 60, 
+            repeat: Infinity, 
+            ease: "linear" 
+          }}
         >
-          {[...displayRow2, ...displayRow2, ...displayRow2, ...displayRow2].map((tool, i) => {
+          {[...displayRow2, ...displayRow2, ...displayRow2, ...displayRow2, ...displayRow2].map((tool, i) => {
             const IconComp = ICON_MAP[tool.icon || 'Cpu'] || Cpu;
             return (
-              <div key={`${tool.id}-${i}`} className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2.5">
+              <div 
+                key={`${tool.id}-${i}`} 
+                className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-white/5 border border-white/10 dark:bg-white/[0.03] dark:border-white/5 flex items-center justify-center shrink-0 overflow-hidden p-3 shadow-xl"
+              >
                 {tool.image ? (
                   <div className="relative w-full h-full">
-                    <Image src={tool.image} alt="" fill className="object-contain grayscale brightness-200" />
+                    <Image 
+                      src={tool.image} 
+                      alt="" 
+                      fill 
+                      className="object-contain" 
+                    />
                   </div>
                 ) : (
-                  <IconComp className="w-full h-full text-white" />
+                  <IconComp className="w-full h-full text-accent/80" />
                 )}
               </div>
             );

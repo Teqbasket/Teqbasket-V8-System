@@ -17,12 +17,9 @@ import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 /**
  * APN Business OS - Home Page Registry
  * Orchestrates the definitive V8 discovery path with optimized section spacing.
- * Recalibrated vertical hierarchy to achieve high-density flow and fill spatial gaps.
- * PHASE 11: ReadyToInnovate has been forensicially promoted to the Global Layout Shell.
+ * Recalibrated vertical hierarchy: Hero -> Stats -> Tools -> Innovation.
  */
 export default function Home() {
-  const { data: services } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
-
   // Unified Identity Mesh Query - Fetching all public leadership to track presence in real-time
   const { data: leadership, loading: loadingLeadership } = useQueryMesh<any>(
     'staff_members',
@@ -41,14 +38,14 @@ export default function Home() {
         {/* PHASE 1: ORIGIN */}
         <HeroSection data={heroData as any} founders={leadership} loading={loadingLeadership} />
         
-        {/* PHASE 2: TECHNICAL STACK - ADJUSTED SPACING */}
-        <div className="mt-8 md:mt-12 z-20 relative">
-          <ToolsMarquee />
-        </div>
-
-        <div className="space-y-12 md:space-y-16 mt-12 md:mt-16">
-          {/* PHASE 3: MISSION MILESTONES */}
+        <div className="space-y-12 md:space-y-16 mt-8 md:mt-12">
+          {/* PHASE 2: MISSION MILESTONES */}
           <StatsBar />
+
+          {/* PHASE 3: TECHNICAL STACK - ALIGNED TO IMAGE REFERENCE */}
+          <div className="z-20 relative">
+            <ToolsMarquee />
+          </div>
 
           {/* PHASE 4: INNOVATION HUB */}
           <CoreCapabilities />
