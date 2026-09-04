@@ -51,7 +51,8 @@ import {
   ImageIcon,
   BarChart3,
   TriangleAlert,
-  Box
+  Box,
+  RefreshCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -132,7 +133,7 @@ const INCOME_CATEGORIES = [
   'Other'
 ];
 
-function ExecutiveFinanceHub({ 
+function FinanceOverview({ 
   income, expenses, invoices, projects, clients, services, packages, user, hasPermission, financeCategories 
 }: { 
   income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; user: any; hasPermission: any; financeCategories: string[] 
@@ -177,7 +178,7 @@ function ExecutiveFinanceHub({
   // Reusable Cost Items Sync
   const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')]);
 
-  // --- BUDGET INTELLIGENCE MESH ---
+  // --- BUDGET ANALYSIS MESH ---
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
     const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
@@ -502,7 +503,7 @@ function ExecutiveFinanceHub({
                      <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></TableCell>
                    </TableRow>
                  ))}
-                 {filteredEntries.length === 0 && !isLoading && (
+                 {filteredEntries.length === 0 && (
                    <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
                  )}
                </TableBody>
@@ -551,7 +552,7 @@ function ExecutiveFinanceHub({
                      <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></TableCell>
                    </TableRow>
                  ))}
-                 {filteredEntries.length === 0 && !isLoading && (
+                 {filteredEntries.length === 0 && (
                    <TableRow><TableCell colSpan={5} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No expense records found</TableCell></TableRow>
                  )}
                </TableBody>
@@ -601,7 +602,7 @@ function ExecutiveFinanceHub({
                          </TableCell>
                          <TableCell>
                             <p className="font-black text-sm text-foreground">{inv.currency} {inv.total.toLocaleString()}</p>
-                            {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase tracking-tighter mt-0.5">Bal: {inv.currency} {inv.balance.toLocaleString()}</p>}
+                            {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase tracking-tighter mt-0.5">Due: {inv.currency} {inv.balance.toLocaleString()}</p>}
                          </TableCell>
                          <TableCell className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
                          <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} label={inv.status} /></TableCell>
@@ -1137,33 +1138,62 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
 }
 
 export default function FinanceHub() {
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const isClient = profile?.roles?.includes('CLIENT');
 
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income');
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses');
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices');
-  const { data: projects } = useQueryMesh<any>('projects');
-  const { data: clients } = useQueryMesh<any>('clients');
+  // Unified Data Synchronization Mesh
+  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income');
+  const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses');
+  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices');
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
   const { data: services } = useQueryMesh<any>('services');
   const { data: packages } = useQueryMesh<any>('packages');
 
   // Dynamic Finance Categories Handshake
-  const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
   const FINANCE_CATEGORIES = useMemo(() => {
     if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
     return FALLBACK_EXPENSE_CATEGORIES;
   }, [catNodes]);
 
-  const isLoading = loadingIncome || loadingExpenses || loadingInvoices;
+  const isLoading = userLoading || !permissionsLoaded || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingClients || loadingCats;
+  const hasError = errorIncome || errorExpenses || errorInvoices;
 
-  if (isLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
-  if (isClient) return <ClientBillingPortal invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} />;
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 gap-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
+        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
+          <TriangleAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-3">
+          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
+          <p className="text-muted-foreground font-medium">We were unable to load the latest financial data. This might be a connection issue.</p>
+        </div>
+        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
+          <RefreshCcw className="w-4 h-4" /> Retry Connection
+        </Button>
+      </div>
+    );
+  }
+
+  if (isClient) {
+    return <ClientBillingPortal invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} />;
+  }
 
   return (
-    <ExecutiveFinanceHub 
+    <FinanceOverview 
       income={income} expenses={expenses} invoices={invoices} 
       projects={projects} clients={clients} services={services} packages={packages}
       user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
