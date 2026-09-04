@@ -82,7 +82,8 @@ service firebase.storage {
     // 4. PROFILE ASSET MESH (Avatars)
     match /profile/{uid}/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write: if isOwner(uid) && isStandardImage() && validateSize(2);
+      // Admins can also update team member photos
+      allow write: if (isOwner(uid) || isAdmin()) && isStandardImage() && validateSize(2);
     }
 
     // 5. FINANCE ARTIFACT MESH (Receipts & Invoices)

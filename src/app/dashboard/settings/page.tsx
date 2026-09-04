@@ -198,6 +198,8 @@ export default function SystemSettings() {
       },
       (error) => {
         toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+        setUploadProgress(0);
+        setIsProcessing(null);
       },
       async () => {
         const url = await getDownloadURL(uploadTask.snapshot.ref);

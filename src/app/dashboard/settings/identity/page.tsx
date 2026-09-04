@@ -30,11 +30,19 @@ export default function IdentityVerificationPage() {
   const [loadingStatus, setLoadingStatus] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !db) {
+      setLoadingStatus(false);
+      return;
+    }
+    
     const unsub = onSnapshot(doc(db, 'identityVerifications', user.uid), (snap) => {
       setVerification(snap.exists() ? snap.data() : null);
       setLoadingStatus(false);
+    }, (error) => {
+      console.warn('[IDENTITY MESH] Registry sync failure:', error.message);
+      setLoadingStatus(false);
     });
+    
     return () => unsub();
   }, [user]);
 
@@ -54,7 +62,7 @@ export default function IdentityVerificationPage() {
       if (result.success) {
         toast({ title: 'Request Propagated', description: 'Your identity is now being reviewed by the Security Kernel.' });
       } else {
-        toast({ variant: 'destructive', title: 'Submission Failed', description: result.error });
+        toast({ variant: "destructive", title: "Submission Failed", description: result.error });
       }
     } finally {
       setIsLoading(false);

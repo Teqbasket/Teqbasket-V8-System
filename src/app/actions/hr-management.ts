@@ -129,13 +129,29 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       delete data.compensation;
     }
 
+    const batch = adminDb.batch();
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
     const updatePayload = {
       ...data,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      updatedAt: timestamp
     };
 
-    // Use set with merge to ensure non-existent profiles (rare) are initialized safely
-    await adminDb.collection('hr_employees').doc(targetUid).set(updatePayload, { merge: true });
+    // 1. Update HR Profile
+    batch.set(adminDb.collection('hr_employees').doc(targetUid), updatePayload, { merge: true });
+
+    // 2. If photoURL or Name is changing, propagate to Identity Mesh (users) and Staff Registry (staff_members)
+    const meshUpdate: any = { updatedAt: timestamp };
+    if (data.photoURL) meshUpdate.photoURL = data.photoURL;
+    if (data.name) meshUpdate.name = data.name;
+    if (data.role) meshUpdate.designation = data.role;
+
+    if (Object.keys(meshUpdate).length > 1) {
+      batch.set(adminDb.collection('users').doc(targetUid), meshUpdate, { merge: true });
+      batch.set(adminDb.collection('staff_members').doc(targetUid), meshUpdate, { merge: true });
+    }
+
+    await batch.commit();
 
     await logAuditEvent({
       actorUid: actorUid,
