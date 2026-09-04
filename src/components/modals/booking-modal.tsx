@@ -26,6 +26,12 @@ export function BookingModal({ isOpen, onOpenChange, packageId }: BookingModalPr
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-10 md:p-16 h-[90vh] flex flex-col overflow-hidden">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Project Initiation</DialogTitle>
+          <DialogDescription>
+            Initialize your technical discovery mission with the APN Business OS.
+          </DialogDescription>
+        </DialogHeader>
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-4">
           <BookingWizard 
             initialPackageId={packageId} 
