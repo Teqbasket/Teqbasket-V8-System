@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -23,7 +22,9 @@ import {
   History,
   Info,
   Star,
-  Award
+  Award,
+  AlertCircle,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -57,13 +58,13 @@ export default function TeamLeaderboard() {
   const [deptFilter, setDeptFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   
-  const { profile } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
 
   // 1. Registry Synchronization Mesh - Real-time listeners for production telemetry
-  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
-  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
-  const { data: timeEntries, loading: loadingTime } = useQueryMesh<any>('timeEntries');
+  const { data: staff, loading: loadingStaff, error: errorStaff } = useQueryMesh<any>('hr_employees', [], 100, permissionsLoaded);
+  const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', [], 500, permissionsLoaded);
+  const { data: projects, loading: loadingProjects, error: errorProjects } = useQueryMesh<any>('projects', [], 100, permissionsLoaded);
+  const { data: timeEntries, loading: loadingTime, error: errorTime } = useQueryMesh<any>('timeEntries', [], 1000, permissionsLoaded);
 
   // 2. Temporal Interval Resolution
   const interval = useMemo(() => {
@@ -77,26 +78,31 @@ export default function TeamLeaderboard() {
     }
   }, [period]);
 
-  // 3. Performance Ranking Synthesis - Recalculates reactively when any query node emits an update
+  // 3. Performance Ranking Synthesis
   const leaderboard = useMemo(() => {
     if (loadingStaff || loadingTasks || loadingProjects || loadingTime || staff.length === 0) return [];
 
-    const allRanks = calculateRankings(staff, tasks, projects, timeEntries, interval);
-    
-    return allRanks
-      .map(rank => {
-        const member = staff.find(s => s.uid === rank.uid || s.id === rank.uid);
-        return {
-          ...rank,
-          member
-        };
-      })
-      .filter(item => {
-        const matchesSearch = item.member?.name?.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesDept = deptFilter === 'ALL' || item.member?.department === deptFilter;
-        return matchesSearch && matchesDept;
-      })
-      .sort((a, b) => a.overallRank - b.overallRank);
+    try {
+      const allRanks = calculateRankings(staff, tasks, projects, timeEntries, interval);
+      
+      return allRanks
+        .map(rank => {
+          const member = staff.find(s => s.uid === rank.uid || s.id === rank.uid);
+          return {
+            ...rank,
+            member
+          };
+        })
+        .filter(item => {
+          const matchesSearch = item.member?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesDept = deptFilter === 'ALL' || item.member?.department === deptFilter;
+          return matchesSearch && matchesDept;
+        })
+        .sort((a, b) => a.overallRank - b.overallRank);
+    } catch (e) {
+      console.error('[LEADERBOARD] Synthesis Error:', e);
+      return [];
+    }
   }, [staff, tasks, projects, timeEntries, interval, searchQuery, deptFilter, loadingStaff, loadingTasks, loadingProjects, loadingTime]);
 
   const departments = useMemo(() => {
@@ -105,17 +111,18 @@ export default function TeamLeaderboard() {
     return Array.from(set);
   }, [staff]);
 
-  const isLoading = loadingStaff || loadingTasks || loadingProjects || loadingTime;
+  const isLoading = !permissionsLoaded || loadingStaff || loadingTasks || loadingProjects || loadingTime;
+  const hasError = errorStaff || errorTasks || errorProjects || errorTime;
 
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Performance Mesh
+            Leaderboard
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            High-fidelity competitive leaderboard synthesized from real-time operational registries.
+            High-fidelity performance metrics synthesized from real-time operational registries.
           </p>
         </div>
       </div>
@@ -125,7 +132,7 @@ export default function TeamLeaderboard() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Query Identity Node..." 
+              placeholder="Query Name..." 
               className="pl-12 h-12 rounded-2xl"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
@@ -161,16 +168,27 @@ export default function TeamLeaderboard() {
         </div>
       </Card>
 
-      {isLoading && leaderboard.length === 0 ? (
+      {isLoading ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Performance Mesh...</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Metrics...</p>
+        </div>
+      ) : hasError ? (
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <div className="space-y-2">
+            <p className="text-sm font-black uppercase tracking-widest text-destructive">Resolution Failure</p>
+            <p className="text-xs font-medium text-muted-foreground">Unable to resolve the performance mesh. This may be due to missing composite indexes.</p>
+          </div>
+          <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
+            <RefreshCcw className="w-4 h-4" /> Retry Handshake
+          </Button>
         </div>
       ) : leaderboard.length === 0 ? (
         <EmptyState 
           icon={Trophy} 
-          title="Registry Quiescent" 
-          description="No identity nodes resolved for the current parameters." 
+          title="No Data Resolved" 
+          description="No identity nodes were resolved for the current parameters." 
         />
       ) : (
         <div className="space-y-12">
@@ -212,14 +230,14 @@ export default function TeamLeaderboard() {
                        </div>
                        <div className="space-y-2 w-full">
                           <div className="flex justify-between items-end px-1">
-                             <span className="text-[9px] font-black uppercase text-primary">Efficiency Rating</span>
+                             <span className="text-[9px] font-black uppercase text-primary">Rating</span>
                              <span className="text-2xl font-black">{item.score}</span>
                           </div>
                           <Progress value={item.score} className="h-2" />
                        </div>
                        <Link href={`/dashboard/hr/${item.uid}`} className="w-full pt-4">
                           <Button variant="outline" className="w-full rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border/50 hover:bg-primary hover:text-white transition-all">
-                             Examine Node <ChevronRight className="w-3.5 h-3.5" />
+                             View Node <ChevronRight className="w-3.5 h-3.5" />
                           </Button>
                        </Link>
                     </div>
@@ -283,7 +301,7 @@ export default function TeamLeaderboard() {
                                  )}>
                                    {Math.round(item.metrics.onTimeRate)}%
                                  </span>
-                                 <span className="text-[8px] font-black uppercase text-muted-foreground/60">On-Time</span>
+                                 <span className="text-[8px] font-black uppercase text-muted-foreground/60">Precision</span>
                               </div>
                            </td>
                            <td className="p-6 text-right">

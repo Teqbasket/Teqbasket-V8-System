@@ -1,4 +1,3 @@
-
 /**
  * APN Performance Scoring Engine
  * 
@@ -77,28 +76,28 @@ export function calculatePerformanceScore(metrics: PerformanceMetrics): ScoreSyn
 
   const breakdown: FactorScore[] = [
     { 
-      factor: 'Throughput', 
+      factor: 'Efficiency', 
       value: completionValue, 
       weight: 0.3,
-      description: 'Efficiency of mission task stabilization vs assignments.'
+      description: 'Efficiency of task completion vs assignments.'
     },
     { 
-      factor: 'Temporal Precision', 
+      factor: 'Precision', 
       value: onTimeValue, 
       weight: 0.3,
-      description: 'Accuracy of completion relative to registry deadlines.'
+      description: 'Accuracy of completion relative to deadlines.'
     },
     { 
-      factor: 'Critical Execution', 
+      factor: 'Priority Speed', 
       value: urgencyValue, 
       weight: 0.2,
-      description: 'Performance in high-priority/urgent mission environments.'
+      description: 'Performance in high-priority or urgent environments.'
     },
     { 
-      factor: 'Mission Scalability', 
+      factor: 'Project Load', 
       value: missionValue, 
       weight: 0.2,
-      description: 'Aggregate contribution across different production nodes.'
+      description: 'Contribution across multiple project nodes.'
     }
   ];
 
@@ -198,13 +197,16 @@ export function calculateRankings(
   timeEntries: any[],
   interval?: { start: Date; end: Date }
 ): UserRankInfo[] {
+  if (!staff || staff.length === 0) return [];
+
   // 1. Calculate base scores for everyone
   const scoredStaff = staff.map(member => {
-    const metrics = synthesizeUserMetrics(member.uid || member.id, tasks, projects, timeEntries, interval);
+    const uid = member.uid || member.id;
+    const metrics = synthesizeUserMetrics(uid, tasks, projects, timeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
     return {
-      uid: member.uid || member.id,
-      department: member.department,
+      uid,
+      department: member.department || 'GENERAL',
       score: synthesis.score,
       metrics
     };
