@@ -52,43 +52,44 @@
   }
 
   .dark {
-    /* --- DARK MODE MESH (Premium Midnight Hybrid) --- */
-    --background: 225 23% 2%;
+    /* --- DARK MODE MESH (Premium Charcoal Slate) --- */
+    /* Recalibrated to be softer and more layered than midnight/black */
+    --background: 222 25% 6%;
     --foreground: 210 40% 98%;
     
     --primary: 212 82% 55%; 
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 222 47% 6%;
+    --secondary: 222 25% 10%;
     --secondary-foreground: 210 40% 98%;
 
     --accent: 186 86% 55%;
-    --accent-foreground: 222 47% 2%;
+    --accent-foreground: 222 25% 2%;
 
     --success: 142 70% 45%;
-    --success-foreground: 222 47% 2%;
+    --success-foreground: 222 25% 2%;
 
     --warning: 32 95% 55%;
-    --warning-foreground: 222 47% 2%;
+    --warning-foreground: 222 25% 2%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
     --info: 186 86% 55%;
-    --info-foreground: 222 47% 2%;
+    --info-foreground: 222 25% 2%;
 
-    --muted: 222 47% 10%;
+    --muted: 222 25% 12%;
     --muted-foreground: 215 15% 65%;
 
-    --border: 217 33% 12%;
-    --input: 222 47% 10%;
+    --border: 222 25% 15%;
+    --input: 222 25% 10%;
     --ring: 186 86% 55%;
 
-    --card: 225 23% 3%;
+    --card: 222 25% 8%;
     --card-foreground: 210 40% 98%;
 
-    --glass-bg: 225 23% 3% / 0.7;
-    --glass-border: 225 23% 25% / 0.3;
+    --glass-bg: 222 25% 6% / 0.7;
+    --glass-border: 222 25% 25% / 0.3;
     --glass-shadow: 0 0% 0% / 0.9;
   }
 }
@@ -102,15 +103,16 @@
 
   .dark body {
     /* Base Dark Background Implementation with Primary Green and Cyan Mix */
-    background-color: #050608;
+    /* Recalibrated luminosity for softer charcoal feel */
+    background-color: #0d1117;
     background-image: 
       /* Ultra-light Noise Overlay (< 3%) */
       url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E"),
       /* Phase 1: Fixed Global Base Glows using exact HSL derived from #A5BE12 and #0C92A1 */
-      radial-gradient(at 0% 0%, hsla(69, 83%, 41%, 0.12) 0, transparent 60%),
-      radial-gradient(at 100% 0%, hsla(186, 86%, 34%, 0.12) 0, transparent 60%),
-      radial-gradient(at 0% 100%, hsla(186, 86%, 34%, 0.12) 0, transparent 60%),
-      radial-gradient(at 100% 100%, hsla(69, 83%, 41%, 0.12) 0, transparent 60%),
+      radial-gradient(at 0% 0%, hsla(69, 83%, 41%, 0.1) 0, transparent 60%),
+      radial-gradient(at 100% 0%, hsla(186, 86%, 34%, 0.1) 0, transparent 60%),
+      radial-gradient(at 0% 100%, hsla(186, 86%, 34%, 0.1) 0, transparent 60%),
+      radial-gradient(at 100% 100%, hsla(69, 83%, 41%, 0.1) 0, transparent 60%),
       radial-gradient(at 50% 50%, hsla(186, 86%, 34%, 0.05) 0, transparent 70%);
     background-attachment: fixed;
   }
