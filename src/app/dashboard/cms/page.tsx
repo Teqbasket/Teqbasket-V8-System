@@ -115,6 +115,7 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'PORTFOLIO', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Pricing tiers and service bundles.' },
+  { id: 'FINANCE_CATEGORY', label: 'Cost Categories', icon: DollarSign, desc: 'Project budget and expense categories.' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
@@ -548,7 +549,7 @@ export default function CMSArchitect() {
                         <Input 
                           placeholder="Or paste external URL..." 
                           value={form.image} 
-                          onChange={e => setForm({...form, image: e.target.value})} 
+                          onChange={e => setForm(prev => ({ ...prev, image: e.target.value }))} 
                           className="h-10 text-[10px] pl-9"
                         />
                       </div>

@@ -52,7 +52,7 @@ import { ProjectHealthIndicator } from '@/components/shared/project-health-indic
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 
-const BUDGET_CATEGORIES = [
+const FALLBACK_BUDGET_CATEGORIES = [
   'Contractor',
   'Hosting',
   'SSL',
@@ -94,6 +94,14 @@ export default function ProjectDesk() {
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
   const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && !isClient);
+
+  // Dynamic Budget Categories Handshake
+  const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  
+  const BUDGET_CATEGORIES = useMemo(() => {
+    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
+    return FALLBACK_BUDGET_CATEGORIES;
+  }, [catNodes]);
 
   // Form State
   const [form, setForm] = useState({
@@ -160,7 +168,7 @@ export default function ProjectDesk() {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 

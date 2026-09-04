@@ -100,6 +100,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { where } from 'firebase/firestore';
 
 const CURRENCIES = [
   { code: 'USD', label: 'US Dollar ($)' },
@@ -110,7 +111,7 @@ const CURRENCIES = [
 
 const INVOICE_STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'VOID', 'REFUNDED'];
 
-const EXPENSE_CATEGORIES = [
+const FALLBACK_EXPENSE_CATEGORIES = [
   'Contractor',
   'Hosting',
   'SSL',
@@ -131,9 +132,9 @@ const INCOME_CATEGORIES = [
 ];
 
 function ExecutiveFinanceHub({ 
-  income, expenses, invoices, projects, clients, services, packages, user, hasPermission 
+  income, expenses, invoices, projects, clients, services, packages, user, hasPermission, financeCategories 
 }: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; user: any; hasPermission: any 
+  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; user: any; hasPermission: any; financeCategories: string[] 
 }) {
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -178,7 +179,7 @@ function ExecutiveFinanceHub({
     const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
     
     const catBudgets: Record<string, { allocated: number, spent: number }> = {};
-    EXPENSE_CATEGORIES.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
+    financeCategories.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
     
     projects.forEach(p => {
       if (p.categoryBudgets) {
@@ -193,7 +194,7 @@ function ExecutiveFinanceHub({
     });
 
     return { totalAllocated, totalSpent, catBudgets };
-  }, [projects, expenses]);
+  }, [projects, expenses, financeCategories]);
 
   const availableProjects = useMemo(() => {
     if (!invoiceForm.clientId) return projects;
@@ -860,7 +861,7 @@ function ExecutiveFinanceHub({
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          {form.type === 'EXPENSE' ? (
-                           EXPENSE_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)
+                           financeCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)
                          ) : (
                            INCOME_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)
                          )}
@@ -1095,7 +1096,7 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
 
 export default function FinanceHub() {
   const { user } = useUser();
-  const { hasPermission, profile } = usePermissions();
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const isClient = profile?.roles?.includes('CLIENT');
 
   const { data: income, loading: loadingIncome } = useQueryMesh<any>('income');
@@ -1106,6 +1107,14 @@ export default function FinanceHub() {
   const { data: services } = useQueryMesh<any>('services');
   const { data: packages } = useQueryMesh<any>('packages');
 
+  // Dynamic Finance Categories Handshake
+  const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  
+  const FINANCE_CATEGORIES = useMemo(() => {
+    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
+    return FALLBACK_EXPENSE_CATEGORIES;
+  }, [catNodes]);
+
   const isLoading = loadingIncome || loadingExpenses || loadingInvoices;
 
   if (isLoading) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
@@ -1115,7 +1124,7 @@ export default function FinanceHub() {
     <ExecutiveFinanceHub 
       income={income} expenses={expenses} invoices={invoices} 
       projects={projects} clients={clients} services={services} packages={packages}
-      user={user} hasPermission={hasPermission} 
+      user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
     />
   );
 }
