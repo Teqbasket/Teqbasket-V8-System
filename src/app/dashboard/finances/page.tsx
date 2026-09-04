@@ -48,7 +48,7 @@ import {
   Info,
   Upload,
   File,
-  Image as ImageIcon,
+  ImageIcon,
   BarChart3,
   TriangleAlert
 } from 'lucide-react';
@@ -168,7 +168,7 @@ function ExecutiveFinanceHub({
     clientId: '', projectId: '', issueDate: format(new Date(), 'yyyy-MM-dd'),
     dueDate: format(addDays(new Date(), 30), 'yyyy-MM-dd'),
     servicePeriodStart: '', servicePeriodEnd: '',
-    currency: 'USD', discount: '0', taxRate: '13', notes: '', terms: 'Standard APN Global Service Level Agreement applied.',
+    currency: 'USD', discount: '0', taxRate: '13', notes: '', terms: 'Standard service terms apply.',
     lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
 
@@ -234,7 +234,7 @@ function ExecutiveFinanceHub({
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > 10 * 1024 * 1024) {
-        toast({ variant: "destructive", title: "Scale Violation", description: "Artifact exceeds 10MB clinical limit." });
+        toast({ variant: "destructive", title: "File too large", description: "Limit is 10MB." });
         continue;
       }
       const timestamp = Date.now();
@@ -249,7 +249,7 @@ function ExecutiveFinanceHub({
           setUploadProgress(prev => ({ ...prev, [file.name]: progress }));
         },
         (error) => {
-          toast({ variant: "destructive", title: "Propagation Failure", description: error.message });
+          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
@@ -276,7 +276,7 @@ function ExecutiveFinanceHub({
         status: hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) ? 'APPROVED' : 'PENDING'
       });
       if (result.success) {
-        toast({ title: "Capital Node Stabilized" });
+        toast({ title: "Saved", description: "Financial entry recorded." });
         setIsDialogOpen(false);
         setForm({
           amount: '', taxAmount: '', type: 'INCOME', category: '', date: format(new Date(), 'yyyy-MM-dd'),
@@ -304,7 +304,7 @@ function ExecutiveFinanceHub({
       const tax = (subtotal - discount) * (taxRate / 100);
       const result = await createInvoiceNode({ ...invoiceForm, lineItems, amount: subtotal, discount, tax, taxRate } as any);
       if (result.success) {
-        toast({ title: "Invoice Generated", description: `Unique number: ${result.displayId}` });
+        toast({ title: "Invoice Created", description: `Invoice ID: ${result.displayId}` });
         setIsInvoiceDialogOpen(false);
         router.push(`/dashboard/finances/invoices/${result.id}`);
       }
@@ -329,10 +329,10 @@ function ExecutiveFinanceHub({
       ...prev,
       lineItems: [
         ...prev.lineItems.filter(li => li.description !== ''),
-        { description: `Technical Service: ${service.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
+        { description: `Service: ${service.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
       ]
     }));
-    toast({ title: "Registry Ingested", description: `Service "${service.title}" injected into mesh.` });
+    toast({ title: "Service Added", description: `${service.title} added to invoice.` });
   };
 
   const ingestPackage = (pkg: any) => {
@@ -341,10 +341,10 @@ function ExecutiveFinanceHub({
       ...prev,
       lineItems: [
         ...prev.lineItems.filter(li => li.description !== ''),
-        { description: `Standard Package: ${pkg.name}`, quantity: 1, unitPrice: cleanPrice.toString() }
+        { description: `Package: ${pkg.name}`, quantity: 1, unitPrice: cleanPrice.toString() }
       ]
     }));
-    toast({ title: "Registry Ingested", description: `Package "${pkg.name}" injected into mesh.` });
+    toast({ title: "Package Added", description: `${pkg.name} added to invoice.` });
   };
 
   const ingestAddOn = (addon: any, pkgName: string) => {
@@ -353,7 +353,7 @@ function ExecutiveFinanceHub({
       ...prev,
       lineItems: [...prev.lineItems, { description: `Add-on: ${addon.name} (${pkgName})`, quantity: 1, unitPrice: cleanPrice.toString() }]
     }));
-    toast({ title: "Add-on Ingested", description: `Extension "${addon.name}" injected.` });
+    toast({ title: "Add-on Added", description: `${addon.name} added.` });
   };
 
   const totals = useMemo(() => {
@@ -394,15 +394,15 @@ function ExecutiveFinanceHub({
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Finance Engine</h1>
-          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Forensic capital orchestration and planetary revenue mesh.</p>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Finances</h1>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Track revenue, expenses, and manage client invoicing.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="flex-1 md:flex-none rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
-            <FilePlus2 className="w-4 h-4" /> Initialize Invoice
+            <FilePlus2 className="w-4 h-4" /> New Invoice
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="flex-1 md:flex-none inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl">
-            <Plus className="w-5 h-5" /> Manual Entry
+            <Plus className="w-5 h-5" /> Add Transaction
           </Button>
         </div>
       </div>
@@ -416,12 +416,12 @@ function ExecutiveFinanceHub({
         <Card className="border-none glass-card p-6 md:p-8">
           <TrendingDown className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-destructive" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-destructive leading-none">${totals.expenses.toLocaleString()}</p>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Operational Spend</p>
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Expenses</p>
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
           <PieChart className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-primary" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${totals.net.toLocaleString()}</p>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Net Stabilization</p>
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Net Profit</p>
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
           <DollarSign className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-accent" />
@@ -433,23 +433,23 @@ function ExecutiveFinanceHub({
       <Tabs defaultValue="income" className="space-y-6 md:space-y-8" onValueChange={setActiveTab}>
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
-            <TabsTrigger value="income" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Revenue Ledger</TabsTrigger>
-            <TabsTrigger value="expenses" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Expenditure</TabsTrigger>
+            <TabsTrigger value="income" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Income</TabsTrigger>
+            <TabsTrigger value="expenses" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Expenses</TabsTrigger>
             <TabsTrigger value="invoices" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Invoices</TabsTrigger>
-            <TabsTrigger value="budgets" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Budget Oversight</TabsTrigger>
+            <TabsTrigger value="budgets" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm">Budgets</TabsTrigger>
           </TabsList>
           
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:max-w-3xl">
             <div className="relative flex-1 w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <Input placeholder="Search history..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>
             {activeTab === 'invoices' && (
               <div className="flex gap-2 w-full sm:w-auto">
                  <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="h-12 rounded-2xl min-w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent className="rounded-2xl">
-                       <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                       <SelectItem value="ALL">All Statuses</SelectItem>
                        {INVOICE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                  </Select>
@@ -463,8 +463,8 @@ function ExecutiveFinanceHub({
              <Table>
                <TableHeader>
                  <TableRow>
-                   <TableHead>Transaction / Category</TableHead>
-                   <TableHead>Capital Value</TableHead>
+                   <TableHead>Transaction</TableHead>
+                   <TableHead>Amount</TableHead>
                    <TableHead>Status</TableHead>
                    <TableHead className="text-right">Actions</TableHead>
                  </TableRow>
@@ -484,7 +484,7 @@ function ExecutiveFinanceHub({
                    </TableRow>
                  ))}
                  {filteredEntries.length === 0 && !isLoading && (
-                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Revenue mesh quiescent</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
                  )}
                </TableBody>
              </Table>
@@ -497,7 +497,7 @@ function ExecutiveFinanceHub({
                <TableHeader>
                  <TableRow>
                    <TableHead>Expense / Vendor</TableHead>
-                   <TableHead>Mission Link</TableHead>
+                   <TableHead>Project</TableHead>
                    <TableHead>Amount + Tax</TableHead>
                    <TableHead>Status</TableHead>
                    <TableHead className="text-right">Actions</TableHead>
@@ -519,9 +519,9 @@ function ExecutiveFinanceHub({
                      </TableCell>
                      <TableCell>
                         {item.projectId ? (
-                          <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === item.projectId)?.title || 'RESOLVING'}</Badge>
+                          <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>
                         ) : (
-                          <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">GENERAL</span>
+                          <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">General</span>
                         )}
                      </TableCell>
                      <TableCell>
@@ -533,7 +533,7 @@ function ExecutiveFinanceHub({
                    </TableRow>
                  ))}
                  {filteredEntries.length === 0 && !isLoading && (
-                   <TableRow><TableCell colSpan={5} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Expenditure mesh quiescent</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={5} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No expense records found</TableCell></TableRow>
                  )}
                </TableBody>
              </Table>
@@ -542,16 +542,16 @@ function ExecutiveFinanceHub({
 
         <TabsContent value="invoices" className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? (
-             <EmptyState icon={Receipt} title="Registry Quiescent" description="No invoices found matching current parameters." />
+             <EmptyState icon={Receipt} title="No Invoices Found" description="Try adjusting your search or status filters." />
            ) : (
              <Card className="border-none glass-card overflow-hidden">
                <Table>
                  <TableHeader>
                    <TableRow>
-                     <TableHead>Invoice / Target</TableHead>
-                     <TableHead>Production Link</TableHead>
-                     <TableHead>Capital Intensity</TableHead>
-                     <TableHead>Terminus</TableHead>
+                     <TableHead>Client</TableHead>
+                     <TableHead>Project</TableHead>
+                     <TableHead>Amount</TableHead>
+                     <TableHead>Due Date</TableHead>
                      <TableHead>Status</TableHead>
                      <TableHead className="text-right">Actions</TableHead>
                    </TableRow>
@@ -568,7 +568,7 @@ function ExecutiveFinanceHub({
                                  <User className="w-5 h-5 text-primary" />
                               </div>
                              <div>
-                                 <p className="font-black text-sm transition-colors group-hover:text-primary">{clientNode?.company || 'Standalone Entity'}</p>
+                                 <p className="font-black text-sm transition-colors group-hover:text-primary">{clientNode?.company || 'Client'}</p>
                                  <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{inv.displayId}</p>
                               </div>
                            </div>
@@ -577,7 +577,7 @@ function ExecutiveFinanceHub({
                             {projectNode ? (
                               <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projectNode.title}</Badge>
                             ) : (
-                              <span className="text-[10px] font-black text-muted-foreground opacity-30 uppercase tracking-widest">N/A</span>
+                              <span className="text-[10px] font-black text-muted-foreground opacity-30 uppercase tracking-widest">None</span>
                             )}
                          </TableCell>
                          <TableCell>
@@ -586,7 +586,7 @@ function ExecutiveFinanceHub({
                          </TableCell>
                          <TableCell className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
                          <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} label={inv.status} /></TableCell>
-                         <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all rounded-xl">View Artifact <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></TableCell>
+                         <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all rounded-xl">View <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></TableCell>
                        </TableRow>
                      );
                    })}
@@ -599,22 +599,22 @@ function ExecutiveFinanceHub({
         <TabsContent value="budgets" className="animate-fade-in-up space-y-12">
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Card className="border-none glass-card p-10 space-y-8">
-                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline"><Zap className="w-6 h-6 text-primary" /> Cross-Project Ingestion</h3>
+                 <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline"><Zap className="w-6 h-6 text-primary" /> Budget Utilization</h3>
                  <div className="space-y-6">
                     <div className="space-y-2">
                        <div className="flex justify-between font-black uppercase text-[10px]">
-                          <span className="opacity-60">Global Utilization</span>
+                          <span className="opacity-60">Global Spending</span>
                           <span className="text-primary">{budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100).toFixed(1) : 0}%</span>
                        </div>
                        <Progress value={budgetAnalytics.totalAllocated > 0 ? (budgetAnalytics.totalSpent / budgetAnalytics.totalAllocated * 100) : 0} className="h-2" />
                     </div>
                     <div className="grid grid-cols-2 gap-6 pt-4">
                        <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Total Allocated</p>
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Total Budget</p>
                           <p className="text-2xl font-black mt-1">${budgetAnalytics.totalAllocated.toLocaleString()}</p>
                        </div>
                        <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Actual Combined</p>
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Total Spent</p>
                           <p className="text-2xl font-black mt-1">${budgetAnalytics.totalSpent.toLocaleString()}</p>
                        </div>
                     </div>
@@ -625,12 +625,12 @@ function ExecutiveFinanceHub({
                  <div className="flex items-center gap-4">
                     <ShieldCheck className="w-8 h-8 text-primary" />
                     <div>
-                       <h4 className="text-xl font-black tracking-tight font-headline">Oversight Protocol</h4>
-                       <p className="text-sm font-medium text-muted-foreground">Systematic budget synchronization across all mission nodes.</p>
+                       <h4 className="text-xl font-black tracking-tight font-headline">Financial Controls</h4>
+                       <p className="text-sm font-medium text-muted-foreground">Monitoring project spending against set budgets.</p>
                     </div>
                  </div>
                  <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                    This mesh visualizes the aggregate limits defined within individual project registries against clinical expenditure records. Approved expenses are processed in real-time.
+                    This view aggregates all project budgets and compares them against approved expenses. Stay updated on project costs in real-time.
                  </p>
               </div>
            </div>
@@ -653,8 +653,8 @@ function ExecutiveFinanceHub({
                         </div>
                         <Progress value={Math.min(100, perc)} className={cn("h-1", isOver ? "[&>div]:bg-destructive" : "")} />
                         <div className="flex justify-between text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60">
-                           <span>Exp: ${val.spent.toLocaleString()}</span>
-                           <span>Lim: ${val.allocated.toLocaleString()}</span>
+                           <span>Spent: ${val.spent.toLocaleString()}</span>
+                           <span>Budget: ${val.allocated.toLocaleString()}</span>
                         </div>
                      </div>
                   </Card>
@@ -664,31 +664,30 @@ function ExecutiveFinanceHub({
         </TabsContent>
       </Tabs>
 
-      {/* --- STRATEGIC INVOICE ORCHESTRATOR DIALOG --- */}
+      {/* --- INVOICE DIALOG --- */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12">
           <DialogHeader className="space-y-4">
-             <DialogTitle className="text-4xl font-black tracking-tight">Invoice Initiation</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Orchestrate a new capital stabilization node with unique registry identity.</DialogDescription>
+             <DialogTitle className="text-4xl font-black tracking-tight">New Invoice</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Create a new invoice for a client or project.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-             {/* 1. Entity Resolution Mesh */}
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2rem] border border-primary/10">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Link (Optional)</Label>
                    <Select value={invoiceForm.projectId} onValueChange={v => handleProjectSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
-                        <SelectValue placeholder="Select Project (Optional)" />
+                        <SelectValue placeholder="Select Project" />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                         <SelectItem value="NONE">Standalone Dispatch (No Project)</SelectItem>
+                         <SelectItem value="NONE">No Project</SelectItem>
                          {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</Label>
                    <Select value={invoiceForm.clientId} onValueChange={v => handleClientSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
                         <SelectValue placeholder="Select Client" />
@@ -700,14 +699,13 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 2. Temporal, Currency & Tax Mesh */}
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Date</Label>
                    <Input type="date" value={invoiceForm.issueDate} onChange={e => setInvoiceForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Terminus (Due Date)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Date</Label>
                    <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
@@ -721,21 +719,20 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 3. Library Ingestion Mesh (Services/Packages/Add-ons) */}
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <Library className="w-4 h-4" /> Ingest from Registry
+                   <Library className="w-4 h-4" /> Add from Catalog
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                    <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                          <Button variant="outline" className="h-14 rounded-2xl gap-3 border-border/50 bg-secondary/5">
                             <Zap className="w-4 h-4 text-primary" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Inject Service</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">Add Service</span>
                          </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
-                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Service Mesh</DropdownMenuLabel>
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Services</DropdownMenuLabel>
                          {services.map(s => <DropdownMenuItem key={s.id} onClick={() => ingestService(s)} className="rounded-xl p-3 font-bold gap-3"><ArrowUpRight className="w-4 h-4 text-primary" /> {s.title}</DropdownMenuItem>)}
                       </DropdownMenuContent>
                    </DropdownMenu>
@@ -744,11 +741,11 @@ function ExecutiveFinanceHub({
                       <DropdownMenuTrigger asChild>
                          <Button variant="outline" className="h-14 rounded-2xl gap-3 border-border/50 bg-secondary/5">
                             <PackageIcon className="w-4 h-4 text-accent" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Inject Package</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">Add Package</span>
                          </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
-                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Package Mesh</DropdownMenuLabel>
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Packages</DropdownMenuLabel>
                          {packages.map(p => <DropdownMenuItem key={p.id} onClick={() => ingestPackage(p)} className="rounded-xl p-3 font-bold gap-3"><ArrowUpRight className="w-4 h-4 text-accent" /> {p.name}</DropdownMenuItem>)}
                       </DropdownMenuContent>
                    </DropdownMenu>
@@ -757,11 +754,11 @@ function ExecutiveFinanceHub({
                       <DropdownMenuTrigger asChild>
                          <Button variant="outline" className="h-14 rounded-2xl gap-3 border-border/50 bg-secondary/5">
                             <PlusCircle className="w-4 h-4 text-success" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Inject Add-on</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">Add Extension</span>
                          </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
-                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Available Extensions</DropdownMenuLabel>
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Extensions</DropdownMenuLabel>
                          {packages.flatMap(p => (p.addOns || []).map((a: any) => ({ ...a, pkgName: p.name }))).map((addon: any, idx: number) => (
                            <DropdownMenuItem key={idx} onClick={() => ingestAddOn(addon, addon.pkgName)} className="rounded-xl p-3 font-bold gap-3">
                               <ArrowUpRight className="w-4 h-4 text-success" /> {addon.name}
@@ -772,12 +769,11 @@ function ExecutiveFinanceHub({
                 </div>
              </div>
 
-             {/* 4. Line Item Orchestration */}
              <div className="space-y-6">
                 <div className="flex justify-between items-center">
-                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Item Orchestration</h4>
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Line Items</h4>
                    <Button variant="ghost" size="sm" onClick={addLineItem} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                      <PlusCircle className="w-4 h-4" /> Manual Entry
+                      <PlusCircle className="w-4 h-4" /> Add Item
                    </Button>
                 </div>
                 <div className="space-y-4">
@@ -785,14 +781,14 @@ function ExecutiveFinanceHub({
                      <div key={idx} className="grid grid-cols-12 gap-4 items-center bg-secondary/5 p-6 rounded-[1.5rem] border border-border/50 group animate-fade-in-up">
                         <div className="col-span-12 md:col-span-6">
                            <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Description</Label>
-                           <Input placeholder="Technical Deliverable..." value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-11 rounded-xl bg-background/50" />
+                           <Input placeholder="Description..." value={item.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} className="h-11 rounded-xl bg-background/50" />
                         </div>
                         <div className="col-span-4 md:col-span-2">
-                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Qty</Label>
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Quantity</Label>
                            <Input type="number" placeholder="1" value={item.quantity} onChange={e => updateLineItem(idx, 'quantity', e.target.value)} className="h-11 rounded-xl bg-background/50" />
                         </div>
                         <div className="col-span-6 md:col-span-3">
-                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Unit Value</Label>
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Price</Label>
                            <Input type="number" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-11 rounded-xl bg-background/50 font-bold" />
                         </div>
                         <div className="col-span-2 md:col-span-1 flex justify-end pt-5">
@@ -805,48 +801,48 @@ function ExecutiveFinanceHub({
           </div>
 
           <DialogFooter className="pt-10 border-t border-border/30">
-             <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing} className="px-10 h-14 rounded-2xl">Abort</Button>
+             <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing} className="px-10 h-14 rounded-2xl">Cancel</Button>
              <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId || invoiceForm.lineItems.some(l => !l.description)} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                Propagate Invoice Node
+                Create Invoice
              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Manual Stabilization Dialog (Unified Entry) */}
+      {/* Manual Entry Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className={cn("w-20 h-20 rounded-2xl flex items-center justify-center border mx-auto", form.type === 'INCOME' ? "bg-primary/10 border-primary/20" : "bg-destructive/10 border-destructive/20")}>
                 {form.type === 'INCOME' ? <TrendingUp className="w-10 h-10 text-primary" /> : <TrendingDown className="w-10 h-10 text-destructive" />}
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Registry Entry</DialogTitle>
-             <DialogDescription className="text-lg font-medium">Record a clinical financial node into the global ecosystem ledger.</DialogDescription>
+             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Add Transaction</DialogTitle>
+             <DialogDescription className="text-lg font-medium">Manually record an income or expense record.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Logic (Type)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Type</Label>
                    <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, category: ''})}>
                       <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="INCOME">Gross Revenue Inbound</SelectItem>
-                         <SelectItem value="EXPENSE">Operational Expenditure</SelectItem>
+                         <SelectItem value="INCOME">Income</SelectItem>
+                         <SelectItem value="EXPENSE">Expense</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Amount</Label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Amount</Label>
                      <div className="relative">
                         <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                         <Input type="number" placeholder="0.00" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} className="h-12 rounded-2xl pl-10" />
                      </div>
                   </div>
                   <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Value</Label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Amount</Label>
                      <div className="relative">
                         <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                         <Input type="number" placeholder="0.00" value={form.taxAmount} onChange={e => setForm({...form, taxAmount: e.target.value})} className="h-12 rounded-2xl pl-10" />
@@ -857,7 +853,7 @@ function ExecutiveFinanceHub({
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
                    <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
                       <SelectTrigger className="h-12 rounded-2xl">
                          <SelectValue placeholder="Select Category" />
@@ -872,7 +868,7 @@ function ExecutiveFinanceHub({
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entry Date</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Date</Label>
                    <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
@@ -883,8 +879,8 @@ function ExecutiveFinanceHub({
                          <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                          <SelectItem value="Corporate Card">Corporate Card</SelectItem>
                          <SelectItem value="Direct Debit">Direct Debit</SelectItem>
-                         <SelectItem value="Stripe Protocol">Stripe Protocol</SelectItem>
-                         <SelectItem value="Cash">Cash Mesh</SelectItem>
+                         <SelectItem value="Stripe">Stripe</SelectItem>
+                         <SelectItem value="Cash">Cash</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>
@@ -892,21 +888,21 @@ function ExecutiveFinanceHub({
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Node (Client)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client (Optional)</Label>
                    <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                         <SelectItem value="NONE">No Client Node</SelectItem>
+                         <SelectItem value="NONE">No Client</SelectItem>
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link (Project)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Optional)</Label>
                    <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                         <SelectItem value="NONE">Standalone Entry</SelectItem>
+                         <SelectItem value="NONE">No Project</SelectItem>
                          {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
@@ -914,28 +910,28 @@ function ExecutiveFinanceHub({
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor Node</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor Name</Label>
                 <div className="relative">
                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-                   <Input placeholder="e.g. AWS, Adobe, Contractor Name" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
+                   <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
                 </div>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Purpose</Label>
-                   <Textarea placeholder="Describe justification..." value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})} className="rounded-2xl min-h-[100px]" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Textarea placeholder="What was this for?..." value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})} className="rounded-2xl min-h-[100px]" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
-                   <Textarea placeholder="Internal metadata..." value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className="rounded-2xl min-h-[100px]" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Notes</Label>
+                   <Textarea placeholder="Private notes..." value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className="rounded-2xl min-h-[100px]" />
                 </div>
              </div>
 
-             {/* Protected Artifact Upload Zone */}
+             {/* File Upload Zone */}
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <Paperclip className="w-4 h-4" /> Protected Artifact Mesh
+                   <Paperclip className="w-4 h-4" /> Receipts & Attachments
                 </h4>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -944,7 +940,7 @@ function ExecutiveFinanceHub({
                     className="h-32 border-2 border-dashed border-border/50 rounded-3xl bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all flex flex-col items-center justify-center cursor-pointer group"
                    >
                       <Upload className="w-8 h-8 text-muted-foreground mb-2 group-hover:scale-110 group-hover:text-primary transition-all" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Receipt/Invoice</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload File</span>
                       <input 
                         type="file" 
                         ref={fileInputRef} 
@@ -982,32 +978,16 @@ function ExecutiveFinanceHub({
                            </Button>
                         </div>
                       ))}
-
-                      {form.attachments.length === 0 && Object.keys(uploadProgress).length === 0 && (
-                        <div className="h-full flex items-center justify-center border border-dashed border-border/30 rounded-3xl">
-                           <p className="text-[9px] font-black uppercase text-muted-foreground opacity-40">No artifacts attached</p>
-                        </div>
-                      )}
                    </div>
                 </div>
-             </div>
-
-             <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 space-y-4">
-                <div className="flex items-center gap-3">
-                   <ShieldAlert className="w-5 h-5 text-primary" />
-                   <p className="text-[10px] font-black uppercase tracking-widest">Audit Protocol Node</p>
-                </div>
-                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                   Every manual stabilization is forensicially logged with creator ID and timestamp. Approval mesh is required for final ledger inclusion. Artifacts are stored in an encrypted node.
-                </p>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/30">
-            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Cancel</Button>
             <Button onClick={handleSaveEntry} disabled={isProcessing || !form.amount || !form.category} className={cn("px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest", form.type === 'INCOME' ? "bg-primary" : "bg-destructive text-destructive-foreground")}>
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-              Stabilize Entry
+              Save Entry
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1016,7 +996,7 @@ function ExecutiveFinanceHub({
   );
 }
 
-// --- CLIENT BILLING PORTAL (Identity Constricted) ---
+// --- CLIENT BILLING PORTAL ---
 function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1037,39 +1017,39 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="space-y-2">
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Billing Portal</h1>
-        <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Secure management of your capital nodes and service receipts.</p>
+        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Billing & Invoices</h1>
+        <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">View and pay your invoices and download receipts.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         <Card className="border-none glass-card p-6 md:p-8 bg-destructive/5 border-destructive/10 shadow-2xl">
           <AlertCircle className="w-8 h-8 mb-4 md:mb-6 text-destructive" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-destructive leading-none">${stats.totalPending.toLocaleString()}</p>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Outstanding Balance</p>
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Balance Due</p>
         </Card>
         <Card className="border-none glass-card p-6 md:p-8 bg-green-500/5 border-green-500/10 shadow-2xl">
           <ShieldCheck className="w-8 h-8 mb-4 md:mb-6 text-green-500" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-green-600 leading-none">${stats.totalPaid.toLocaleString()}</p>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Capital Stabilized</p>
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Paid</p>
         </Card>
-        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl"><Clock className="w-8 h-8 mb-4 md:mb-6 text-primary" /><p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.count}</p><p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Registry Nodes</p></Card>
+        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl"><Clock className="w-8 h-8 mb-4 md:mb-6 text-primary" /><p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.count}</p><p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Invoices</p></Card>
       </div>
       <Tabs defaultValue="pending" className="space-y-6 md:space-y-8" onValueChange={setActiveTab}>
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
            <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 h-auto">
-             <TabsTrigger value="pending" className="px-8 py-3 rounded-xl font-bold">Unpaid Nodes</TabsTrigger>
-             <TabsTrigger value="paid" className="px-8 py-3 rounded-xl font-bold">Official Receipts</TabsTrigger>
+             <TabsTrigger value="pending" className="px-8 py-3 rounded-xl font-bold">Unpaid Invoices</TabsTrigger>
+             <TabsTrigger value="paid" className="px-8 py-3 rounded-xl font-bold">Receipts</TabsTrigger>
            </TabsList>
-           <div className="relative w-full lg:max-w-xl"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query Invoice ID..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+           <div className="relative w-full lg:max-w-xl"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search invoices..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
         </div>
         <TabsContent value="pending" className="animate-fade-in-up">
-           {filteredInvoices.length === 0 ? <EmptyState icon={Receipt} title="Registry Quiescent" description="No billing records found." /> : (
+           {filteredInvoices.length === 0 ? <EmptyState icon={Receipt} title="No invoices found" description="You have no unpaid invoices." /> : (
              <Card className="border-none glass-card overflow-hidden">
                <Table>
                  <TableHeader>
                    <TableRow>
-                     <TableHead>Document / ID</TableHead>
-                     <TableHead>Capital Intensity</TableHead>
-                     <TableHead>Terminus</TableHead>
+                     <TableHead>Invoice ID</TableHead>
+                     <TableHead>Amount</TableHead>
+                     <TableHead>Due Date</TableHead>
                      <TableHead>Status</TableHead>
                      <TableHead className="text-right">Actions</TableHead>
                    </TableRow>
@@ -1083,21 +1063,21 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                              <FileText className="w-5 h-5 text-primary" />
                            </div>
                            <div>
-                             <p className="font-black text-sm">Invoice Node</p>
+                             <p className="font-black text-sm">Invoice</p>
                              <p className="text-[9px] font-mono text-primary opacity-60 uppercase tracking-widest mt-0.5">{inv.displayId}</p>
                            </div>
                          </div>
                        </TableCell>
                        <TableCell>
                          <p className="font-black text-sm text-foreground">{inv.currency} {inv.total.toLocaleString()}</p>
-                         {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase mt-0.5">Outstanding: {inv.currency} {inv.balance.toLocaleString()}</p>}
+                         {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase mt-0.5">Due: {inv.currency} {inv.balance.toLocaleString()}</p>}
                        </TableCell>
                        <TableCell className="text-xs uppercase font-black text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
                        <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></TableCell>
                        <TableCell className="text-right">
                          <Link href={`/dashboard/finances/invoices/${inv.id}`}>
                            <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-xl rounded-xl">
-                             {inv.status === 'PAID' ? 'View Receipt' : 'Stabilize Payment'}
+                             {inv.status === 'PAID' ? 'View Receipt' : 'Pay Now'}
                            </Button>
                          </Link>
                        </TableCell>

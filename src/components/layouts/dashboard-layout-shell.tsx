@@ -115,38 +115,38 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: "Operations",
       items: [
-        { icon: LayoutDashboard, label: 'Hub', href: '/dashboard', permission: null },
-        { icon: MessageSquare, label: 'Chat Mesh', href: '/dashboard/chat', permission: null },
-        { icon: Users, label: 'CRM & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
-        { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard', permission: null },
+        { icon: MessageSquare, label: 'Messages', href: '/dashboard/chat', permission: null },
+        { icon: Users, label: 'Clients & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
+        { icon: Briefcase, label: 'Projects', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
-        { icon: Bell, label: 'Reminders & Alerts', href: '/dashboard/reminders', permission: null },
+        { icon: Bell, label: 'Reminders', href: '/dashboard/reminders', permission: null },
         { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: UserCheck, label: 'HR Management', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: Wallet, label: isClient ? 'Billing & Invoices' : 'Finance Engine', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
-        { icon: Paperclip, label: 'Document Center', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
+        { icon: UserCheck, label: 'Team', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Wallet, label: isClient ? 'Billing' : 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: Paperclip, label: 'Documents', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
-        { icon: Calendar, label: 'Calendar Hub', href: '/dashboard/calendar', permission: null },
+        { icon: Calendar, label: 'Calendar', href: '/dashboard/calendar', permission: null },
       ]
     },
     {
       label: "Content & Systems",
       items: [
-        { icon: FileText, label: 'CMS Architect', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: ImageIcon, label: 'Media Mesh', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: Globe, label: 'Website Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Mailbox, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
-        { icon: Radio, label: 'Newsletter Hub', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: FileText, label: 'Content Management', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: ImageIcon, label: 'Media', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: Globe, label: 'Monitoring', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: Mailbox, label: 'Mail', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Radio, label: 'Newsletter', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     },
     {
-      label: "Intelligence",
+      label: "Analytics",
       items: [
-        { icon: BarChart3, label: 'Intelligence Hub', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
-        { icon: Activity, label: 'Activity Ledger', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: ShieldCheck, label: 'Security Center', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Database, label: 'Disaster Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
+        { icon: Activity, label: 'Activity Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: ShieldCheck, label: 'Security', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Database, label: 'Backup & Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Zap, label: 'Automations', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
       ]
     }
   ];
@@ -218,7 +218,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           ) : (
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary group-hover:translate-x-[-4px] transition-transform">
               <ChevronLeft className="w-5 h-5" />
-              <span>Collapse Interface</span>
+              <span>Collapse Menu</span>
             </div>
           )}
         </button>
@@ -302,12 +302,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                   autoFocus={showMobileSearch}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Query OS Registry..." 
+                  placeholder="Search system..." 
                   className={cn(
                     "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold",
                     isValidAPNId(searchQuery.toUpperCase()) && "border-primary/60 text-primary"
                   )}
-                  aria-label="Search across the ecosystem"
+                  aria-label="Search"
                 />
               </form>
             </div>
@@ -330,7 +330,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 size="icon" 
                 className="rounded-2xl hover:bg-primary/5 h-11 w-11"
                 onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
-                aria-label={preferences.masterMute ? "Unmute system audio" : "Mute system audio"}
+                aria-label={preferences.masterMute ? "Unmute sound" : "Mute sound"}
               >
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-primary" />}
               </Button>
@@ -344,10 +344,10 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="User Profile menu">
+                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="Account menu">
                   <div className="text-right hidden sm:block mr-1">
-                    <p className="text-sm font-black tracking-tight">{user?.displayName || 'System User'}</p>
-                    <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Active Session</p>
+                    <p className="text-sm font-black tracking-tight">{user?.displayName || 'User'}</p>
+                    <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Signed In</p>
                   </div>
                   <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all rounded-xl">
                     <AvatarImage src={user?.photoURL || ''} alt="" className="object-cover" />
@@ -359,19 +359,19 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card border-border/40">
                 <DropdownMenuLabel className="px-4 py-3">
-                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Authenticated Identity</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Account</p>
                   <p className="text-sm font-black truncate">{user?.email}</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border/30" />
                 <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
-                  <User className="w-4 h-4" /> Personal Profile
+                  <User className="w-4 h-4" /> My Profile
                 </DropdownMenuItem>
                 <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
-                  <Settings className="w-4 h-4" /> Account Settings
+                  <Settings className="w-4 h-4" /> Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border/30" />
                 <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3 transition-all">
-                  <LogOut className="w-4 h-4" /> Terminate Session
+                  <LogOut className="w-4 h-4" /> Sign Out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -381,7 +381,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar" tabIndex={-1}>
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
             <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:opacity-80 transition-opacity">APN OS</Link>
+              <Link href="/dashboard" className="hover:opacity-80 transition-opacity">Home</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
                   <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />

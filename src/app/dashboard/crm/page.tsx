@@ -110,12 +110,12 @@ export default function CRMPage() {
   const validateEmail = (val: string) => {
     const email = val.trim();
     if (!email) {
-      setEmailError("Identity Mesh Violation: Email is required.");
+      setEmailError("Email is required.");
       return false;
     }
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(email)) {
-      setEmailError("Invalid syntax: Please provide a compliant corporate email.");
+      setEmailError("Please enter a valid email address.");
       return false;
     }
     setEmailError(null);
@@ -158,7 +158,7 @@ export default function CRMPage() {
     if (!file || !user) return;
 
     if (file.size > MAX_LOGO_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Logo asset exceeds 2MB clinical limit." });
+      toast({ variant: "destructive", title: "File too large", description: "Logo must be under 2MB." });
       return;
     }
 
@@ -179,7 +179,7 @@ export default function CRMPage() {
         const url = await getDownloadURL(uploadTask.snapshot.ref);
         setClientForm(prev => ({ ...prev, logo: url }));
         setUploadProgress(0);
-        toast({ title: "Logo Synchronized" });
+        toast({ title: "Logo Uploaded" });
       }
     );
   };
@@ -188,7 +188,7 @@ export default function CRMPage() {
     if (!user) return;
     
     if (!validateEmail(clientForm.email)) {
-      toast({ variant: "destructive", title: "Validation Failure", description: "Email node does not meet technical compliance." });
+      toast({ variant: "destructive", title: "Validation Error", description: "Please fix the errors before saving." });
       return;
     }
 
@@ -200,10 +200,10 @@ export default function CRMPage() {
       });
 
       if (result.success) {
-        toast({ title: selectedClient ? 'Registry Synchronized' : 'Node Propagated' });
+        toast({ title: selectedClient ? 'Client Updated' : 'Client Added' });
         setIsClientDialogOpen(false);
       } else {
-        toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
+        toast({ variant: "destructive", title: "Error", description: result.error });
       }
     } finally {
       setIsProcessing(false);
@@ -231,10 +231,10 @@ export default function CRMPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Client Mesh
+            Clients
           </h1>
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
-            Unified registry for corporate entities and pipeline leads.
+            Manage your client accounts and track new business leads.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -243,7 +243,7 @@ export default function CRMPage() {
             className="flex-1 md:flex-none inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 transition-all text-sm font-bold gap-2 shadow-xl"
           >
             <UserPlus className="w-5 h-5" />
-            Initialize Node
+            Add Client
           </button>
         </div>
       </div>
@@ -252,17 +252,17 @@ export default function CRMPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
             <TabsTrigger value="clients" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">
-              Enterprise Nodes
+              Current Clients
             </TabsTrigger>
             <TabsTrigger value="leads" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">
-              Sales Pipeline
+              Leads
             </TabsTrigger>
           </TabsList>
           
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder={`Search in ${activeTab === 'clients' ? 'Enterprise' : 'Pipeline'}...`} 
+              placeholder={`Search ${activeTab === 'clients' ? 'clients' : 'leads'}...`} 
               className="pl-12 h-12 rounded-2xl"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -276,15 +276,15 @@ export default function CRMPage() {
           ) : errorClients ? (
             <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-              <p className="text-xs font-medium text-muted-foreground mt-2">The enterprise mesh could not be forensicially resolved.</p>
+              <p className="text-sm font-black uppercase tracking-widest text-destructive">Error Loading Data</p>
+              <p className="text-xs font-medium text-muted-foreground mt-2">We couldn't connect to the client list.</p>
             </div>
           ) : filteredClients.length === 0 ? (
             <EmptyState 
               icon={Users}
-              title="Registry Quiescent"
-              description="No enterprise identity nodes resolved for the current parameters."
-              actionLabel="Initialize First Client"
+              title="No Clients Found"
+              description="No clients match your current search or there are no clients in the list."
+              actionLabel="Add New Client"
               onAction={() => handleOpenClientDialog()}
             />
           ) : (
@@ -318,7 +318,7 @@ export default function CRMPage() {
                     
                     <div className="grid grid-cols-2 gap-4 mb-6">
                       <div className="space-y-1">
-                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">Sector</p>
+                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">Industry</p>
                         <p className="text-xs font-bold truncate">{client.name}</p>
                       </div>
                       <div className="space-y-1 text-right">
@@ -329,7 +329,7 @@ export default function CRMPage() {
 
                     <div className="flex items-center justify-between pt-6 border-t border-border/10">
                       <Link href={`/dashboard/crm/${client.id}`} className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 hover:text-primary transition-all">
-                        Profile <ArrowUpRight className="w-3.5 h-3.5" />
+                        View Profile <ArrowUpRight className="w-3.5 h-3.5" />
                       </Link>
                       <div className="flex gap-2">
                         {client.tags?.slice(0, 1).map((tag: string) => (
@@ -349,8 +349,8 @@ export default function CRMPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Entity</TableHead>
-                  <TableHead>Handshake</TableHead>
+                  <TableHead>Company</TableHead>
+                  <TableHead>Contact Info</TableHead>
                   <TableHead>Stage</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -362,7 +362,7 @@ export default function CRMPage() {
                   <TableRow>
                     <TableCell colSpan={4} className="p-12 text-center">
                        <AlertCircle className="w-8 h-8 text-destructive mx-auto mb-2" />
-                       <p className="text-xs font-black uppercase text-destructive tracking-widest">Pipeline Resolution Failure</p>
+                       <p className="text-xs font-black uppercase text-destructive tracking-widest">Error Loading Leads</p>
                     </TableCell>
                   </TableRow>
                 ) : filteredLeads.map((lead: any) => (
@@ -391,7 +391,7 @@ export default function CRMPage() {
                   </TableRow>
                 ))}
                 {filteredLeads.length === 0 && !loadingLeads && !errorLeads && (
-                  <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Pipeline mesh quiescent</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No leads found</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -399,29 +399,29 @@ export default function CRMPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Responsive Client Architect Dialog */}
+      {/* Responsive Client Editor Dialog */}
       <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
         <DialogContent className="glass-card border-none max-w-3xl rounded-2xl md:rounded-[2.5rem] p-6 md:p-12">
           <DialogHeader className="space-y-2 md:space-y-4">
-            <DialogTitle className="text-2xl md:text-3xl font-black tracking-tight">Initialize Entity</DialogTitle>
-            <DialogDescription className="text-sm md:text-lg font-medium">Orchestrate a new client node within the APN mesh.</DialogDescription>
+            <DialogTitle className="text-2xl md:text-3xl font-black tracking-tight">Client Details</DialogTitle>
+            <DialogDescription className="text-sm md:text-lg font-medium">Manage client information and industry settings.</DialogDescription>
           </DialogHeader>
 
           <div className="py-4 md:py-6 space-y-6 md:space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-2 md:pr-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Name</label>
-                <Input placeholder="Company Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} />
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</label>
+                <Input placeholder="Entity Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Market Sector</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Industry</label>
                 <Select value={clientForm.name} onValueChange={v => setClientForm({...clientForm, name: v})}>
                   <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue placeholder={loadingIndustries ? "Synchronizing Mesh..." : "Select Industry"} />
+                    <SelectValue placeholder={loadingIndustries ? "Loading..." : "Select Industry"} />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
                     {industries.length === 0 && !loadingIndustries ? (
-                      <div className="p-4 text-center text-[10px] font-black uppercase text-muted-foreground">No Industries Resolved</div>
+                      <div className="p-4 text-center text-[10px] font-black uppercase text-muted-foreground">No Industries Found</div>
                     ) : (
                       industries.map((ind: any) => (
                         <SelectItem key={ind.id} value={ind.title}>{ind.title}</SelectItem>
@@ -434,9 +434,9 @@ export default function CRMPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Email Node</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Address</label>
                 <Input 
-                  placeholder="officer@entity.com" 
+                  placeholder="contact@email.com" 
                   value={clientForm.email} 
                   onChange={e => {
                     const val = e.target.value;
@@ -448,18 +448,18 @@ export default function CRMPage() {
                 {emailError && <p className="text-[10px] font-bold text-destructive mt-1 ml-1 animate-fade-in-up">{emailError}</p>}
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>
                 <Select value={clientForm.status} onValueChange={(v: any) => setClientForm({...clientForm, status: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl">
-                    <SelectItem value="PLANNED">INTERNAL (PLANNED)</SelectItem>
-                    <SelectItem value="ACTIVE">ACTIVE ENTITY</SelectItem>
-                    <SelectItem value="PROCESSING">PROCESSING</SelectItem>
-                    <SelectItem value="ON_HOLD">ON HOLD</SelectItem>
-                    <SelectItem value="COMPLETED">COMPLETED</SelectItem>
-                    <SelectItem value="CANCELLED">CANCELLED</SelectItem>
-                    <SelectItem value="INACTIVE">INACTIVE</SelectItem>
-                    <SelectItem value="ARCHIVED">ARCHIVED</SelectItem>
+                    <SelectItem value="PLANNED">Planning</SelectItem>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="PROCESSING">Processing</SelectItem>
+                    <SelectItem value="ON_HOLD">On Hold</SelectItem>
+                    <SelectItem value="COMPLETED">Completed</SelectItem>
+                    <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    <SelectItem value="ARCHIVED">Archived</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -467,7 +467,7 @@ export default function CRMPage() {
 
             <div className="space-y-6 pt-6 border-t border-border/20">
                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                 <ImageIcon className="w-4 h-4" /> Showcase Architecture
+                 <ImageIcon className="w-4 h-4" /> Brand Logo
                </h4>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group shrink-0 mx-auto md:mx-0">
@@ -495,11 +495,11 @@ export default function CRMPage() {
                    </div>
                    <div className="flex-1 space-y-4">
                       <div className="space-y-1">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Display Name</Label>
-                        <Input placeholder="e.g. Solis Global" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Name</Label>
+                        <Input placeholder="e.g. Acme Corp" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo Registry URL (Override)</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL (Optional)</Label>
                         <div className="relative">
                           <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
                           <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px] pl-9" />
@@ -510,15 +510,15 @@ export default function CRMPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Narrative</label>
-              <Textarea placeholder="Mission objectives..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setClientForm({...clientForm, notes: e.target.value})} />
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Notes</label>
+              <Textarea placeholder="Client notes..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setClientForm({...clientForm, notes: e.target.value})} />
             </div>
           </div>
 
           <DialogFooter className="pt-6 md:pt-8 border-t border-border/20 flex flex-col sm:flex-row gap-3">
-             <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing} className="w-full sm:w-auto">Abort</Button>
+             <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing} className="w-full sm:w-auto">Cancel</Button>
              <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company || !!emailError} className="w-full sm:w-auto px-10 shadow-2xl">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Node"}
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Save Client"}
              </Button>
           </DialogFooter>
         </DialogContent>

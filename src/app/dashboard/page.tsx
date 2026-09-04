@@ -82,11 +82,11 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
                 <Sparkles className="w-9 h-9 text-primary" />
              </div>
              <div className="space-y-2">
-                <h3 className="text-2xl font-black tracking-tight font-headline">Sync Intelligence</h3>
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">Events since last session</p>
+                <h3 className="text-2xl font-black tracking-tight font-headline">Recent Updates</h3>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">Since your last visit</p>
              </div>
              <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                The ecosystem has stabilized several meaningful nodes since your previous identity handshake.
+                Here are the key updates across your projects and client accounts since you last logged in.
              </p>
           </div>
 
@@ -150,10 +150,10 @@ function PersonnelHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Tracked Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', color: 'primary', iconColor: 'text-primary' },
-          { label: 'Active Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} FOCUS`, color: 'accent', iconColor: 'text-accent' },
-          { label: 'Unread Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, color: 'orange', iconColor: 'text-orange-500' },
-          { label: 'My Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} NODES`, color: 'purple', iconColor: 'text-purple-500' },
+          { label: 'Time Logged Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', color: 'primary', iconColor: 'text-primary' },
+          { label: 'Active Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} TASKS`, color: 'accent', iconColor: 'text-accent' },
+          { label: 'New Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, color: 'orange', iconColor: 'text-orange-500' },
+          { label: 'My Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} ACTIVE`, color: 'purple', iconColor: 'text-purple-500' },
         ].map((stat, i) => (
           <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
             <CardContent className="p-10 relative z-10">
@@ -176,7 +176,7 @@ function PersonnelHub({
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-4 font-headline">
                 <Calendar className="w-7 h-7 text-primary" />
-                Mission Schedule
+                My Schedule
               </CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
@@ -191,7 +191,7 @@ function PersonnelHub({
                   {(schedule.urgent.length > 0 || schedule.overdue.length > 0) && (
                     <div className="space-y-6">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive flex items-center gap-3">
-                        <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> Critical Adjacency
+                        <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> High Priority
                       </h4>
                       <div className="grid grid-cols-1 gap-4">
                         {[...schedule.urgent, ...schedule.overdue].slice(0, 3).map((task) => (
@@ -215,16 +215,16 @@ function PersonnelHub({
                   )}
                   <div className="space-y-6">
                     <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
-                      <Target className="w-4 h-4 text-primary" /> Today's Nodes
+                      <Target className="w-4 h-4 text-primary" /> Today's Focus
                     </h4>
                     {schedule.today.length === 0 ? (
-                      <p className="text-sm font-bold text-muted-foreground italic p-10 bg-secondary/5 rounded-[2.5rem] border border-dashed border-border/40 text-center uppercase tracking-widest opacity-60">No deadlines for current cycle.</p>
+                      <p className="text-sm font-bold text-muted-foreground italic p-10 bg-secondary/5 rounded-[2.5rem] border border-dashed border-border/40 text-center uppercase tracking-widest opacity-60">No deadlines for today.</p>
                     ) : (
                       <div className="grid grid-cols-1 gap-4">
                         {schedule.today.map((task) => (
                           <div key={task.id} className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-transparent hover:border-primary/20 transition-all shadow-sm">
                             <div className="flex items-center gap-5"><div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" /><p className="font-bold text-sm">{task.title}</p></div>
-                            <Badge variant="outline" className="text-[9px] font-black uppercase">{task.status}</Badge>
+                            <Badge variant="outline" className="text-[8px] font-black uppercase">{task.status}</Badge>
                           </div>
                         ))}
                       </div>
@@ -239,8 +239,8 @@ function PersonnelHub({
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-xl font-black flex items-center gap-3 font-headline"><History className="w-6 h-6 text-primary" /> Identity Log</CardTitle>
-                <Link href="/dashboard/activity" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline underline-offset-4 decoration-primary/30">Full Ledger</Link>
+                <CardTitle className="text-xl font-black flex items-center gap-3 font-headline"><History className="w-6 h-6 text-primary" /> Activity Feed</CardTitle>
+                <Link href="/dashboard/activity" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline underline-offset-4 decoration-primary/30">View All</Link>
               </div>
             </CardHeader>
             <CardContent className="p-10 space-y-8">
@@ -255,7 +255,7 @@ function PersonnelHub({
                     <div className="w-2 h-auto bg-border/20 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-primary border-4 border-background shadow-lg" /></div>
                     <div className="pb-8 space-y-2">
                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/90">{log.action?.replace(/_/g, ' ')}</p>
-                       <p className="text-sm font-bold text-foreground/80 leading-tight">Registry Node: {log.resource}</p>
+                       <p className="text-sm font-bold text-foreground/80 leading-tight">Updated: {log.resource}</p>
                        <p className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-widest">{log.createdAt ? format(log.createdAt.toDate(), 'HH:mm:ss') : 'LIVE'}</p>
                     </div>
                  </div>
@@ -287,9 +287,9 @@ function ExecutiveHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Gross Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, color: 'primary', iconColor: 'text-white' },
-          { label: 'Total Expenditure', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, color: 'destructive', iconColor: 'text-destructive' },
-          { label: 'Net Stabilization', value: `$${profit.toLocaleString()}`, icon: Zap, color: 'green', iconColor: 'text-green-500' },
+          { label: 'Total Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, color: 'primary', iconColor: 'text-white' },
+          { label: 'Total Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, color: 'destructive', iconColor: 'text-destructive' },
+          { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: Zap, color: 'green', iconColor: 'text-green-500' },
           { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: DollarSign, color: 'accent', iconColor: 'text-accent' },
         ].map((stat, i) => (
           <Card key={i} className={cn("border-none glass-card", stat.color === 'primary' ? "bg-primary text-primary-foreground shadow-3xl shadow-primary/25" : "")}>
@@ -298,7 +298,7 @@ function ExecutiveHub({
                 <div className={cn("p-5 rounded-2xl border", stat.color === 'primary' ? "bg-white/10 border-white/5" : `bg-${stat.color}-500/10 border-${stat.color}-500/20`)}>
                   <stat.icon className={cn("w-8 h-8", stat.color === 'primary' ? 'text-white' : stat.iconColor)} />
                 </div>
-                {stat.color === 'primary' && <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE TELEMETRY</Badge>}
+                {stat.color === 'primary' && <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE DATA</Badge>}
               </div>
               {loading ? <Skeleton className={cn("h-10 w-24", stat.color === 'primary' ? "bg-white/20" : "")} /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
               <p className={cn("text-[11px] font-black uppercase tracking-[0.3em] mt-4", stat.color === 'primary' ? "opacity-60" : "text-muted-foreground")}>{stat.label}</p>
@@ -311,13 +311,13 @@ function ExecutiveHub({
         <div className="lg:col-span-2 space-y-10">
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Briefcase className="w-7 h-7 text-primary" /> Production Mesh</CardTitle>
+               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Briefcase className="w-7 h-7 text-primary" /> Active Projects</CardTitle>
             </CardHeader>
             <CardContent className="p-10 grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
-                { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), color: 'secondary' },
-                { label: 'Overdue Nodes', value: overdueProjects.length.toString(), color: 'destructive' },
-                { label: 'Personnel Nodes', value: staff.length.toString(), color: 'orange' },
+                { label: 'Projects in Progress', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), color: 'secondary' },
+                { label: 'Delayed Projects', value: overdueProjects.length.toString(), color: 'destructive' },
+                { label: 'Team Size', value: staff.length.toString(), color: 'orange' },
               ].map((m, i) => (
                 <div key={i} className={cn("p-8 rounded-[2.5rem] space-y-6 border", m.color === 'secondary' ? "bg-secondary/10 border-border/50" : `bg-${m.color}-500/5 border-${m.color}-500/10`)}>
                    <p className={cn("text-[11px] font-black uppercase tracking-widest opacity-60", m.color !== 'secondary' ? `text-${m.color}-500` : "text-muted-foreground")}>{m.label}</p>
@@ -329,7 +329,7 @@ function ExecutiveHub({
 
           <Card className="border-none glass-card">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-              <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Users className="w-7 h-7 text-primary" /> Personnel Registry</CardTitle>
+              <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline"><Users className="w-7 h-7 text-primary" /> Team Members</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-4">
                {loading ? (
@@ -348,7 +348,7 @@ function ExecutiveHub({
                           <p className="text-[9px] uppercase font-black text-muted-foreground tracking-widest opacity-60">{member.designation}</p>
                        </div>
                     </div>
-                    <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest px-3 h-7">Live Node</Badge>
+                    <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest px-3 h-7">Active</Badge>
                  </div>
                ))}
             </CardContent>
@@ -358,20 +358,20 @@ function ExecutiveHub({
         <div className="space-y-10">
           <Card className="border-none glass-card bg-destructive/5 border-destructive/20 shadow-4xl shadow-destructive/10">
             <CardHeader className="p-10 pb-6 border-b border-destructive/10">
-               <CardTitle className="text-xl font-black flex items-center gap-4 text-destructive font-headline"><ShieldAlert className="w-7 h-7" /> Security Feed</CardTitle>
+               <CardTitle className="text-xl font-black flex items-center gap-4 text-destructive font-headline"><ShieldAlert className="w-7 h-7" /> Security Alerts</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-6">
                {loading ? <Skeleton className="h-32 w-full rounded-[2rem]" /> : security.length === 0 ? (
                  <div className="p-10 bg-green-500/10 rounded-[2rem] border border-green-500/20 text-center space-y-3">
                     <ShieldCheck className="w-10 h-10 text-green-500 mx-auto" />
-                    <p className="text-xs font-black uppercase tracking-widest text-green-700">Infrastructure Stable</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-green-700">System Secure</p>
                  </div>
                ) : (
                  security.map((ev, i) => (
                    <div key={i} className="p-5 bg-destructive/10 rounded-2xl border border-destructive/20 flex gap-4 items-start">
                       <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-destructive leading-tight">{ev.reason || 'Anomaly Detected'}</p>
+                        <p className="text-xs font-bold text-destructive leading-tight">{ev.reason || 'Security Event'}</p>
                         <p className="text-[9px] font-black uppercase opacity-60 tracking-widest">{ev.email}</p>
                       </div>
                    </div>
@@ -382,7 +382,7 @@ function ExecutiveHub({
 
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline"><Activity className="w-7 h-7 text-primary" /> Registry Feed</CardTitle>
+              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline"><Activity className="w-7 h-7 text-primary" /> System Activity</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
                {loading ? <Skeleton className="h-64 w-full rounded-2xl" /> : activity.slice(0, 8).map((log, i) => (
@@ -446,7 +446,7 @@ export default function DashboardHub() {
     setIsSyncing(true);
     try {
       const result = await synchronizeDeadlineMesh(user.uid);
-      if (result.success) toast({ title: "Intelligence Mesh Sync", description: `${result.notificationCount} new alerts propagated.` });
+      if (result.success) toast({ title: "System Sync", description: `${result.notificationCount} new updates found.` });
     } finally {
       setIsSyncing(false);
     }
@@ -462,8 +462,8 @@ export default function DashboardHub() {
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
         <div className="text-center space-y-1">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing Registry...</p>
-          {!permissionsLoaded && <p className="text-[8px] font-bold text-primary/40 uppercase tracking-widest">Resolving Identity Node</p>}
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Loading Dashboard...</p>
+          {!permissionsLoaded && <p className="text-[8px] font-bold text-primary/40 uppercase tracking-widest">Identifying User</p>}
         </div>
       </div>
     );
@@ -476,11 +476,11 @@ export default function DashboardHub() {
           <TriangleAlert className="w-10 h-10 text-destructive" />
         </div>
         <div className="space-y-3">
-          <h2 className="text-3xl font-black tracking-tight">Sync Anomaly Detected</h2>
-          <p className="text-muted-foreground font-medium">The dashboard was unable to forensicially stabilize the data mesh. This might be due to a connection disruption or permission barrier.</p>
+          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
+          <p className="text-muted-foreground font-medium">We were unable to load the latest data. This might be a connection issue.</p>
         </div>
         <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
-          <RefreshCcw className="w-4 h-4" /> Reset Mesh Handshake
+          <RefreshCcw className="w-4 h-4" /> Retry Connection
         </Button>
       </div>
     );
@@ -494,21 +494,21 @@ export default function DashboardHub() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.3em] rounded-full border border-primary/20 shadow-inner">
-              {isExecutive ? 'EXECUTIVE COMMAND' : isClient ? 'ENTERPRISE PORTAL' : 'MISSION HUB'}: {user?.displayName || 'Active Agent'}
+              {isExecutive ? 'EXECUTIVE VIEW' : isClient ? 'CLIENT PORTAL' : 'STAFF DASHBOARD'}: {user?.displayName || 'User'}
             </span>
           </div>
           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-[0.85] font-headline">
-            {isExecutive ? 'Operational Intelligence' : isClient ? 'My Production Hub' : 'Personnel Hub'}
+            {isExecutive ? 'Performance Analytics' : isClient ? 'My Projects' : 'Dashboard'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-2xl leading-relaxed opacity-80">
-            Real-time synchronization with global registry telemetry. Orchestrating mission-critical production nodes.
+            Real-time updates from across the platform. Manage your projects and view your latest activity.
           </p>
         </div>
         {!isClient && (
           <div className="flex gap-4">
             <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-8 py-4 border-2 border-border/50 glass-card hover:bg-secondary/80 hover:border-primary/40 transition-all text-xs font-black uppercase tracking-widest rounded-[1.5rem] gap-3 shadow-xl group">
               {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-700" />}
-              Sync Mesh
+              Sync Data
             </button>
           </div>
         )}
