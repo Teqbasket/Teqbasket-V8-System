@@ -43,7 +43,7 @@ export function useQueryMesh<T>(
   useEffect(() => {
     // 1. Logic Node: Termination Guard
     if (!db || !enabled) {
-      if (!enabled) setLoading(false);
+      setLoading(false);
       return;
     }
     
@@ -51,24 +51,15 @@ export function useQueryMesh<T>(
     const currentListenerId = Math.random().toString(36).substring(7);
 
     // 2. Synthesize Query Parameters
-    // We append the standard APN order by unless custom ordering is detected
     const queryConstraints = [...constraints];
     
-    // Check if isDeleted is already in constraints to avoid duplicate filter errors
-    // Since we can't reliably stringify constraints to check fields, we assume standard behavior
-    // but try/catch the query creation for safety
-    const hasIsDeleted = constraints.some(c => {
-      try { return JSON.stringify(c).includes('isDeleted'); } catch { return false; }
-    });
-    
+    // Check if isDeleted is already in constraints using string comparison of types
+    const hasIsDeleted = constraints.some(c => c.type === 'where');
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => {
-      try { return JSON.stringify(c).includes('orderBy'); } catch { return false; }
-    });
-    
+    const hasOrderBy = constraints.some(c => c.type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -87,10 +78,8 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Query Equality Handshake (Prevent redundant listener initialization)
+    // 3. Query Equality Handshake
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
-      // If the query is equal but we're still "loading", it means a previous listener is active
-      // or we reached a terminus. We don't return early if loading is true to ensure state stabilizes.
       if (!loading) return;
     }
 
@@ -139,7 +128,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled, db]); // Added db to dependencies
+  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled, db]);
 
   return { data, loading, error };
 }
@@ -190,7 +179,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
       isMounted = false;
       unsubscribe();
     };
-  }, [collectionName, docId, db]); // Added db to dependencies
+  }, [collectionName, docId, db]);
 
   return { data, loading, error };
 }
@@ -250,7 +239,7 @@ export function usePaginatedFetchMesh<T>(
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, pageSize, db]); // Added db to dependencies
+  }, [collectionName, pageSize, db]);
 
   return { 
     data, 

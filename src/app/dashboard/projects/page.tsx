@@ -49,7 +49,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode } from '@/app/actions/project-management';
 import { format, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const BUDGET_CATEGORIES = [
@@ -73,23 +73,27 @@ export default function ProjectDesk() {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const { user } = useUser();
   const { toast } = useToast();
-  const { profile, hasPermission } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
   const isClient = profile?.roles?.includes('CLIENT');
 
   // Registry Synchronization with Client Isolation Mesh
   const projectConstraints = useMemo(() => {
+    if (!user) return [where('isDeleted', '==', false)];
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
-      base.push(where('clientId', '==', user?.uid || ''));
+      base.push(where('clientId', '==', user.uid));
       base.push(where('status', '!=', 'PLANNING'));
+      // Add explicit ordering required for status range query
+      base.push(orderBy('status', 'asc'));
+      base.push(orderBy('createdAt', 'desc'));
     }
     return base;
   }, [isClient, user?.uid]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: clients } = useQueryMesh<any>('clients');
-  const { data: staff } = useQueryMesh<any>('staff_members');
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
+  const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
+  const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && !isClient);
 
   // Form State
   const [form, setForm] = useState({
@@ -114,7 +118,6 @@ export default function ProjectDesk() {
     if (!user) return;
     setIsProcessing(true);
     try {
-      // Clean category budgets
       const cleanCategoryBudgets: Record<string, number> = {};
       Object.entries(form.categoryBudgets).forEach(([cat, val]) => {
         if (val) cleanCategoryBudgets[cat] = parseFloat(val);
@@ -130,7 +133,7 @@ export default function ProjectDesk() {
 
       const result = await createProjectNode(payload);
       if (result.success) {
-        toast({ title: "Project Added", description: `Project ${result.displayId} has been created.` });
+        toast({ title: "Project Added", description: `Project ${result.displayId} created.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
@@ -167,7 +170,7 @@ export default function ProjectDesk() {
     try {
       const result = await activateProjectNode(selectedProject.id);
       if (result.success) {
-        toast({ title: "Project Activated", description: "Project is now active." });
+        toast({ title: "Project Activated" });
         setIsActivationDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
@@ -177,10 +180,12 @@ export default function ProjectDesk() {
     }
   };
 
-  const filteredProjects = projects.filter((p: any) => 
-    p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProjects = useMemo(() => {
+    return projects.filter((p: any) => 
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [projects, searchQuery]);
 
   const getChecklist = (project: any) => {
     if (!project) return [];
@@ -204,21 +209,18 @@ export default function ProjectDesk() {
             Projects
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {isClient ? 'Manage your active projects and track progress.' : 'Manage active production and project pipelines.'}
+            {isClient ? 'Track your active projects and progress.' : 'Manage active production and project pipelines.'}
           </p>
         </div>
         <div className="flex gap-4">
           <div className="relative w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search projects..." className="pl-12" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           {!isClient && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <button 
-              onClick={() => setIsDialogOpen(true)}
-              className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl"
-            >
+            <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 shadow-2xl">
               <Plus className="w-5 h-5" /> Add Project
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -235,7 +237,7 @@ export default function ProjectDesk() {
         ].map((stat) => (
           <Card key={stat.label} className="border-none glass-card p-6">
             <div className="flex items-center gap-4">
-              <div className={cn("p-3 rounded-xl bg-background border border-border/50", stat.color)}>
+              <div className={cn("p-3 rounded-xl bg-secondary/10 border border-border/50", stat.color)}>
                 <stat.icon className="w-5 h-5" />
               </div>
               <div>
@@ -248,13 +250,23 @@ export default function ProjectDesk() {
       </div>
 
       {loadingProjects ? (
-        <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+        <div className="flex flex-col items-center justify-center p-24 gap-4">
+          <Loader2 className="w-12 h-12 text-primary animate-spin" />
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing Registry...</p>
+        </div>
+      ) : projectError ? (
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <p className="text-sm font-black uppercase tracking-widest text-destructive">Sync Error</p>
+          <p className="text-xs font-medium text-muted-foreground mt-2">{projectError.message}</p>
+          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Retry Connection</Button>
+        </div>
       ) : filteredProjects.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No Projects Found" description={isClient ? "No active projects were found for your account." : "No projects have been added yet."} />
+        <EmptyState icon={Briefcase} title="No Projects Resolved" description={isClient ? "No active projects were found for your identity node." : "No project nodes have been stabilized yet."} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {filteredProjects.map((project: any) => (
-            <Card key={project.id} className="border-none glass-card hover:shadow-2xl transition-all duration-500 group relative overflow-hidden">
+            <Card key={project.id} className="border-none glass-card hover:scale-[1.01] transition-all duration-500 group relative overflow-hidden">
               <CardHeader className="p-10 pb-4">
                 <div className="flex justify-between items-start mb-6">
                   <div className="space-y-1">
@@ -269,7 +281,7 @@ export default function ProjectDesk() {
                 <div className="flex flex-wrap gap-6 mt-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Briefcase className="w-4 h-4 text-primary" />
-                    {clients.find((c: any) => c.id === project.clientId)?.company || 'Loading...'}
+                    {clients.find((c: any) => c.id === project.clientId)?.company || 'Resolving...'}
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Users className="w-4 h-4 text-accent" />
@@ -307,12 +319,12 @@ export default function ProjectDesk() {
                   </div>
                   <div className="flex items-center gap-4 w-full sm:w-auto justify-end">
                     {!isClient && project.status === 'PLANNING' && (
-                      <Button onClick={() => { setSelectedProject(project); setIsActivationDialogOpen(true); }} variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest">
+                      <Button onClick={() => { setSelectedProject(project); setIsActivationDialogOpen(true); }} variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-10 px-4">
                         <Zap className="w-3.5 h-3.5" /> Start Project
                       </Button>
                     )}
                     <Link href={`/dashboard/projects/${project.id}`} className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all">
-                      View Details <ArrowUpRight className="w-4 h-4" />
+                      Details <ArrowUpRight className="w-4 h-4" />
                     </Link>
                   </div>
                 </div>
@@ -322,7 +334,7 @@ export default function ProjectDesk() {
         </div>
       )}
 
-      {/* Initiation Dialog (Staff Only) */}
+      {/* Initiation Dialog */}
       {!isClient && (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
@@ -409,13 +421,6 @@ export default function ProjectDesk() {
                            ))}
                         </div>
                      </div>
-
-                     <div className="p-4 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-3">
-                        <TriangleAlert className="w-4 h-4 text-orange-500 shrink-0" />
-                        <p className="text-[9px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
-                          Management will be notified when spending reaches {parseFloat(form.budgetWarningThreshold)*100}% of the budget.
-                        </p>
-                     </div>
                   </div>
                </div>
             </div>
@@ -430,13 +435,13 @@ export default function ProjectDesk() {
         </Dialog>
       )}
 
-      {/* Activation Checklist (Staff Only) */}
+      {/* Activation Checklist */}
       {!isClient && (
         <Dialog open={isActivationDialogOpen} onOpenChange={setIsActivationDialogOpen}>
           <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
               <DialogTitle className="text-3xl font-black tracking-tight text-center">Ready to Start?</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Please verify the following details are correct before moving the project to active status.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Please verify the following details before activating the project.</DialogDescription>
             </DialogHeader>
             <div className="py-8 space-y-4">
               {activationChecklist.map((check) => (
@@ -454,7 +459,7 @@ export default function ProjectDesk() {
               <Button variant="ghost" onClick={() => setIsActivationDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleActivate} disabled={isProcessing || !isReadyForActivation} className="px-12 shadow-2xl bg-primary">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
-                Start Project
+                Activate Project
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -466,7 +471,7 @@ export default function ProjectDesk() {
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
             <DialogTitle className="text-3xl font-black tracking-tight text-center">Assign Team Members</DialogTitle>
-            <DialogDescription className="text-lg font-medium text-center">Select the staff members who will be working on this project.</DialogDescription>
+            <DialogDescription className="text-lg font-medium text-center">Select staff members for this project.</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-4 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
             {staff.map((member: any) => (
