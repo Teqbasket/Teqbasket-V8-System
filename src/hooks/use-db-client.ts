@@ -47,6 +47,7 @@ export function useQueryMesh<T>(
   const lastQueryRef = useRef<any>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
+  // Deep-comparison logic to prevent "listener storms" (ca9 errors) in workstations.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
@@ -83,6 +84,7 @@ export function useQueryMesh<T>(
     }
 
     // 2. Logic Node: Temporal Ordering
+    // Only apply default if no explicit orderBy is present
     const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
