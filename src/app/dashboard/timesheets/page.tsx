@@ -55,6 +55,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function TimesheetHub() {
   const { profile, hasPermission } = usePermissions();
@@ -381,4 +382,10 @@ export default function TimesheetHub() {
       </Dialog>
     </div>
   );
+}
+
+function formatSeconds(seconds: number) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `${h}h ${m}m`;
 }
