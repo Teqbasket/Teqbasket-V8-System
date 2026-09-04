@@ -49,7 +49,7 @@ import { cn } from '@/lib/utils';
 import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { db } from '@/core/firebase/client';
-import { collection, addDoc, updateDoc, doc, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, doc, serverTimestamp, deleteDoc, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -93,6 +93,12 @@ export default function CRMPage() {
 
   const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients');
   const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads');
+
+  // Industry Mesh Synchronization: Load from existing CMS Industry nodes
+  const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'INDUSTRY'),
+    where('status', '==', 'published')
+  ]);
 
   const handleOpenClientDialog = (client: any | null = null) => {
     if (client) {
@@ -353,7 +359,20 @@ export default function CRMPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Market Sector</label>
-                <Input placeholder="Industry" value={clientForm.name} onChange={e => setClientForm({...clientForm, name: e.target.value})} />
+                <Select value={clientForm.name} onValueChange={v => setClientForm({...clientForm, name: v})}>
+                  <SelectTrigger className="rounded-xl h-11">
+                    <SelectValue placeholder={loadingIndustries ? "Synchronizing Mesh..." : "Select Industry"} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {industries.length === 0 && !loadingIndustries ? (
+                      <div className="p-4 text-center text-[10px] font-black uppercase text-muted-foreground">No Industries Resolved</div>
+                    ) : (
+                      industries.map((ind: any) => (
+                        <SelectItem key={ind.id} value={ind.title}>{ind.title}</SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -369,6 +388,8 @@ export default function CRMPage() {
                   <SelectContent className="rounded-xl">
                     <SelectItem value="PLANNED">INTERNAL (PLANNED)</SelectItem>
                     <SelectItem value="ACTIVE">ACTIVE ENTITY</SelectItem>
+                    <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+                    <SelectItem value="ARCHIVED">ARCHIVED</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
