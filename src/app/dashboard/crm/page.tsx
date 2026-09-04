@@ -26,7 +26,8 @@ import {
   CalendarDays,
   StickyNote,
   Zap,
-  ImageIcon
+  ImageIcon,
+  AlertCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -62,6 +63,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function CRMPage() {
   const [activeTab, setActiveTab] = useState('clients');
@@ -89,8 +91,8 @@ export default function CRMPage() {
     contacts: [] as ClientContact[]
   });
 
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
-  const { data: leads, loading: loadingLeads } = useQueryMesh<any>('leads');
+  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients');
+  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads');
 
   const handleOpenClientDialog = (client: any | null = null) => {
     if (client) {
@@ -205,6 +207,20 @@ export default function CRMPage() {
         <TabsContent value="clients" className="animate-fade-in-up">
           {loadingClients ? (
             <div className="flex items-center justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+          ) : errorClients ? (
+            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
+              <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+              <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+              <p className="text-xs font-medium text-muted-foreground mt-2">The enterprise mesh could not be forensicially resolved.</p>
+            </div>
+          ) : filteredClients.length === 0 ? (
+            <EmptyState 
+              icon={Users}
+              title="Registry Quiescent"
+              description="No enterprise identity nodes resolved for the current parameters."
+              actionLabel="Initialize First Client"
+              onAction={() => handleOpenClientDialog()}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {filteredClients.map((client: any) => (
@@ -270,6 +286,13 @@ export default function CRMPage() {
               <TableBody>
                 {loadingLeads ? (
                   <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                ) : errorLeads ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="p-12 text-center">
+                       <AlertCircle className="w-8 h-8 text-destructive mx-auto mb-2" />
+                       <p className="text-xs font-black uppercase text-destructive tracking-widest">Pipeline Resolution Failure</p>
+                    </TableCell>
+                  </TableRow>
                 ) : leads.map((lead: any) => (
                   <TableRow key={lead.id}>
                     <TableCell>
@@ -295,7 +318,7 @@ export default function CRMPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {leads.length === 0 && !loadingLeads && (
+                {leads.length === 0 && !loadingLeads && !errorLeads && (
                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Pipeline mesh quiescent</TableCell></TableRow>
                 )}
               </TableBody>
@@ -327,7 +350,7 @@ export default function CRMPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email</label>
-                <Input placeholder="officer@entity.com" value={clientForm.email} onChange={e => setClientForm({...clientForm, email: e.target.value})} />
+                <Input placeholder="officer@entity.com" value={clientForm.email} onChange={e => setForm({...clientForm, email: e.target.value})} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>
