@@ -246,7 +246,7 @@ export default function ReminderControlCenter() {
           <div className="space-y-1.5 flex-1 min-w-0">
              <div className="flex items-center gap-2 mb-1">
                 <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{rem.displayId}</p>
-                {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[7px] h-4"><RotateCcw className="w-2 h-2 mr-1" /> RECURRING</Badge>}
+                {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] h-4"><RotateCcw className="w-2 h-2 mr-1" /> RECURRING</Badge>}
              </div>
              <CardTitle className="text-lg font-black tracking-tight group-hover:text-primary transition-colors truncate">{rem.title}</CardTitle>
           </div>
@@ -314,7 +314,7 @@ export default function ReminderControlCenter() {
         </div>
         <div className="flex gap-4">
           <Button variant="outline" onClick={handleSyncMesh} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-2xl border-primary/20 text-primary">
-            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <SyncIcon className="w-4 h-4" />}
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
             Sync Dispatch Mesh
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl shadow-primary/30">
@@ -615,7 +615,7 @@ export default function ReminderControlCenter() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort Mission</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em]">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>
