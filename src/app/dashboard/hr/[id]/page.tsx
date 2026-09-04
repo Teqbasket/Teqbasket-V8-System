@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -154,6 +153,7 @@ export default function EmployeeHRDetail() {
   // Identity-specific subsets for detailed views
   const { data: userLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
+  const { data: userActivity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
@@ -236,23 +236,6 @@ export default function EmployeeHRDetail() {
     );
   }
 
-  const handleReview = async (decision: 'APPROVE' | 'REJECT') => {
-    if (!selectedLeave) return;
-    setIsProcessing(true);
-    try {
-      const res = await adjudicateLeaveRequest(selectedLeave.id, decision, reviewNote);
-      if (res.success) {
-        toast({ title: "Decision Stabilized" });
-        setIsAdjudicateOpen(false);
-        setReviewNote('');
-      } else {
-        toast({ variant: "destructive", title: "Error", description: res.error });
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
   const totalTrackedSeconds = userTimeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
 
   return (
@@ -285,8 +268,8 @@ export default function EmployeeHRDetail() {
         </div>
 
         <div className="flex gap-4">
-          <GlassButton className="rounded-2xl gap-2 h-12">
-            <MoreVertical className="w-4 h-4" /> Operations Hub
+          <GlassButton className="rounded-2xl gap-2 h-12" onClick={() => router.back()}>
+            <ArrowLeft className="w-4 h-4" /> Back to Team
           </GlassButton>
         </div>
       </div>
@@ -294,13 +277,13 @@ export default function EmployeeHRDetail() {
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
           {[
-            { id: 'overview', label: 'Master Profile', icon: User },
-            { id: 'card', label: 'Digital ID Card', icon: Contact },
+            { id: 'overview', label: 'Profile', icon: User },
+            { id: 'card', label: 'ID Card', icon: Contact },
             { id: 'performance', label: 'Performance', icon: Award },
             { id: 'attendance', label: 'Attendance', icon: HeartPulse },
             { id: 'leave', label: 'Leave', icon: Calendar },
             { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
-            { id: 'activity', label: 'Activity', icon: Activity },
+            { id: 'activity', label: 'Activity Notes', icon: Activity },
           ].filter(t => !t.restricted).map(tab => (
             <TabsTrigger 
               key={tab.id} 
@@ -317,7 +300,7 @@ export default function EmployeeHRDetail() {
             <div className="lg:col-span-2 space-y-8">
                <Card className="border-none glass-card p-10 space-y-10">
                   <div className="space-y-6">
-                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><User className="w-6 h-6 text-primary" /> Identity Narrative</h3>
+                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><User className="w-6 h-6 text-primary" /> Professional Bio</h3>
                      <p className="text-lg font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
                         {hrProfile.bio || "No professional narrative established for this identity node."}
                      </p>
@@ -325,17 +308,17 @@ export default function EmployeeHRDetail() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10 border-t border-border/20 pt-10">
                      <div className="space-y-6">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Discovery Mesh (Skills)</h4>
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Skills</h4>
                         <div className="flex flex-wrap gap-2">
                            {hrProfile.skills?.length > 0 ? hrProfile.skills.map((skill: string) => (
                              <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
                            )) : (
-                             <p className="text-xs text-muted-foreground italic">Skills mesh pending synchronization.</p>
+                             <p className="text-xs text-muted-foreground italic">Skills pending synchronization.</p>
                            )}
                         </div>
                      </div>
                      <div className="space-y-6">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Anchors</h4>
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Details</h4>
                         <div className="space-y-4">
                            <div className="flex items-center gap-4 text-sm">
                               <User className="w-4 h-4 text-muted-foreground" />
@@ -358,7 +341,7 @@ export default function EmployeeHRDetail() {
             <div className="space-y-8">
                <GlassCard className="p-8 space-y-6">
                  <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Efficiency Rating</p>
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Performance Score</p>
                    {loadingTasks ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                      <p className="text-4xl font-black text-primary">{performanceMesh?.scoring.score || 0}</p>
                    )}
@@ -368,8 +351,8 @@ export default function EmployeeHRDetail() {
 
                <GlassCard className="p-8 space-y-6">
                  <div className="space-y-1">
-                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Throughput Telemetry</p>
-                   <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Logged</p>
+                   <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Hours Logged</p>
+                   <p className="text-xl font-black">{Math.round(totalTrackedSeconds / 3600)}h Total</p>
                  </div>
                  <Timer className="w-6 h-6 text-accent" />
                </GlassCard>
@@ -390,10 +373,10 @@ export default function EmployeeHRDetail() {
            </div>
         </TabsContent>
 
-        <TabsContent value="performance" className="animate-fade-in-up space-y-12">
+        <TabsContent value="performance" className="animate-fade-in-up space-y-12 print:hidden">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-secondary/5 p-6 rounded-[2rem] border border-border/50">
             <div className="space-y-1">
-               <h3 className="text-xl font-black">Temporal Analytics Node</h3>
+               <h3 className="text-xl font-black">Performance Analytics</h3>
                <p className="text-xs font-medium text-muted-foreground">Select reporting interval for clinical performance review.</p>
             </div>
             <Select value={period} onValueChange={(v: any) => setPeriod(v)}>
@@ -401,7 +384,7 @@ export default function EmployeeHRDetail() {
                 <SelectValue placeholder="Period" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
-                <SelectItem value="all">ALL TIME (MASTER)</SelectItem>
+                <SelectItem value="all">ALL TIME</SelectItem>
                 <SelectItem value="today">TODAY</SelectItem>
                 <SelectItem value="week">THIS WEEK</SelectItem>
                 <SelectItem value="month">THIS MONTH</SelectItem>
@@ -420,10 +403,10 @@ export default function EmployeeHRDetail() {
                   <div className="space-y-4 flex-1">
                      <div className="flex items-center gap-3">
                         <Sparkles className="w-6 h-6 text-primary" />
-                        <h3 className="text-3xl font-black tracking-tighter uppercase">Efficiency Rating</h3>
+                        <h3 className="text-3xl font-black tracking-tighter uppercase">Performance Rating</h3>
                      </div>
                      <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
-                        A high-fidelity measurement synthesized from registries for the <span className="text-primary font-bold uppercase">{period}</span> cycle.
+                        A measurement synthesized from registries for the <span className="text-primary font-bold uppercase">{period}</span> cycle.
                      </p>
                      
                      <div className="flex flex-wrap gap-4 pt-4">
@@ -457,7 +440,7 @@ export default function EmployeeHRDetail() {
                <GlassCard className="p-8 flex flex-col justify-center gap-4 border-l-4 border-accent">
                   <div className="flex justify-between items-center">
                      <Medal className="w-8 h-8 text-accent" />
-                     <Badge variant="outline" className="text-[8px] font-black tracking-widest">REGISTRY RANK</Badge>
+                     <Badge variant="outline" className="text-[8px] font-black tracking-widest">TEAM RANK</Badge>
                   </div>
                   <div>
                      <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.overallRank || '--'}</p>
@@ -477,47 +460,47 @@ export default function EmployeeHRDetail() {
                </GlassCard>
             </div>
           </div>
+        </TabsContent>
 
-          {/* Performance Trend Chart */}
-          <Card className="border-none glass-card p-10 space-y-10">
-            <div className="space-y-1">
-              <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
-                <TrendingUp className="w-6 h-6 text-primary" /> 
-                Performance Trend Mesh
-              </h3>
-              <p className="text-sm font-medium text-muted-foreground">Historical efficiency nodes over 6 cycles.</p>
-            </div>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={performanceMesh?.trend}>
-                  <defs>
-                    <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
-                  <YAxis hide domain={[0, 100]} />
-                  <ChartTooltip />
-                  <Area 
-                    type="monotone" 
-                    dataKey="score" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={4} 
-                    fillOpacity={1} 
-                    fill="url(#colorScore)" 
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+        <TabsContent value="activity" className="animate-fade-in-up space-y-8 print:hidden">
+           <div className="space-y-4">
+              {loadingActivity ? (
+                <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
+              ) : userActivity.length === 0 ? (
+                <EmptyState icon={Activity} title="No Activity Found" description="No activity records have been logged for this personnel node." />
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                   {userActivity.map((log: any) => (
+                     <Card key={log.id} className="border-none glass-card p-6 hover:border-primary/20 transition-all group">
+                        <div className="flex justify-between items-start">
+                           <div className="flex items-center gap-6">
+                              <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-all">
+                                 <Activity className="w-6 h-6 text-primary" />
+                              </div>
+                              <div>
+                                 <p className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
+                                 <div className="flex items-center gap-4 mt-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {format(log.createdAt.toDate(), 'MMM dd, yyyy HH:mm:ss')}</span>
+                                    <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {log.status}</span>
+                                 </div>
+                              </div>
+                           </div>
+                           <Badge variant="outline" className="text-[8px] font-mono opacity-40">{log.displayId}</Badge>
+                        </div>
+                        {log.metadata?.reason && (
+                           <p className="text-xs font-medium text-muted-foreground mt-4 italic border-l-2 border-primary/20 pl-4 py-1">{log.metadata.reason}</p>
+                        )}
+                     </Card>
+                   ))}
+                </div>
+              )}
+           </div>
         </TabsContent>
 
         {/* Other Tabs Fallback */}
-        {['attendance', 'leave', 'compensation', 'activity'].map(tid => (
+        {['attendance', 'leave', 'compensation'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up print:hidden">
-            <EmptyState icon={Activity} title={`${tid.toUpperCase()} Node`} description={`The ${tid} registry for this identity is currently in stabilization.`} />
+            <EmptyState icon={Activity} title={`${tid.toUpperCase()} Records`} description={`The ${tid} registry for this identity is currently being synchronized.`} />
           </TabsContent>
         ))}
       </Tabs>
