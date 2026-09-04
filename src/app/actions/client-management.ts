@@ -6,6 +6,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { getInviteLink } from '@/lib/portal-urls';
+import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -13,6 +14,67 @@ import crypto from 'crypto';
  * APN Client Management Kernel
  * Orchestrates clinical transitions within the enterprise relationship mesh.
  */
+
+/**
+ * Stabilizes a client node in the registry.
+ * Enforces server-side validation and forensic audit logging.
+ */
+export async function stabilizeClientNode(adminUid: string, data: any) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CLIENTS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Registry Modification');
+
+    // --- SERVER-SIDE VALIDATION MESH ---
+    const email = data.email?.trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    
+    if (!email || !emailRegex.test(email)) {
+      throw new Error('Identity Mesh Violation: Invalid email syntax detected.');
+    }
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const docId = data.id || adminDb.collection('clients').doc().id;
+    const clientRef = adminDb.collection('clients').doc(docId);
+
+    const isNew = !data.id;
+    
+    const payload = {
+      ...data,
+      email,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    // Remove ID if present in payload to avoid duplicate keys in doc body
+    if (payload.id) delete payload.id;
+
+    if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      payload.displayId = generateAPNId('CL', serial);
+      payload.createdAt = timestamp;
+      payload.createdBy = adminUid;
+      await clientRef.set(payload);
+    } else {
+      await clientRef.update(payload);
+    }
+
+    // Forensic Logging
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-crm',
+      action: isNew ? 'CLIENT_CREATE' : 'CLIENT_UPDATE',
+      resource: 'clients',
+      resourceId: docId,
+      status: 'success',
+      metadata: { company: data.company, email }
+    });
+
+    return { success: true, id: docId, displayId: payload.displayId };
+  } catch (error: any) {
+    console.error('[CLIENT KERNEL] Stabilization Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
 
 export async function promoteClientToActive(clientId: string, adminUid: string) {
   try {

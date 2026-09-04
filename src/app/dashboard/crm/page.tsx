@@ -46,14 +46,12 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { db } from '@/core/firebase/client';
-import { collection, addDoc, updateDoc, doc, serverTimestamp, deleteDoc, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { promoteClientToActive } from '@/app/actions/client-management';
+import { promoteClientToActive, stabilizeClientNode } from '@/app/actions/client-management';
+import { where } from 'firebase/firestore';
 import type { Client, ClientStatus, ClientContact } from '@/types/domain';
 import { 
   Table, 
@@ -71,6 +69,7 @@ export default function CRMPage() {
   const { user } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   // Client Dialog State
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
@@ -100,7 +99,23 @@ export default function CRMPage() {
     where('status', '==', 'published')
   ]);
 
+  const validateEmail = (val: string) => {
+    const email = val.trim();
+    if (!email) {
+      setEmailError("Identity Mesh Violation: Email is required.");
+      return false;
+    }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(email)) {
+      setEmailError("Invalid syntax: Please provide a compliant corporate email.");
+      return false;
+    }
+    setEmailError(null);
+    return true;
+  };
+
   const handleOpenClientDialog = (client: any | null = null) => {
+    setEmailError(null);
     if (client) {
       setSelectedClient(client);
       setClientForm({
@@ -131,30 +146,26 @@ export default function CRMPage() {
 
   const handleSaveClient = async () => {
     if (!user) return;
+    
+    // Final Syntax Validation Handshake
+    if (!validateEmail(clientForm.email)) {
+      toast({ variant: "destructive", title: "Validation Failure", description: "Email node does not meet technical compliance." });
+      return;
+    }
+
     setIsProcessing(true);
     try {
-      const serial = Math.floor(Math.random() * 1000000);
-      const displayId = selectedClient ? selectedClient.displayId : generateAPNId('CL', serial);
-      
-      const payload = {
+      const result = await stabilizeClientNode(user.uid, {
         ...clientForm,
-        displayId,
-        updatedAt: serverTimestamp()
-      };
+        id: selectedClient?.id
+      });
 
-      if (selectedClient) {
-        await updateDoc(doc(db, 'clients', selectedClient.id), payload);
-        toast({ title: 'Registry Synchronized' });
+      if (result.success) {
+        toast({ title: selectedClient ? 'Registry Synchronized' : 'Node Propagated' });
+        setIsClientDialogOpen(false);
       } else {
-        await addDoc(collection(db, 'clients'), {
-          ...payload,
-          createdBy: user.uid,
-          createdAt: serverTimestamp(),
-          isDeleted: false
-        });
-        toast({ title: 'Node Propagated' });
+        toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
-      setIsClientDialogOpen(false);
     } finally {
       setIsProcessing(false);
     }
@@ -378,8 +389,18 @@ export default function CRMPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email</label>
-                <Input placeholder="officer@entity.com" value={clientForm.email} onChange={e => setClientForm({...clientForm, email: e.target.value})} />
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Email Node</label>
+                <Input 
+                  placeholder="officer@entity.com" 
+                  value={clientForm.email} 
+                  onChange={e => {
+                    const val = e.target.value;
+                    setClientForm({...clientForm, email: val});
+                    validateEmail(val);
+                  }}
+                  className={cn(emailError && "border-destructive focus-visible:ring-destructive/20")}
+                />
+                {emailError && <p className="text-[10px] font-bold text-destructive mt-1 ml-1 animate-fade-in-up">{emailError}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>
@@ -419,7 +440,7 @@ export default function CRMPage() {
 
           <DialogFooter className="pt-6 md:pt-8 border-t border-border/20 flex flex-col sm:flex-row gap-3">
              <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing} className="w-full sm:w-auto">Abort</Button>
-             <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company} className="w-full sm:w-auto px-10 shadow-2xl">
+             <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company || !!emailError} className="w-full sm:w-auto px-10 shadow-2xl">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Stabilize Node"}
              </Button>
           </DialogFooter>
