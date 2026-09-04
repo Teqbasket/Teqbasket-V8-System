@@ -12,7 +12,7 @@ import {
   Target,
   Clock,
   Calendar,
-  RefreshCcw,
+  RefreshCcw as SyncIcon,
   Loader2,
   ChevronRight,
   Timer,
@@ -301,7 +301,7 @@ function ExecutiveHub({
                 {stat.color === 'primary' && <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE DATA</Badge>}
               </div>
               {loading ? <Skeleton className={cn("h-10 w-24", stat.color === 'primary' ? "bg-white/20" : "")} /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
-              <p className={cn("text-[11px] font-black uppercase tracking-[0.3em] mt-4", stat.color === 'primary' ? "opacity-60" : "text-muted-foreground")}>{stat.label}</p>
+              <p className={cn("text-11px] font-black uppercase tracking-[0.3em] mt-4", stat.color === 'primary' ? "opacity-60" : "text-muted-foreground")}>{stat.label}</p>
             </CardContent>
           </Card>
         ))}

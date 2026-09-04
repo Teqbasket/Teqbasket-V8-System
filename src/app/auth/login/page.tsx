@@ -40,7 +40,10 @@ function LoginContent() {
         body: JSON.stringify({ idToken }),
       });
       
-      if (!res.ok) throw new Error('Registry synchronization failed.');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ error: 'Unexpected response' }));
+        throw new Error(errorData.error || 'Registry synchronization failed.');
+      }
 
       const successData = await reportAuthSuccess(user.uid);
       
@@ -67,7 +70,7 @@ function LoginContent() {
       }
     } catch (e: any) {
       console.error('[AUTH] Session sync failure:', e.message);
-      toast({ variant: "destructive", title: "Sync Anomaly", description: "Identity node failed to stabilize. Try again." });
+      toast({ variant: "destructive", title: "Sync Anomaly", description: e.message || "Identity node failed to stabilize. Try again." });
     }
   };
 

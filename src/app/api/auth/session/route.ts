@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';
 import { env } from '@/core/config/env';
 import * as admin from 'firebase-admin';
+import { randomUUID } from 'crypto';
 
 /**
  * APN Business OS - Session Synchronization Node
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
 
       // 3. Stabilize Session Registry
       if (adminDb) {
-        const sessionId = crypto.randomUUID(); 
+        const sessionId = randomUUID(); 
         await adminDb.collection('sessions').doc(sessionId).set({
           uid: decodedToken.uid,
           email: decodedToken.email,
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   } catch (error: any) {
     console.error('[AUTH SESSION] Synchronization Failure:', error.message);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
   }
 }
 
