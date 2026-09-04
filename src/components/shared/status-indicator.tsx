@@ -28,6 +28,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   // WARNING NODES
   WARNING: { variant: "warning", dotColor: "bg-orange-500" },
   PARTIALLY_PAID: { variant: "warning", dotColor: "bg-orange-500" },
+  ON_HOLD: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -48,6 +49,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
   DRAFT: { variant: "secondary", dotColor: "bg-muted-foreground" },
   TODO: { variant: "secondary", dotColor: "bg-muted-foreground" },
+  PLANNED: { variant: "secondary", dotColor: "bg-muted-foreground" },
 };
 
 export function StatusIndicator({ status, label, className, showDot = true }: StatusIndicatorProps) {

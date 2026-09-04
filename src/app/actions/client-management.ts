@@ -9,6 +9,7 @@ import { getInviteLink } from '@/lib/portal-urls';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
+import type { ClientStatus } from '@/types/domain';
 
 /**
  * APN Client Management Kernel
@@ -151,7 +152,7 @@ export async function promoteClientToActive(clientId: string, adminUid: string) 
 export async function updateClientStatus(
   clientId: string, 
   adminUid: string, 
-  status: 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED'
+  status: ClientStatus
 ) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CLIENTS_ACTIVATE);

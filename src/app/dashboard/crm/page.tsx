@@ -278,7 +278,7 @@ export default function CRMPage() {
                       </div>
                       <div className="space-y-1 text-right">
                         <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">Status</p>
-                        <div className="flex justify-end"><StatusIndicator status={client.status === 'ACTIVE' ? 'success' : 'warning'} label={client.status} /></div>
+                        <div className="flex justify-end"><StatusIndicator status={client.status} label={client.status} /></div>
                       </div>
                     </div>
 
@@ -366,7 +366,7 @@ export default function CRMPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Name</label>
-                <Input placeholder="Company Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} />
+                <Input placeholder="Company Name" value={clientForm.company} onChange={e => setForm({...clientForm, company: e.target.value})} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Market Sector</label>
@@ -403,12 +403,16 @@ export default function CRMPage() {
                 {emailError && <p className="text-[10px] font-bold text-destructive mt-1 ml-1 animate-fade-in-up">{emailError}</p>}
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</label>
                 <Select value={clientForm.status} onValueChange={(v: ClientStatus) => setClientForm({...clientForm, status: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="PLANNED">INTERNAL (PLANNED)</SelectItem>
                     <SelectItem value="ACTIVE">ACTIVE ENTITY</SelectItem>
+                    <SelectItem value="PROCESSING">PROCESSING</SelectItem>
+                    <SelectItem value="ON_HOLD">ON HOLD</SelectItem>
+                    <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                    <SelectItem value="CANCELLED">CANCELLED</SelectItem>
                     <SelectItem value="INACTIVE">INACTIVE</SelectItem>
                     <SelectItem value="ARCHIVED">ARCHIVED</SelectItem>
                   </SelectContent>

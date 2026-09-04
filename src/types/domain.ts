@@ -60,7 +60,7 @@ export interface UserProfile extends BaseEntity {
 // CRM & CLIENT MESH
 // =========================================================================
 
-export type ClientStatus = 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+export type ClientStatus = 'PLANNED' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' | 'PROCESSING' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
 
 export interface ClientContact {
   name: string;
