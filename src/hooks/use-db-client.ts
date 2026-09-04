@@ -26,6 +26,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
  * Implements clinical constraint stabilization to prevent "ca9" assertion failures.
+ * Enforces zero-trust soft-delete compliance across all telemetry nodes.
  */
 
 /**
@@ -46,18 +47,19 @@ export function useQueryMesh<T>(
   const lastQueryRef = useRef<any>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
-  // Forensicially stabilize the incoming constraints array to prevent redundant effect triggers
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
-      // Capture structural segments to form a stable identity for the query
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      return `${internal.type}_${field}_${internal._op}_${internal._value}_${internal._direction}`;
+      const type = internal.type || 'unknown';
+      const op = internal._op || '';
+      const value = String(internal._value || '');
+      const direction = internal._direction || '';
+      return `${type}_${field}_${op}_${value}_${direction}`;
     }).join('|');
   }, [constraints]);
 
   useEffect(() => {
-    // 1. Guard Handshake
     if (!db || !enabled) {
       if (enabled) setLoading(false);
       return;
@@ -66,25 +68,22 @@ export function useQueryMesh<T>(
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
 
-    // 2. Query Synthesis
+    // 1. Logic Node: Soft-Delete Compliance
     const queryConstraints = [...constraints];
     
-    // Forensic check for soft-delete filter
     const hasIsDeleted = constraints.some(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || '';
       return field === 'isDeleted';
     });
     
+    // Forensicially prepend the soft-delete filter if not present
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => {
-      const internal = c as any;
-      return internal.type === 'orderBy';
-    });
-    
+    // 2. Logic Node: Temporal Ordering
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -102,7 +101,7 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Stabilization: Prevent redundant listener re-initialization (Bypasses ca9 error)
+    // 3. Handshake Stabilization: Prevent redundant cycles (Bypasses ca9 error)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       if (!loading) return;
     }
@@ -176,7 +175,8 @@ export function useFetchMesh<T>(
     return constraints.map(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      return `${internal.type}_${field}_${internal._op}_${internal._value}_${internal._direction}`;
+      const type = internal.type || 'unknown';
+      return `${type}_${field}_${internal._op}_${internal._value}`;
     }).join('|');
   }, [constraints]);
 
@@ -201,11 +201,7 @@ export function useFetchMesh<T>(
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => {
-          const internal = c as any;
-          return internal.type === 'orderBy';
-        });
-        
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -297,7 +293,8 @@ export function usePaginatedFetchMesh<T>(
     return constraints.map(c => {
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
-      return `${internal.type}_${field}_${internal._op}_${internal._value}_${internal._direction}`;
+      const type = internal.type || 'unknown';
+      return `${type}_${field}`;
     }).join('|');
   }, [constraints]);
 
