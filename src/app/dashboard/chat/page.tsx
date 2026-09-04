@@ -26,7 +26,9 @@ import {
   Download,
   SearchCode,
   BellRing,
-  Menu
+  Menu,
+  ChevronRight,
+  ShieldCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,6 +41,14 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -79,12 +89,20 @@ export default function ChatHub() {
   const [isSending, setIsSending] = useState(false);
   const [replyTo, setReplyTo] = useState<any>(null);
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
+  const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
-  // Synchronize Room Mesh
-  const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms');
+  // Identity-bound Room Synchronization Mesh
+  // Mandatory participants filter to satisfy Security Rules and resolve infinite loading
+  const roomConstraints = useMemo(() => {
+    if (!user) return [where('isDeleted', '==', true)];
+    return [where('participants', 'array-contains', user.uid)];
+  }, [user?.uid]);
+
+  const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints);
   const { data: staff } = useQueryMesh<any>('staff_members');
 
-  // Real-time Message Propagation - Optimized for Latest Nodes
+  // Real-time Message Propagation
   useEffect(() => {
     if (!activeRoomId || !user) return;
 
@@ -97,7 +115,6 @@ export default function ChatHub() {
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      // Forensic reversal for display
       const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
       
       const lastMsg = msgs[msgs.length - 1];
@@ -115,7 +132,7 @@ export default function ChatHub() {
     return () => unsubscribe();
   }, [activeRoomId, user?.uid]);
 
-  // Strategic Handshake Throttling - Optimized for start/stop only
+  // Typing Handshake Mesh
   const isTypingRef = useRef<boolean>(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
@@ -160,6 +177,25 @@ export default function ChatHub() {
     }
   };
 
+  const handleStartDM = async (targetUid: string, targetName: string) => {
+    if (!user || isCreatingRoom) return;
+    setIsCreatingRoom(true);
+    try {
+      const result = await initializeChatRoom({
+        type: 'DM',
+        participants: [user.uid, targetUid],
+        title: targetName
+      });
+      if (result.success && result.roomId) {
+        setActiveRoomId(result.roomId);
+        setIsNewChatDialogOpen(false);
+        toast({ title: "Conversation Initialized" });
+      }
+    } finally {
+      setIsCreatingRoom(false);
+    }
+  };
+
   const handleReaction = async (msgId: string, emoji: string) => {
     if (!activeRoomId || !user) return;
     await addReaction(activeRoomId, msgId, emoji);
@@ -181,7 +217,7 @@ export default function ChatHub() {
 
   return (
     <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
-      {/* Sidebar: Mobile hidden when room active */}
+      {/* Sidebar: Conversation Registry */}
       <Card className={cn(
         "w-full lg:w-80 border-none glass-card flex flex-col overflow-hidden shrink-0 transition-all",
         activeRoomId ? "hidden lg:flex" : "flex"
@@ -189,7 +225,14 @@ export default function ChatHub() {
         <CardHeader className="p-4 md:p-6 border-b border-border/30">
           <div className="flex items-center justify-between mb-4">
             <CardTitle className="text-xl font-black tracking-tight">Chat Mesh</CardTitle>
-            <Button variant="ghost" size="icon" className="rounded-xl"><Plus className="w-5 h-5" /></Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all"
+              onClick={() => setIsNewChatDialogOpen(true)}
+            >
+              <Plus className="w-5 h-5" />
+            </Button>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -204,7 +247,15 @@ export default function ChatHub() {
         
         <CardContent className="flex-1 overflow-y-auto p-2 md:p-3 custom-scrollbar space-y-1">
           {roomsLoading ? (
-            <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+            <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              <p className="text-[8px] font-black uppercase tracking-widest">Syncing Mesh</p>
+            </div>
+          ) : rooms.length === 0 ? (
+            <div className="p-8 text-center space-y-4 opacity-40">
+               <MessageSquare className="w-8 h-8 mx-auto" />
+               <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">No active communication nodes resolved.</p>
+            </div>
           ) : rooms.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => {
             const isSelected = activeRoomId === room.id;
             const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'LEADERSHIP' ? Lock : room.type === 'DM' ? User : Hash;
@@ -249,7 +300,7 @@ export default function ChatHub() {
         </CardContent>
       </Card>
 
-      {/* Main Chat Pane */}
+      {/* Main Chat Interface */}
       <Card className={cn(
         "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
         !activeRoomId ? "hidden lg:flex" : "flex"
@@ -277,8 +328,8 @@ export default function ChatHub() {
                  <div className="min-w-0">
                     <CardTitle className="text-lg md:text-xl font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
                     <div className="flex items-center gap-2 mt-0.5 md:mt-1">
-                      <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Live</span>
+                      <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.4)]" />
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Registry Live</span>
                     </div>
                  </div>
               </div>
@@ -318,7 +369,7 @@ export default function ChatHub() {
               {filteredMessages.map((msg) => {
                 const isMe = msg.senderId === user?.uid;
                 const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
-                const isAllRead = activeRoom?.participants.every(p => msg.readBy?.includes(p));
+                const isAllRead = activeRoom?.participants.every((p: string) => msg.readBy?.includes(p));
 
                 return (
                   <div key={msg.id} className={cn("flex flex-col group/msg", isMe ? "items-end" : "items-start")}>
@@ -372,20 +423,20 @@ export default function ChatHub() {
                         </div>
                       </div>
 
-                      {msg.reactions && Object.entries(msg.reactions).some(([_, uids]) => uids.length > 0) && (
+                      {msg.reactions && Object.entries(msg.reactions).some(([_, uids]) => (uids as any).length > 0) && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {Object.entries(msg.reactions).map(([emoji, uids]) => (
-                            uids.length > 0 && (
+                            (uids as any).length > 0 && (
                               <button
                                 key={emoji}
                                 onClick={() => handleReaction(msg.id, emoji)}
                                 className={cn(
                                   "px-2 py-0.5 rounded-full border text-[10px] font-bold flex items-center gap-1 transition-all",
-                                  uids.includes(user?.uid) ? "bg-primary/10 border-primary/30 text-primary" : "bg-secondary/10 border-border/50"
+                                  (uids as any).includes(user?.uid) ? "bg-primary/10 border-primary/30 text-primary" : "bg-secondary/10 border-border/50"
                                 )}
                               >
                                 <span>{emoji}</span>
-                                <span>{uids.length}</span>
+                                <span>{(uids as any).length}</span>
                               </button>
                             )
                           ))}
@@ -462,6 +513,46 @@ export default function ChatHub() {
           </>
         )}
       </Card>
+
+      {/* Initialize Conversation Dialog */}
+      <Dialog open={isNewChatDialogOpen} onOpenChange={setIsNewChatDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                <MessageSquare className="w-8 h-8 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">New Conversation</DialogTitle>
+             <DialogDescription className="text-center font-medium">Select a personnel node to initialize a direct communication mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-3 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
+             {staff.filter(s => s.uid !== user?.uid).map((member: any) => (
+               <button
+                key={member.uid}
+                onClick={() => handleStartDM(member.uid, member.name)}
+                disabled={isCreatingRoom}
+                className="w-full flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-primary/5 transition-all group"
+               >
+                 <div className="flex items-center gap-4">
+                    <Avatar className="h-10 w-10 border-2 border-primary/10">
+                       <AvatarImage src={member.photoURL} />
+                       <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="text-left">
+                       <p className="font-bold text-sm group-hover:text-primary transition-colors">{member.name}</p>
+                       <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                    </div>
+                 </div>
+                 <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+               </button>
+             ))}
+          </div>
+
+          <DialogFooter>
+             <Button variant="ghost" onClick={() => setIsNewChatDialogOpen(false)} disabled={isCreatingRoom} className="w-full rounded-xl">Abort Mission</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

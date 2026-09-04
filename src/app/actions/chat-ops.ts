@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -10,6 +9,7 @@ import type { ChatRoomType } from '@/types/domain';
 
 /**
  * APN Chat Orchestration Kernel
+ * Orchestrates clinical stabilization of real-time communication nodes.
  */
 
 export async function initializeChatRoom(data: {
@@ -23,22 +23,28 @@ export async function initializeChatRoom(data: {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    // Prevent duplicate DMs or Internal Project rooms
+    // Ensure actor is always part of the participant mesh
+    if (!data.participants.includes(actorUid)) {
+      data.participants.push(actorUid);
+    }
+
+    // Logic: Resolve existing DM or Internal Project rooms to prevent redundancy
     const queryBase = adminDb.collection('chatRooms')
       .where('type', '==', data.type)
-      .where('projectId', '==', data.projectId || null);
+      .where('isDeleted', '==', false);
 
-    if (data.type === 'DM' || (data.type === 'INTERNAL' && data.projectId)) {
+    if (data.type === 'DM' && data.participants.length === 2) {
       const existing = await queryBase.get();
       const match = existing.docs.find(doc => {
         const p = doc.data().participants;
-        if (data.type === 'DM') {
-          return p.length === 2 && p.includes(data.participants[0]) && p.includes(data.participants[1]);
-        }
-        return doc.data().isInternalOnly === data.isInternalOnly;
+        return p.length === 2 && p.includes(data.participants[0]) && p.includes(data.participants[1]);
       });
 
       if (match) return { success: true, roomId: match.id };
+    } else if (data.type === 'PROJECT' && data.projectId && data.isInternalOnly) {
+       const existing = await queryBase.where('projectId', '==', data.projectId).get();
+       const match = existing.docs.find(doc => doc.data().isInternalOnly === true);
+       if (match) return { success: true, roomId: match.id };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -48,6 +54,7 @@ export async function initializeChatRoom(data: {
     const roomPayload = {
       ...data,
       displayId,
+      title: data.title || (data.type === 'DM' ? 'Direct Message' : 'Group Channel'),
       isInternalOnly: data.isInternalOnly || false,
       unreadCounts: data.participants.reduce((acc, uid) => ({ ...acc, [uid]: 0 }), {}),
       typing: {},
@@ -58,20 +65,19 @@ export async function initializeChatRoom(data: {
 
     const docRef = await adminDb.collection('chatRooms').add(roomPayload);
 
-    if (data.projectId) {
-      await logAuditEvent({
-        actorUid: actorUid,
-        actorEmail: 'chat-kernel@apn.com',
-        action: data.isInternalOnly ? 'INTERNAL_CHAT_INITIALIZED' : 'PROJECT_CHAT_INITIALIZED',
-        resource: 'projects',
-        resourceId: data.projectId,
-        status: 'success',
-        metadata: { roomId: docRef.id, displayId }
-      });
-    }
+    await logAuditEvent({
+      actorUid: actorUid,
+      actorEmail: 'chat-kernel@apn.com',
+      action: 'CHAT_ROOM_INITIALIZED',
+      resource: 'chatRooms',
+      resourceId: docRef.id,
+      status: 'success',
+      metadata: { type: data.type, displayId }
+    });
 
     return { success: true, roomId: docRef.id };
   } catch (error: any) {
+    console.error('[CHAT KERNEL] Room Initialization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
