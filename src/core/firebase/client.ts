@@ -2,7 +2,8 @@
 /**
  * APN Business OS - Firebase Client Node
  * Synchronizes browser-side SDK with the Google Identity Mesh.
- * Singleton pattern enforced via globalThis to prevent duplicate initialization during Next.js HMR.
+ * 
+ * Hardened for Google Cloud Workstations to prevent ca9 assertion failures.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -22,37 +23,40 @@ import { firebaseConfig } from './config';
 const g = globalThis as any;
 
 // 1. Initialize Firebase App (Strict Singleton)
-export const app: FirebaseApp = g._apn_app || (getApps().length > 0 ? getApp() : initializeApp(firebaseConfig));
-if (!g._apn_app) g._apn_app = app;
+if (!g._apn_app) {
+  g._apn_app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+}
+export const app: FirebaseApp = g._apn_app;
 
 // 2. Initialize Auth (Strict Singleton)
-export const auth: Auth = g._apn_auth || getAuth(app);
-if (!g._apn_auth) g._apn_auth = auth;
+if (!g._apn_auth) {
+  g._apn_auth = getAuth(app);
+}
+export const auth: Auth = g._apn_auth;
 
 // 3. Initialize Storage (Strict Singleton)
-export const storage: FirebaseStorage = g._apn_storage || getStorage(app);
-if (!g._apn_storage) g._apn_storage = storage;
+if (!g._apn_storage) {
+  g._apn_storage = getStorage(app);
+}
+export const storage: FirebaseStorage = g._apn_storage;
 
 /**
  * Resolves the canonical Firestore instance.
- * Optimized for high-velocity real-time propagation in proxied environments.
+ * Using forceLongPolling is mandatory in Workstation environments to prevent 
+ * gRPC/WebSocket handshake failures (ca9 assertion).
  */
 function resolveDb(): Firestore {
   if (g._apn_db) return g._apn_db;
   
   let instance: Firestore;
   try {
-    /**
-     * TECHNICAL DISCOVERY:
-     * experimentalForceLongPolling is mandatory in Workstation environments
-     * to prevent gRPC/WebSocket handshake failures (ca9 assertion).
-     */
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      experimentalForceLongPolling: true,
+      // Preferred setting for high-fidelity stability in proxied environments
+      forceLongPolling: true,
     });
   } catch (e) {
-    // Fallback if already initialized by another node
+    // Already initialized by another node or during HMR cycle
     instance = getFirestore(app);
   }
   

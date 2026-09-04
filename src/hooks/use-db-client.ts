@@ -44,6 +44,7 @@ export function useQueryMesh<T>(
   const lastQueryRef = useRef<any>(null);
 
   useEffect(() => {
+    // 1. Guard Handshake: Ensure database is initialized and feature is enabled
     if (!db || !enabled) {
       if (enabled) setLoading(false);
       return;
@@ -52,6 +53,7 @@ export function useQueryMesh<T>(
     let isMounted = true;
     const currentListenerId = Math.random().toString(36).substring(7);
 
+    // 2. Query Synthesis
     const queryConstraints = [...constraints];
     
     const hasWhere = constraints.some(c => (c as any).type === 'where');
@@ -77,6 +79,7 @@ export function useQueryMesh<T>(
       return;
     }
 
+    // 3. Stabilization: Prevent redundant listener re-initialization
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
       if (!loading) return;
     }
