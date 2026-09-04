@@ -43,7 +43,7 @@ export function useQueryMesh<T>(
   useEffect(() => {
     // 1. Logic Node: Termination Guard
     if (!db || !enabled) {
-      setLoading(false);
+      if (enabled) setLoading(false);
       return;
     }
     
@@ -53,13 +53,13 @@ export function useQueryMesh<T>(
     // 2. Synthesize Query Parameters
     const queryConstraints = [...constraints];
     
-    // Check if isDeleted is already in constraints using string comparison of types
-    const hasIsDeleted = constraints.some(c => c.type === 'where');
-    if (!hasIsDeleted) {
+    // Check if filters/sorts are already present to avoid redundant injection
+    const hasWhere = constraints.some(c => (c as any).type === 'where');
+    if (!hasWhere) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -110,7 +110,7 @@ export function useQueryMesh<T>(
               path: collectionName,
               operation: 'list',
             });
-            errorEmitter.emit(permissionError);
+            errorEmitter.emit('permission-error', permissionError);
           }
           
           setError(err as Error);
@@ -128,7 +128,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled, db]);
+  }, [collectionName, constraints, dataLimit, enabled]); // Removed unstable JSON.stringify
 
   return { data, loading, error };
 }
@@ -167,7 +167,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
             path: `${collectionName}/${docId}`,
             operation: 'get',
           });
-          errorEmitter.emit(permissionError);
+          errorEmitter.emit('permission-error', permissionError);
         }
 
         setError(err as Error);
@@ -179,7 +179,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
       isMounted = false;
       unsubscribe();
     };
-  }, [collectionName, docId, db]);
+  }, [collectionName, docId]);
 
   return { data, loading, error };
 }
@@ -228,7 +228,7 @@ export function usePaginatedFetchMesh<T>(
           path: collectionName,
           operation: 'list',
         });
-        errorEmitter.emit(permissionError);
+        errorEmitter.emit('permission-error', permissionError);
       }
       setError(err as Error);
     } finally {
@@ -239,7 +239,7 @@ export function usePaginatedFetchMesh<T>(
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, pageSize, db]);
+  }, [collectionName, pageSize]);
 
   return { 
     data, 
