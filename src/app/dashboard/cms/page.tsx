@@ -70,7 +70,10 @@ import {
   AlertTriangle,
   Smartphone,
   MousePointer2,
-  Upload
+  Upload,
+  Tags,
+  Receipt,
+  FilePlus2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -115,7 +118,8 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'PORTFOLIO', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Pricing tiers and service bundles.' },
-  { id: 'FINANCE_CATEGORY', label: 'Cost Categories', icon: DollarSign, desc: 'Project budget and expense categories.' },
+  { id: 'FINANCE_CATEGORY', label: 'Cost Categories', icon: Tags, desc: 'Project budget and expense categories.' },
+  { id: 'EXPENSE_ITEM', label: 'Standard Costs', icon: FilePlus2, desc: 'Reusable project expense templates (SSL, API, etc).' },
   { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
   { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
@@ -449,6 +453,9 @@ export default function CMSArchitect() {
                           <div className="space-y-1">
                               <h3 className="text-xl font-black truncate">{node.title}</h3>
                               <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                              {cat.id === 'EXPENSE_ITEM' && node.metadata?.basePrice && (
+                                <p className="text-xs font-black text-primary mt-2">Standard Cost: ${node.metadata.basePrice}</p>
+                              )}
                           </div>
                           <div className="flex justify-between items-center pt-6 border-t border-border/10">
                               <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
@@ -517,6 +524,33 @@ export default function CMSArchitect() {
                    </Select>
                 </div>
              </div>
+
+             {form.category === 'EXPENSE_ITEM' && (
+                <div className="space-y-6 pt-6 border-t border-border/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Standard Cost Parameters</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Default Price (CAD)</Label>
+                      <Input 
+                        type="number" 
+                        placeholder="0.00" 
+                        value={form.metadata?.basePrice || ''} 
+                        onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} 
+                        className="h-12 rounded-xl bg-background font-black" 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Cost Category</Label>
+                      <Input 
+                        placeholder="e.g. Software, SSL" 
+                        value={form.metadata?.financeCategory || ''} 
+                        onChange={e => setForm({...form, metadata: { ...form.metadata, financeCategory: e.target.value }})} 
+                        className="h-12 rounded-xl bg-background" 
+                      />
+                    </div>
+                  </div>
+                </div>
+             )}
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">

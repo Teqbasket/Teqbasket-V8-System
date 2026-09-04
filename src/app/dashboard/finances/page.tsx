@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -50,7 +50,8 @@ import {
   File,
   ImageIcon,
   BarChart3,
-  TriangleAlert
+  TriangleAlert,
+  Box
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -173,6 +174,9 @@ function ExecutiveFinanceHub({
     lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
 
+  // Reusable Cost Items Sync
+  const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')]);
+
   // --- BUDGET INTELLIGENCE MESH ---
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
@@ -225,6 +229,20 @@ function ExecutiveFinanceHub({
       setInvoiceForm(prev => ({ ...prev, clientId, projectId: '' }));
     } else {
       setForm(prev => ({ ...prev, clientId, projectId: '' }));
+    }
+  };
+
+  const handleCostItemSelect = (itemId: string) => {
+    const item = standardCostItems.find((i: any) => i.id === itemId);
+    if (item) {
+      setForm(prev => ({
+        ...prev,
+        amount: item.metadata?.basePrice?.toString() || '',
+        category: item.metadata?.financeCategory || prev.category,
+        description: item.title,
+        purpose: item.description || ''
+      }));
+      toast({ title: "Template Applied", description: `Selected: ${item.title}` });
     }
   };
 
@@ -825,7 +843,7 @@ function ExecutiveFinanceHub({
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Type</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Transaction Type</Label>
                    <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, category: ''})}>
                       <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -834,6 +852,30 @@ function ExecutiveFinanceHub({
                       </SelectContent>
                    </Select>
                 </div>
+                
+                {form.type === 'EXPENSE' && (
+                  <div className="space-y-2 animate-fade-in-up">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Standard Cost Item (Optional)</Label>
+                    <Select onValueChange={handleCostItemSelect}>
+                      <SelectTrigger className="h-12 rounded-2xl border-accent/20 bg-accent/5">
+                        <SelectValue placeholder="Select Standard Item" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {standardCostItems.map((item: any) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            <div className="flex justify-between items-center w-full gap-8">
+                              <span>{item.title}</span>
+                              <span className="text-[10px] opacity-60">${item.metadata?.basePrice}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Amount</Label>
@@ -850,9 +892,13 @@ function ExecutiveFinanceHub({
                      </div>
                   </div>
                 </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Date</Label>
+                   <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-12 rounded-2xl" />
+                </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
                    <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
@@ -867,10 +913,6 @@ function ExecutiveFinanceHub({
                          )}
                       </SelectContent>
                    </Select>
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Date</Label>
-                   <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Method</Label>
@@ -911,7 +953,7 @@ function ExecutiveFinanceHub({
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor Name</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor / Description</Label>
                 <div className="relative">
                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                    <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
@@ -920,7 +962,7 @@ function ExecutiveFinanceHub({
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Purpose / Details</Label>
                    <Textarea placeholder="What was this for?..." value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})} className="rounded-2xl min-h-[100px]" />
                 </div>
                 <div className="space-y-2">
