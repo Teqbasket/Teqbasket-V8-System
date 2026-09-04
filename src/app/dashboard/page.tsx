@@ -116,7 +116,7 @@ function SyncIntelligenceBrief({ userId }: { userId: string }) {
 }
 
 function PersonnelHub({ 
-  user, projects, tasks, timeEntries, notifications, activity, staff, loading 
+  user, projects, tasks, timeEntries, notifications, activity = [], staff, loading 
 }: { 
   user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; activity: any[]; staff: any[]; loading: boolean;
 }) {
@@ -249,6 +249,11 @@ function PersonnelHub({
                     <Skeleton className="h-12 w-full rounded-xl" />
                     <Skeleton className="h-12 w-full rounded-xl" />
                     <Skeleton className="h-12 w-full rounded-xl" />
+                 </div>
+               ) : activity.length === 0 ? (
+                 <div className="py-12 text-center space-y-4 opacity-40">
+                   <History className="w-10 h-10 mx-auto" />
+                   <p className="text-xs font-black uppercase tracking-widest">No Recent Activity</p>
                  </div>
                ) : activity.slice(0, 5).map((log, i) => (
                  <div key={i} className="flex gap-6 group">
@@ -385,7 +390,12 @@ function ExecutiveHub({
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline"><Activity className="w-7 h-7 text-primary" /> System Activity</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
-               {loading ? <Skeleton className="h-64 w-full rounded-2xl" /> : activity.slice(0, 8).map((log, i) => (
+               {loading ? <Skeleton className="h-64 w-full rounded-2xl" /> : activity.length === 0 ? (
+                 <div className="py-12 text-center space-y-4 opacity-40">
+                   <History className="w-10 h-10 mx-auto" />
+                   <p className="text-xs font-black uppercase tracking-widest">No Recent Activity</p>
+                 </div>
+               ) : activity.slice(0, 8).map((log, i) => (
                  <div key={i} className="flex gap-6 group">
                     <div className="w-1.5 h-auto bg-border/20 rounded-full relative"><div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary shadow-xl" /></div>
                     <div className="pb-6 space-y-1">
@@ -440,8 +450,8 @@ export default function DashboardHub() {
   // Static Nodes (One-time Fetch)
   const { data: clients } = useFetchMesh<any>('clients', [], 50, permissionsLoaded);
   const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember);
-  const { data: activity } = useFetchMesh<any>('auditLogs', [], 10, permissionsLoaded);
-  const { data: security } = useFetchMesh<any>('securityEvents', [], 5, permissionsLoaded);
+  const { data: activity } = useFetchMesh<any>('auditLogs', [], 10, permissionsLoaded && isStaffMember);
+  const { data: security } = useFetchMesh<any>('securityEvents', [], 5, permissionsLoaded && isExecutive);
   const { data: income } = useFetchMesh<any>('income', [], 50, isExecutive);
   const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isExecutive);
 
