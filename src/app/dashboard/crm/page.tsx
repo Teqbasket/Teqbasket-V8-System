@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { 
   Users, 
@@ -154,11 +154,21 @@ export default function CRMPage() {
     }
   };
 
-  const filteredClients = clients.filter((c: any) => 
-    c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    c.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredClients = useMemo(() => {
+    return clients.filter((c: any) => 
+      c.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      c.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [clients, searchQuery]);
+
+  const filteredLeads = useMemo(() => {
+    return leads.filter((l: any) => 
+      l.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      l.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [leads, searchQuery]);
 
   return (
     <div className="space-y-8 md:space-y-12 pb-12">
@@ -196,7 +206,7 @@ export default function CRMPage() {
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder={`Search registry...`} 
+              placeholder={`Search in ${activeTab === 'clients' ? 'Enterprise' : 'Pipeline'}...`} 
               className="pl-12 h-12 rounded-2xl"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -293,7 +303,7 @@ export default function CRMPage() {
                        <p className="text-xs font-black uppercase text-destructive tracking-widest">Pipeline Resolution Failure</p>
                     </TableCell>
                   </TableRow>
-                ) : leads.map((lead: any) => (
+                ) : filteredLeads.map((lead: any) => (
                   <TableRow key={lead.id}>
                     <TableCell>
                       <div className="flex items-center gap-4">
@@ -308,7 +318,7 @@ export default function CRMPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-0.5">
-                        <p className="font-bold text-xs">{lead.contact}</p>
+                        <p className="font-bold text-xs">{lead.contact || 'Direct'}</p>
                         <p className="text-[10px] text-muted-foreground opacity-60">{lead.email}</p>
                       </div>
                     </TableCell>
@@ -318,7 +328,7 @@ export default function CRMPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {leads.length === 0 && !loadingLeads && !errorLeads && (
+                {filteredLeads.length === 0 && !loadingLeads && !errorLeads && (
                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">Pipeline mesh quiescent</TableCell></TableRow>
                 )}
               </TableBody>
@@ -350,7 +360,7 @@ export default function CRMPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email</label>
-                <Input placeholder="officer@entity.com" value={clientForm.email} onChange={e => setForm({...clientForm, email: e.target.value})} />
+                <Input placeholder="officer@entity.com" value={clientForm.email} onChange={e => setClientForm({...clientForm, email: e.target.value})} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>

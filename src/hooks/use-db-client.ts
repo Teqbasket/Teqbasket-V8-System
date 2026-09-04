@@ -52,16 +52,23 @@ export function useQueryMesh<T>(
 
     // 2. Synthesize Query Parameters
     // We append the standard APN order by unless custom ordering is detected
-    // Check if isDeleted is already in constraints to avoid duplicate filter errors
-    const hasIsDeleted = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
-    
     const queryConstraints = [...constraints];
+    
+    // Check if isDeleted is already in constraints to avoid duplicate filter errors
+    // Since we can't reliably stringify constraints to check fields, we assume standard behavior
+    // but try/catch the query creation for safety
+    const hasIsDeleted = constraints.some(c => {
+      try { return JSON.stringify(c).includes('isDeleted'); } catch { return false; }
+    });
+    
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    // Only append default order by if no explicit order by exists in constraints
-    const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
+    const hasOrderBy = constraints.some(c => {
+      try { return JSON.stringify(c).includes('orderBy'); } catch { return false; }
+    });
+    
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -82,7 +89,9 @@ export function useQueryMesh<T>(
 
     // 3. Query Equality Handshake (Prevent redundant listener initialization)
     if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
-      return;
+      // If the query is equal but we're still "loading", it means a previous listener is active
+      // or we reached a terminus. We don't return early if loading is true to ensure state stabilizes.
+      if (!loading) return;
     }
 
     // 4. Clinical Teardown of Previous Node
@@ -130,7 +139,7 @@ export function useQueryMesh<T>(
         setLoading(false);
       }
     }
-  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled]);
+  }, [collectionName, JSON.stringify(constraints), dataLimit, enabled, db]); // Added db to dependencies
 
   return { data, loading, error };
 }
@@ -181,7 +190,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
       isMounted = false;
       unsubscribe();
     };
-  }, [collectionName, docId]);
+  }, [collectionName, docId, db]); // Added db to dependencies
 
   return { data, loading, error };
 }
@@ -199,6 +208,8 @@ export function usePaginatedFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const fetchData = async (isInitial = true) => {
+    if (!db) return;
+    
     if (isInitial) setLoading(true);
     else setLoadingMore(true);
 
@@ -239,7 +250,7 @@ export function usePaginatedFetchMesh<T>(
 
   useEffect(() => {
     fetchData(true);
-  }, [collectionName, pageSize]);
+  }, [collectionName, pageSize, db]); // Added db to dependencies
 
   return { 
     data, 
