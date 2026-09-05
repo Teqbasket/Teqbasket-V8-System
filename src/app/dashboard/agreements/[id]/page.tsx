@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -24,7 +23,7 @@ import {
   Globe,
   PenTool
 } from 'lucide-react';
-import { useDocMesh } from '@/hooks/use-db-client';
+import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -44,6 +43,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { recordAgreementView, executeAgreementSignature, declineAgreementNode } from '@/app/actions/agreement-management';
+import { LegalLinks } from '@/components/shared/legal-links';
 
 export default function AgreementDocument() {
   const { id } = useParams();
@@ -295,14 +295,20 @@ export default function AgreementDocument() {
             </div>
 
             {/* Document Footer Registry */}
-            <div className="pt-20 text-center space-y-4 opacity-40">
-              <p className="text-[8px] font-black uppercase tracking-[0.5em]">
-                APN-AGR-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
-              </p>
-              <div className="flex items-center justify-center gap-6">
-                <div className="h-[1px] w-20 bg-border" />
-                <ShieldCheck className="w-4 h-4" />
-                <div className="h-[1px] w-20 bg-border" />
+            <div className="pt-20 text-center space-y-8 opacity-40">
+              <div className="space-y-2">
+                <p className="text-[8px] font-black uppercase tracking-[0.5em]">
+                  APN-AGR-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
+                </p>
+                <div className="flex items-center justify-center gap-6">
+                  <div className="h-[1px] w-20 bg-border" />
+                  <ShieldCheck className="w-4 h-4" />
+                  <div className="h-[1px] w-20 bg-border" />
+                </div>
+              </div>
+
+              <div className="flex justify-center pt-4 border-t border-border/10">
+                <LegalLinks variant="horizontal" />
               </div>
             </div>
           </CardContent>

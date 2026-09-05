@@ -56,6 +56,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LegalLinks } from '@/components/shared/legal-links';
 import type { EmailMessage, Invoice, InvoiceStatus } from '@/types/domain';
 
 const CURRENCIES = [
@@ -394,14 +395,20 @@ export default function InvoiceDocument() {
             </div>
 
             {/* Document Footer Registry */}
-            <div className="pt-20 text-center space-y-4 opacity-40">
-              <p className="text-[8px] font-black uppercase tracking-[0.5em]">
-                APN-INV-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
-              </p>
-              <div className="flex items-center justify-center gap-6">
-                <div className="h-[1px] w-20 bg-border" />
-                <FileCheck className="w-4 h-4" />
-                <div className="h-[1px] w-20 bg-border" />
+            <div className="pt-20 text-center space-y-8 opacity-40">
+              <div className="space-y-2">
+                <p className="text-[8px] font-black uppercase tracking-[0.5em]">
+                  APN-INV-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
+                </p>
+                <div className="flex items-center justify-center gap-6">
+                  <div className="h-[1px] w-20 bg-border" />
+                  <FileCheck className="w-4 h-4" />
+                  <div className="h-[1px] w-20 bg-border" />
+                </div>
+              </div>
+              
+              <div className="flex justify-center pt-4 border-t border-border/10">
+                <LegalLinks variant="horizontal" />
               </div>
             </div>
           </CardContent>
