@@ -357,7 +357,7 @@ function CMSArchitectContent() {
             <div className="flex gap-4 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input placeholder="Filter Registry..." className="pl-12 rounded-2xl h-12" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                <Input placeholder="Filter Registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
               </div>
               <Button onClick={() => handleOpenDialog()} className="h-12 rounded-2xl gap-2 shadow-2xl">
                  <Plus className="w-5 h-5" /> Initialize Registry Node
@@ -602,7 +602,7 @@ function CMSArchitectContent() {
           <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Title</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Title (Name)</Label>
                    <Input 
                     placeholder="e.g. Technical CRM Node" 
                     value={form.title} 
@@ -611,7 +611,7 @@ function CMSArchitectContent() {
                    />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug (Auto)</Label>
                    <Input 
                     placeholder="e.g. erp-mesh" 
                     value={form.slug} 
@@ -622,7 +622,7 @@ function CMSArchitectContent() {
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary (Short Description)</Label>
                 <Textarea placeholder="Core value proposition..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
              </div>
 
@@ -687,6 +687,28 @@ function CMSArchitectContent() {
                    </Select>
                 </div>
              )}
+
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Code className="w-4 h-4" /> Technical Payload (Full Content)
+                </h4>
+                <div className="space-y-2">
+                  <Label className="text-[9px] font-black uppercase opacity-60 ml-1">HTML Structure</Label>
+                  <Textarea 
+                    placeholder="Enter the high-fidelity HTML payload for this service..." 
+                    value={form.body.html} 
+                    onChange={e => setForm({...form, body: { ...form.body, html: e.target.value }})} 
+                    className="min-h-[200px] font-mono text-xs bg-secondary/10 rounded-2xl"
+                  />
+                </div>
+                <div className="flex justify-end">
+                   <Link href={selectedNode ? `/dashboard/cms/editor/${selectedNode.id}` : '#'}>
+                      <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase tracking-widest gap-2 hover:text-primary" disabled={!selectedNode}>
+                         <Code className="w-3.5 h-3.5" /> Full Visual Architect Mode
+                      </Button>
+                   </Link>
+                </div>
+             </div>
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
