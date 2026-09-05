@@ -46,7 +46,9 @@ import {
   Cloud,
   Smartphone,
   Palette,
-  MessageSquare
+  MessageSquare,
+  Trash2,
+  ListOrdered
 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -77,7 +79,7 @@ import { Slider } from '@/components/ui/slider';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { stabilizeManagedNode } from '@/app/actions/cms-management';
+import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -303,13 +305,28 @@ function CMSArchitectContent() {
         ...form,
         seo: {
           ...form.seo,
-          keywords: form.seo.keywords.split(',').map(k => k.trim()).filter(Boolean)
+          keywords: typeof form.seo.keywords === 'string' ? form.seo.keywords.split(',').map(k => k.trim()).filter(Boolean) : form.seo.keywords
         } as any,
         id: selectedNode?.id
       });
       if (result.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePurge = async (id: string) => {
+    if (!confirm('Execute clinical purge of this registry node? This action is immutable.')) return;
+    setIsProcessing(id);
+    try {
+      const result = await purgeManagedNode(id);
+      if (result.success) {
+        toast({ title: "Node Purged", description: "Registry entry forensicially removed." });
+      } else {
+        toast({ variant: 'destructive', title: "Purge Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -507,12 +524,13 @@ function CMSArchitectContent() {
                       <TableRow>
                         <TableHead>Identity Node (Name)</TableHead>
                         <TableHead>Category / Domain</TableHead>
+                        <TableHead className="text-center">Order</TableHead>
                         <TableHead>Lifecycle Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {catNodes.map(node => (
+                      {catNodes.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)).map(node => (
                         <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
                           <TableCell>
                              <div className="flex items-center gap-4">
@@ -535,6 +553,9 @@ function CMSArchitectContent() {
                                )}
                              </div>
                           </TableCell>
+                          <TableCell className="text-center">
+                             <span className="font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
+                          </TableCell>
                           <TableCell>
                              <StatusIndicator status={node.status} label={node.status} />
                           </TableCell>
@@ -548,6 +569,15 @@ function CMSArchitectContent() {
                                       <Code className="w-3.5 h-3.5" /> Architect
                                    </Button>
                                 </Link>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => handlePurge(node.id)}
+                                  disabled={isProcessing === node.id}
+                                  className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
+                                >
+                                   {isProcessing === node.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                                </Button>
                              </div>
                           </TableCell>
                         </TableRow>
@@ -596,7 +626,7 @@ function CMSArchitectContent() {
                 <Textarea placeholder="Core value proposition..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-border/20">
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4 border-t border-border/20">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Category Domain</Label>
                    <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}>
@@ -616,6 +646,17 @@ function CMSArchitectContent() {
                          <SelectItem value="archived">ARCHIVED (STABILIZED)</SelectItem>
                       </SelectContent>
                    </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 flex items-center gap-2">
+                      <ListOrdered className="w-3 h-3" /> Display Order
+                   </Label>
+                   <Input 
+                    type="number" 
+                    value={form.displayOrder} 
+                    onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})}
+                    className="h-11 rounded-xl font-mono"
+                   />
                 </div>
              </div>
 
