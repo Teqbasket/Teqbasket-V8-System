@@ -1,7 +1,8 @@
 import { 
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
-  FileText, Shield, CreditCard, ListTree, Box, Rocket
+  FileText, Shield, CreditCard, ListTree, Box, Rocket,
+  Paintbrush
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -28,6 +29,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.', group: 'CONTENT' },
   { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.', group: 'CONTENT' },
   { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable high-fidelity UI components.', group: 'CONTENT' },
+  { id: 'LAYOUT_TEMPLATE', label: 'Layout Blueprints', icon: Paintbrush, desc: 'Reusable structural templates for blocks and pages.', group: 'CONTENT' },
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke operational landing nodes.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },

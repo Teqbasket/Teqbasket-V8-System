@@ -60,7 +60,9 @@ import {
   Box,
   LayoutTemplate,
   Monitor,
-  LayoutDashboard
+  LayoutDashboard,
+  Paintbrush,
+  AtSign
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -163,6 +165,8 @@ function CMSArchitectContent() {
     seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
     body: { html: '', css: '' }, 
     metadata: {
+      templateId: '',
+      templateFields: {} as Record<string, string>,
       basePrice: '',
       baseCurrency: 'USD',
       costType: 'Fixed',
@@ -186,7 +190,9 @@ function CMSArchitectContent() {
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   
-  // Fetch Finance Categories for linking Standard Costs
+  // Real-time synchronization of Layout Templates
+  const { data: layoutTemplates } = useQueryMesh<ManagedContentNode>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE'), where('status', '==', 'published')]);
+
   const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')]);
 
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
@@ -208,6 +214,21 @@ function CMSArchitectContent() {
     isVisible: true,
     customCanvasCode: ''
   });
+
+  // Extract variables from HTML/CSS
+  const extractedVariables = useMemo(() => {
+    if (!form.metadata.templateId) return [];
+    const template = layoutTemplates.find(t => t.id === form.metadata.templateId);
+    if (!template) return [];
+    
+    const combinedCode = (template.body?.html || '') + (template.body?.css || '');
+    const matches = combinedCode.match(/\{\{(.*?)\}\}/g);
+    if (!matches) return [];
+    
+    const uniqueVars = new Set<string>();
+    matches.forEach(m => uniqueVars.add(m.replace(/\{|\}/g, '').trim()));
+    return Array.from(uniqueVars);
+  }, [form.metadata.templateId, layoutTemplates]);
 
   React.useEffect(() => {
     if (catParam && catParam !== activeTab) {
@@ -254,6 +275,8 @@ function CMSArchitectContent() {
         },
         body: node.body || { html: '', css: '' }, 
         metadata: {
+          templateId: node.metadata?.templateId || '',
+          templateFields: node.metadata?.templateFields || {},
           basePrice: node.metadata?.basePrice?.toString() || '',
           baseCurrency: node.metadata?.baseCurrency || 'USD',
           costType: node.metadata?.costType || 'Fixed',
@@ -278,6 +301,8 @@ function CMSArchitectContent() {
         seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
         body: { html: '', css: '' }, 
         metadata: {
+          templateId: '',
+          templateFields: {},
           basePrice: '',
           baseCurrency: 'USD',
           costType: 'Fixed',
@@ -467,6 +492,19 @@ function CMSArchitectContent() {
       ...form,
       metadata: { ...form.metadata, assignedPages: updated }
     });
+  };
+
+  const handleFieldChange = (key: string, val: string) => {
+    setForm(prev => ({
+      ...prev,
+      metadata: {
+        ...prev.metadata,
+        templateFields: {
+          ...(prev.metadata.templateFields || {}),
+          [key]: val
+        }
+      }
+    }));
   };
 
   return (
@@ -865,6 +903,51 @@ function CMSArchitectContent() {
                    />
                 </div>
              </div>
+
+             {/* TEMPLATE REUSABILITY MESH */}
+             {(form.category === 'BLOCK' || form.category === 'CUSTOM' || form.category === 'SERVICE') && (
+               <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <Paintbrush className="w-4 h-4" /> Layout Blueprint Mesh
+                  </h4>
+                  
+                  <div className="space-y-4">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reusable Template Blueprint</Label>
+                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: { ...form.metadata, templateId: v }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="No Template (Bespoke Payload)" /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              <SelectItem value="NONE">NONE (Bespoke Node)</SelectItem>
+                              {layoutTemplates.map(t => (
+                                <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>
+                              ))}
+                           </SelectContent>
+                        </Select>
+                     </div>
+
+                     {extractedVariables.length > 0 && (
+                        <div className="space-y-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 animate-fade-in-up">
+                           <h5 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                              <AtSign className="w-3 h-3" /> Editable Content Fields
+                           </h5>
+                           <div className="grid grid-cols-1 gap-6">
+                              {extractedVariables.map(v => (
+                                <div key={v} className="space-y-2">
+                                   <Label className="text-[9px] font-black uppercase opacity-60 ml-1">{v.replace(/_/g, ' ')}</Label>
+                                   <Textarea 
+                                      placeholder={`Enter value for ${v}...`} 
+                                      value={form.metadata.templateFields?.[v] || ''}
+                                      onChange={e => handleFieldChange(v, e.target.value)}
+                                      className="min-h-[80px] rounded-xl bg-background/50 border-border/30 text-xs"
+                                   />
+                                </div>
+                              ))}
+                           </div>
+                        </div>
+                     )}
+                  </div>
+               </div>
+             )}
 
              {/* BLOCK SPECIFIC CONFIGURATION */}
              {form.category === 'BLOCK' && (

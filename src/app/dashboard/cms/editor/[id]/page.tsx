@@ -41,6 +41,7 @@ import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { saveContentVersion, rollbackNode } from '@/app/actions/cms-management';
+import { parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { 
@@ -51,13 +52,13 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { orderBy, limit } from 'firebase/firestore';
+import { orderBy, limit, where } from 'firebase/firestore';
 
 /**
- * APN Node Architect - SCOPED CSS EDITION v2.0
+ * APN Node Architect - TEMPLATE AWARE v3.0
  * 
  * High-fidelity architectural workspace featuring side-by-side HTML/CSS editors.
- * Orchestrates an isolated projection mesh for clinical block engineering.
+ * Now supports clinical Layout Template resolution for real-time composed previews.
  */
 export default function NodeArchitectEditor() {
   const { id } = useParams();
@@ -74,6 +75,9 @@ export default function NodeArchitectEditor() {
 
   const { data: node, loading: nodeLoading } = useDocMesh<any>('managed_content', id as string);
   
+  // Resolve Layout Template if linked
+  const { data: layoutTemplate } = useDocMesh<any>('managed_content', node?.metadata?.templateId || '');
+
   // Real-time synchronization of history
   const historyConstraints = useMemo(() => [orderBy('createdAt', 'desc'), limit(10)], []);
   const { data: historyNodes } = useQueryMesh<any>(`managed_content/${id}/history`, historyConstraints);
@@ -117,6 +121,16 @@ export default function NodeArchitectEditor() {
   };
 
   const previewContent = useMemo(() => {
+    // Determine the authoritative HTML source: Bespoke Body OR Template Projection
+    let finalHtml = body.html;
+    let finalCss = body.css;
+
+    if (layoutTemplate) {
+      const templateVars = node?.metadata?.templateFields || {};
+      finalHtml = parseTemplate(layoutTemplate.body?.html || '', templateVars);
+      finalCss = (layoutTemplate.body?.css || '') + '\n' + body.css;
+    }
+
     return `
       <!DOCTYPE html>
       <html>
@@ -135,17 +149,17 @@ export default function NodeArchitectEditor() {
               padding: 40px;
               box-sizing: border-box;
             }
-            ${body.css}
+            ${finalCss}
           </style>
         </head>
         <body>
           <div id="apn-node-container">
-            ${body.html}
+            ${finalHtml}
           </div>
         </body>
       </html>
     `;
-  }, [body]);
+  }, [body, layoutTemplate, node?.metadata?.templateFields]);
 
   if (nodeLoading) {
     return (
@@ -173,6 +187,12 @@ export default function NodeArchitectEditor() {
                  <span className="flex items-center gap-1.5"><Terminal className="w-3 h-3" /> Node Architect</span>
                  <span>•</span>
                  <span>{node?.category} Payload</span>
+                 {layoutTemplate && (
+                   <>
+                     <span>•</span>
+                     <span className="text-accent flex items-center gap-1.5"><Layout className="w-3 h-3" /> Using Layout: {layoutTemplate.title}</span>
+                   </>
+                 )}
               </div>
            </div>
         </div>
@@ -284,7 +304,7 @@ export default function NodeArchitectEditor() {
            layoutMode === 'split' ? "flex-1" : "flex-[0.4]",
            isFullscreenPreview ? "fixed inset-8 z-[200] shadow-[0_0_100px_rgba(0,0,0,0.4)]" : ""
          )}>
-            <CardHeader className="p-4 border-b border-border/30 flex flex-row items-center justify-between bg-secondary/5">
+            <CardHeader className="p-4 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
                <div className="flex items-center gap-4">
                   <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                      <Eye className="w-4 h-4" /> Live Projection
