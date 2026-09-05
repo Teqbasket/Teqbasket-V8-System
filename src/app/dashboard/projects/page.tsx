@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Briefcase, 
@@ -20,8 +20,13 @@ import {
   ArrowUpRight,
   TrendingUp,
   TriangleAlert,
-  ChevronRight
+  ChevronRight,
+  ImageIcon,
+  Upload,
+  X,
+  Save
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
@@ -52,6 +57,11 @@ import { ProjectHealthIndicator } from '@/components/shared/project-health-indic
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { storage } from '@/core/firebase/client';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
+
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
 const FALLBACK_BUDGET_CATEGORIES = [
   'Contractor',
@@ -73,6 +83,9 @@ export default function ProjectDesk() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
   const { user } = useUser();
   const { toast } = useToast();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
@@ -110,6 +123,7 @@ export default function ProjectDesk() {
     description: '',
     clientId: '',
     serviceId: '',
+    image: '',
     cost: '',
     budget: '',
     budgetWarningThreshold: '0.8',
@@ -122,6 +136,46 @@ export default function ProjectDesk() {
   });
 
   const [editTeam, setEditTeam] = useState<string[]>([]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
+      return;
+    }
+
+    setUploadProgress(0.1);
+    try {
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
+      const storagePath = `projects/visuals/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const storageRef = ref(storage, storagePath);
+      
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(Math.max(progress, 0.1));
+        },
+        (error) => {
+          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+          setUploadProgress(0);
+        },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setForm(prev => ({ ...prev, image: url }));
+          setUploadProgress(0);
+          toast({ title: "Visual Synchronized", description: "Project identity visual updated." });
+        }
+      );
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+      setUploadProgress(0);
+    }
+  };
 
   const handleInitiate = async () => {
     if (!user) return;
@@ -145,7 +199,7 @@ export default function ProjectDesk() {
         toast({ title: "Project Added", description: `Project ${result.displayId} created successfully.` });
         setIsDialogOpen(false);
         setForm({
-          title: '', description: '', clientId: '', serviceId: '', cost: '', budget: '',
+          title: '', description: '', clientId: '', serviceId: '', image: '', cost: '', budget: '',
           budgetWarningThreshold: '0.8', categoryBudgets: {},
           startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: []
         });
@@ -164,6 +218,7 @@ export default function ProjectDesk() {
       description: project.description || '',
       clientId: project.clientId || '',
       serviceId: project.serviceId || '',
+      image: project.image || '',
       cost: project.cost?.toString() || '0',
       budget: project.budget?.toString() || '0',
       budgetWarningThreshold: project.budgetWarningThreshold?.toString() || '0.8',
@@ -409,6 +464,32 @@ export default function ProjectDesk() {
                       <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Title</Label>
                       <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
                     </div>
+
+                    <div className="space-y-4">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Identity Visual</Label>
+                       <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                          <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center overflow-hidden border border-border/50 group/img shadow-inner">
+                             {form.image ? (
+                               <Image src={form.image} alt="" fill className="object-cover" />
+                             ) : (
+                               <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                             )}
+                             {uploadProgress > 0 && (
+                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
+                                   {Math.round(uploadProgress)}%
+                                </div>
+                             )}
+                          </div>
+                          <div className="space-y-2">
+                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
+                                <Upload className="w-3.5 h-3.5 mr-2" /> Upload Visual
+                             </Button>
+                             <p className="text-[8px] font-bold text-muted-foreground uppercase leading-tight">Recommended: 1200x800px. Max 2MB.</p>
+                          </div>
+                          <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
+                       </div>
+                    </div>
+
                     <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Partner / Client Entity</Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
@@ -510,6 +591,31 @@ export default function ProjectDesk() {
                       <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Title</Label>
                       <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
                     </div>
+
+                    <div className="space-y-4">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Identity Visual</Label>
+                       <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                          <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center overflow-hidden border border-border/50 group/img shadow-inner">
+                             {form.image ? (
+                               <Image src={form.image} alt="" fill className="object-cover" />
+                             ) : (
+                               <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                             )}
+                             {uploadProgress > 0 && (
+                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
+                                   {Math.round(uploadProgress)}%
+                                </div>
+                             )}
+                          </div>
+                          <div className="space-y-2">
+                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
+                                <Upload className="w-3.5 h-3.5 mr-2" /> Replace Visual
+                             </Button>
+                          </div>
+                          <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
+                       </div>
+                    </div>
+
                     <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Partner / Client Entity</Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
@@ -667,3 +773,4 @@ export default function ProjectDesk() {
     </div>
   );
 }
+

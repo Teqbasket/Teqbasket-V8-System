@@ -72,7 +72,7 @@ import {
   Upload
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where, collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db, storage } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -115,8 +115,9 @@ import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Image from 'next/image';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 
-const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -144,6 +145,7 @@ export default function ProjectDetailNode() {
   const { profile, hasPermission } = usePermissions();
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -152,6 +154,7 @@ export default function ProjectDetailNode() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [timerLoading, setTimerLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [projectUploadProgress, setProjectUploadProgress] = useState(0);
   
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -311,25 +314,66 @@ export default function ProjectDetailNode() {
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user || !project) return;
-    if (file.size > MAX_LOGO_SIZE) {
-      toast({ variant: "destructive", title: "File too large", description: "Logo must be under 2MB." });
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Logo exceeds 2MB limit." });
       return;
     }
-    setIsProcessing(true);
-    const storagePath = `projects/logos/${project.id}/${Date.now()}_${file.name}`;
-    const storageRef = ref(storage, storagePath);
-    const uploadTask = uploadBytesResumable(storageRef, file);
-    uploadTask.on('state_changed',
-      (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-      (err) => { toast({ variant: "destructive", title: "Upload Failed", description: err.message }); setIsProcessing(false); },
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
-        setUploadProgress(0);
-        setIsProcessing(false);
-        toast({ title: "Logo Uploaded" });
-      }
-    );
+    setUploadProgress(0.1);
+    try {
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
+      const storagePath = `projects/logos/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const storageRef = ref(storage, storagePath);
+      
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+      uploadTask.on('state_changed',
+        (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+        (err) => { toast({ variant: "destructive", title: "Upload Failed", description: err.message }); setUploadProgress(0); },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
+          setUploadProgress(0);
+          toast({ title: "Logo Synchronized" });
+        }
+      );
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+      setUploadProgress(0);
+    }
+  };
+
+  const handleProjectImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !project) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
+      return;
+    }
+    setProjectUploadProgress(0.1);
+    try {
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
+      const storagePath = `projects/visuals/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const storageRef = ref(storage, storagePath);
+      
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+      uploadTask.on('state_changed',
+        (snap) => setProjectUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+        (err) => { toast({ variant: "destructive", title: "Upload Failed", description: err.message }); setProjectUploadProgress(0); },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          await updateDoc(doc(db, 'projects', project.id), {
+            image: url,
+            updatedAt: serverTimestamp()
+          });
+          setProjectUploadProgress(0);
+          toast({ title: "Project Visual Synchronized" });
+        }
+      );
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+      setProjectUploadProgress(0);
+    }
   };
 
   const handleUpdateShowcase = async () => {
@@ -447,12 +491,39 @@ export default function ProjectDetailNode() {
             </TabsList>
             
             <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-               <Card className="border-none glass-card p-12 space-y-12">
-                  <div className="space-y-6">
-                    <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Rocket className="w-6 h-6 text-primary" /> Description</h3>
-                    <p className="text-lg font-medium text-muted-foreground leading-relaxed">{project.description || 'No project description.'}</p>
-                  </div>
-               </Card>
+               <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                  <Card className="xl:col-span-2 border-none glass-card p-10 space-y-10">
+                     <div className="space-y-6">
+                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Rocket className="w-6 h-6 text-primary" /> Description</h3>
+                        <p className="text-lg font-medium text-muted-foreground leading-relaxed">{project.description || 'No project description.'}</p>
+                     </div>
+                  </Card>
+
+                  <Card className="border-none glass-card p-8 space-y-8">
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Project Visual</h3>
+                     <div className="relative aspect-[3/2] w-full bg-secondary/10 rounded-2xl overflow-hidden border border-border/50 group/img shadow-inner">
+                        {project.image ? (
+                          <Image src={project.image} alt="" fill className="object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
+                        )}
+                        {projectUploadProgress > 0 && (
+                           <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-xs font-black text-primary">
+                              {Math.round(projectUploadProgress)}%
+                           </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                           <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                             Replace Visual
+                           </Button>
+                        </div>
+                     </div>
+                     <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleProjectImageUpload} />
+                     <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed text-center italic">
+                        This visual is the primary identity node for the project registry.
+                     </p>
+                  </Card>
+               </div>
             </TabsContent>
 
             <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
@@ -510,9 +581,13 @@ export default function ProjectDetailNode() {
                         <div className="space-y-4">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Client Logo</Label>
                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                              <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50">
+                              <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
                                  {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
-                                 {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black">{Math.round(uploadProgress)}%</div>}
+                                 {uploadProgress > 0 && (
+                                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
+                                       {Math.round(uploadProgress)}%
+                                    </div>
+                                 )}
                               </div>
                               <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isProcessing} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
                               <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
@@ -530,9 +605,9 @@ export default function ProjectDetailNode() {
                               </SelectContent>
                            </Select>
                         </div>
-                        <Button onClick={handleUpdateShowcase} disabled={isProcessing} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px]"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
+                        <Button onClick={handleUpdateShowcase} disabled={isProcessing} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
                         {(project.status === 'COMPLETED' || project.status === 'PUBLISHED') && showcaseForm.isEnabled && (
-                          <Button onClick={handlePublish} disabled={isProcessing} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px]"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
+                          <Button onClick={handlePublish} disabled={isProcessing} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
                         )}
                      </div>
                   </div>
@@ -618,3 +693,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
