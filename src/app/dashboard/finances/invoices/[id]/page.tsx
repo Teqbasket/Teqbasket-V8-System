@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -31,10 +31,13 @@ import {
   Inbox,
   FileSearch,
   Zap,
-  Lock
+  Lock,
+  Banknote,
+  TrendingUp,
+  CreditCard as PaymentIcon
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +85,14 @@ export default function InvoiceDocument() {
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
   const { data: projects } = useQueryMesh<any>('projects');
   const project = projects.find((p: any) => p.id === invoice?.projectId);
+  
   const { data: emails } = useQueryMesh<EmailMessage>('emails', [where('invoiceId', '==', id)]);
+  
+  // Real-time synchronization of the Payment History Ledger
+  const { data: payments, loading: loadingPayments } = useQueryMesh<any>('income', [
+    where('invoiceId', '==', id),
+    orderBy('createdAt', 'desc')
+  ]);
 
   const [editForm, setEditForm] = useState<any>(null);
 
@@ -179,6 +189,7 @@ export default function InvoiceDocument() {
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isPaid = invoice.status === 'PAID';
+  const isPartial = invoice.status === 'PARTIALLY_PAID';
   const currencySymbol = CURRENCIES.find(c => c.code === invoice.currency)?.symbol || '$';
 
   const statusTypeMap: Record<InvoiceStatus, any> = {
@@ -235,7 +246,7 @@ export default function InvoiceDocument() {
           {!isPaid && !isStaff && (
             <Button onClick={handlePay} disabled={isPaying} className="rounded-2xl gap-2 h-12 shadow-2xl px-10 font-black uppercase text-[10px] tracking-widest bg-primary text-primary-foreground">
               {isPaying ? <Loader2 className="animate-spin w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
-              Initialize Payment
+              {isPartial ? 'Pay Balance' : 'Initialize Payment'}
             </Button>
           )}
         </div>
@@ -311,10 +322,10 @@ export default function InvoiceDocument() {
                        <p className="text-[10px] font-bold">{invoice.currency}</p>
                     </div>
                   </div>
-                  {isPaid && (
+                  {(isPaid || isPartial) && (
                     <div className="flex items-center gap-3 p-4 bg-primary/5 border border-primary/20 rounded-2xl">
                        <ShieldCheck className="w-5 h-5 text-primary" />
-                       <p className="text-[10px] font-black uppercase tracking-widest text-primary">Zero-Trust Verified Handshake</p>
+                       <p className="text-[10px] font-black uppercase tracking-widest text-primary">Verified Handshake(s) Recorded</p>
                     </div>
                   )}
                </div>
@@ -418,66 +429,75 @@ export default function InvoiceDocument() {
           </CardContent>
         </Card>
 
-        {/* Forensic History Ledger (Staff Only) */}
-        {isStaff && (
-          <div className="mt-12 space-y-12 print:hidden animate-fade-in-up">
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="space-y-6">
-                   <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                     <Send className="w-5 h-5 text-primary" /> Propagation Ledger
-                   </h3>
-                   <div className="space-y-3">
-                      {!invoice.sendHistory || invoice.sendHistory.length === 0 ? (
-                        <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
-                      ) : (
-                        invoice.sendHistory.map((send, i) => (
-                           <Card key={i} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/20 transition-all">
-                              <div className="flex items-center gap-6">
-                                 <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10">
-                                    <Mailbox className="w-6 h-6 text-primary" />
-                                 </div>
-                                 <div className="space-y-1">
-                                    <p className="font-bold text-sm">Dispatched from {send.sentByEmail}</p>
-                                    <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
-                                       <span className="flex items-center gap-1.5"><User className="w-3 h-3" /> To: {send.recipient}</span>
-                                       <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
-                                    </div>
+        {/* Forensic History Mesh */}
+        <div className="mt-12 space-y-12 print:hidden animate-fade-in-up">
+           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              
+              {/* Payment History Ledger */}
+              <div className="space-y-6">
+                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                   <Banknote className="w-5 h-5 text-green-500" /> Payment History
+                 </h3>
+                 <div className="space-y-3">
+                    {loadingPayments ? (
+                      <div className="flex justify-center p-8"><Loader2 className="animate-spin w-5 h-5 text-primary" /></div>
+                    ) : payments.length === 0 ? (
+                      <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No capital stabilization nodes found.</p>
+                    ) : (
+                      payments.map((p, i) => (
+                        <Card key={p.id} className="border-none glass-card p-5 flex items-center justify-between group hover:border-green-500/20 transition-all">
+                           <div className="flex items-center gap-5">
+                              <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
+                                 <PaymentIcon className="w-5 h-5" />
+                              </div>
+                              <div>
+                                 <p className="font-bold text-sm">Amount: {currencySymbol}{p.amount?.toLocaleString()}</p>
+                                 <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
+                                    <span className="flex items-center gap-1.5"><ShieldCheck className="w-3 h-3" /> {p.paymentMethod}</span>
                                  </div>
                               </div>
-                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[8px] font-black px-2">RESULT: SUCCESS</Badge>
-                           </Card>
-                        ))
-                      )}
-                   </div>
-                </div>
+                           </div>
+                           <Badge variant="success" className="text-[7px] font-black uppercase h-5">VERIFIED</Badge>
+                        </Card>
+                      ))
+                    )}
+                 </div>
+              </div>
 
-                <div className="space-y-6">
-                   <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                     <FileSearch className="w-5 h-5 text-accent" /> Audit Communication
-                   </h3>
-                   <div className="space-y-3">
-                      {emails.length === 0 ? (
-                        <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No linked correspondence.</p>
-                      ) : (
-                        emails.map(msg => (
-                           <Card key={msg.id} className="border-none glass-card p-4 flex items-center justify-between group hover:bg-primary/5 transition-all">
-                              <div className="flex items-center gap-4">
-                                 <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", msg.folder === 'INBOX' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
-                                    {msg.folder === 'INBOX' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-                                 </div>
-                                 <div className="min-w-0">
-                                    <p className="font-bold text-xs truncate">{msg.subject}</p>
-                                    <p className="text-[9px] font-black uppercase text-muted-foreground">{format(msg.timestamp?.toDate() || new Date(), 'MMM dd, yyyy HH:mm')}</p>
-                                 </div>
-                              </div>
-                              <Badge variant="outline" className="text-[7px] font-mono shrink-0">{msg.displayId}</Badge>
-                           </Card>
-                        ))
-                      )}
-                   </div>
-                </div>
-             </div>
+              {/* Propagation Ledger */}
+              <div className="space-y-6">
+                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                   <Send className="w-5 h-5 text-primary" /> Propagation Ledger
+                 </h3>
+                 <div className="space-y-3">
+                    {!invoice.sendHistory || invoice.sendHistory.length === 0 ? (
+                      <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
+                    ) : (
+                      invoice.sendHistory.map((send, i) => (
+                         <Card key={i} className="border-none glass-card p-5 flex items-center justify-between group hover:border-primary/20 transition-all">
+                            <div className="flex items-center gap-5">
+                               <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
+                                  <Mailbox className="w-5 h-5 text-primary" />
+                               </div>
+                               <div className="space-y-1">
+                                  <p className="font-bold text-sm">Dispatched from {send.sentByEmail}</p>
+                                  <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                     <span className="flex items-center gap-1.5"><User className="w-3 h-3" /> To: {send.recipient}</span>
+                                     <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
+                                  </div>
+                               </div>
+                            </div>
+                            <Badge variant="outline" className="text-[7px] font-black px-2">RESULT: SUCCESS</Badge>
+                         </Card>
+                      ))
+                    )}
+                 </div>
+              </div>
+           </div>
 
+           {/* Modification Ledger (Manual Overrides) */}
+           {isStaff && (
              <div className="space-y-6">
                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
                   <HistoryIcon className="w-5 h-5 text-primary" /> Registry Modification Ledger
@@ -508,8 +528,8 @@ export default function InvoiceDocument() {
                    )}
                 </div>
              </div>
-          </div>
-        )}
+           )}
+        </div>
       </div>
 
       {/* Manual Correction Dialog */}

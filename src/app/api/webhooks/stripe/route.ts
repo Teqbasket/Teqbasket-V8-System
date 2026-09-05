@@ -90,22 +90,24 @@ export async function POST(request: Request) {
         }
       } else if (nodeType === 'INV_PAYMENT') {
         const invoiceId = session.metadata?.invoiceId;
+        const paymentAmount = (session.amount_total || 0) / 100; // Clinical conversion from cents
+        
         if (invoiceId) {
           try {
-            // 1. Core Registry Stabilization
-            await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent);
+            // 1. Incremental Registry Stabilization
+            await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent, paymentAmount);
             
             const invDoc = await adminDb.collection('invoices').doc(invoiceId).get();
             const invData = invDoc.data()!;
             const clientDoc = await adminDb.collection('clients').doc(invData.clientId).get();
             const clientData = clientDoc.data();
 
-            // 2. Dispatch Official Receipt Handshake to Client
+            // 2. Dispatch Confirmation / Receipt Handshake to Client
             if (clientData?.email) {
               await sendEmail(
                 clientData.email,
-                `Official Receipt: Invoice ${invData.displayId} Settled`,
-                `Greetings,\n\nThis is a clinical confirmation of your capital stabilization of ${invData.total.toLocaleString()} USD for Invoice Node ${invData.displayId}.\n\nYour digital receipt has been forensicially archived in your portal under the Document Center.\n\nStatus: PAID\nVerification Token: ${session.id}\n\nThank you for choosing APN WebWorks.`
+                `Verified Payment: Invoice ${invData.displayId}`,
+                `Greetings,\n\nThis is a clinical confirmation of your capital stabilization of ${paymentAmount.toLocaleString()} ${invData.currency} for Invoice Node ${invData.displayId}.\n\nRegistry Status: ${invData.status}\nRemaining Balance: ${invData.balance.toLocaleString()} ${invData.currency}\nVerification Token: ${session.id}\n\nThank you for choosing APN WebWorks.`
               );
             }
 
@@ -113,16 +115,15 @@ export async function POST(request: Request) {
             await logAuditEvent({
               actorUid: 'stripe-webhook',
               actorEmail: 'billing@apn.com',
-              action: 'CLIENT_RECEIPT_DISPATCHED',
+              action: 'CLIENT_PAYMENT_VERIFIED',
               resource: 'invoices',
               resourceId: invoiceId,
               status: 'success',
-              metadata: { email: clientData?.email }
+              metadata: { email: clientData?.email, amount: paymentAmount }
             });
 
           } catch (e: any) {
             console.error('[WEBHOOK] Invoice Finalization Failed:', e.message);
-            // Return 500 to allow Stripe to retry the handshake
             return NextResponse.json({ error: 'Registry Synchronization Failure' }, { status: 500 });
           }
         }
@@ -150,7 +151,6 @@ export async function POST(request: Request) {
       break;
 
     default:
-      // Log unhandled but verified events
       console.log(`[WEBHOOK MESH] Unhandled Event Type: ${event.type}`);
   }
 

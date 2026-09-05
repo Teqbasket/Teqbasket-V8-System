@@ -58,6 +58,9 @@ export async function createFinancialEntry(data: any) {
 
     const docRef = await adminDb.collection(collection).add(payload);
 
+    // If linked to an invoice, we should ideally trigger a balance update
+    // For this prototype, manual entries assume standalone tracking unless automated via webhook
+
     await logAuditEvent({
       actorUid: actorUid,
       actorEmail: 'system-agent',
@@ -221,10 +224,11 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 }
 
 /**
- * Exclusive Source of Truth for PAID status.
+ * High-Fidelity Incremental Settlement Engine.
  * Clinically triggered by verified webhook handshakes.
+ * Supports partial payments and pro-rated status transitions.
  */
-export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string) {
+export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string, amountReceived?: number) {
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   
@@ -233,14 +237,21 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     if (!invoiceDoc.exists) throw new Error('Invoice not found');
     
     const invoice = invoiceDoc.data() as Invoice;
-    if (invoice.status === 'PAID') return; // Idempotency check
+    
+    // Determine specific amount paid in this cycle
+    const paidNow = amountReceived !== undefined ? amountReceived : invoice.balance;
+    const totalPaid = (invoice.amountPaid || 0) + paidNow;
+    const remainingBalance = Math.max(0, invoice.total - totalPaid);
+    
+    // An invoice is only PAID if the balance reaches zero within the registry
+    const newStatus: InvoiceStatus = remainingBalance <= 0 ? 'PAID' : 'PARTIALLY_PAID';
 
     transaction.update(invoiceRef, {
-      status: 'PAID',
-      amountPaid: invoice.total,
-      balance: 0,
-      stripeSessionId,
-      paymentIntentId,
+      status: newStatus,
+      amountPaid: totalPaid,
+      balance: remainingBalance,
+      stripeSessionId, // Represents latest session
+      paymentIntentId, // Represents latest intent
       updatedAt: timestamp
     });
 
@@ -248,16 +259,17 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INC', serial);
 
+    // Record the discrete payment node in the income ledger
     transaction.set(incomeRef, {
       displayId,
       invoiceId,
       clientId: invoice.clientId,
       projectId: invoice.projectId || null,
-      amount: invoice.amount,
-      taxAmount: invoice.tax,
+      amount: paidNow,
+      taxAmount: 0, // Recorded as gross transaction amount
       status: 'APPROVED',
       category: 'Invoiced Revenue',
-      description: `Verified Payment for Invoice ${invoice.displayId}`,
+      description: `Verified ${newStatus === 'PAID' ? 'Final' : 'Partial'} Payment for Invoice ${invoice.displayId}`,
       transactionRef: paymentIntentId,
       paymentMethod: 'Stripe',
       date: format(new Date(), 'yyyy-MM-dd'),
@@ -274,7 +286,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     resource: 'invoices',
     resourceId: invoiceId,
     status: 'success',
-    metadata: { stripeSessionId, paymentIntentId }
+    metadata: { stripeSessionId, paymentIntentId, amountReceived }
   });
 
   return { success: true };
@@ -343,12 +355,16 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const legalFooter = await getLegalFooterText();
 
     const isReceipt = invoice.status === 'PAID';
-    const subject = isReceipt 
-      ? `APN WebWorks: Official Receipt for Node ${invoice.displayId}`
-      : `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`;
+    const isPartial = invoice.status === 'PARTIALLY_PAID';
+    
+    let subject = `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`;
+    if (isReceipt) subject = `APN WebWorks: Official Receipt for Node ${invoice.displayId}`;
+    else if (isPartial) subject = `APN WebWorks: Partial Payment Received for Node ${invoice.displayId}`;
 
     const body = isReceipt
       ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been verified.\n\nRegistry Status: PAID\nAccess Node: ${payLink}${legalFooter}`
+      : isPartial
+      ? `Greetings ${client.name},\n\nWe have received a partial payment for Invoice Node ${invoice.displayId}.\n\nRemaining Balance: ${invoice.currency} ${invoice.balance.toLocaleString()}\nSecure Access Node: ${payLink}${legalFooter}`
       : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}${legalFooter}`;
 
     await sendEmail(client.email, subject, body);
@@ -370,7 +386,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
       due_date: format(new Date(invoice.dueDate), 'MMM dd, yyyy'),
       resource: 'invoices',
       resourceId: invoiceId,
-      severity: isReceipt ? 'success' : 'critical'
+      severity: isReceipt ? 'success' : isPartial ? 'warning' : 'critical'
     });
 
     return { success: true };
@@ -391,6 +407,7 @@ export async function initializeInvoicePayment(invoiceId: string) {
 
     if (!client) throw new Error('Client not found');
 
+    // We initialize payment specifically for the REMAINING balance
     const session = await createInvoiceCheckoutSession({
       invoiceId,
       displayId: invoice.displayId,
@@ -449,4 +466,3 @@ export async function initializeRenewalInvoice(data: {
     return { success: false, error: error.message };
   }
 }
-
