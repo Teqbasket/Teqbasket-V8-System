@@ -52,7 +52,8 @@ import {
   BarChart3,
   TriangleAlert,
   Box,
-  RefreshCcw
+  RefreshCcw,
+  Tags as TagsIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -446,7 +447,7 @@ function FinanceOverview({
         <Card className="border-none glass-card p-6 md:p-8">
           <DollarSign className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-accent" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0).toLocaleString()}</p>
-          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
         </Card>
       </div>
 
@@ -602,7 +603,7 @@ function FinanceOverview({
                          </TableCell>
                          <TableCell>
                             <p className="font-black text-sm text-foreground">{inv.currency} {inv.total.toLocaleString()}</p>
-                            {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase tracking-tighter mt-0.5">Due: {inv.currency} {inv.balance.toLocaleString()}</p>}
+                            {inv.balance > 0 && <p className="text-[9px] font-black text-destructive uppercase mt-0.5">Due: {inv.currency} {inv.balance.toLocaleString()}</p>}
                          </TableCell>
                          <TableCell className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{format(new Date(inv.dueDate), 'MMM dd, yyyy')}</TableCell>
                          <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : inv.status === 'DRAFT' ? 'pending' : 'warning'} label={inv.status} /></TableCell>
@@ -856,7 +857,9 @@ function FinanceOverview({
                 
                 {form.type === 'EXPENSE' && (
                   <div className="space-y-2 animate-fade-in-up">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Standard Cost Item (Optional)</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
+                       <TagsIcon className="w-3 h-3" /> Standard Cost Item (Template)
+                    </Label>
                     <Select onValueChange={handleCostItemSelect}>
                       <SelectTrigger className="h-12 rounded-2xl border-accent/20 bg-accent/5">
                         <SelectValue placeholder="Select Standard Item" />
@@ -865,8 +868,8 @@ function FinanceOverview({
                         {standardCostItems.map((item: any) => (
                           <SelectItem key={item.id} value={item.id}>
                             <div className="flex justify-between items-center w-full gap-8">
-                              <span>{item.title}</span>
-                              <span className="text-[10px] opacity-60">${item.metadata?.basePrice}</span>
+                              <span className="font-bold">{item.title}</span>
+                              <span className="text-[10px] font-black opacity-60">${item.metadata?.basePrice} {item.metadata?.baseCurrency}</span>
                             </div>
                           </SelectItem>
                         ))}
@@ -935,7 +938,7 @@ function FinanceOverview({
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client (Optional)</Label>
                    <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Client</SelectItem>
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
@@ -945,7 +948,7 @@ function FinanceOverview({
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Optional)</Label>
                    <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project</SelectItem>
                          {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>

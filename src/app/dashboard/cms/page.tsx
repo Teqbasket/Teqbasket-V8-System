@@ -14,7 +14,6 @@ import {
   Globe, 
   Briefcase, 
   CreditCard, 
-  Shield, 
   FileCode, 
   Code, 
   Cpu, 
@@ -56,7 +55,8 @@ import {
   PlusCircle,
   Star,
   DollarSign,
-  Share2
+  Share2,
+  Banknote
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -99,11 +99,14 @@ import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
+import { CURRENCY_SYMBOLS } from '@/lib/currency-mesh';
 import Link from 'next/link';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
+
+const COST_TYPES = ['One-time', 'Subscription', 'Recurring', 'Variable', 'Internal'];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
@@ -133,6 +136,9 @@ function CMSArchitectContent() {
     body: { html: '', css: '' }, 
     metadata: {
       basePrice: '',
+      baseCurrency: 'USD',
+      costType: 'One-time',
+      financeCategory: '',
       features: [] as string[],
       isPopular: false,
       ctaText: 'Initialize Discovery'
@@ -146,6 +152,9 @@ function CMSArchitectContent() {
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
+  
+  // Fetch Finance Categories for linking Standard Costs
+  const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')]);
 
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
     'projects', 
@@ -213,6 +222,9 @@ function CMSArchitectContent() {
         body: node.body || { html: '', css: '' }, 
         metadata: {
           basePrice: node.metadata?.basePrice?.toString() || '',
+          baseCurrency: node.metadata?.baseCurrency || 'USD',
+          costType: node.metadata?.costType || 'One-time',
+          financeCategory: node.metadata?.financeCategory || '',
           features: node.metadata?.features || [],
           isPopular: node.metadata?.isPopular || false,
           ctaText: node.metadata?.ctaText || 'Initialize Discovery'
@@ -229,6 +241,9 @@ function CMSArchitectContent() {
         body: { html: '', css: '' }, 
         metadata: {
           basePrice: '',
+          baseCurrency: 'USD',
+          costType: 'One-time',
+          financeCategory: '',
           features: [],
           isPopular: false,
           ctaText: 'Initialize Discovery'
@@ -309,9 +324,9 @@ function CMSArchitectContent() {
   const handleSaveNode = async () => {
     if (!user) return;
 
-    if (form.category === 'PACKAGES') {
-      if (!form.metadata.basePrice || isNaN(parseFloat(form.metadata.basePrice))) {
-        toast({ variant: 'destructive', title: 'Validation Error', description: 'Package price must be a valid numeric node.' });
+    if (form.category === 'PACKAGES' || form.category === 'EXPENSE_ITEM') {
+      if (form.metadata.basePrice && isNaN(parseFloat(form.metadata.basePrice))) {
+        toast({ variant: 'destructive', title: 'Validation Error', description: 'Technical price node must be numeric.' });
         return;
       }
     }
@@ -609,6 +624,9 @@ function CMSArchitectContent() {
                              {node.toolCategory && (
                                <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
                              )}
+                             {node.category === 'EXPENSE_ITEM' && node.metadata?.financeCategory && (
+                               <span className="text-[10px] font-black text-accent uppercase tracking-tighter ml-1">Type: {node.metadata.financeCategory}</span>
+                             )}
                            </div>
                         </TableCell>
                         <TableCell className="text-center">
@@ -622,11 +640,13 @@ function CMSArchitectContent() {
                               <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
                                  <Edit3 className="w-3.5 h-3.5" /> Edit
                               </Button>
-                              <Link href={`/dashboard/cms/editor/${node.id}`}>
-                                 <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
-                                    <Code className="w-3.5 h-3.5" /> Architect
-                                 </Button>
-                              </Link>
+                              {node.category !== 'EXPENSE_ITEM' && (
+                                <Link href={`/dashboard/cms/editor/${node.id}`}>
+                                   <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
+                                      <Code className="w-3.5 h-3.5" /> Architect
+                                   </Button>
+                                </Link>
+                              )}
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
@@ -787,6 +807,61 @@ function CMSArchitectContent() {
                    />
                 </div>
              </div>
+
+             {/* EXPENSE ITEM SPECIFIC MESH */}
+             {form.category === 'EXPENSE_ITEM' && (
+               <div className="space-y-8 pt-6 border-t border-accent/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-accent flex items-center gap-2">
+                     <Banknote className="w-4 h-4" /> Standard Cost Configuration
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Standard Amount (Base Cost)</Label>
+                        <div className="relative">
+                           <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent" />
+                           <Input 
+                            type="number" 
+                            placeholder="0.00" 
+                            value={form.metadata.basePrice} 
+                            onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} 
+                            className="h-12 pl-12 text-xl font-black rounded-2xl" 
+                           />
+                        </div>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Currency Node</Label>
+                        <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: { ...form.metadata, baseCurrency: v }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {Object.keys(CURRENCY_SYMBOLS).map(code => <SelectItem key={code} value={code}>{code}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Finance Category Mapping</Label>
+                        <Select value={form.metadata.financeCategory} onValueChange={v => setForm({...form, metadata: { ...form.metadata, financeCategory: v }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Link Category" /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {financeCategories.map(cat => <SelectItem key={cat.id} value={cat.title}>{cat.title.toUpperCase()}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Cost Type Protocol</Label>
+                        <Select value={form.metadata.costType} onValueChange={v => setForm({...form, metadata: { ...form.metadata, costType: v }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {COST_TYPES.map(type => <SelectItem key={type} value={type}>{type.toUpperCase()}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+               </div>
+             )}
 
              {/* PACKAGE SPECIFIC METADATA MESH */}
              {form.category === 'PACKAGES' && (
