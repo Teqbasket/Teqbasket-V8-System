@@ -78,6 +78,7 @@ import { doc, setDoc, serverTimestamp, where } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 import Link from 'next/link';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
@@ -235,27 +236,39 @@ function CMSArchitectContent() {
     setIsProcessing('upload');
     setUploadProgress(0);
     
-    const storagePath = `cms/logos/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}`;
-    const storageRef = ref(storage, storagePath);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    try {
+      // 1. Clinical Optimization Mesh
+      const optimizedBlob = await optimizeImageToWebP(file);
+      
+      // 2. Storage Node Initialization
+      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
+      const storagePath = `cms/logos/${Date.now()}_${baseName}.${extension}`;
+      const storageRef = ref(storage, storagePath);
+      
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
 
-    uploadTask.on('state_changed', 
-      (snapshot) => {
-        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-      },
-      (error) => {
-        toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
-        setIsProcessing(null);
-        setUploadProgress(0);
-      },
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        setForm(prev => ({ ...prev, image: url }));
-        setIsProcessing(null);
-        setUploadProgress(0);
-        toast({ title: "Resource Synchronized", description: "Technical asset moved to storage mesh." });
-      }
-    );
+      uploadTask.on('state_changed', 
+        (snapshot) => {
+          setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        },
+        (error) => {
+          toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
+          setIsProcessing(null);
+          setUploadProgress(0);
+        },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setForm(prev => ({ ...prev, image: url }));
+          setIsProcessing(null);
+          setUploadProgress(0);
+          toast({ title: "Resource Synchronized", description: "Technical asset optimized and moved to storage mesh." });
+        }
+      );
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
+      setIsProcessing(null);
+    }
   };
 
   const handleSaveNode = async () => {
@@ -640,7 +653,7 @@ function CMSArchitectContent() {
                    <div className="flex-1 space-y-3">
                       <p className="text-sm font-black">Digital Asset Propagation</p>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Select a professional PNG or SVG node. High-density icons preferred. Max 10MB clinical limit.
+                         Select a professional PNG or SVG node. High-density icons preferred. Max 10MB clinical limit. Optimized to WebP on upload.
                       </p>
                       <div className="relative pt-2">
                         <LinkIcon className="absolute left-3 top-[calc(50%+4px)] -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />

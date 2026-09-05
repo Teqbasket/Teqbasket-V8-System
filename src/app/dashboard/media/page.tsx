@@ -53,6 +53,7 @@ import {
 } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -90,48 +91,57 @@ export default function MediaLibrary() {
       const uploadId = Math.random().toString(36).slice(2);
       setUploadingFiles(prev => [...prev, { id: uploadId, name: file.name, progress: 0, status: 'uploading' }]);
 
-      // Safe Filename Handling
-      const timestamp = Date.now();
-      const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `media/${timestamp}_${safeName}`;
-      const storageRef = ref(storage, storagePath);
+      try {
+        // 1. Clinical Optimization Mesh
+        const optimizedBlob = await optimizeImageToWebP(file);
+        
+        // 2. Storage Path Resolution
+        const timestamp = Date.now();
+        const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+        const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
+        const storagePath = `media/${timestamp}_${baseName}.${extension}`;
+        const storageRef = ref(storage, storagePath);
 
-      const uploadTask = uploadBytesResumable(storageRef, file);
+        const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
 
-      uploadTask.on('state_changed', 
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, progress } : f));
-        }, 
-        (error) => {
-          console.error('[MEDIA] Upload Error:', error);
-          setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, status: 'error' } : f));
-          toast({ variant: 'destructive', title: 'Upload Failed', description: `Could not propagate ${file.name}.` });
-        }, 
-        async () => {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          
-          // Propagate Metadata to Firestore
-          await addDoc(collection(db, 'media'), {
-            fileName: file.name,
-            storagePath,
-            url: downloadUrl,
-            mimeType: file.type,
-            size: file.size,
-            altText: '',
-            uploadedBy: user.uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            isDeleted: false
-          });
+        uploadTask.on('state_changed', 
+          (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, progress } : f));
+          }, 
+          (error) => {
+            console.error('[MEDIA] Upload Error:', error);
+            setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, status: 'error' } : f));
+            toast({ variant: 'destructive', title: 'Upload Failed', description: `Could not propagate ${file.name}.` });
+          }, 
+          async () => {
+            const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+            
+            // 3. Propagate Metadata to Firestore
+            await addDoc(collection(db, 'media'), {
+              fileName: file.name,
+              storagePath,
+              url: downloadUrl,
+              mimeType: optimizedBlob.type,
+              size: optimizedBlob.size,
+              altText: '',
+              uploadedBy: user.uid,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+              isDeleted: false
+            });
 
-          setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, status: 'complete' } : f));
-          
-          setTimeout(() => {
-            setUploadingFiles(prev => prev.filter(f => f.id !== uploadId));
-          }, 3000);
-        }
-      );
+            setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, status: 'complete' } : f));
+            
+            setTimeout(() => {
+              setUploadingFiles(prev => prev.filter(f => f.id !== uploadId));
+            }, 3000);
+          }
+        );
+      } catch (err: any) {
+        setUploadingFiles(prev => prev.map(f => f.id === uploadId ? { ...f, status: 'error' } : f));
+        toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
+      }
     }
   };
 
@@ -346,7 +356,7 @@ export default function MediaLibrary() {
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
                 <Plus className="w-8 h-8 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all" />
                 <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Managed Resource</p>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 mt-2">Max Size: 5MB</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 mt-2">Max Size: 5MB • Auto WebP Optimization</p>
               </div>
               <input type="file" className="hidden" multiple onChange={(e) => { handleFileUpload(e); setIsUploadOpen(false); }} />
             </label>

@@ -67,6 +67,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '@/core/firebase/client';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 
 const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -76,7 +77,7 @@ export default function CRMPage() {
   const { user } = useUser();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailError, setemailError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -91,12 +92,12 @@ export default function CRMPage() {
     email: '',
     phone: '',
     address: '',
-    status: 'PLANNED' as ClientStatus,
+    status: 'PLANNED' as any,
     notes: '',
     internalNotes: '',
     followUpDate: '',
     tags: [] as string[],
-    contacts: [] as ClientContact[]
+    contacts: [] as any[]
   });
 
   const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients');
@@ -110,20 +111,20 @@ export default function CRMPage() {
   const validateEmail = (val: string) => {
     const email = val.trim();
     if (!email) {
-      setEmailError("Email is required.");
+      setemailError("Email is required.");
       return false;
     }
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(email)) {
-      setEmailError("Please enter a valid email address.");
+      setemailError("Please enter a valid email address.");
       return false;
     }
-    setEmailError(null);
+    setemailError(null);
     return true;
   };
 
   const handleOpenClientDialog = (client: any | null = null) => {
-    setEmailError(null);
+    setemailError(null);
     setUploadProgress(0);
     if (client) {
       setSelectedClient(client);
@@ -162,26 +163,37 @@ export default function CRMPage() {
       return;
     }
 
-    const timestamp = Date.now();
-    const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-    const storagePath = `clients/logos/${timestamp}_${safeName}`;
-    const storageRef = ref(storage, storagePath);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    setUploadProgress(0);
+    
+    try {
+      // 1. Clinical Optimization Mesh
+      const optimizedBlob = await optimizeImageToWebP(file);
+      
+      const timestamp = Date.now();
+      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
+      const storagePath = `clients/logos/${timestamp}_${baseName}.${extension}`;
+      const storageRef = ref(storage, storagePath);
+      
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
 
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-      },
-      (error) => {
-        toast({ variant: "destructive", title: "Upload Failed", description: error.message });
-      },
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        setClientForm(prev => ({ ...prev, logo: url }));
-        setUploadProgress(0);
-        toast({ title: "Logo Uploaded" });
-      }
-    );
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        },
+        (error) => {
+          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+        },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setClientForm(prev => ({ ...prev, logo: url }));
+          setUploadProgress(0);
+          toast({ title: "Logo Synchronized", description: "Brand asset optimized and uploaded." });
+        }
+      );
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+    }
   };
 
   const handleSaveClient = async () => {
