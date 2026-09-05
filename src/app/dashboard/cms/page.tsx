@@ -40,7 +40,13 @@ import {
   ChevronRight,
   SearchCode,
   ShieldAlert,
-  ArrowRight
+  ArrowRight,
+  Terminal,
+  Database,
+  Cloud,
+  Smartphone,
+  Palette,
+  MessageSquare
 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -73,7 +79,7 @@ import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
@@ -102,6 +108,10 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Financial transaction and gateway orchestration.' },
 ];
 
+const TOOL_CATEGORIES: ToolCategory[] = [
+  'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
+];
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
 function CMSArchitectContent() {
@@ -122,6 +132,7 @@ function CMSArchitectContent() {
   
   const [form, setForm] = useState({
     title: '', slug: '', description: '', category: 'SYSTEM' as ManagedCategory,
+    toolCategory: 'Frontend' as ToolCategory,
     status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
     seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
     body: { html: '', css: '' }, metadata: {} as any
@@ -191,6 +202,7 @@ function CMSArchitectContent() {
       setSelectedNode(node);
       setForm({
         title: node.title, slug: node.slug, description: node.description, category: node.category,
+        toolCategory: node.toolCategory || 'Frontend',
         status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
         websiteUrl: node.websiteUrl || '', isPublic: node.isPublic ?? true,
         seo: { 
@@ -208,6 +220,7 @@ function CMSArchitectContent() {
       setForm({ 
         title: '', slug: '', description: '', 
         category: activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory, 
+        toolCategory: 'Frontend',
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
         body: { html: '', css: '' }, metadata: {}
@@ -605,6 +618,34 @@ function CMSArchitectContent() {
                    </Select>
                 </div>
              </div>
+
+             {form.category === 'TECHNOLOGY' && (
+                <div className="space-y-2 animate-fade-in-up">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Stack Classification</Label>
+                   <Select value={form.toolCategory} onValueChange={(v: ToolCategory) => setForm({...form, toolCategory: v})}>
+                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         {TOOL_CATEGORIES.map(cat => (
+                           <SelectItem key={cat} value={cat}>
+                             <div className="flex items-center gap-3">
+                                {cat === 'Frontend' && <Layout className="w-3.5 h-3.5" />}
+                                {cat === 'Backend' && <Terminal className="w-3.5 h-3.5" />}
+                                {cat === 'Database' && <Database className="w-3.5 h-3.5" />}
+                                {cat === 'Cloud' && <Cloud className="w-3.5 h-3.5" />}
+                                {cat === 'DevOps' && <RefreshCcw className="w-3.5 h-3.5" />}
+                                {cat === 'Payments' && <CreditCard className="w-3.5 h-3.5" />}
+                                {cat === 'Design' && <Palette className="w-3.5 h-3.5" />}
+                                {cat === 'Analytics' && <BarChart3 className="w-3.5 h-3.5" />}
+                                {cat === 'Communication' && <MessageSquare className="w-3.5 h-3.5" />}
+                                {cat === 'AI' && <Sparkles className="w-3.5 h-3.5" />}
+                                <span>{cat}</span>
+                             </div>
+                           </SelectItem>
+                         ))}
+                      </SelectContent>
+                   </Select>
+                </div>
+             )}
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
