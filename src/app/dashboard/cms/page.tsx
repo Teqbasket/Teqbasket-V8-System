@@ -58,7 +58,9 @@ import {
   Share2,
   Banknote,
   Box,
-  LayoutTemplate
+  LayoutTemplate,
+  Monitor,
+  LayoutDashboard
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -86,6 +88,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -122,6 +125,15 @@ const BLOCK_TYPES = [
   { value: 'CUSTOM_HTML', label: 'Custom HTML Payload' },
   { value: 'TEXT_IMAGE', label: 'Text & Image Split' },
   { value: 'PRICING', label: 'Pricing Table' }
+];
+
+const PAGE_NODES = [
+  { id: 'HOME', label: 'Home Node', icon: LayoutDashboard },
+  { id: 'SERVICES', label: 'Services Portal', icon: Zap },
+  { id: 'INDUSTRIES', label: 'Verticals Directory', icon: Briefcase },
+  { id: 'PRICING', label: 'Capital Mesh', icon: CreditCard },
+  { id: 'ABOUT', label: 'Corporate Narrative', icon: Info },
+  { id: 'TEAM', label: 'Personnel Registry', icon: Users },
 ];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
@@ -161,7 +173,8 @@ function CMSArchitectContent() {
       blockType: 'HERO',
       subtitle: '',
       ctaLabel: '',
-      ctaLink: ''
+      ctaLink: '',
+      assignedPages: [] as string[]
     } as any
   });
 
@@ -251,7 +264,8 @@ function CMSArchitectContent() {
           blockType: node.metadata?.blockType || 'HERO',
           subtitle: node.metadata?.subtitle || '',
           ctaLabel: node.metadata?.ctaLabel || '',
-          ctaLink: node.metadata?.ctaLink || ''
+          ctaLink: node.metadata?.ctaLink || '',
+          assignedPages: node.metadata?.assignedPages || []
         } as any
       });
     } else {
@@ -274,7 +288,8 @@ function CMSArchitectContent() {
           blockType: 'HERO',
           subtitle: '',
           ctaLabel: '',
-          ctaLink: ''
+          ctaLink: '',
+          assignedPages: []
         } as any
       });
     }
@@ -440,6 +455,18 @@ function CMSArchitectContent() {
       ...prev,
       metadata: { ...prev.metadata, features: prev.metadata.features.filter((_: any, i: number) => i !== idx) }
     }));
+  };
+
+  const togglePageAssignment = (pageId: string) => {
+    const current = form.metadata.assignedPages || [];
+    const updated = current.includes(pageId) 
+      ? current.filter((id: string) => id !== pageId) 
+      : [...current, pageId];
+    
+    setForm({
+      ...form,
+      metadata: { ...form.metadata, assignedPages: updated }
+    });
   };
 
   return (
@@ -886,6 +913,40 @@ function CMSArchitectContent() {
                           className="h-12 rounded-xl"
                         />
                      </div>
+                  </div>
+
+                  {/* GLOBAL PAGE ASSIGNMENT MESH */}
+                  <div className="space-y-6 pt-6 border-t border-border/10">
+                     <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                        <Globe className="w-4 h-4" /> Global Page Propagation
+                     </h4>
+                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {PAGE_NODES.map((page) => (
+                           <div 
+                             key={page.id} 
+                             onClick={() => togglePageAssignment(page.id)}
+                             className={cn(
+                               "flex items-center gap-4 p-4 rounded-2xl border-2 transition-all duration-300 cursor-pointer group",
+                               form.metadata.assignedPages?.includes(page.id) 
+                                ? "bg-primary/5 border-primary shadow-lg" 
+                                : "bg-secondary/5 border-transparent hover:border-primary/20"
+                             )}
+                           >
+                              <div className={cn(
+                                "w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110",
+                                form.metadata.assignedPages?.includes(page.id) ? "bg-primary text-white" : "bg-background text-muted-foreground border-border/50"
+                              )}>
+                                 <page.icon className="w-4 h-4" />
+                              </div>
+                              <span className={cn("text-[9px] font-black uppercase tracking-widest", form.metadata.assignedPages?.includes(page.id) ? "text-primary" : "text-muted-foreground opacity-60")}>
+                                 {page.label}
+                              </span>
+                           </div>
+                        ))}
+                     </div>
+                     <p className="text-[8px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider ml-1 italic">
+                        Assigning a block to a page node will automatically propagate the technical payload to the target viewport.
+                     </p>
                   </div>
                </div>
              )}
