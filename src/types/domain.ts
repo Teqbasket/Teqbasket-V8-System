@@ -104,7 +104,7 @@ export interface CompensationData {
   currency: string;
   payFrequency: 'MONTHLY' | 'BI_WEEKLY' | 'HOURLY';
   bonuses: { amount: number; reason: string; date: any }[];
-  equityNodes: { percentage: number; vestingEnd: any }[];
+  equityNodes: { percentage: number; paddingVestingEnd: any }[];
   bankDetails?: string; // Encrypted node
 }
 
@@ -414,6 +414,7 @@ export interface FinancialEntry extends BaseEntity {
   clientId?: string;
   projectId?: string;
   invoiceId?: string;
+  bookingId?: string; // Quotation link
   notes?: string;
   createdBy: string;
 }
@@ -754,3 +755,4 @@ export interface Reminder extends BaseEntity {
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
+

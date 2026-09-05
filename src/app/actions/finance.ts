@@ -46,6 +46,10 @@ export async function createFinancialEntry(data: any) {
       status: data.status || 'PENDING',
       transactionRef: data.transactionRef || null,
       paymentMethod: data.paymentMethod || 'Manual',
+      clientId: data.clientId || null,
+      projectId: data.projectId || null,
+      invoiceId: data.invoiceId || null,
+      bookingId: data.bookingId || null,
       createdBy: actorUid,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -445,3 +449,4 @@ export async function initializeRenewalInvoice(data: {
     return { success: false, error: error.message };
   }
 }
+

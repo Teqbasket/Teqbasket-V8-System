@@ -136,9 +136,9 @@ const INCOME_CATEGORIES = [
 ];
 
 function FinanceOverview({ 
-  income, expenses, invoices, projects, clients, services, packages, user, hasPermission, financeCategories 
+  income, expenses, invoices, projects, clients, services, packages, bookings, user, hasPermission, financeCategories 
 }: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; user: any; hasPermission: any; financeCategories: string[] 
+  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; bookings: any[]; user: any; hasPermission: any; financeCategories: string[] 
 }) {
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -164,6 +164,8 @@ function FinanceOverview({
     transactionRef: '',
     projectId: '', 
     clientId: '',
+    invoiceId: '',
+    bookingId: '',
     notes: '', 
     attachments: [] as { name: string; url: string; size: number; mimeType: string; uploadedAt: any }[]
   });
@@ -214,6 +216,16 @@ function FinanceOverview({
     return projects.filter((p: any) => p.clientId === form.clientId);
   }, [projects, form.clientId]);
 
+  const availableInvoices = useMemo(() => {
+    if (!form.clientId) return invoices;
+    return invoices.filter((i: any) => i.clientId === form.clientId);
+  }, [invoices, form.clientId]);
+
+  const availableBookings = useMemo(() => {
+    if (!form.clientId) return bookings;
+    return bookings.filter((b: any) => b.clientId === form.clientId);
+  }, [bookings, form.clientId]);
+
   const handleProjectSelect = (projId: string, isInvoice = true) => {
     const proj = projects.find((p: any) => p.id === projId);
     if (proj && projId !== 'NONE') {
@@ -232,7 +244,7 @@ function FinanceOverview({
     if (isInvoice) {
       setInvoiceForm(prev => ({ ...prev, clientId, projectId: '' }));
     } else {
-      setForm(prev => ({ ...prev, clientId, projectId: '' }));
+      setForm(prev => ({ ...prev, clientId, projectId: '', invoiceId: '', bookingId: '' }));
     }
   };
 
@@ -304,7 +316,7 @@ function FinanceOverview({
         setForm({
           amount: '', taxAmount: '', type: 'INCOME', category: '', date: format(new Date(), 'yyyy-MM-dd'),
           description: '', purpose: '', vendor: '', paymentMethod: 'Bank Transfer', transactionRef: '', 
-          projectId: '', clientId: '', notes: '', attachments: []
+          projectId: '', clientId: '', invoiceId: '', bookingId: '', notes: '', attachments: []
         });
       }
     } finally {
@@ -488,6 +500,7 @@ function FinanceOverview({
                <TableHeader>
                  <TableRow>
                    <TableHead>Transaction</TableHead>
+                   <TableHead>Source Node</TableHead>
                    <TableHead>Reference</TableHead>
                    <TableHead>Method</TableHead>
                    <TableHead>Amount</TableHead>
@@ -505,6 +518,13 @@ function FinanceOverview({
                        </div>
                      </TableCell>
                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                           {item.invoiceId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">INV: {invoices.find(i => i.id === item.invoiceId)?.displayId || 'Resolving...'}</Badge>}
+                           {item.projectId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">PRJ: {projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>}
+                           {!item.invoiceId && !item.projectId && <span className="text-[10px] font-bold opacity-30">Standalone</span>}
+                        </div>
+                     </TableCell>
+                     <TableCell>
                        <p className="text-[10px] font-mono opacity-60 uppercase truncate max-w-[120px]">{item.transactionRef || '---'}</p>
                      </TableCell>
                      <TableCell>
@@ -516,7 +536,7 @@ function FinanceOverview({
                    </TableRow>
                  ))}
                  {filteredEntries.length === 0 && (
-                   <TableRow><TableCell colSpan={6} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={7} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
                  )}
                </TableBody>
              </Table>
@@ -529,7 +549,7 @@ function FinanceOverview({
                <TableHeader>
                  <TableRow>
                    <TableHead>Expense / Vendor</TableHead>
-                   <TableHead>Project</TableHead>
+                   <TableHead>Linked Mission</TableHead>
                    <TableHead>Reference</TableHead>
                    <TableHead>Amount + Tax</TableHead>
                    <TableHead>Status</TableHead>
@@ -551,11 +571,14 @@ function FinanceOverview({
                        </div>
                      </TableCell>
                      <TableCell>
-                        {item.projectId ? (
-                          <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>
-                        ) : (
-                          <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">General</span>
-                        )}
+                        <div className="flex flex-col gap-1">
+                           {item.projectId ? (
+                              <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black w-fit">{projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>
+                           ) : (
+                              <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">General Ops</span>
+                           )}
+                           {item.bookingId && <Badge variant="outline" className="text-[7px] border-accent/20 text-accent uppercase font-black w-fit">BKG: {bookings.find(b => b.id === item.bookingId)?.displayId || 'Intake'}</Badge>}
+                        </div>
                      </TableCell>
                      <TableCell>
                        <p className="text-[10px] font-mono opacity-60 uppercase truncate max-w-[100px]">{item.transactionRef || '---'}</p>
@@ -716,7 +739,7 @@ function FinanceOverview({
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
                         <SelectValue placeholder="Select Project" />
                       </SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project</SelectItem>
                          {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
@@ -728,7 +751,7 @@ function FinanceOverview({
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50">
                         <SelectValue placeholder="Select Client" />
                       </SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
@@ -748,7 +771,7 @@ function FinanceOverview({
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Currency</Label>
                    <Select value={invoiceForm.currency} onValueChange={v => setInvoiceForm({...invoiceForm, currency: v})}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                          {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}
                       </SelectContent>
                    </Select>
@@ -861,7 +884,7 @@ function FinanceOverview({
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Transaction Type</Label>
-                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, category: ''})}>
+                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, category: '', invoiceId: '', bookingId: ''})}>
                       <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="INCOME">Income</SelectItem>
@@ -958,7 +981,7 @@ function FinanceOverview({
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client (Optional)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Node (Link)</Label>
                    <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -969,27 +992,58 @@ function FinanceOverview({
                 </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Optional)</Label>
-                   <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="NONE">No Project</SelectItem>
-                         {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor / Source</Label>
-                   <div className="relative">
-                      <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-                      <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
-                   </div>
+             {/* Source Linking Mesh */}
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <ArrowUpRight className="w-4 h-4" /> Source Attribute Linking
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Project Link</Label>
+                      <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
+                          <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="NONE">No Project</SelectItem>
+                            {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                    </div>
+
+                    {form.type === 'INCOME' && (
+                      <div className="space-y-2 animate-fade-in-up">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Invoice Reference</Label>
+                        <Select value={form.invoiceId} onValueChange={v => setForm({...form, invoiceId: v})}>
+                            <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Invoice" /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                              <SelectItem value="NONE">No Invoice Link</SelectItem>
+                              {availableInvoices.map((i: any) => <SelectItem key={i.id} value={i.id}>{i.displayId}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Intake / Quotation Node (Booking)</Label>
+                      <Select value={form.bookingId} onValueChange={v => setForm({...form, bookingId: v})}>
+                          <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Intake" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="NONE">No Intake Link</SelectItem>
+                            {availableBookings.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.displayId} - {b.company}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Vendor / Source</Label>
+                      <div className="relative">
+                          <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                          <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-11 rounded-xl pl-12" />
+                      </div>
+                    </div>
                 </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Purpose / Details</Label>
                    <Textarea placeholder="What was this for?..." value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})} className="rounded-2xl min-h-[100px]" />
@@ -1040,14 +1094,12 @@ function FinanceOverview({
                               {file.mimeType === 'application/pdf' ? <File className="w-4 h-4 text-primary" /> : <ImageIcon className="w-4 h-4 text-primary" />}
                               <span className="text-[10px] font-bold truncate max-w-[150px]">{file.name}</span>
                            </div>
-                           <Button 
-                            variant="ghost" 
-                            size="icon" 
+                           <button 
                             onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))}
                             className="h-6 w-6 rounded-lg text-destructive hover:bg-destructive/10"
                            >
                               <X className="w-3.5 h-3.5" />
-                           </Button>
+                           </button>
                         </div>
                       ))}
                    </div>
@@ -1166,8 +1218,9 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
 }
 
 export default function FinanceHub() {
-  const { user, loading: userLoading } = useUser();
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { user, loading: userLoading } = useUser();
+  const { toast } = useToast();
   const isClient = profile?.roles?.includes('CLIENT');
 
   // Unified Data Synchronization Mesh
@@ -1176,6 +1229,7 @@ export default function FinanceHub() {
   const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
+  const { data: bookings } = useQueryMesh<any>('bookings');
   
   // Consolidating service and package discovery from managed_content registry
   const { data: services } = useQueryMesh<any>('managed_content', [
@@ -1231,8 +1285,9 @@ export default function FinanceHub() {
   return (
     <FinanceOverview 
       income={income} expenses={expenses} invoices={invoices} 
-      projects={projects} clients={clients} services={services} packages={packages}
+      projects={projects} clients={clients} services={services} packages={packages} bookings={bookings}
       user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
     />
   );
 }
+
