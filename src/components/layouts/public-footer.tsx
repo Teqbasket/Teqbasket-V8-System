@@ -30,6 +30,7 @@ export function PublicFooter() {
 
   const FOOTER_LINKS = {
     ecosystem: [
+      { label: 'About', href: '/about' },
       { label: 'Industries', href: '/industries' },
       { label: 'Systems', href: '/systems' },
       { label: 'Pricing', href: '/pricing' },

@@ -48,7 +48,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
 
   const navLinks = [
     { label: 'Home', href: '/' },
-    { label: 'About', href: '/#about' },
+    { label: 'About', href: '/about' },
     { label: 'Team', href: '/team' },
     { label: 'Services', href: '/#solutions' },
     { label: 'Industries', href: '/industries' },
