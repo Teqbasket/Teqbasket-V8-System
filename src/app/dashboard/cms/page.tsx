@@ -333,28 +333,25 @@ function CMSArchitectContent() {
     }
   };
 
+  const activeCategoryData = CMS_CATEGORIES.find(c => c.id === activeTab);
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">CMS Architect</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Orchestrate high-fidelity corporate narratives and technical toolings.</p>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+            CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label}` : '• Hero'}
+          </h1>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            {activeTab === 'HERO' ? 'Orchestrate high-fidelity hero section animations and narratives.' : activeCategoryData?.desc}
+          </p>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
-            <TabsTrigger value="HERO" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2"><Rocket className="w-4 h-4" /> Hero</TabsTrigger>
-            {CMS_CATEGORIES.map(cat => (
-              <TabsTrigger key={cat.id} value={cat.id} className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2">
-                <cat.icon className="w-4 h-4" /> {cat.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          
+      <Tabs value={activeTab} className="space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-end gap-6 min-h-[48px]">
           {activeTab !== 'HERO' && (
-            <div className="flex gap-4 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Filter Registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />

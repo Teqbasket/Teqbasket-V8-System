@@ -56,7 +56,8 @@ import {
   ClipboardList,
   Shield,
   CreditCard,
-  Code
+  Code,
+  Rocket
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -172,6 +173,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
+            { label: 'Hero Configuration', href: '/dashboard/cms?cat=HERO', icon: Rocket },
             { label: 'Systems', href: '/dashboard/cms?cat=SYSTEM', icon: Cpu },
             { label: 'Tech Stack', href: '/dashboard/cms?cat=TECHNOLOGY', icon: Binary },
             { label: 'Services', href: '/dashboard/cms?cat=SERVICE', icon: Zap },
