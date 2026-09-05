@@ -28,7 +28,9 @@ import {
   X,
   Plus,
   Lock,
-  Globe
+  Globe,
+  Activity,
+  History
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -54,18 +56,56 @@ import { updateProjectOnboardingChecklist } from '@/app/actions/project-manageme
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Onboarding Command Center - LINKED DISCOVERY v2.2
- * Orchestrates initial client engagement with identity-bound persistent checklists.
+ * APN Onboarding Command Center - ACTIVITY INTEGRATED v3.0
+ * Orchestrates technical discovery and mission initialization cycles.
+ * Features real-time progress telemetry and linked activity summaries.
  */
 
 const ONBOARDING_NODES = [
-  { id: 'business_info', label: 'Business Info Received', icon: Building2 },
-  { id: 'branding_assets', label: 'Branding Assets Received', icon: Layers },
-  { id: 'infrastructure', label: 'Domain/Hosting Access', icon: Globe },
-  { id: 'required_access', label: 'Required Access Received', icon: Lock },
-  { id: 'content', label: 'Content Received', icon: FileText },
-  { id: 'requirements', label: 'Requirements Confirmed', icon: BadgeCheck },
+  { id: 'business_info', label: 'Business Profile', icon: Building2 },
+  { id: 'branding_assets', label: 'Brand Assets', icon: Layers },
+  { id: 'infrastructure', label: 'Infrastructure', icon: Globe },
+  { id: 'required_access', label: 'Security Access', icon: Lock },
+  { id: 'content', label: 'Technical Content', icon: FileText },
+  { id: 'requirements', label: 'Requirements Sync', icon: BadgeCheck },
 ];
+
+/**
+ * Compact Activity Mesh Sub-component
+ * Forensicially resolves recent activities for the project/client context.
+ */
+function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
+  const constraints = useMemo(() => [
+    where('resourceId', 'in', [projectId, clientId]),
+    orderBy('createdAt', 'desc')
+  ], [projectId, clientId]);
+
+  const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 5);
+
+  if (loading) return <div className="flex justify-center p-6"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>;
+  if (logs.length === 0) return <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity recorded for this node.</p>;
+
+  return (
+    <div className="space-y-3">
+      {logs.map((log: any) => (
+        <div key={log.id} className="flex gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/30 group hover:border-primary/20 transition-all">
+          <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border/50 shrink-0">
+             <Activity className="w-4 h-4 text-primary/60" />
+          </div>
+          <div className="min-w-0 flex-1">
+             <div className="flex justify-between items-start gap-2">
+                <p className="text-[10px] font-black uppercase text-primary tracking-tight truncate">{log.action?.replace(/_/g, ' ')}</p>
+                <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap">{log.createdAt ? format(log.createdAt.toDate(), 'HH:mm') : 'LIVE'}</span>
+             </div>
+             <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 mt-0.5">
+                {log.actorEmail} on {log.resource}
+             </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,7 +115,6 @@ export default function OnboardingHub() {
   
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
-  const isClient = profile?.roles?.includes('CLIENT');
 
   // Registry Constraints: Focus on early-lifecycle projects
   const onboardingConstraints = useMemo(() => [
@@ -122,7 +161,6 @@ export default function OnboardingHub() {
     try {
       const result = await updateProjectOnboardingChecklist(projectId, nodeKey, nextStatus);
       if (result.success) {
-        // Update local state for immediate visual feedback in the dialog
         setSelectedProject((prev: any) => ({
           ...prev,
           onboardingChecklist: {
@@ -163,7 +201,6 @@ export default function OnboardingHub() {
         </div>
       </div>
 
-      {/* Telemetry Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="border-none glass-card p-8 border-l-4 border-primary bg-primary/5 shadow-2xl shadow-primary/5">
            <Layers className="w-8 h-8 text-primary mb-6" />
@@ -240,7 +277,6 @@ export default function OnboardingHub() {
                       </div>
                     </div>
 
-                    {/* Progress Telemetry Node */}
                     <div className="w-full lg:w-72 space-y-3 shrink-0 px-8 border-x border-border/10 hidden xl:block">
                         <div className="flex justify-between items-end mb-1">
                             <span className="text-[10px] font-black uppercase text-primary tracking-widest">Discovery Progress</span>
@@ -280,7 +316,7 @@ export default function OnboardingHub() {
 
       {/* Discovery Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[85vh]">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           {selectedProject && (
             <>
               <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
@@ -298,31 +334,59 @@ export default function OnboardingHub() {
                  <Button variant="ghost" size="icon" onClick={() => setIsDetailOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>
               </header>
 
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
-                 {/* Detail Progress HUD */}
-                 <div className="p-8 bg-background border border-border/50 rounded-[2.5rem] shadow-2xl flex items-center justify-between gap-12">
-                    <div className="flex-1 space-y-4">
-                        <div className="flex justify-between items-center">
-                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                                <Activity className="w-4 h-4" /> Readiness Level
-                            </h3>
-                            <span className="text-2xl font-black tracking-tighter text-primary">
-                                {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100)}%
-                            </span>
-                        </div>
-                        <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100} className="h-2" />
+              <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
+                 <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/20">
+                    {/* Detail Progress HUD */}
+                    <div className="p-8 bg-background border border-border/50 rounded-[2.5rem] shadow-2xl flex items-center justify-between gap-12">
+                       <div className="flex-1 space-y-4">
+                           <div className="flex justify-between items-center">
+                               <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                                   <Activity className="w-4 h-4" /> Readiness Level
+                               </h3>
+                               <span className="text-2xl font-black tracking-tighter text-primary">
+                                   {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100)}%
+                               </span>
+                           </div>
+                           <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100} className="h-2" />
+                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Status Summary</p>
-                        <Badge variant="outline" className="font-black uppercase tracking-widest bg-secondary/10">
-                            {Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length === ONBOARDING_NODES.length 
-                                ? 'Stabilized' 
-                                : 'Synchronizing'}
-                        </Badge>
-                    </div>
-                 </div>
 
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    {/* Checklist Mesh */}
+                    <div className="space-y-8">
+                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <ClipboardList className="w-4 h-4" /> Technical Discovery Mesh
+                       </h3>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {ONBOARDING_NODES.map((node) => {
+                            const currentStatus = selectedProject.onboardingChecklist?.[node.id] || 'PENDING';
+                            const isComplete = currentStatus === 'COMPLETED';
+                            return (
+                              <button 
+                                key={node.id} 
+                                onClick={() => handleToggleNode(selectedProject.id, node.id, currentStatus)}
+                                disabled={isProcessingNode === node.id}
+                                className={cn(
+                                  "flex items-center gap-4 p-5 rounded-2xl border-2 transition-all duration-300 text-left relative overflow-hidden group",
+                                  isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-transparent hover:border-primary/20",
+                                  isProcessingNode === node.id && "animate-pulse cursor-wait"
+                                )}
+                              >
+                                 <div className={cn(
+                                   "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110 shadow-lg",
+                                   isComplete ? "bg-green-500 text-white border-green-400" : "bg-background text-muted-foreground border-border/50"
+                                 )}>
+                                    {isProcessingNode === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : isComplete ? <CheckCircle2 className="w-5 h-5" /> : <node.icon className="w-5 h-5" />}
+                                 </div>
+                                 <div className="space-y-0.5 min-w-0">
+                                   <span className="text-[10px] font-black uppercase tracking-widest leading-none block">{node.label}</span>
+                                   <p className={cn("text-[8px] font-black uppercase tracking-[0.2em]", isComplete ? "text-green-600" : "text-muted-foreground opacity-40")}>{currentStatus}</p>
+                                 </div>
+                              </button>
+                            );
+                          })}
+                       </div>
+                    </div>
+
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                           <Zap className="w-4 h-4" /> Mission Objective
@@ -331,136 +395,32 @@ export default function OnboardingHub() {
                           {selectedProject.description || "Mission narrative pending synchronization."}
                        </div>
                     </div>
-                    
-                    <div className="space-y-6">
-                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <Target className="w-4 h-4" /> Partner Identity
-                       </h3>
-                       <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 space-y-4">
-                          <div className="flex items-center gap-4">
-                             <Avatar className="h-10 w-10 border-2 border-primary/10">
-                                <AvatarFallback className="font-black bg-white/50">{selectedProject.client?.name?.charAt(0)}</AvatarFallback>
-                             </Avatar>
-                             <div>
-                                <p className="font-bold text-sm">{selectedProject.client?.name}</p>
-                                <p className="text-[10px] font-black uppercase text-muted-foreground">Lead Liaison</p>
-                             </div>
-                          </div>
-                          <div className="pt-2 flex gap-4">
-                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-9 border-border/50"><Phone className="w-3 h-3 mr-2" /> Call</Button>
-                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-9 border-border/50"><Mail className="w-3 h-3 mr-2" /> Message</Button>
-                          </div>
-                       </div>
-                    </div>
                  </div>
 
-                 {/* 6-Node Readiness Mesh with Toggle Protocol */}
-                 <div className="space-y-8">
-                    <div className="flex justify-between items-end">
-                       <div className="space-y-1">
-                          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                             <ClipboardList className="w-4 h-4" /> Discovery Adjacency Mesh
-                          </h3>
-                          <p className="text-[10px] font-medium text-muted-foreground">Calibrate technical readiness for production handoff.</p>
-                       </div>
-                       <Badge variant="secondary" className="font-black text-[9px] px-4 py-1 rounded-full uppercase tracking-widest border border-border/50">Staff Command Mode</Badge>
+                 {/* Sidebar Activity Mesh */}
+                 <div className="w-full md:w-80 bg-secondary/5 flex flex-col shrink-0">
+                    <header className="p-6 border-b border-border/30 flex items-center gap-3">
+                       <History className="w-4 h-4 text-primary" />
+                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Linked Activity</h3>
+                    </header>
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+                       <OnboardingActivityMesh 
+                         projectId={selectedProject.id} 
+                         clientId={selectedProject.clientId} 
+                       />
                     </div>
-
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                       {ONBOARDING_NODES.map((node) => {
-                         const currentStatus = selectedProject.onboardingChecklist?.[node.id] || 'PENDING';
-                         const isComplete = currentStatus === 'COMPLETED';
-                         
-                         return (
-                           <button 
-                            key={node.id} 
-                            onClick={() => handleToggleNode(selectedProject.id, node.id, currentStatus)}
-                            disabled={isProcessingNode === node.id}
-                            className={cn(
-                              "flex flex-col items-center justify-center p-8 rounded-[2rem] border-2 transition-all duration-500 text-center gap-4 relative overflow-hidden group",
-                              isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/50",
-                              isProcessingNode === node.id && "animate-pulse cursor-wait"
-                            )}
-                           >
-                              <div className={cn(
-                                "w-14 h-14 rounded-2xl flex items-center justify-center border transition-all duration-500 group-hover:scale-110 shadow-xl",
-                                isComplete ? "bg-green-500 text-white border-green-400" : "bg-background text-muted-foreground border-border/50"
-                              )}>
-                                 {isProcessingNode === node.id ? (
-                                   <Loader2 className="w-6 h-6 animate-spin" />
-                                 ) : isComplete ? (
-                                   <CheckCircle2 className="w-6 h-6" />
-                                 ) : (
-                                   <node.icon className="w-6 h-6" />
-                                 )}
-                              </div>
-                              <div className="space-y-1 relative z-10">
-                                <span className="text-[10px] font-black uppercase tracking-widest leading-tight">{node.label}</span>
-                                <p className={cn(
-                                  "text-[8px] font-black uppercase tracking-[0.2em]",
-                                  isComplete ? "text-green-600" : "text-muted-foreground opacity-40"
-                                )}>
-                                  {currentStatus}
-                                </p>
-                              </div>
-                              
-                              {/* Atmospheric Glow */}
-                              <div className={cn(
-                                "absolute inset-0 transition-opacity duration-700",
-                                isComplete ? "bg-gradient-to-br from-green-500/5 via-transparent to-transparent opacity-100" : "opacity-0"
-                              )} />
-                           </button>
-                         );
-                       })}
-                    </div>
+                    <footer className="p-6 border-t border-border/30">
+                       <Link href={`/dashboard/projects/${selectedProject.id}`}>
+                          <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
+                             Open Production Hub <ArrowRight className="w-4 h-4" />
+                          </Button>
+                       </Link>
+                    </footer>
                  </div>
-
-                 {/* Associated Assets (Links) */}
-                 {selectedProject.booking && (
-                    <div className="space-y-6">
-                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <CreditCard className="w-4 h-4" /> Capital & Strategy Mesh
-                       </h3>
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem] border border-border/50">
-                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center border border-border/50">
-                                   <Briefcase className="w-5 h-5 text-primary" />
-                                </div>
-                                <div>
-                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Selected Plan</p>
-                                   <p className="font-bold text-sm uppercase">{selectedProject.booking.packageName || "Standard Discovery"}</p>
-                                </div>
-                             </div>
-                             <Badge variant="outline" className="font-black text-[9px] bg-background border-primary/20 text-primary">${selectedProject.booking.authoritativeAmount || '---'}</Badge>
-                          </Card>
-                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem] border border-border/50">
-                             <div className="flex items-center gap-4">
-                                <div className={cn(
-                                  "w-10 h-10 rounded-xl flex items-center justify-center border",
-                                  selectedProject.booking.paymentStatus === 'succeeded' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-orange-500/10 border-orange-500/20 text-orange-500"
-                                )}>
-                                   {selectedProject.booking.paymentStatus === 'succeeded' ? <BadgeCheck className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-                                </div>
-                                <div>
-                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Settlement Node</p>
-                                   <p className="font-bold text-sm uppercase">{selectedProject.booking.paymentStatus || 'None'}</p>
-                                </div>
-                             </div>
-                             <Button variant="ghost" size="icon" className="rounded-xl h-8 w-8"><ArrowUpRight className="w-4 h-4" /></Button>
-                          </Card>
-                       </div>
-                    </div>
-                 )}
               </div>
 
-              <DialogFooter className="p-8 md:p-12 border-t border-border/30 bg-secondary/5">
+              <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
                  <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close Discovery</Button>
-                 <Link href={`/dashboard/projects/${selectedProject.id}`}>
-                    <Button className="px-12 h-14 rounded-2xl shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                       Open Production Hub <ArrowRight className="w-4 h-4" />
-                    </Button>
-                 </Link>
               </DialogFooter>
             </>
           )}
@@ -474,7 +434,7 @@ export default function OnboardingHub() {
             <div className="h-[1px] w-24 bg-border" />
          </div>
          <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN-ONBOARDING-MESH • PERSISTENT CHECKLIST SYNC • REGISTRY STABILIZED
+            APN-ONBOARDING-MESH • PERSISTENT ACTIVITY SYNC • REGISTRY STABILIZED
          </p>
       </div>
     </div>
