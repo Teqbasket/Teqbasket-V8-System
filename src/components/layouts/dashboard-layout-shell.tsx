@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Users, 
@@ -44,7 +44,18 @@ import {
   AtSign,
   Maximize2,
   Minimize2,
-  Trophy
+  Trophy,
+  ChevronDown,
+  Binary,
+  Lightbulb,
+  Layout,
+  GraduationCap,
+  Package as PackageIcon,
+  Tags,
+  BadgeCheck,
+  ClipboardList,
+  Shield,
+  CreditCard
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -70,13 +81,30 @@ import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/sh
  * Orchestrates technical discovery interfaces for verified identity nodes.
  * Hardened for theme-aware mobile drawers and consistent typography.
  */
+
+interface NavItem {
+  icon: any;
+  label: string;
+  href: string;
+  permission: any;
+  subItems?: { label: string; href: string; icon: any }[];
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
 export function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [showMobileSearch, setShowMobileSearch] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+  
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { hasPermission, profile } = usePermissions();
   const { user, logout } = useUser();
@@ -89,7 +117,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     setShowMobileSearch(false);
   }, [pathname]);
 
-  // Handle body scroll locking for mobile drawer
   useEffect(() => {
     if (mobileOpen) {
       document.body.style.overflow = 'hidden';
@@ -97,6 +124,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       document.body.style.overflow = 'unset';
     }
   }, [mobileOpen]);
+
+  const toggleGroup = (label: string) => {
+    setExpandedGroups(prev => 
+      prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
+    );
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +144,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     }, 800);
   };
 
-  const navGroups = [
+  const navGroups: NavGroup[] = [
     {
       label: "Operations",
       items: [
@@ -130,9 +163,60 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Content & Systems",
+      label: "CMS Architect",
       items: [
-        { icon: FileText, label: 'Content Management', href: '/dashboard/cms', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { 
+          icon: Code, 
+          label: 'Content Management', 
+          href: '#', 
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Systems', href: '/dashboard/cms?cat=SYSTEM', icon: Cpu },
+            { label: 'Tech Stack', href: '/dashboard/cms?cat=TECHNOLOGY', icon: Binary },
+            { label: 'Services', href: '/dashboard/cms?cat=SERVICE', icon: Zap },
+            { label: 'Solutions', href: '/dashboard/cms?cat=SOLUTION', icon: Lightbulb },
+            { label: 'Industries', href: '/dashboard/cms?cat=INDUSTRY', icon: Briefcase },
+            { label: 'Course Category', href: '/dashboard/cms?cat=COURSE_CATEGORY', icon: GraduationCap },
+            { label: 'Blocks', href: '/dashboard/cms?cat=BLOCK', icon: Layers },
+            { label: 'Custom', href: '/dashboard/cms?cat=CUSTOM', icon: Layout },
+          ]
+        },
+        {
+          icon: Briefcase,
+          label: 'Business Content',
+          href: '#',
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Packages', href: '/dashboard/cms?cat=PACKAGES', icon: PackageIcon },
+            { label: 'Standard Cost', href: '/dashboard/cms?cat=EXPENSE_ITEM', icon: Tags },
+            { label: 'Partner Merge', href: '/dashboard/cms?cat=PORTFOLIO', icon: BadgeCheck },
+            { label: 'Onboarding', href: '/dashboard/cms?cat=REQUIREMENT', icon: ClipboardList },
+          ]
+        },
+        {
+          icon: Shield,
+          label: 'Publishing & Legal',
+          href: '#',
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Blog', href: '/dashboard/cms?cat=BLOG', icon: FileText },
+            { label: 'Legal Merge', href: '/dashboard/cms?cat=LEGAL', icon: Shield },
+          ]
+        },
+        {
+          icon: CreditCard,
+          label: 'Commerce',
+          href: '#',
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Payment', href: '/dashboard/cms?cat=PAYMENT', icon: CreditCard },
+          ]
+        }
+      ]
+    },
+    {
+      label: "Infrastructure",
+      items: [
         { icon: ImageIcon, label: 'Media', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Globe, label: 'Monitoring', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mailbox, label: 'Mail', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
@@ -140,7 +224,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Analytics",
+      label: "Intelligence",
       items: [
         { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: Activity, label: 'Activity Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
@@ -167,38 +251,80 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         </Link>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-8 custom-scrollbar" aria-label="Main Navigation">
+      <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar" aria-label="Main Navigation">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
           if (visibleItems.length === 0) return null;
 
           return (
-            <div key={group.label} className="space-y-2">
+            <div key={group.label} className="space-y-1">
               {(!collapsed || mobileOpen) && (
-                <h4 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-3">
+                <h4 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-primary/60 mb-2 mt-4">
                   {group.label}
                 </h4>
               )}
               {visibleItems.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive = pathname === item.href || (item.subItems?.some(s => pathname + '?' + searchParams.toString() === s.href) || false);
+                const isExpanded = expandedGroups.includes(item.label);
+                const hasSubItems = item.subItems && item.subItems.length > 0;
+
                 return (
-                  <Link 
-                    key={item.label}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
-                      isActive 
-                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
-                        : "hover:bg-primary/10 text-foreground hover:text-primary"
+                  <div key={item.label} className="space-y-1">
+                    {hasSubItems ? (
+                      <button 
+                        onClick={() => toggleGroup(item.label)}
+                        className={cn(
+                          "w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-300 group relative",
+                          isActive && !isExpanded ? "bg-primary/5 text-primary" : "hover:bg-primary/5 text-foreground hover:text-primary"
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <item.icon className="w-5 h-5 shrink-0 text-primary" />
+                          {(!collapsed || mobileOpen) && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
+                        </div>
+                        {(!collapsed || mobileOpen) && (
+                          <ChevronDown className={cn("w-4 h-4 transition-transform duration-300 opacity-40", isExpanded && "rotate-180")} />
+                        )}
+                      </button>
+                    ) : (
+                      <Link 
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 group relative",
+                          isActive 
+                            ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-[1.02]" 
+                            : "hover:bg-primary/10 text-foreground hover:text-primary"
+                        )}
+                      >
+                        <item.icon className={cn(
+                          "w-5 h-5 shrink-0 transition-all duration-300",
+                          isActive ? "text-primary-foreground scale-110" : "text-primary"
+                        )} />
+                        {(!collapsed || mobileOpen) && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
+                      </Link>
                     )}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    <item.icon className={cn(
-                      "w-5 h-5 shrink-0 transition-all duration-300",
-                      isActive ? "text-primary-foreground scale-110" : "text-primary"
-                    )} aria-hidden="true" />
-                    {(!collapsed || mobileOpen) && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
-                  </Link>
+
+                    {hasSubItems && isExpanded && (!collapsed || mobileOpen) && (
+                      <div className="pl-4 space-y-1 mt-1 animate-in slide-in-from-top-2 duration-300">
+                        {item.subItems?.map(sub => {
+                          const isSubActive = (pathname + '?' + searchParams.toString()).includes(sub.href);
+                          return (
+                            <Link 
+                              key={sub.label}
+                              href={sub.href}
+                              className={cn(
+                                "flex items-center gap-3 p-2.5 rounded-xl transition-all text-xs font-bold",
+                                isSubActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary hover:bg-primary/5"
+                              )}
+                            >
+                              <sub.icon className="w-3.5 h-3.5" />
+                              <span>{sub.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

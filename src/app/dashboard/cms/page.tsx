@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { 
   FileText, 
   Plus, 
@@ -73,7 +74,9 @@ import {
   Upload,
   Tags,
   Receipt,
-  FilePlus2
+  FilePlus2,
+  GraduationCap,
+  Layers
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -115,7 +118,9 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
-  { id: 'PORTFOLIO', label: 'Partner Mesh', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
+  { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Education vertical nodes.' },
+  { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable design components.' },
+  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
   { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Pricing tiers and service bundles.' },
   { id: 'FINANCE_CATEGORY', label: 'Cost Categories', icon: Tags, desc: 'Project budget and expense categories.' },
@@ -126,8 +131,12 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
 ];
 
-export default function CMSArchitect() {
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>('SYSTEM');
+function CMSArchitectContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const catParam = searchParams.get('cat') as ManagedCategory;
+  
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>(catParam || 'SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -160,6 +169,12 @@ export default function CMSArchitect() {
   });
 
   React.useEffect(() => {
+    if (catParam && catParam !== activeTab) {
+      setActiveTab(catParam);
+    }
+  }, [catParam]);
+
+  React.useEffect(() => {
     if (heroDoc) {
       setHeroForm({
         badge: heroDoc.badge || "Operational Intelligence Mesh V8.0",
@@ -177,6 +192,13 @@ export default function CMSArchitect() {
       });
     }
   }, [heroDoc]);
+
+  const handleTabChange = (v: string) => {
+    setActiveTab(v as any);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('cat', v);
+    router.push(`/dashboard/cms?${params.toString()}`);
+  };
 
   const handleSaveHero = async () => {
     if (!user) return;
@@ -261,7 +283,7 @@ export default function CMSArchitect() {
         </div>
       </div>
 
-      <Tabs defaultValue="SYSTEM" value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-8">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
             <TabsTrigger value="HERO" className="px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2"><Rocket className="w-4 h-4" /> Hero</TabsTrigger>
@@ -575,7 +597,7 @@ export default function CMSArchitect() {
                    </div>
                    <div className="flex-1 space-y-3">
                       <p className="text-sm font-black">Tool/System Logo</p>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed uppercase tracking-wider">
+                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
                          Upload a vector or high-resolution PNG node for this technical asset. 
                       </p>
                       <div className="relative pt-2">
@@ -616,5 +638,13 @@ export default function CMSArchitect() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function CMSArchitect() {
+  return (
+    <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
+      <CMSArchitectContent />
+    </Suspense>
   );
 }
