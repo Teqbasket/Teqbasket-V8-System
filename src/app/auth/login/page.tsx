@@ -41,8 +41,15 @@ function LoginContent() {
       });
       
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ error: 'Unexpected response' }));
-        throw new Error(errorData.error || 'Registry synchronization failed.');
+        let errorMessage = 'Registry synchronization failed.';
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch (jsonErr) {
+          // Fallback if response is not JSON
+          console.warn('[AUTH] Non-JSON response received from session node.');
+        }
+        throw new Error(errorMessage);
       }
 
       const successData = await reportAuthSuccess(user.uid);
@@ -70,7 +77,11 @@ function LoginContent() {
       }
     } catch (e: any) {
       console.error('[AUTH] Session sync failure:', e.message);
-      toast({ variant: "destructive", title: "Sync Anomaly", description: e.message || "Identity node failed to stabilize. Try again." });
+      toast({ 
+        variant: "destructive", 
+        title: "Sync Anomaly", 
+        description: e.message || "Identity node failed to stabilize. Try again." 
+      });
     }
   };
 

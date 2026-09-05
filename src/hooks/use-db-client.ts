@@ -85,7 +85,11 @@ export function useQueryMesh<T>(
 
     // 2. Logic Node: Temporal Ordering
     // Only apply default if no explicit orderBy is present in the mesh
-    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || (c as any)._type === 'orderBy');
+    const hasOrderBy = constraints.some(c => {
+      const type = (c as any).type || (c as any)._type || '';
+      return type.includes('orderBy');
+    });
+
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -203,7 +207,11 @@ export function useFetchMesh<T>(
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy' || (c as any)._type === 'orderBy');
+        const hasOrderBy = constraints.some(c => {
+          const type = (c as any).type || (c as any)._type || '';
+          return type.includes('orderBy');
+        });
+
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
