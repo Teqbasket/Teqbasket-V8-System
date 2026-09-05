@@ -152,6 +152,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: "Operations",
       items: [
         { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard', permission: null },
+        { icon: ClipboardList, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: MessageSquare, label: 'Messages', href: '/dashboard/chat', permission: null },
         { icon: Users, label: 'Clients & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Projects', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
@@ -233,7 +234,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
         <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="APN OS Home">
-          <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
+          <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
           {(!collapsed || mobileOpen) && (
