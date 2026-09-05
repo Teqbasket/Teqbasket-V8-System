@@ -315,7 +315,7 @@ function CMSArchitectContent() {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `cms/${isSEO ? 'seo' : 'assets'}/${timestamp}_${baseName}.webp`;
+      const storagePath = `cms/${isSEO ? 'seo' : (form.category === 'BLOCK' ? 'blocks' : 'assets')}/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -447,7 +447,7 @@ function CMSArchitectContent() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label || 'Node'}` : '• Hero'}
+            CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label || 'Node'}` : `• Hero`}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
             {activeTab === 'HERO' ? 'Orchestrate high-fidelity hero section animations and narratives.' : activeCategoryData?.desc || 'Managing corporate technical registries.'}
@@ -1017,7 +1017,7 @@ function CMSArchitectContent() {
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <ImageIcon className="w-4 h-4" /> Technical Asset (Identity Logo)
+                   <ImageIcon className="w-4 h-4" /> {form.category === 'BLOCK' ? 'Block Visual / Background' : 'Technical Asset (Identity Logo)'}
                 </h4>
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group shrink-0 mx-auto sm:mx-0">
@@ -1044,9 +1044,9 @@ function CMSArchitectContent() {
                       <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={(e) => handleAssetUpload(e, 'image')} />
                    </div>
                    <div className="flex-1 space-y-3 text-center sm:text-left">
-                      <p className="text-sm font-black">Digital Asset Propagation</p>
+                      <p className="text-sm font-black">{form.category === 'BLOCK' ? 'Visual Propagation' : 'Identity Asset Optimization'}</p>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Select a professional brand logo or icon. Max 10MB. Optimized to WebP on upload.
+                         {form.category === 'BLOCK' ? 'Select a high-fidelity visual or background asset for this block.' : 'Select a professional brand logo or icon.'} Max 10MB. Optimized to WebP on upload.
                       </p>
                       <div className="relative pt-2">
                         <LinkIcon className="absolute left-3 top-[calc(50%+4px)] -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
@@ -1107,7 +1107,7 @@ function CMSArchitectContent() {
                                )}
                             </div>
                             <Button variant="outline" size="sm" onClick={() => seoInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
-                               <Upload className="w-3 h-3 mr-2" /> Select OG Visual
+                               <Upload className="w-3.5 h-3.5 mr-2" /> Select OG Visual
                             </Button>
                             <input type="file" ref={seoInputRef} className="hidden" accept="image/*" onChange={(e) => handleAssetUpload(e, 'seo.ogImage')} />
                          </div>
