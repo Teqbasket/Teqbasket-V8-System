@@ -66,7 +66,10 @@ import {
   Quote,
   Activity,
   HelpCircle,
-  Link2
+  Link2,
+  UserCheck,
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -113,6 +116,7 @@ import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
 import { CURRENCY_SYMBOLS } from '@/lib/currency-mesh';
+import { format } from 'date-fns';
 import Link from 'next/link';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
@@ -779,9 +783,14 @@ function CMSArchitectContent() {
                                     <Image src={node.image} alt="" width={24} height={24} className="object-contain" />
                                  ) : <FileText className="w-5 h-5 text-primary" />}
                               </div>
-                              <div>
-                                 <p className="font-black text-sm group-hover:text-primary transition-colors">{node.title}</p>
+                              <div className="min-w-0">
+                                 <p className="font-black text-sm group-hover:text-primary transition-colors truncate">{node.title}</p>
                                  <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                                 {node.approvedByEmail && (
+                                   <div className="flex items-center gap-2 mt-1.5 text-[8px] font-black uppercase text-green-600/60 tracking-tighter">
+                                      <ShieldCheck className="w-2.5 h-2.5" /> Approved by {node.approvedByEmail}
+                                   </div>
+                                 )}
                               </div>
                            </div>
                         </TableCell>
@@ -965,7 +974,9 @@ function CMSArchitectContent() {
                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
                       <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="draft">DRAFT (REGISTRY)</SelectItem>
+                         <SelectItem value="draft">DRAFT (DRAFTING)</SelectItem>
+                         <SelectItem value="pending_review">PENDING REVIEW</SelectItem>
+                         <SelectItem value="approved">APPROVED (STABILIZED)</SelectItem>
                          <SelectItem value="published">PUBLISHED (PUBLIC)</SelectItem>
                          <SelectItem value="archived">ARCHIVED (STABILIZED)</SelectItem>
                       </SelectContent>
@@ -983,6 +994,16 @@ function CMSArchitectContent() {
                    />
                 </div>
              </div>
+
+             {selectedNode?.approvedByEmail && (
+               <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20 flex items-center gap-4 animate-fade-in-up">
+                  <UserCheck className="w-6 h-6 text-green-600" />
+                  <div className="space-y-1">
+                     <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Approval Handshake Synchronized</p>
+                     <p className="text-xs font-bold text-green-800/80">Authorized by {selectedNode.approvedByEmail} on {selectedNode.approvedAt ? format(selectedNode.approvedAt.toDate(), 'MMMM dd, yyyy HH:mm') : 'N/A'}</p>
+                  </div>
+               </div>
+             )}
 
              {/* BLOCK SPECIFIC CONFIGURATION MESH */}
              {form.category === 'BLOCK' && (

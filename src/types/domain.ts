@@ -409,8 +409,8 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK';
-export type ManagedStatus = 'draft' | 'published' | 'archived';
+export type ManagedCategory = 'SERVICE' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK' | 'LAYOUT_TEMPLATE';
+export type ManagedStatus = 'draft' | 'pending_review' | 'approved' | 'published' | 'archived';
 export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
 export type PricingMode = 'AUTO_CONVERSION' | 'MANUAL_COUNTRY';
 
@@ -445,6 +445,9 @@ export interface ManagedContentNode extends BaseEntity {
   body: ContentPayload;
   version: number;
   lastPublishedAt?: any;
+  approvedBy?: string;
+  approvedByEmail?: string;
+  approvedAt?: any;
 }
 
 export interface ContentVersion extends BaseEntity {

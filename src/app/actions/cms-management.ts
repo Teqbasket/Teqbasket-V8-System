@@ -73,6 +73,14 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       version: admin.firestore.FieldValue.increment(1)
     };
 
+    // --- STRATEGIC APPROVAL HANDSHAKE ---
+    if (data.status === 'approved') {
+      const adminUser = await adminDb.collection('users').doc(adminUid).get();
+      payload.approvedBy = adminUid;
+      payload.approvedByEmail = adminUser.data()?.email || 'system-admin';
+      payload.approvedAt = timestamp;
+    }
+
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial);
@@ -91,7 +99,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       resource: collectionName,
       resourceId: docId,
       status: 'success',
-      metadata: { category: data.category, slug: data.slug }
+      metadata: { category: data.category, slug: data.slug, nodeStatus: data.status }
     });
 
     return { success: true, id: docId };

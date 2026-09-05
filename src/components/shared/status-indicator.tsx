@@ -29,6 +29,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   WARNING: { variant: "warning", dotColor: "bg-orange-500" },
   PARTIALLY_PAID: { variant: "warning", dotColor: "bg-orange-500" },
   ON_HOLD: { variant: "warning", dotColor: "bg-orange-500" },
+  PENDING_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -37,6 +38,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   VOID: { variant: "destructive", dotColor: "bg-red-500" },
   OVERDUE: { variant: "destructive", dotColor: "bg-red-500" },
   ERROR: { variant: "destructive", dotColor: "bg-red-500" },
+  REJECTED: { variant: "destructive", dotColor: "bg-red-500" },
 
   // INFO / PROCESSING NODES
   PROCESSING: { variant: "info", dotColor: "bg-apn-cyan" },
@@ -44,6 +46,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   VIEWED: { variant: "info", dotColor: "bg-apn-cyan" },
   SENT: { variant: "info", dotColor: "bg-apn-cyan" },
   INFO: { variant: "info", dotColor: "bg-apn-cyan" },
+  PUBLISHED: { variant: "info", dotColor: "bg-apn-cyan" },
 
   // PENDING / DRAFT NODES
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
@@ -66,7 +69,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || normalizedStatus === 'PROCESSING') ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || normalizedStatus === 'PROCESSING' || normalizedStatus === 'PENDING_REVIEW') ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />
