@@ -137,10 +137,47 @@ export async function updateProjectOnboardingChecklist(projectId: string, nodeKe
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const updatePath = `onboardingChecklist.${nodeKey}`;
 
-    await adminDb.collection('projects').doc(projectId).update({
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    await projectRef.update({
       [updatePath]: status,
       updatedAt: timestamp
     });
+
+    const projectDoc = await projectRef.get();
+    const projectData = projectDoc.data();
+
+    if (projectData && status === 'COMPLETED') {
+      const nodeLabels: Record<string, string> = {
+        business_info: 'Business Profile',
+        branding_assets: 'Brand Assets',
+        infrastructure: 'Infrastructure',
+        required_access: 'Security Access',
+        content: 'Technical Content',
+        requirements: 'Requirements Sync'
+      };
+
+      // 1. Dispatch High-Fidelity Alert
+      await dispatchNotification('ONBOARDING_NODE_COMPLETED', projectData.clientId, {
+        title: projectData.title,
+        displayId: projectData.displayId,
+        nodeLabel: nodeLabels[nodeKey] || nodeKey,
+        resource: 'projects',
+        resourceId: projectId,
+        severity: 'success'
+      });
+
+      // 2. Automated Lifecycle Sentinel
+      // Transition to READINESS if all technical nodes are forensicially stabilized
+      const checklist = projectData.onboardingChecklist || {};
+      const allCompleted = Object.values(checklist).every(v => v === 'COMPLETED');
+      
+      if (allCompleted && projectData.status === 'PLANNING') {
+        await projectRef.update({
+          status: 'READINESS',
+          updatedAt: timestamp
+        });
+      }
+    }
 
     await logAuditEvent({
       actorUid: adminUid,

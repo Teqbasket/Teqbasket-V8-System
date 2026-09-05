@@ -93,5 +93,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   REMINDER_ALERT: (d) => ({
     title: `Reminder: ${d.title}`,
     message: `This is a clinical reminder for mission node: ${d.title}. Scheduled Time: ${d.time_label}. Narrative: ${d.description || 'N/A'}`
+  }),
+  ONBOARDING_NODE_COMPLETED: (d) => ({
+    title: 'Onboarding Milestone Synchronized',
+    message: `Technical discovery node "${d.nodeLabel}" for mission "${d.title}" is now COMPLETED.`
   })
 };

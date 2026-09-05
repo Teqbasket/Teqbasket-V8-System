@@ -648,7 +648,8 @@ export type NotificationEvent =
   | 'LEAVE_REQUESTED'
   | 'LEAVE_APPROVED'
   | 'LEAVE_REJECTED'
-  | 'REMINDER_ALERT';
+  | 'REMINDER_ALERT'
+  | 'ONBOARDING_NODE_COMPLETED';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
