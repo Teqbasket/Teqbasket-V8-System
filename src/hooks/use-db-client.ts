@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -70,9 +71,11 @@ export function useQueryMesh<T>(
     // 1. Logic Node: Robust Constraint Detection
     const queryConstraints = [...constraints];
     
+    // Improved field detection for soft-delete and ordering protocols
     const hasIsDeleted = constraints.some(c => {
-      const str = c.toString().toLowerCase();
-      return str.includes('isdeleted') && (str.includes('==') || str.includes('equal'));
+      const internal = c as any;
+      return (internal._field?.segments?.join('.') === 'isDeleted') || 
+             (internal.field?.segments?.join('.') === 'isDeleted');
     });
     
     if (!hasIsDeleted) {
@@ -80,8 +83,9 @@ export function useQueryMesh<T>(
     }
 
     const hasOrderBy = constraints.some(c => {
-      const type = (c as any).type || (c as any)._type || '';
-      return type.includes('orderBy') || c.toString().toLowerCase().includes('orderby');
+      const internal = c as any;
+      const type = internal.type || internal._type || '';
+      return type === 'orderBy';
     });
 
     if (!hasOrderBy) {
@@ -103,7 +107,6 @@ export function useQueryMesh<T>(
 
     // 2. Handshake Stabilization: Check for existing listener to prevent ca9 assertion failure
     if (activeListeners.has(listenerKey)) {
-      // Re-use current results if possible or just wait for the existing one to update data
       return;
     }
 
@@ -196,8 +199,9 @@ export function useFetchMesh<T>(
         const queryConstraints = [...constraints];
         
         const hasIsDeleted = constraints.some(c => {
-          const str = c.toString().toLowerCase();
-          return str.includes('isdeleted') && (str.includes('==') || str.includes('equal'));
+          const internal = c as any;
+          return (internal._field?.segments?.join('.') === 'isDeleted') || 
+                 (internal.field?.segments?.join('.') === 'isDeleted');
         });
         
         if (!hasIsDeleted) {
@@ -205,8 +209,9 @@ export function useFetchMesh<T>(
         }
 
         const hasOrderBy = constraints.some(c => {
-          const type = (c as any).type || (c as any)._type || '';
-          return type.includes('orderBy') || c.toString().toLowerCase().includes('orderby');
+          const internal = c as any;
+          const type = internal.type || internal._type || '';
+          return type === 'orderBy';
         });
 
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
