@@ -51,7 +51,10 @@ import {
   ListOrdered,
   BarChart3,
   ListTree,
-  ArrowUpRight
+  ArrowUpRight,
+  CheckCircle2,
+  PlusCircle,
+  Star
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -123,7 +126,13 @@ function CMSArchitectContent() {
     toolCategory: 'Frontend' as ToolCategory,
     status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
     seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
-    body: { html: '', css: '' }, metadata: {} as any
+    body: { html: '', css: '' }, 
+    metadata: {
+      basePrice: '',
+      features: [] as string[],
+      isPopular: false,
+      ctaText: 'Initialize Discovery'
+    } as any
   });
 
   // --- OPTIMIZED CATEGORY QUERY ---
@@ -199,7 +208,13 @@ function CMSArchitectContent() {
           ogImage: node.seo?.ogImage || '',
           robotsIndex: node.seo?.robotsIndex ?? true
         },
-        body: node.body || { html: '', css: '' }, metadata: node.metadata || {}
+        body: node.body || { html: '', css: '' }, 
+        metadata: {
+          basePrice: node.metadata?.basePrice?.toString() || '',
+          features: node.metadata?.features || [],
+          isPopular: node.metadata?.isPopular || false,
+          ctaText: node.metadata?.ctaText || 'Initialize Discovery'
+        } as any
       });
     } else {
       setSelectedNode(null);
@@ -209,7 +224,13 @@ function CMSArchitectContent() {
         toolCategory: 'Frontend',
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
-        body: { html: '', css: '' }, metadata: {}
+        body: { html: '', css: '' }, 
+        metadata: {
+          basePrice: '',
+          features: [],
+          isPopular: false,
+          ctaText: 'Initialize Discovery'
+        } as any
       });
     }
     setIsDialogOpen(true);
@@ -338,6 +359,27 @@ function CMSArchitectContent() {
       n.slug.toLowerCase().includes(searchQuery.toLowerCase())
     ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [catNodes, searchQuery]);
+
+  // Feature Mesh Helpers for Packages
+  const addFeature = () => {
+    setForm(prev => ({
+      ...prev,
+      metadata: { ...prev.metadata, features: [...(prev.metadata.features || []), ''] }
+    }));
+  };
+
+  const updateFeature = (idx: number, val: string) => {
+    const next = [...(form.metadata.features || [])];
+    next[idx] = val;
+    setForm(prev => ({ ...prev, metadata: { ...prev.metadata, features: next } }));
+  };
+
+  const removeFeature = (idx: number) => {
+    setForm(prev => ({
+      ...prev,
+      metadata: { ...prev.metadata, features: prev.metadata.features.filter((_: any, i: number) => i !== idx) }
+    }));
+  };
 
   return (
     <div className="space-y-12 pb-32">
@@ -728,6 +770,66 @@ function CMSArchitectContent() {
                    />
                 </div>
              </div>
+
+             {/* PACKAGE SPECIFIC METADATA MESH */}
+             {form.category === 'PACKAGES' && (
+               <div className="space-y-8 pt-6 border-t border-border-primary/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <CreditCard className="w-4 h-4" /> Capital Configuration
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Price (Registry Value)</Label>
+                        <div className="relative">
+                           <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+                           <Input 
+                            type="number" 
+                            placeholder="0.00" 
+                            value={form.metadata.basePrice} 
+                            onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} 
+                            className="h-12 pl-12 text-xl font-black rounded-2xl" 
+                           />
+                        </div>
+                     </div>
+                     <div className="flex flex-col justify-center gap-3 p-6 bg-primary/5 rounded-[2rem] border border-primary/20">
+                        <div className="flex items-center justify-between">
+                           <Label htmlFor="is-popular" className="text-[10px] font-black uppercase tracking-widest">Executive Choice (Popular)</Label>
+                           <Switch 
+                            id="is-popular" 
+                            checked={form.metadata.isPopular} 
+                            onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} 
+                           />
+                        </div>
+                        <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Highlights the card with the "Star" badge.</p>
+                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <div className="flex justify-between items-center px-1">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Deliverables (Features)</Label>
+                        <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                           <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                        </Button>
+                     </div>
+                     <div className="grid grid-cols-1 gap-3">
+                        {(form.metadata.features || []).map((feat: string, i: number) => (
+                           <div key={i} className="flex gap-3 animate-fade-in-up">
+                              <Input 
+                                placeholder="Deliverable name..." 
+                                value={feat} 
+                                onChange={e => updateFeature(i, e.target.value)} 
+                                className="h-10 text-xs rounded-xl" 
+                              />
+                              <Button variant="ghost" size="icon" onClick={() => removeFeature(i)} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-xl">
+                                 <Trash2 className="w-4 h-4" />
+                              </Button>
+                           </div>
+                        ))}
+                     </div>
+                  </div>
+               </div>
+             )}
 
              {form.category === 'TECHNOLOGY' && (
                 <div className="space-y-2 animate-fade-in-up">
