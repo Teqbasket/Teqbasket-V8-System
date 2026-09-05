@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   Check, 
   ChevronRight, 
@@ -30,10 +31,10 @@ import { where, orderBy } from 'firebase/firestore';
 import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Pricing & Investment Mesh - REGISTRY SYNCHRONIZED
+ * APN Pricing & Investment Mesh - REGISTRY SYNCHRONIZED v11.5
  * 
  * Forensicially fetches and renders service tiers from the CMS registry.
- * Maintains the premium "Liquid-Glass" aesthetic while enabling real-time capital updates.
+ * Support for custom-propagated visual assets (images) with icon fallback.
  */
 
 export function PricingShowcase() {
@@ -148,10 +149,14 @@ export function PricingShowcase() {
                      {/* Action Node */}
                      <div className="pt-10 flex flex-col items-center gap-6">
                         <div className={cn(
-                          "w-14 h-14 rounded-[1.2rem] flex items-center justify-center shadow-xl transition-all duration-700 group-hover:scale-110",
+                          "w-14 h-14 rounded-[1.2rem] flex items-center justify-center shadow-xl transition-all duration-700 group-hover:scale-110 overflow-hidden relative",
                           config.bg, "text-white shadow-current/20"
                         )}>
-                           <Icon className="w-6 h-6" />
+                           {pkg.image ? (
+                             <Image src={pkg.image} alt="" fill className="object-contain p-2" />
+                           ) : (
+                             <Icon className="w-6 h-6" />
+                           )}
                         </div>
                         <button className={cn(
                           "text-[10px] font-black uppercase tracking-[0.4em] py-2 border-b-2 transition-all",

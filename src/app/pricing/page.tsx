@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   CheckCircle2, 
   ArrowRight, 
@@ -19,6 +20,10 @@ import { PriceDisplay } from '@/components/pricing/price-display';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
 
+/**
+ * APN Pricing Node - REGISTRY SYNCHRONIZED v12.1
+ * Support for custom package imagery and clinical discovery propagation.
+ */
 export default function PricingPage() {
   const packageConstraints = useMemo(() => [
     where('category', '==', 'PACKAGES'),
@@ -67,8 +72,20 @@ export default function PricingPage() {
                     </div>
                   )}
 
+                  {/* Identity Node - Image Support */}
+                  <div className="mb-10 flex items-center justify-between">
+                     <div className="w-16 h-16 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center overflow-hidden relative shadow-inner">
+                        {pkg.image ? (
+                          <Image src={pkg.image} alt="" fill className="object-contain p-2" />
+                        ) : (
+                          <Zap className="w-8 h-8 text-primary" />
+                        )}
+                     </div>
+                     <Badge variant="outline" className="font-mono text-[8px] opacity-40 uppercase tracking-widest">{pkg.displayId}</Badge>
+                  </div>
+
                   <div className="mb-12">
-                    <h3 className="text-4xl font-black tracking-tighter mb-4 font-headline uppercase">{pkg.title}</h3>
+                    <h3 className="text-4xl font-black tracking-tighter mb-4 font-headline uppercase leading-none">{pkg.title}</h3>
                     <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">{pkg.description}</p>
                   </div>
 
@@ -95,20 +112,6 @@ export default function PricingPage() {
                     </ul>
                   </div>
 
-                  {meta.addOns?.length > 0 && (
-                    <GlassSurface className="mb-12 p-8 bg-secondary/10 rounded-[2rem] space-y-4 border-border/40">
-                      <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground">Expansion Mesh</p>
-                      <div className="space-y-3">
-                        {meta.addOns.map((addon: any, i: number) => (
-                          <div key={i} className="flex justify-between items-center text-[10px] font-bold">
-                            <span className="opacity-70 uppercase">{addon.name}</span>
-                            <span className="text-primary font-black">{addon.price}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </GlassSurface>
-                  )}
-
                   <Link href="/dashboard" className="w-full mt-auto">
                     <GlassButton className={cn(
                       "w-full py-6 text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl rounded-2xl group/cta",
@@ -123,30 +126,6 @@ export default function PricingPage() {
             })}
           </div>
         )}
-
-        <section className="py-24 text-center space-y-20 border-t border-border/30">
-          <div className="space-y-6">
-            <h2 className="text-5xl font-black tracking-tighter font-headline">Ecosystem Assurance</h2>
-            <p className="text-muted-foreground font-black uppercase tracking-[0.4em] text-[10px]">
-              High-Fidelity Security & Infrastructure for all Nodes
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
-            {[
-              { icon: Shield, title: 'Identity Guard', desc: 'Enterprise-grade neural MFA and session hardening active on every identity handshake.' },
-              { icon: Zap, title: 'Edge Velocity', desc: 'Ultra-low latency propagation via global V8 runtime and liquid cache mesh.' },
-              { icon: Target, title: 'Strategic Scale', desc: 'Dynamic resource allocation ensuring peak operational throughput under load.' }
-            ].map((item, i) => (
-              <div key={i} className="space-y-6 group">
-                <div className="w-20 h-20 bg-primary/5 rounded-[2.5rem] border border-primary/10 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                  <item.icon className="w-10 h-10 text-primary" />
-                </div>
-                <h3 className="text-2xl font-black tracking-tight font-headline uppercase">{item.title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed font-medium max-w-xs mx-auto">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
     </PublicLayoutShell>
   );

@@ -55,7 +55,8 @@ import {
   CheckCircle2,
   PlusCircle,
   Star,
-  DollarSign
+  DollarSign,
+  Share2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -117,7 +118,9 @@ function CMSArchitectContent() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [seoUploadProgress, setSeoUploadProgress] = useState(0);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const seoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
@@ -136,14 +139,12 @@ function CMSArchitectContent() {
     } as any
   });
 
-  // --- OPTIMIZED CATEGORY QUERY ---
   const constraints = useMemo(() => {
     if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
     return [where('category', '==', activeTab)];
   }, [activeTab]);
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
-  
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
@@ -192,6 +193,8 @@ function CMSArchitectContent() {
   }, [heroDoc]);
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
+    setUploadProgress(0);
+    setSeoUploadProgress(0);
     if (node) {
       setSelectedNode(node);
       setForm({
@@ -250,7 +253,7 @@ function CMSArchitectContent() {
     });
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'image' | 'seo.ogImage') => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
@@ -259,14 +262,17 @@ function CMSArchitectContent() {
       return;
     }
 
+    const isSEO = field === 'seo.ogImage';
+    const setProgress = isSEO ? setSeoUploadProgress : setUploadProgress;
+    
     setIsProcessing('upload');
-    setUploadProgress(0.1); 
+    setProgress(0.1); 
     
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const extension = 'webp';
-      const storagePath = `cms/logos/${Date.now()}_${baseName}.${extension}`;
+      const storagePath = `cms/${isSEO ? 'seo' : 'assets'}/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -274,32 +280,35 @@ function CMSArchitectContent() {
       uploadTask.on('state_changed', 
         (snapshot) => {
           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 0.1));
+          setProgress(Math.max(progress, 0.1));
         },
         (error) => {
           toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
           setIsProcessing(null);
-          setUploadProgress(0);
+          setProgress(0);
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setForm(prev => ({ ...prev, image: url }));
+          if (isSEO) {
+            setForm(prev => ({ ...prev, seo: { ...prev.seo, ogImage: url } }));
+          } else {
+            setForm(prev => ({ ...prev, image: url }));
+          }
           setIsProcessing(null);
-          setUploadProgress(0);
-          toast({ title: "Resource Synchronized", description: "Technical asset optimized and moved to storage mesh." });
+          setProgress(0);
+          toast({ title: "Asset Synchronized", description: `Techncial visual propagated to ${isSEO ? 'SEO' : 'registry'} node.` });
         }
       );
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
       setIsProcessing(null);
-      setUploadProgress(0);
+      setProgress(0);
     }
   };
 
   const handleSaveNode = async () => {
     if (!user) return;
 
-    // Capital Validation
     if (form.category === 'PACKAGES') {
       if (!form.metadata.basePrice || isNaN(parseFloat(form.metadata.basePrice))) {
         toast({ variant: 'destructive', title: 'Validation Error', description: 'Package price must be a valid numeric node.' });
@@ -741,7 +750,7 @@ function CMSArchitectContent() {
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary (Package Description)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary</Label>
                 <Textarea placeholder="Core value proposition..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
              </div>
 
@@ -844,100 +853,43 @@ function CMSArchitectContent() {
                               </Button>
                            </div>
                         ))}
-                        {(form.metadata.features || []).length === 0 && (
-                          <div className="py-10 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
-                             <p className="text-[10px] font-black uppercase tracking-widest">No deliverables defined</p>
-                          </div>
-                        )}
                      </div>
                   </div>
                </div>
              )}
 
-             {form.category === 'TECHNOLOGY' && (
-                <div className="space-y-2 animate-fade-in-up">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Stack Classification</Label>
-                   <Select value={form.toolCategory} onValueChange={(v: ToolCategory) => setForm({...form, toolCategory: v})}>
-                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         {TOOL_CATEGORIES.map(cat => (
-                           <SelectItem key={cat} value={cat}>
-                             <div className="flex items-center gap-3">
-                                {cat === 'Frontend' && <Layout className="w-3.5 h-3.5" />}
-                                {cat === 'Backend' && <Terminal className="w-3.5 h-3.5" />}
-                                {cat === 'Database' && <Database className="w-3.5 h-3.5" />}
-                                {cat === 'Cloud' && <Cloud className="w-3.5 h-3.5" />}
-                                {cat === 'DevOps' && <RefreshCcw className="w-3.5 h-3.5" />}
-                                {cat === 'Payments' && <CreditCard className="w-3.5 h-3.5" />}
-                                {cat === 'Design' && <Palette className="w-3.5 h-3.5" />}
-                                {cat === 'Analytics' && <BarChart3 className="w-3.5 h-3.5" />}
-                                {cat === 'Communication' && <MessageSquare className="w-3.5 h-3.5" />}
-                                {cat === 'AI' && <Sparkles className="w-3.5 h-3.5" />}
-                                <span>{cat}</span>
-                             </div>
-                           </SelectItem>
-                         ))}
-                      </SelectContent>
-                   </Select>
-                </div>
-             )}
-
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <Code className="w-4 h-4" /> Technical Payload (Full Content)
-                </h4>
-                <div className="space-y-2">
-                  <Label className="text-[9px] font-black uppercase opacity-60 ml-1">HTML Structure</Label>
-                  <Textarea 
-                    placeholder="Enter the high-fidelity HTML payload for this node..." 
-                    value={form.body.html} 
-                    onChange={e => setForm({...form, body: { ...form.body, html: e.target.value }})} 
-                    className="min-h-[200px] font-mono text-xs bg-secondary/10 rounded-2xl"
-                  />
-                </div>
-                <div className="flex justify-end">
-                   <Link href={selectedNode ? `/dashboard/cms/editor/${selectedNode.id}` : '#'}>
-                      <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase tracking-widest gap-2 hover:text-primary" disabled={!selectedNode}>
-                         <Code className="w-3.5 h-3.5" /> Full Visual Architect Mode
-                      </Button>
-                   </Link>
-                </div>
-             </div>
-
-             <div className="space-y-6 pt-6 border-t border-border/20">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <ImageIcon className="w-4 h-4" /> Technical Asset (Logo)
+                   <ImageIcon className="w-4 h-4" /> Technical Asset (Identity Logo)
                 </h4>
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                   <div className="relative group shrink-0">
+                   <div className="relative group shrink-0 mx-auto sm:mx-0">
                       <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
                          {form.image ? (
                            <Image src={form.image} alt="" width={64} height={64} className="object-contain" />
                          ) : (
                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                          )}
-                         {(uploadProgress > 0 || isProcessing === 'upload') && (
+                         {uploadProgress > 0 && (
                             <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                               <span className="text-[9px] font-black uppercase tracking-tighter">
-                                 {uploadProgress > 0.1 ? `${Math.round(uploadProgress)}%` : 'Syncing'}
-                               </span>
+                               <span className="text-[9px] font-black">{Math.round(uploadProgress)}%</span>
                             </div>
                          )}
                       </div>
                       <button 
                         onClick={() => logoInputRef.current?.click()}
-                        disabled={isProcessing === 'upload'}
-                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30 disabled:opacity-50"
+                        disabled={uploadProgress > 0}
+                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
                       >
                          <Upload className="w-4 h-4" />
                       </button>
-                      <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                      <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={(e) => handleAssetUpload(e, 'image')} />
                    </div>
-                   <div className="flex-1 space-y-3">
+                   <div className="flex-1 space-y-3 text-center sm:text-left">
                       <p className="text-sm font-black">Digital Asset Propagation</p>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Select a professional PNG or SVG node. Max 10MB clinical limit. Optimized to WebP on upload.
+                         Select a professional brand logo or icon. Max 10MB. Optimized to WebP on upload.
                       </p>
                       <div className="relative pt-2">
                         <LinkIcon className="absolute left-3 top-[calc(50%+4px)] -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
@@ -954,7 +906,9 @@ function CMSArchitectContent() {
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <div className="flex items-center justify-between">
-                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Discovery Optimization (SEO)</h4>
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <SearchCode className="w-4 h-4" /> Discovery Optimization (SEO)
+                   </h4>
                    <div className="flex items-center gap-3 p-2 bg-secondary/10 rounded-xl border border-border/50">
                       <Label htmlFor="robots-index" className="text-[8px] font-black uppercase tracking-widest">Robots Index</Label>
                       <Switch id="robots-index" checked={form.seo.robotsIndex} onCheckedChange={(c) => setForm({...form, seo: {...form.seo, robotsIndex: c}})} />
@@ -965,32 +919,49 @@ function CMSArchitectContent() {
                    <div className="space-y-6">
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Title</Label>
-                         <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} className="h-11 rounded-xl" placeholder="Browser Title Node" />
+                         <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} className="h-11 rounded-xl" placeholder="Registry Browser Title" />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Description</Label>
-                         <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="rounded-xl h-24 text-xs" placeholder="Search snippet narrative..." />
+                         <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="rounded-xl h-32 text-xs" placeholder="Search snippet narrative..." />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Discovery Keywords</Label>
+                         <Input value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} className="h-11 rounded-xl" placeholder="tech, enterprise, saas" />
                       </div>
                    </div>
 
                    <div className="space-y-6">
-                      <div className="relative pt-6">
+                      <div className="space-y-4">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                           <Share2 className="w-3.5 h-3.5" /> Social Identity (OG Image)
+                         </Label>
+                         <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                            <div className="relative w-24 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
+                               {form.seo.ogImage ? (
+                                 <Image src={form.seo.ogImage} alt="" fill className="object-cover" />
+                               ) : (
+                                 <ImageIcon className="w-5 h-5 opacity-20" />
+                               )}
+                               {seoUploadProgress > 0 && (
+                                  <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
+                                     {Math.round(seoUploadProgress)}%
+                                  </div>
+                               )}
+                            </div>
+                            <Button variant="outline" size="sm" onClick={() => seoInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
+                               <Upload className="w-3 h-3 mr-2" /> Select OG Visual
+                            </Button>
+                            <input type="file" ref={seoInputRef} className="hidden" accept="image/*" onChange={(e) => handleAssetUpload(e, 'seo.ogImage')} />
+                         </div>
+                      </div>
+
+                      <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Canonical URL</Label>
                          <div className="relative mt-2">
                             <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
                             <Input value={form.seo.canonicalUrl} onChange={e => setForm({...form, seo: {...form.seo, canonicalUrl: e.target.value}})} className="h-11 rounded-xl pl-10 text-[11px]" placeholder="https://apnwebworks.ca/..." />
                          </div>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Open Graph Image (Social)</Label>
-                         <div className="relative">
-                            <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
-                            <Input value={form.seo.ogImage} onChange={e => setForm({...form, seo: {...form.seo, ogImage: e.target.value}})} className="h-11 rounded-xl pl-10 text-[11px]" placeholder="External or Internal URL" />
-                         </div>
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Discovery Keywords</Label>
-                         <Input value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} className="h-11 rounded-xl" placeholder="keyword1, keyword2, mesh" />
                       </div>
                    </div>
                 </div>
@@ -1000,7 +971,7 @@ function CMSArchitectContent() {
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
-                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Registry Node
              </Button>
           </DialogFooter>
