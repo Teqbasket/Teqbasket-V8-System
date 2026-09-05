@@ -31,7 +31,8 @@ import {
   Trash2,
   History,
   ShieldCheck,
-  Package as PackageIcon
+  Package as PackageIcon,
+  Settings
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
