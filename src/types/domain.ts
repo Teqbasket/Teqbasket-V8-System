@@ -393,8 +393,9 @@ export interface FinancialEntry extends BaseEntity {
   category: string;
   purpose?: string;
   vendor?: string;
-  date: string;
-  paymentMethod?: string;
+  date: string; // yyyy-MM-dd
+  paymentMethod: string; // e.g. 'Stripe', 'Bank Transfer'
+  transactionRef?: string; // e.g. Stripe PaymentIntent ID
   attachments?: FinancialAttachment[];
   type: 'INCOME' | 'EXPENSE';
   status: 'PENDING' | 'APPROVED' | 'REJECTED';

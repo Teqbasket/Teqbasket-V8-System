@@ -44,6 +44,8 @@ export async function createFinancialEntry(data: any) {
       amount: parseFloat(data.amount) || 0,
       taxAmount: parseFloat(data.taxAmount) || 0,
       status: data.status || 'PENDING',
+      transactionRef: data.transactionRef || null,
+      paymentMethod: data.paymentMethod || 'Manual',
       createdBy: actorUid,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -59,7 +61,7 @@ export async function createFinancialEntry(data: any) {
       resource: collection,
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, amount: payload.amount }
+      metadata: { displayId, amount: payload.amount, transactionRef: payload.transactionRef }
     });
 
     return { success: true, id: docRef.id };
@@ -246,11 +248,15 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       displayId,
       invoiceId,
       clientId: invoice.clientId,
+      projectId: invoice.projectId || null,
       amount: invoice.amount,
       taxAmount: invoice.tax,
       status: 'APPROVED',
       category: 'Invoiced Revenue',
       description: `Verified Payment for Invoice ${invoice.displayId}`,
+      transactionRef: paymentIntentId,
+      paymentMethod: 'Stripe',
+      date: format(new Date(), 'yyyy-MM-dd'),
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false

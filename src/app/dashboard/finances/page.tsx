@@ -53,7 +53,8 @@ import {
   TriangleAlert,
   Box,
   RefreshCcw,
-  Tags as TagsIcon
+  Tags as TagsIcon,
+  Hash
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -160,6 +161,7 @@ function FinanceOverview({
     purpose: '',
     vendor: '',
     paymentMethod: 'Bank Transfer', 
+    transactionRef: '',
     projectId: '', 
     clientId: '',
     notes: '', 
@@ -301,8 +303,8 @@ function FinanceOverview({
         setIsDialogOpen(false);
         setForm({
           amount: '', taxAmount: '', type: 'INCOME', category: '', date: format(new Date(), 'yyyy-MM-dd'),
-          description: '', purpose: '', vendor: '', paymentMethod: 'Bank Transfer', projectId: '', 
-          clientId: '', notes: '', attachments: []
+          description: '', purpose: '', vendor: '', paymentMethod: 'Bank Transfer', transactionRef: '', 
+          projectId: '', clientId: '', notes: '', attachments: []
         });
       }
     } finally {
@@ -405,7 +407,8 @@ function FinanceOverview({
         item.category?.toLowerCase().includes(q) || 
         item.displayId?.toLowerCase().includes(q) ||
         item.vendor?.toLowerCase().includes(q) ||
-        item.purpose?.toLowerCase().includes(q)
+        item.purpose?.toLowerCase().includes(q) ||
+        item.transactionRef?.toLowerCase().includes(q)
       );
     }
     return list;
@@ -463,7 +466,7 @@ function FinanceOverview({
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:max-w-3xl">
             <div className="relative flex-1 w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search history..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <Input placeholder="Search ledger by name, ID, or reference..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>
             {activeTab === 'invoices' && (
               <div className="flex gap-2 w-full sm:w-auto">
@@ -485,6 +488,8 @@ function FinanceOverview({
                <TableHeader>
                  <TableRow>
                    <TableHead>Transaction</TableHead>
+                   <TableHead>Reference</TableHead>
+                   <TableHead>Method</TableHead>
                    <TableHead>Amount</TableHead>
                    <TableHead>Status</TableHead>
                    <TableHead className="text-right">Actions</TableHead>
@@ -499,13 +504,19 @@ function FinanceOverview({
                          <p className="text-[9px] font-mono opacity-60 uppercase tracking-widest">{item.displayId}</p>
                        </div>
                      </TableCell>
+                     <TableCell>
+                       <p className="text-[10px] font-mono opacity-60 uppercase truncate max-w-[120px]">{item.transactionRef || '---'}</p>
+                     </TableCell>
+                     <TableCell>
+                       <Badge variant="outline" className="text-[8px] uppercase tracking-widest">{item.paymentMethod}</Badge>
+                     </TableCell>
                      <TableCell className="font-black text-lg text-primary">${item.amount?.toLocaleString()}</TableCell>
                      <TableCell><StatusIndicator status={item.status === 'APPROVED' ? 'success' : 'pending'} label={item.status} /></TableCell>
                      <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button></TableCell>
                    </TableRow>
                  ))}
                  {filteredEntries.length === 0 && (
-                   <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={6} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No income records found</TableCell></TableRow>
                  )}
                </TableBody>
              </Table>
@@ -519,6 +530,7 @@ function FinanceOverview({
                  <TableRow>
                    <TableHead>Expense / Vendor</TableHead>
                    <TableHead>Project</TableHead>
+                   <TableHead>Reference</TableHead>
                    <TableHead>Amount + Tax</TableHead>
                    <TableHead>Status</TableHead>
                    <TableHead className="text-right">Actions</TableHead>
@@ -546,6 +558,9 @@ function FinanceOverview({
                         )}
                      </TableCell>
                      <TableCell>
+                       <p className="text-[10px] font-mono opacity-60 uppercase truncate max-w-[100px]">{item.transactionRef || '---'}</p>
+                     </TableCell>
+                     <TableCell>
                         <p className="font-black text-sm text-destructive">${item.amount?.toLocaleString()}</p>
                         <p className="text-[9px] font-black uppercase opacity-60 mt-0.5">Tax: ${item.taxAmount?.toLocaleString()}</p>
                      </TableCell>
@@ -554,7 +569,7 @@ function FinanceOverview({
                    </TableRow>
                  ))}
                  {filteredEntries.length === 0 && (
-                   <TableRow><TableCell colSpan={5} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No expense records found</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={6} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No expense records found</TableCell></TableRow>
                  )}
                </TableBody>
              </Table>
@@ -904,6 +919,30 @@ function FinanceOverview({
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Method</Label>
+                   <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
+                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                         <SelectItem value="Corporate Card">Corporate Card</SelectItem>
+                         <SelectItem value="Stripe">Stripe</SelectItem>
+                         <SelectItem value="Direct Debit">Direct Debit</SelectItem>
+                         <SelectItem value="Cash">Cash</SelectItem>
+                         <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Transaction Reference</Label>
+                   <div className="relative">
+                      <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                      <Input placeholder="e.g. pi_3M..." value={form.transactionRef} onChange={e => setForm({...form, transactionRef: e.target.value})} className="h-12 rounded-2xl pl-10 font-mono text-xs" />
+                   </div>
+                </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
                    <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
                       <SelectTrigger className="h-12 rounded-2xl">
@@ -919,22 +958,6 @@ function FinanceOverview({
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Method</Label>
-                   <Select value={form.paymentMethod} onValueChange={v => setForm({...form, paymentMethod: v})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                         <SelectItem value="Corporate Card">Corporate Card</SelectItem>
-                         <SelectItem value="Direct Debit">Direct Debit</SelectItem>
-                         <SelectItem value="Stripe">Stripe</SelectItem>
-                         <SelectItem value="Cash">Cash</SelectItem>
-                      </SelectContent>
-                   </Select>
-                </div>
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client (Optional)</Label>
                    <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
@@ -944,6 +967,9 @@ function FinanceOverview({
                       </SelectContent>
                    </Select>
                 </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Optional)</Label>
                    <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
@@ -954,13 +980,12 @@ function FinanceOverview({
                       </SelectContent>
                    </Select>
                 </div>
-             </div>
-
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor / Description</Label>
-                <div className="relative">
-                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-                   <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Vendor / Source</Label>
+                   <div className="relative">
+                      <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                      <Input placeholder="e.g. AWS, Adobe, Contractor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} className="h-12 rounded-2xl pl-12" />
+                   </div>
                 </div>
              </div>
 
