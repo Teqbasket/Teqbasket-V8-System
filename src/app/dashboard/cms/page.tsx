@@ -98,6 +98,8 @@ const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: str
   { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Financial transaction and gateway orchestration.' },
 ];
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
+
 function CMSArchitectContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -108,6 +110,7 @@ function CMSArchitectContent() {
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -200,14 +203,9 @@ function CMSArchitectContent() {
     setIsDialogOpen(true);
   };
 
-  /**
-   * High-Fidelity Auto-Slug Logic
-   * Derives a clinical URL-friendly slug from the provided title node.
-   */
   const handleTitleChange = (val: string) => {
     setForm(prev => {
       const next = { ...prev, title: val };
-      // Auto-slug only for new nodes to prevent accidental path shifts
       if (!selectedNode) {
         next.slug = val
           .toLowerCase()
@@ -224,22 +222,38 @@ function CMSArchitectContent() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    if (file.size > MAX_FILE_SIZE) {
+      toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Technical asset exceeds 10MB ceiling.' });
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      toast({ variant: 'destructive', title: 'Type Violation', description: 'Resource must be an image node.' });
+      return;
+    }
+
     setIsProcessing('upload');
-    const storagePath = `cms/logos/${Date.now()}_${file.name}`;
+    setUploadProgress(0);
+    
+    const storagePath = `cms/logos/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}`;
     const storageRef = ref(storage, storagePath);
     const uploadTask = uploadBytesResumable(storageRef, file);
 
     uploadTask.on('state_changed', 
-      () => {},
+      (snapshot) => {
+        setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+      },
       (error) => {
         toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
         setIsProcessing(null);
+        setUploadProgress(0);
       },
       async () => {
         const url = await getDownloadURL(uploadTask.snapshot.ref);
         setForm(prev => ({ ...prev, image: url }));
         setIsProcessing(null);
-        toast({ title: "Logo Synchronized" });
+        setUploadProgress(0);
+        toast({ title: "Resource Synchronized", description: "Technical asset moved to storage mesh." });
       }
     );
   };
@@ -601,30 +615,37 @@ function CMSArchitectContent() {
                 </h4>
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group shrink-0">
-                      <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner">
+                      <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
                          {form.image ? (
                            <Image src={form.image} alt="" width={64} height={64} className="object-contain" />
                          ) : (
                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                          )}
+                         {uploadProgress > 0 && (
+                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                               <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                            </div>
+                         )}
                       </div>
                       <button 
                         onClick={() => logoInputRef.current?.click()}
-                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"
+                        disabled={isProcessing === 'upload'}
+                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30 disabled:opacity-50"
                       >
                          <Upload className="w-4 h-4" />
                       </button>
                       <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                    </div>
                    <div className="flex-1 space-y-3">
-                      <p className="text-sm font-black">Tool/System Logo</p>
+                      <p className="text-sm font-black">Digital Asset Propagation</p>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Upload a vector or high-resolution PNG node for this technical asset. 
+                         Select a professional PNG or SVG node. High-density icons preferred. Max 10MB clinical limit.
                       </p>
                       <div className="relative pt-2">
                         <LinkIcon className="absolute left-3 top-[calc(50%+4px)] -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
                         <Input 
-                          placeholder="Or paste external URL..." 
+                          placeholder="Or paste authoritative URL..." 
                           value={form.image} 
                           onChange={e => setForm(prev => ({ ...prev, image: e.target.value }))} 
                           className="h-10 text-[10px] pl-9"
