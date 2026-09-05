@@ -492,10 +492,9 @@ function CMSArchitectContent() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Identity Node</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-center">Order</TableHead>
+                        <TableHead>Identity Node (Name)</TableHead>
+                        <TableHead>Category / Domain</TableHead>
+                        <TableHead>Lifecycle Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -516,13 +515,15 @@ function CMSArchitectContent() {
                              </div>
                           </TableCell>
                           <TableCell>
-                             <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black">{node.category}</Badge>
+                             <div className="flex flex-col gap-1">
+                               <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black w-fit">{node.category}</Badge>
+                               {node.toolCategory && (
+                                 <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
+                               )}
+                             </div>
                           </TableCell>
                           <TableCell>
                              <StatusIndicator status={node.status} label={node.status} />
-                          </TableCell>
-                          <TableCell className="text-center">
-                             <span className="text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
                           </TableCell>
                           <TableCell className="text-right">
                              <div className="flex justify-end gap-2">
