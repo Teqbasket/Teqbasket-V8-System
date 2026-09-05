@@ -22,7 +22,10 @@ import {
   Maximize2,
   Settings2,
   Trash2,
-  Clock
+  Clock,
+  Layout,
+  Terminal,
+  Layers
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs';
@@ -48,9 +51,14 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { db } from '@/core/firebase/client';
+import { orderBy, limit } from 'firebase/firestore';
 
+/**
+ * APN Node Architect - SCOPED CSS EDITION v2.0
+ * 
+ * High-fidelity architectural workspace featuring side-by-side HTML/CSS editors.
+ * Orchestrates an isolated projection mesh for clinical block engineering.
+ */
 export default function NodeArchitectEditor() {
   const { id } = useParams();
   const router = useRouter();
@@ -60,14 +68,15 @@ export default function NodeArchitectEditor() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeLang, setActiveLang] = useState<'html' | 'css'>('html');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [layoutMode, setLayoutMode] = useState<'tabs' | 'split'>('split');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
 
   const { data: node, loading: nodeLoading } = useDocMesh<any>('managed_content', id as string);
   
-  // Custom query for history sub-collection
-  const [history, setHistory] = useState<any[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
+  // Real-time synchronization of history
+  const historyConstraints = useMemo(() => [orderBy('createdAt', 'desc'), limit(10)], []);
+  const { data: historyNodes } = useQueryMesh<any>(`managed_content/${id}/history`, historyConstraints);
 
   const [body, setBody] = useState({ html: '', css: '' });
 
@@ -80,23 +89,11 @@ export default function NodeArchitectEditor() {
     }
   }, [node]);
 
-  const loadHistory = async () => {
-    setLoadingHistory(true);
-    // Standard useQueryMesh doesn't handle sub-collections as easily without modification
-    // We'll simulate it for now or assume sub-collection query works if path is defined
-    setIsHistoryOpen(true);
-    setLoadingHistory(false);
-  };
-
-  // Real-time synchronization of history
-  const historyConstraints = useMemo(() => [orderBy('createdAt', 'desc'), limit(10)], []);
-  const { data: historyNodes } = useQueryMesh<any>(`managed_content/${id}/history`, historyConstraints);
-
   const handleSaveDraft = async () => {
     if (!user || !id) return;
     setIsProcessing(true);
     try {
-      const result = await saveContentVersion(id as string, body, 'Architectural Snapshot');
+      const result = await saveContentVersion(id as string, body, 'Architectural Calibration');
       if (result.success) {
         toast({ title: "Node Synchronized", description: "Snapshot archived in history mesh." });
       }
@@ -121,15 +118,30 @@ export default function NodeArchitectEditor() {
 
   const previewContent = useMemo(() => {
     return `
+      <!DOCTYPE html>
       <html>
         <head>
           <style>
-            body { margin: 0; padding: 20px; font-family: sans-serif; color: #111; background: #fff; }
+            body { 
+              margin: 0; 
+              padding: 0; 
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+              color: #1a1a1a; 
+              background: #ffffff; 
+            }
+            /* SYSTEM SCOPING CONTAINER */
+            #apn-node-container {
+              min-height: 100vh;
+              padding: 40px;
+              box-sizing: border-box;
+            }
             ${body.css}
           </style>
         </head>
         <body>
-          ${body.html}
+          <div id="apn-node-container">
+            ${body.html}
+          </div>
         </body>
       </html>
     `;
@@ -154,18 +166,41 @@ export default function NodeArchitectEditor() {
            </button>
            <div className="space-y-1">
               <div className="flex items-center gap-3">
-                 <h1 className="text-2xl font-black tracking-tight">{node?.title}</h1>
-                 <Badge variant="outline" className="font-mono text-[8px] opacity-60">/{node?.slug}</Badge>
+                 <h1 className="text-2xl font-black tracking-tight uppercase leading-none">{node?.title}</h1>
+                 <Badge variant="outline" className="font-mono text-[8px] opacity-60 bg-secondary/5 border-border/50 uppercase">{node?.displayId}</Badge>
               </div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">Node Architect • {node?.category}</p>
+              <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest text-primary/60">
+                 <span className="flex items-center gap-1.5"><Terminal className="w-3 h-3" /> Node Architect</span>
+                 <span>•</span>
+                 <span>{node?.category} Payload</span>
+              </div>
            </div>
         </div>
 
         <div className="flex items-center gap-3">
+           <div className="bg-secondary/20 p-1 rounded-2xl border border-border/50 flex items-center gap-1 mr-4">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setLayoutMode('tabs')}
+                className={cn("rounded-xl h-9 text-[9px] font-black uppercase", layoutMode === 'tabs' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
+              >
+                <Layers className="w-3.5 h-3.5 mr-2" /> Tabs
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setLayoutMode('split')}
+                className={cn("rounded-xl h-9 text-[9px] font-black uppercase", layoutMode === 'split' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
+              >
+                <Split className="w-3.5 h-3.5 mr-2" /> Split
+              </Button>
+           </div>
+           
            <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
               <History className="w-4 h-4" /> Version Ledger
            </Button>
-           <Button onClick={handleSaveDraft} disabled={isProcessing} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl px-8 bg-primary">
+           <Button onClick={handleSaveDraft} disabled={isProcessing} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl px-10 bg-primary">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Stabilize Draft
            </Button>
@@ -173,10 +208,13 @@ export default function NodeArchitectEditor() {
       </div>
 
       {/* 2. Main Architectural Mesh */}
-      <div className="flex-1 flex gap-6 overflow-hidden min-h-0">
+      <div className="flex-1 flex flex-col xl:flex-row gap-6 overflow-hidden min-h-0">
          
-         {/* Left: Code Orchestrator */}
-         <Card className="flex-1 border-none glass-card flex flex-col overflow-hidden">
+         {/* Left: Code Orchestrator Mesh */}
+         <Card className={cn(
+           "border-none glass-card flex flex-col overflow-hidden transition-all duration-500",
+           layoutMode === 'split' ? "flex-1" : "flex-[0.6]"
+         )}>
             <CardHeader className="p-0 border-b border-border/30 bg-secondary/5">
                <Tabs value={activeLang} onValueChange={(v: any) => setActiveLang(v)} className="w-full">
                   <TabsList className="bg-transparent h-14 p-0 px-6 gap-8">
@@ -184,35 +222,72 @@ export default function NodeArchitectEditor() {
                         <FileCode className="w-4 h-4" /> HTML Payload
                      </TabsTrigger>
                      <TabsTrigger value="css" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        <Sparkles className="w-4 h-4" /> CSS Styling
+                        <Sparkles className="w-4 h-4" /> Scoped CSS
                      </TabsTrigger>
                   </TabsList>
                </Tabs>
             </CardHeader>
-            <CardContent className="flex-1 p-0 relative overflow-auto custom-scrollbar bg-gray-950">
-               <Editor
-                 value={activeLang === 'html' ? body.html : body.css}
-                 onValueChange={code => setBody(prev => ({ ...prev, [activeLang]: code }))}
-                 highlight={code => highlight(code, activeLang === 'html' ? languages.markup : languages.css, activeLang)}
-                 padding={40}
-                 className="font-mono text-sm leading-relaxed text-gray-100 min-h-full"
-                 textareaClassName="focus:outline-none"
-               />
-               <div className="absolute top-4 right-8 opacity-20 pointer-events-none text-[8px] font-black uppercase tracking-[0.4em] text-white">
-                  {activeLang} Mesh
-               </div>
+            
+            <CardContent className="flex-1 p-0 relative overflow-hidden flex flex-col bg-gray-950">
+               {layoutMode === 'split' ? (
+                 <div className="flex-1 grid grid-cols-2 divide-x divide-white/10 overflow-hidden">
+                    <div className="flex flex-col h-full overflow-auto custom-scrollbar">
+                       <div className="p-4 bg-white/5 border-b border-white/5 flex items-center justify-between sticky top-0 z-10 backdrop-blur-md">
+                          <span className="text-[8px] font-black uppercase tracking-[0.3em] text-white/40">HTML Mesh</span>
+                          <FileCode className="w-3 h-3 text-white/20" />
+                       </div>
+                       <Editor
+                          value={body.html}
+                          onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
+                          highlight={code => highlight(code, languages.markup, 'markup')}
+                          padding={30}
+                          className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
+                          textareaClassName="focus:outline-none"
+                       />
+                    </div>
+                    <div className="flex flex-col h-full overflow-auto custom-scrollbar">
+                       <div className="p-4 bg-white/5 border-b border-white/5 flex items-center justify-between sticky top-0 z-10 backdrop-blur-md">
+                          <span className="text-[8px] font-black uppercase tracking-[0.3em] text-white/40">CSS Scoped Mesh</span>
+                          <Sparkles className="w-3 h-3 text-white/20" />
+                       </div>
+                       <Editor
+                          value={body.css}
+                          onValueChange={code => setBody(prev => ({ ...prev, css: code }))}
+                          highlight={code => highlight(code, languages.css, 'css')}
+                          padding={30}
+                          className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
+                          textareaClassName="focus:outline-none"
+                       />
+                    </div>
+                 </div>
+               ) : (
+                 <div className="flex-1 overflow-auto custom-scrollbar relative">
+                    <Editor
+                      value={activeLang === 'html' ? body.html : body.css}
+                      onValueChange={code => setBody(prev => ({ ...prev, [activeLang]: code }))}
+                      highlight={code => highlight(code, activeLang === 'html' ? languages.markup : languages.css, activeLang)}
+                      padding={40}
+                      className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
+                      textareaClassName="focus:outline-none"
+                    />
+                    <div className="absolute top-4 right-8 opacity-20 pointer-events-none text-[8px] font-black uppercase tracking-[0.4em] text-white">
+                       {activeLang} Mesh
+                    </div>
+                 </div>
+               )}
             </CardContent>
          </Card>
 
-         {/* Right: Real-time Projection */}
+         {/* Right: Real-time Projection Mesh */}
          <Card className={cn(
-           "flex-1 border-none glass-card flex flex-col overflow-hidden transition-all duration-500",
-           isFullscreenPreview ? "fixed inset-12 z-[100]" : ""
+           "border-none glass-card flex flex-col overflow-hidden transition-all duration-500",
+           layoutMode === 'split' ? "flex-1" : "flex-[0.4]",
+           isFullscreenPreview ? "fixed inset-8 z-[200] shadow-[0_0_100px_rgba(0,0,0,0.4)]" : ""
          )}>
             <CardHeader className="p-4 border-b border-border/30 flex flex-row items-center justify-between bg-secondary/5">
                <div className="flex items-center gap-4">
                   <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                     <Eye className="w-4 h-4" /> Projection
+                     <Eye className="w-4 h-4" /> Live Projection
                   </h3>
                   <div className="h-4 w-[1px] bg-border/50 mx-1" />
                   <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
@@ -236,10 +311,10 @@ export default function NodeArchitectEditor() {
                   </Button>
                </div>
             </CardHeader>
-            <CardContent className="flex-1 p-0 flex flex-col bg-slate-200/50 relative overflow-hidden">
+            <CardContent className="flex-1 p-0 flex flex-col bg-slate-200/50 dark:bg-slate-900/50 relative overflow-hidden">
                <div className={cn(
                  "flex-1 transition-all duration-700 mx-auto bg-white shadow-2xl overflow-hidden",
-                 previewDevice === 'desktop' ? "w-full" : "w-[375px] my-12 rounded-[3.5rem] border-[14px] border-gray-900 h-[700px] overflow-hidden"
+                 previewDevice === 'desktop' ? "w-full" : "w-[375px] my-12 rounded-[3.5rem] border-[14px] border-gray-900 h-[700px]"
                )}>
                   <iframe 
                     className="w-full h-full border-none"
@@ -249,7 +324,7 @@ export default function NodeArchitectEditor() {
                   />
                </div>
                <div className="p-4 bg-background/80 backdrop-blur-md border-t border-border/30 text-center">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Technical Preview Mesh • Sandboxed Node</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Technical Preview Mesh • Scoped CSS Active • Sandboxed Node</p>
                </div>
             </CardContent>
          </Card>
@@ -280,7 +355,7 @@ export default function NodeArchitectEditor() {
                           <FileCode className="w-5 h-5 text-primary" />
                        </div>
                        <div>
-                          <p className="font-bold text-sm leading-tight">{h.changeNote || 'Architectural Update'}</p>
+                          <p className="font-bold text-sm leading-tight">{h.changeNote || 'Architectural Calibration'}</p>
                           <div className="flex items-center gap-3 mt-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
                              <span>{h.authorEmail}</span>
                              <span>•</span>
@@ -297,7 +372,7 @@ export default function NodeArchitectEditor() {
           </div>
 
           <DialogFooter>
-             <Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full">Close Ledger</Button>
+             <Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full rounded-xl h-12 font-black uppercase text-[10px] tracking-widest">Close Ledger</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
