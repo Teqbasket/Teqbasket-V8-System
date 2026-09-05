@@ -54,7 +54,7 @@ import { updateProjectOnboardingChecklist } from '@/app/actions/project-manageme
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Onboarding Command Center - LINKED DISCOVERY v2.1
+ * APN Onboarding Command Center - LINKED DISCOVERY v2.2
  * Orchestrates initial client engagement with identity-bound persistent checklists.
  */
 
@@ -211,6 +211,14 @@ export default function OnboardingHub() {
             const clientNode = clients.find(c => c.id === project.clientId);
             const checklist = project.onboardingChecklist || {};
             const completedCount = Object.values(checklist).filter(v => v === 'COMPLETED').length;
+            const progressValue = Math.round((completedCount / ONBOARDING_NODES.length) * 100);
+            
+            const pendingNodes = ONBOARDING_NODES
+              .filter(node => checklist[node.id] !== 'COMPLETED')
+              .map(node => node.label.split(' ')[0]);
+            const statusSummary = pendingNodes.length === 0 
+              ? 'Mission Readiness Verified' 
+              : `Awaiting: ${pendingNodes.join(', ')}`;
             
             return (
               <Card key={project.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden">
@@ -220,22 +228,31 @@ export default function OnboardingHub() {
                       <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform duration-500 shadow-inner">
                          <Building2 className="w-8 h-8 text-primary" />
                       </div>
-                      <div className="space-y-2 min-w-0">
+                      <div className="space-y-3 min-w-0 flex-1">
                         <div className="flex items-center gap-3">
                            <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{project.title}</h3>
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                            <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Resolving Entity...'}</span>
-                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Initialized: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
-                           <span className={cn(
-                             "flex items-center gap-2 font-black",
-                             completedCount === ONBOARDING_NODES.length ? "text-green-500" : "text-primary"
-                           )}>
-                             <ShieldCheck className="w-3.5 h-3.5" /> {completedCount}/{ONBOARDING_NODES.length} Nodes Stabilized
-                           </span>
+                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Progress Telemetry Node */}
+                    <div className="w-full lg:w-72 space-y-3 shrink-0 px-8 border-x border-border/10 hidden xl:block">
+                        <div className="flex justify-between items-end mb-1">
+                            <span className="text-[10px] font-black uppercase text-primary tracking-widest">Discovery Progress</span>
+                            <span className="text-xl font-black tracking-tighter text-foreground">{progressValue}%</span>
+                        </div>
+                        <Progress value={progressValue} className="h-1.5 bg-primary/10" />
+                        <p className={cn(
+                          "text-[9px] font-bold uppercase tracking-widest truncate transition-colors duration-500",
+                          progressValue === 100 ? "text-green-500" : "text-muted-foreground"
+                        )}>
+                           {statusSummary}
+                        </p>
                     </div>
 
                     <div className="flex items-center gap-6">
@@ -249,7 +266,7 @@ export default function OnboardingHub() {
                        </Button>
                        <Link href={`/dashboard/projects/${project.id}`}>
                           <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                             Launch Project <ArrowUpRight className="w-4 h-4" />
+                             Launch Project <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </div>
@@ -282,6 +299,29 @@ export default function OnboardingHub() {
               </header>
 
               <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
+                 {/* Detail Progress HUD */}
+                 <div className="p-8 bg-background border border-border/50 rounded-[2.5rem] shadow-2xl flex items-center justify-between gap-12">
+                    <div className="flex-1 space-y-4">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                                <Activity className="w-4 h-4" /> Readiness Level
+                            </h3>
+                            <span className="text-2xl font-black tracking-tighter text-primary">
+                                {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100)}%
+                            </span>
+                        </div>
+                        <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100} className="h-2" />
+                    </div>
+                    <div className="text-right shrink-0">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Status Summary</p>
+                        <Badge variant="outline" className="font-black uppercase tracking-widest bg-secondary/10">
+                            {Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length === ONBOARDING_NODES.length 
+                                ? 'Stabilized' 
+                                : 'Synchronizing'}
+                        </Badge>
+                    </div>
+                 </div>
+
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
