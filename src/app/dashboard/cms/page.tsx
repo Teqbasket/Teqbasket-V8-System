@@ -33,7 +33,6 @@ import {
   FilePlus2,
   GraduationCap,
   Layers,
-  ClipboardList,
   Move,
   Package as PackageIcon,
   ChevronRight,
@@ -62,7 +61,12 @@ import {
   Monitor,
   LayoutDashboard,
   Paintbrush,
-  AtSign
+  AtSign,
+  ListTodo,
+  Quote,
+  Activity,
+  HelpCircle,
+  Link2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -178,7 +182,18 @@ function CMSArchitectContent() {
       subtitle: '',
       ctaLabel: '',
       ctaLink: '',
-      assignedPages: [] as string[]
+      assignedPages: [] as string[],
+      // Preset Specific Fields
+      heading: '',
+      subheading: '',
+      primaryCtaLabel: '',
+      primaryCtaLink: '',
+      secondaryCtaLabel: '',
+      secondaryCtaLink: '',
+      buttonText: '',
+      buttonUrl: '',
+      content: '',
+      items: [] as any[] // Repeatable items for Features, Stats, FAQ, Logos, Testimonials
     } as any
   });
 
@@ -189,10 +204,7 @@ function CMSArchitectContent() {
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
-  
-  // Real-time synchronization of Layout Templates
   const { data: layoutTemplates } = useQueryMesh<ManagedContentNode>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE'), where('status', '==', 'published')]);
-
   const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')]);
 
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
@@ -215,7 +227,6 @@ function CMSArchitectContent() {
     customCanvasCode: ''
   });
 
-  // Extract variables from HTML/CSS
   const extractedVariables = useMemo(() => {
     if (!form.metadata.templateId) return [];
     const template = layoutTemplates.find(t => t.id === form.metadata.templateId);
@@ -288,7 +299,17 @@ function CMSArchitectContent() {
           subtitle: node.metadata?.subtitle || '',
           ctaLabel: node.metadata?.ctaLabel || '',
           ctaLink: node.metadata?.ctaLink || '',
-          assignedPages: node.metadata?.assignedPages || []
+          assignedPages: node.metadata?.assignedPages || [],
+          heading: node.metadata?.heading || '',
+          subheading: node.metadata?.subheading || '',
+          primaryCtaLabel: node.metadata?.primaryCtaLabel || '',
+          primaryCtaLink: node.metadata?.primaryCtaLink || '',
+          secondaryCtaLabel: node.metadata?.secondaryCtaLabel || '',
+          secondaryCtaLink: node.metadata?.secondaryCtaLink || '',
+          buttonText: node.metadata?.buttonText || '',
+          buttonUrl: node.metadata?.buttonUrl || '',
+          content: node.metadata?.content || '',
+          items: node.metadata?.items || []
         } as any
       });
     } else {
@@ -314,7 +335,17 @@ function CMSArchitectContent() {
           subtitle: '',
           ctaLabel: '',
           ctaLink: '',
-          assignedPages: []
+          assignedPages: [],
+          heading: '',
+          subheading: '',
+          primaryCtaLabel: '',
+          primaryCtaLink: '',
+          secondaryCtaLabel: '',
+          secondaryCtaLink: '',
+          buttonText: '',
+          buttonUrl: '',
+          content: '',
+          items: []
         } as any
       });
     }
@@ -479,6 +510,37 @@ function CMSArchitectContent() {
     setForm(prev => ({
       ...prev,
       metadata: { ...prev.metadata, features: prev.metadata.features.filter((_: any, i: number) => i !== idx) }
+    }));
+  };
+
+  const addBlockItem = () => {
+    const type = form.metadata.blockType;
+    let newItem = {};
+    if (type === 'FEATURES') newItem = { icon: 'Zap', label: '', description: '' };
+    if (type === 'STATS') newItem = { value: '', label: '', icon: 'TrendingUp' };
+    if (type === 'FAQ') newItem = { question: '', answer: '' };
+    if (type === 'LOGO_STRIP') newItem = { logo: '', name: '', url: '' };
+    if (type === 'TESTIMONIAL') newItem = { name: '', role: '', content: '', image: '', rating: 5 };
+
+    setForm(prev => ({
+      ...prev,
+      metadata: { ...prev.metadata, items: [...(prev.metadata.items || []), newItem] }
+    }));
+  };
+
+  const updateBlockItem = (idx: number, updates: any) => {
+    const nextItems = [...(form.metadata.items || [])];
+    nextItems[idx] = { ...nextItems[idx], ...updates };
+    setForm(prev => ({
+      ...prev,
+      metadata: { ...prev.metadata, items: nextItems }
+    }));
+  };
+
+  const removeBlockItem = (idx: number) => {
+    setForm(prev => ({
+      ...prev,
+      metadata: { ...prev.metadata, items: prev.metadata.items.filter((_: any, i: number) => i !== idx) }
     }));
   };
 
@@ -904,6 +966,206 @@ function CMSArchitectContent() {
                 </div>
              </div>
 
+             {/* BLOCK SPECIFIC CONFIGURATION MESH */}
+             {form.category === 'BLOCK' && (
+               <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <LayoutTemplate className="w-4 h-4" /> Block Architectural Meta
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Type Protocol</Label>
+                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: { ...form.metadata, blockType: v, items: [] }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {BLOCK_TYPES.map(type => <SelectItem key={type.value} value={type.value}>{type.label.toUpperCase()}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+
+                  {/* DYNAMIC FIELD ORCHESTRATION BY BLOCK TYPE */}
+                  <div className="grid grid-cols-1 gap-6 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                    {/* HERO TYPE FIELDS */}
+                    {form.metadata.blockType === 'HERO' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in-up">
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Heading</Label>
+                          <Input value={form.metadata.heading} onChange={e => setForm({...form, metadata: { ...form.metadata, heading: e.target.value }})} placeholder="Main Arrival Title" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Subheading</Label>
+                          <Input value={form.metadata.subheading} onChange={e => setForm({...form, metadata: { ...form.metadata, subheading: e.target.value }})} placeholder="Supporting Narrative" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Primary CTA Label</Label>
+                          <Input value={form.metadata.primaryCtaLabel} onChange={e => setForm({...form, metadata: { ...form.metadata, primaryCtaLabel: e.target.value }})} placeholder="Initialize" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Primary CTA Link</Label>
+                          <Input value={form.metadata.primaryCtaLink} onChange={e => setForm({...form, metadata: { ...form.metadata, primaryCtaLink: e.target.value }})} placeholder="/dashboard" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Secondary CTA Label</Label>
+                          <Input value={form.metadata.secondaryCtaLabel} onChange={e => setForm({...form, metadata: { ...form.metadata, secondaryCtaLabel: e.target.value }})} placeholder="Learn More" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Secondary CTA Link</Label>
+                          <Input value={form.metadata.secondaryCtaLink} onChange={e => setForm({...form, metadata: { ...form.metadata, secondaryCtaLink: e.target.value }})} placeholder="/about" />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* CTA TYPE FIELDS */}
+                    {form.metadata.blockType === 'CTA' && (
+                      <div className="grid grid-cols-1 gap-6 animate-fade-in-up">
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Heading</Label>
+                          <Input value={form.metadata.heading} onChange={e => setForm({...form, metadata: { ...form.metadata, heading: e.target.value }})} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Button Text</Label>
+                          <Input value={form.metadata.buttonText} onChange={e => setForm({...form, metadata: { ...form.metadata, buttonText: e.target.value }})} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Button URL</Label>
+                          <Input value={form.metadata.buttonUrl} onChange={e => setForm({...form, metadata: { ...form.metadata, buttonUrl: e.target.value }})} />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* TEXT CONTENT FIELDS */}
+                    {form.metadata.blockType === 'TEXT_CONTENT' && (
+                      <div className="space-y-6 animate-fade-in-up">
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">Title Node</Label>
+                          <Input value={form.metadata.heading} onChange={e => setForm({...form, metadata: { ...form.metadata, heading: e.target.value }})} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[9px] font-black uppercase opacity-60">HTML Content Mesh</Label>
+                          <Textarea value={form.metadata.content} onChange={e => setForm({...form, metadata: { ...form.metadata, content: e.target.value }})} className="min-h-[200px]" />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* REPEATABLE ITEMS (FEATURES, STATS, FAQ, LOGOS, TESTIMONIALS) */}
+                    {['FEATURES', 'STATS', 'FAQ', 'LOGO_STRIP', 'TESTIMONIAL'].includes(form.metadata.blockType) && (
+                      <div className="space-y-8 animate-fade-in-up">
+                        <div className="flex justify-between items-center px-1">
+                          <h5 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                            {form.metadata.blockType === 'FEATURES' && <ListTodo className="w-3.5 h-3.5" />}
+                            {form.metadata.blockType === 'STATS' && <BarChart3 className="w-3.5 h-3.5" />}
+                            {form.metadata.blockType === 'FAQ' && <HelpCircle className="w-3.5 h-3.5" />}
+                            {form.metadata.blockType === 'LOGO_STRIP' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                            {form.metadata.blockType === 'TESTIMONIAL' && <Quote className="w-3.5 h-3.5" />}
+                            Registry Items
+                          </h5>
+                          <Button variant="ghost" size="sm" onClick={addBlockItem} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                             <PlusCircle className="w-3 h-3" /> Add Item
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-4">
+                           {form.metadata.items?.map((item: any, idx: number) => (
+                             <Card key={idx} className="p-6 bg-background/50 border-border/50 relative group/item">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => removeBlockItem(idx)}
+                                  className="absolute -top-2 -right-2 h-7 w-7 rounded-full bg-background border border-border shadow-md opacity-0 group-hover/item:opacity-100 transition-opacity text-destructive"
+                                >
+                                   <X className="w-3 h-3" />
+                                </Button>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                   {form.metadata.blockType === 'FEATURES' && (
+                                     <>
+                                       <Input placeholder="Icon Name (Lucide)" value={item.icon} onChange={e => updateBlockItem(idx, { icon: e.target.value })} className="h-10 text-xs" />
+                                       <Input placeholder="Label" value={item.label} onChange={e => updateBlockItem(idx, { label: e.target.value })} className="h-10 text-xs" />
+                                       <Textarea placeholder="Description" value={item.description} onChange={e => updateBlockItem(idx, { description: e.target.value })} className="col-span-2 min-h-[60px] text-xs" />
+                                     </>
+                                   )}
+                                   {form.metadata.blockType === 'STATS' && (
+                                     <>
+                                       <Input placeholder="Value (e.g. 100+)" value={item.value} onChange={e => updateBlockItem(idx, { value: e.target.value })} className="h-10 text-xs font-black" />
+                                       <Input placeholder="Label" value={item.label} onChange={e => updateBlockItem(idx, { label: e.target.value })} className="h-10 text-xs" />
+                                     </>
+                                   )}
+                                   {form.metadata.blockType === 'FAQ' && (
+                                     <>
+                                       <Input placeholder="Question" value={item.question} onChange={e => updateBlockItem(idx, { question: e.target.value })} className="col-span-2 h-10 text-xs font-bold" />
+                                       <Textarea placeholder="Answer" value={item.answer} onChange={e => updateBlockItem(idx, { answer: e.target.value })} className="col-span-2 min-h-[60px] text-xs" />
+                                     </>
+                                   )}
+                                   {form.metadata.blockType === 'LOGO_STRIP' && (
+                                     <>
+                                       <Input placeholder="Partner Name" value={item.name} onChange={e => updateBlockItem(idx, { name: e.target.value })} className="h-10 text-xs" />
+                                       <Input placeholder="Logo URL" value={item.logo} onChange={e => updateBlockItem(idx, { logo: e.target.value })} className="h-10 text-xs" />
+                                       <Input placeholder="Optional URL" value={item.url} onChange={e => updateBlockItem(idx, { url: e.target.value })} className="col-span-2 h-10 text-xs" />
+                                     </>
+                                   )}
+                                   {form.metadata.blockType === 'TESTIMONIAL' && (
+                                     <>
+                                       <Input placeholder="Client Name" value={item.name} onChange={e => updateBlockItem(idx, { name: e.target.value })} className="h-10 text-xs font-bold" />
+                                       <Input placeholder="Company / Role" value={item.role} onChange={e => updateBlockItem(idx, { role: e.target.value })} className="h-10 text-xs" />
+                                       <Textarea placeholder="Testimonial Body" value={item.content} onChange={e => updateBlockItem(idx, { content: e.target.value })} className="col-span-2 min-h-[80px] text-xs" />
+                                       <div className="flex items-center gap-4 col-span-2">
+                                          <div className="space-y-1 flex-1">
+                                            <Label className="text-[8px] font-black uppercase opacity-40">Rating (1-5)</Label>
+                                            <Input type="number" min={1} max={5} value={item.rating} onChange={e => updateBlockItem(idx, { rating: parseInt(e.target.value) })} className="h-8 text-xs" />
+                                          </div>
+                                          <div className="space-y-1 flex-1">
+                                            <Label className="text-[8px] font-black uppercase opacity-40">Image URL</Label>
+                                            <Input value={item.image} onChange={e => updateBlockItem(idx, { image: e.target.value })} className="h-8 text-xs" />
+                                          </div>
+                                       </div>
+                                     </>
+                                   )}
+                                </div>
+                             </Card>
+                           ))}
+                           {(!form.metadata.items || form.metadata.items.length === 0) && (
+                             <p className="text-center py-6 text-[10px] font-black uppercase text-muted-foreground opacity-40 border-2 border-dashed border-border/40 rounded-2xl">Awaiting Node Ingestion</p>
+                           )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* GLOBAL PAGE ASSIGNMENT MESH */}
+                  <div className="space-y-6 pt-6 border-t border-border/10">
+                     <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                        <Globe className="w-4 h-4" /> Global Page Propagation
+                     </h4>
+                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {PAGE_NODES.map((page) => (
+                           <div 
+                             key={page.id} 
+                             onClick={() => togglePageAssignment(page.id)}
+                             className={cn(
+                               "flex items-center gap-4 p-4 rounded-2xl border-2 transition-all duration-300 cursor-pointer group",
+                               form.metadata.assignedPages?.includes(page.id) 
+                                ? "bg-primary/5 border-primary shadow-lg" 
+                                : "bg-secondary/5 border-transparent hover:border-primary/20"
+                             )}
+                           >
+                              <div className={cn(
+                                "w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110",
+                                form.metadata.assignedPages?.includes(page.id) ? "bg-primary text-white" : "bg-background text-muted-foreground border-border/50"
+                              )}>
+                                 <page.icon className="w-4 h-4" />
+                              </div>
+                              <span className={cn("text-[9px] font-black uppercase tracking-widest", form.metadata.assignedPages?.includes(page.id) ? "text-primary" : "text-muted-foreground opacity-60")}>
+                                 {page.label}
+                              </span>
+                           </div>
+                        ))}
+                     </div>
+                  </div>
+               </div>
+             )}
+
              {/* TEMPLATE REUSABILITY MESH */}
              {(form.category === 'BLOCK' || form.category === 'CUSTOM' || form.category === 'SERVICE') && (
                <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
@@ -945,103 +1207,6 @@ function CMSArchitectContent() {
                            </div>
                         </div>
                      )}
-                  </div>
-               </div>
-             )}
-
-             {/* BLOCK SPECIFIC CONFIGURATION */}
-             {form.category === 'BLOCK' && (
-               <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                     <LayoutTemplate className="w-4 h-4" /> Block Architectural Meta
-                  </h4>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Type Protocol</Label>
-                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: { ...form.metadata, blockType: v }})}>
-                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                           <SelectContent className="rounded-xl">
-                              {BLOCK_TYPES.map(type => <SelectItem key={type.value} value={type.value}>{type.label.toUpperCase()}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                     </div>
-                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subtitle Node</Label>
-                        <Input 
-                          placeholder="Supporting narrative..." 
-                          value={form.metadata.subtitle} 
-                          onChange={e => setForm({...form, metadata: { ...form.metadata, subtitle: e.target.value }})} 
-                          className="h-12 rounded-xl"
-                        />
-                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CTA Label (Action Node)</Label>
-                        <Input 
-                          placeholder="e.g. Initialize Discovery" 
-                          value={form.metadata.ctaLabel} 
-                          onChange={e => setForm({...form, metadata: { ...form.metadata, ctaLabel: e.target.value }})} 
-                          className="h-12 rounded-xl"
-                        />
-                     </div>
-                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CTA Link (Path)</Label>
-                        <Input 
-                          placeholder="e.g. /bookings/new" 
-                          value={form.metadata.ctaLink} 
-                          onChange={e => setForm({...form, metadata: { ...form.metadata, ctaLink: e.target.value }})} 
-                          className="h-12 rounded-xl"
-                        />
-                     </div>
-                  </div>
-
-                  {form.metadata.blockType === 'CUSTOM_HTML' && (
-                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4 animate-fade-in-up">
-                       <Terminal className="w-5 h-5 text-primary shrink-0" />
-                       <div className="space-y-1">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Payload Protocol</p>
-                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
-                             Please use the <strong>Architect Mesh</strong> (available from the registry list) to orchestrate the HTML and CSS payload for this block.
-                          </p>
-                       </div>
-                    </div>
-                  )}
-
-                  {/* GLOBAL PAGE ASSIGNMENT MESH */}
-                  <div className="space-y-6 pt-6 border-t border-border/10">
-                     <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                        <Globe className="w-4 h-4" /> Global Page Propagation
-                     </h4>
-                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {PAGE_NODES.map((page) => (
-                           <div 
-                             key={page.id} 
-                             onClick={() => togglePageAssignment(page.id)}
-                             className={cn(
-                               "flex items-center gap-4 p-4 rounded-2xl border-2 transition-all duration-300 cursor-pointer group",
-                               form.metadata.assignedPages?.includes(page.id) 
-                                ? "bg-primary/5 border-primary shadow-lg" 
-                                : "bg-secondary/5 border-transparent hover:border-primary/20"
-                             )}
-                           >
-                              <div className={cn(
-                                "w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110",
-                                form.metadata.assignedPages?.includes(page.id) ? "bg-primary text-white" : "bg-background text-muted-foreground border-border/50"
-                              )}>
-                                 <page.icon className="w-4 h-4" />
-                              </div>
-                              <span className={cn("text-[9px] font-black uppercase tracking-widest", form.metadata.assignedPages?.includes(page.id) ? "text-primary" : "text-muted-foreground opacity-60")}>
-                                 {page.label}
-                              </span>
-                           </div>
-                        ))}
-                     </div>
-                     <p className="text-[8px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider ml-1 italic">
-                        Assigning a block to a page node will automatically propagate the technical payload to the target viewport.
-                     </p>
                   </div>
                </div>
              )}
