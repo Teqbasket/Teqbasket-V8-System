@@ -184,7 +184,7 @@ function CMSArchitectContent() {
         seo: { 
           title: node.seo?.title || '', 
           description: node.seo?.description || '', 
-          keywords: node.seo?.keywords?.join(', ') || '',
+          keywords: Array.isArray(node.seo?.keywords) ? node.seo.keywords.join(', ') : '',
           canonicalUrl: node.seo?.canonicalUrl || '',
           ogImage: node.seo?.ogImage || '',
           robotsIndex: node.seo?.robotsIndex ?? true
@@ -793,7 +793,7 @@ function CMSArchitectContent() {
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
-                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
                 Stabilize Registry Node
              </Button>
           </DialogFooter>
