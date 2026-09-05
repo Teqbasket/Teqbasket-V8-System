@@ -44,8 +44,18 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const { toast } = useToast();
   const { selectedCurrency } = useCurrency();
 
-  const { data: services, loading: loadingServices } = useQueryMesh<any>('services', [orderBy('displayOrder', 'asc')]);
-  const { data: packages, loading: loadingPackages } = useQueryMesh<any>('packages', [where('status', '==', 'published'), orderBy('displayOrder', 'asc')]);
+  // Redirected to managed_content registry for high-fidelity synchronization
+  const { data: services, loading: loadingServices } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'SERVICE'),
+    where('status', '==', 'published'),
+    orderBy('displayOrder', 'asc')
+  ]);
+  
+  const { data: packages, loading: loadingPackages } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'PACKAGES'),
+    where('status', '==', 'published'),
+    orderBy('displayOrder', 'asc')
+  ]);
 
   const [form, setForm] = useState<any>({
     name: '', email: '', company: '', phone: '',
@@ -101,7 +111,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
     setIsProcessing(true);
     try {
-      // Propagation includes the confirmed display currency for server validation
       const result = await stabilizeBooking({
         ...form,
         selectedCurrency,
@@ -166,7 +175,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           {selectedPackage && (
             <div className="text-right">
               <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Plan</p>
-              <Badge variant="default" className="font-black">{selectedPackage.name}</Badge>
+              <Badge variant="default" className="font-black">{selectedPackage.title}</Badge>
             </div>
           )}
         </div>
@@ -259,8 +268,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                     )}
                   >
                     <div className="flex justify-between items-start mb-3 md:mb-4">
-                      <h4 className="font-black text-xl md:text-2xl tracking-tight">{p.name}</h4>
-                      <span className={cn("text-lg md:text-xl font-black", form.packageId === p.id ? "text-white" : "text-primary")}>{p.price}</span>
+                      <h4 className="font-black text-xl md:text-2xl tracking-tight">{p.title}</h4>
+                      <span className={cn("text-lg md:text-xl font-black", form.packageId === p.id ? "text-white" : "text-primary")}>
+                        ${p.metadata?.basePrice || 'Custom'}
+                      </span>
                     </div>
                     <p className={cn("text-[10px] md:text-xs font-medium line-clamp-2 mb-4 md:mb-6", form.packageId === p.id ? "opacity-70" : "text-muted-foreground")}>{p.description}</p>
                   </div>

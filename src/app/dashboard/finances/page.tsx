@@ -344,7 +344,7 @@ function FinanceOverview({
   };
 
   const ingestService = (service: any) => {
-    const cleanPrice = service.price ? parseFloat(service.price.replace(/[^0-9.]/g, '')) : 0;
+    const cleanPrice = service.metadata?.basePrice ? parseFloat(service.metadata.basePrice.toString()) : 0;
     setInvoiceForm(prev => ({
       ...prev,
       lineItems: [
@@ -356,15 +356,15 @@ function FinanceOverview({
   };
 
   const ingestPackage = (pkg: any) => {
-    const cleanPrice = pkg.price ? parseFloat(pkg.price.replace(/[^0-9.]/g, '')) : 0;
+    const cleanPrice = pkg.metadata?.basePrice ? parseFloat(pkg.metadata.basePrice.toString()) : 0;
     setInvoiceForm(prev => ({
       ...prev,
       lineItems: [
         ...prev.lineItems.filter(li => li.description !== ''),
-        { description: `Package: ${pkg.name}`, quantity: 1, unitPrice: cleanPrice.toString() }
+        { description: `Package: ${pkg.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
       ]
     }));
-    toast({ title: "Package Added", description: `${pkg.name} added to invoice.` });
+    toast({ title: "Package Added", description: `${pkg.title} added to invoice.` });
   };
 
   const ingestAddOn = (addon: any, pkgName: string) => {
@@ -766,7 +766,7 @@ function FinanceOverview({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Packages</DropdownMenuLabel>
-                         {packages.map(p => <DropdownMenuItem key={p.id} onClick={() => ingestPackage(p)} className="rounded-xl p-3 font-bold gap-3"><ArrowUpRight className="w-4 h-4 text-accent" /> {p.name}</DropdownMenuItem>)}
+                         {packages.map(p => <DropdownMenuItem key={p.id} onClick={() => ingestPackage(p)} className="rounded-xl p-3 font-bold gap-3"><ArrowUpRight className="w-4 h-4 text-accent" /> {p.title}</DropdownMenuItem>)}
                       </DropdownMenuContent>
                    </DropdownMenu>
 
@@ -779,7 +779,7 @@ function FinanceOverview({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-72 glass-card rounded-2xl p-2">
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest p-3">Extensions</DropdownMenuLabel>
-                         {packages.flatMap(p => (p.addOns || []).map((a: any) => ({ ...a, pkgName: p.name }))).map((addon: any, idx: number) => (
+                         {packages.flatMap(p => (p.metadata?.addOns || []).map((a: any) => ({ ...a, pkgName: p.title }))).map((addon: any, idx: number) => (
                            <DropdownMenuItem key={idx} onClick={() => ingestAddOn(addon, addon.pkgName)} className="rounded-xl p-3 font-bold gap-3">
                               <ArrowUpRight className="w-4 h-4 text-success" /> {addon.name}
                            </DropdownMenuItem>
@@ -1148,8 +1148,16 @@ export default function FinanceHub() {
   const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
-  const { data: services } = useQueryMesh<any>('services');
-  const { data: packages } = useQueryMesh<any>('packages');
+  
+  // Consolidating service and package discovery from managed_content registry
+  const { data: services } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'SERVICE'),
+    where('status', '==', 'published')
+  ]);
+  const { data: packages } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'PACKAGES'),
+    where('status', '==', 'published')
+  ]);
 
   // Dynamic Finance Categories Handshake
   const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);

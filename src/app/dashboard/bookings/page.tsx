@@ -52,6 +52,7 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
+import { where } from 'firebase/firestore';
 
 /**
  * APN Administrative Intake Registry
@@ -66,7 +67,12 @@ export default function AdminBookingRegistry() {
   const { toast } = useToast();
 
   const { data: bookings, loading, error } = useQueryMesh<any>('bookings');
-  const { data: services } = useQueryMesh<any>('services');
+  
+  // Resolving services from managed_content registry
+  const { data: services } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'SERVICE'),
+    where('status', '==', 'published')
+  ]);
 
   const stats = useMemo(() => {
     return {
