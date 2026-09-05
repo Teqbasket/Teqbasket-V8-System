@@ -106,7 +106,7 @@ const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
-const COST_TYPES = ['One-time', 'Subscription', 'Recurring', 'Variable', 'Internal'];
+const COST_TYPES = ['Fixed', 'Hourly', 'Daily', 'Monthly', 'Per Item', 'Custom'];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
@@ -137,7 +137,7 @@ function CMSArchitectContent() {
     metadata: {
       basePrice: '',
       baseCurrency: 'USD',
-      costType: 'One-time',
+      costType: 'Fixed',
       financeCategory: '',
       features: [] as string[],
       isPopular: false,
@@ -223,7 +223,7 @@ function CMSArchitectContent() {
         metadata: {
           basePrice: node.metadata?.basePrice?.toString() || '',
           baseCurrency: node.metadata?.baseCurrency || 'USD',
-          costType: node.metadata?.costType || 'One-time',
+          costType: node.metadata?.costType || 'Fixed',
           financeCategory: node.metadata?.financeCategory || '',
           features: node.metadata?.features || [],
           isPopular: node.metadata?.isPopular || false,
@@ -242,7 +242,7 @@ function CMSArchitectContent() {
         metadata: {
           basePrice: '',
           baseCurrency: 'USD',
-          costType: 'One-time',
+          costType: 'Fixed',
           financeCategory: '',
           features: [],
           isPopular: false,
