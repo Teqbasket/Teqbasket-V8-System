@@ -234,7 +234,7 @@ function CMSArchitectContent() {
     }
 
     setIsProcessing('upload');
-    setUploadProgress(0);
+    setUploadProgress(0.1); // Immediate visual feedback
     
     try {
       // 1. Clinical Optimization Mesh
@@ -250,7 +250,8 @@ function CMSArchitectContent() {
 
       uploadTask.on('state_changed', 
         (snapshot) => {
-          setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(Math.max(progress, 0.1));
         },
         (error) => {
           toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
@@ -268,6 +269,7 @@ function CMSArchitectContent() {
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
       setIsProcessing(null);
+      setUploadProgress(0);
     }
   };
 
@@ -634,10 +636,12 @@ function CMSArchitectContent() {
                          ) : (
                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                          )}
-                         {uploadProgress > 0 && (
+                         {(uploadProgress > 0 || isProcessing === 'upload') && (
                             <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                               <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                               <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                               <span className="text-[9px] font-black uppercase tracking-tighter">
+                                 {uploadProgress > 0.1 ? `${Math.round(uploadProgress)}%` : 'Syncing'}
+                               </span>
                             </div>
                          )}
                       </div>
