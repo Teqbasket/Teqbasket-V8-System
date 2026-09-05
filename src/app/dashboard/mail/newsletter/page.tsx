@@ -23,7 +23,10 @@ import {
   Send, 
   Zap, 
   Tag, 
-  RotateCcw
+  RotateCcw,
+  Edit3,
+  Save,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +45,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeNewsletterContact, unsubscribeContact, purgeNewsletterContact } from '@/app/actions/newsletter';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
@@ -70,10 +75,14 @@ export default function NewsletterHub() {
   const [activeSegment, setActiveSegment] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   
   const { user } = useUser();
   const { toast } = useToast();
+  const { hasPermission } = usePermissions();
+
+  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   const { data: contacts, loading: loadingContacts } = useQueryMesh<any>('newsletter_contacts');
   const { data: suppressions, loading: loadingSuppressions } = useQueryMesh<any>('newsletter_suppressions');
@@ -104,6 +113,23 @@ export default function NewsletterHub() {
     return list;
   }, [contacts, suppressions, activeSegment, searchQuery]);
 
+  const handleOpenDialog = (contact: any = null) => {
+    if (contact) {
+      setSelectedContact(contact);
+      setForm({
+        email: contact.email,
+        name: contact.name || '',
+        segment: contact.segment || 'SUBSCRIBER',
+        tags: Array.isArray(contact.tags) ? contact.tags.join(', ') : '',
+        source: contact.source || 'manual'
+      });
+    } else {
+      setSelectedContact(null);
+      setForm({ email: '', name: '', segment: 'SUBSCRIBER', tags: '', source: 'manual' });
+    }
+    setIsDialogOpen(true);
+  };
+
   const handleSave = async () => {
     if (!user) return;
     setIsProcessing('save');
@@ -115,7 +141,6 @@ export default function NewsletterHub() {
       if (result.success) {
         toast({ title: "Identity Synchronized", description: "Audience node propagated to registry." });
         setIsDialogOpen(false);
-        setForm({ email: '', name: '', segment: 'SUBSCRIBER', tags: '', source: 'manual' });
       } else {
         toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
@@ -137,6 +162,19 @@ export default function NewsletterHub() {
     }
   };
 
+  const handlePurge = async (email: string) => {
+    if (!confirm('Execute clinical purge of this identity node? This is immutable.')) return;
+    setIsProcessing(email);
+    try {
+      const result = await purgeNewsletterContact(user!.uid, email);
+      if (result.success) {
+        toast({ title: "Identity Purged" });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -152,9 +190,11 @@ export default function NewsletterHub() {
           <Button variant="outline" className="gap-2 h-12 rounded-2xl shadow-xl border-border/50">
             <Download className="w-4 h-4" /> Export Node
           </Button>
-          <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl">
-            <Plus className="w-5 h-5" /> Initialize Contact
-          </Button>
+          {canManage && (
+            <Button onClick={() => handleOpenDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl">
+              <Plus className="w-5 h-5" /> Initialize Contact
+            </Button>
+          )}
         </div>
       </div>
 
@@ -177,7 +217,7 @@ export default function NewsletterHub() {
               key={seg.id} 
               value={seg.id} 
               className={cn(
-                "px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2",
+                "px-6 py-3 rounded-[1.5rem] font-bold transition-all gap-2 text-xs",
                 "data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl",
                 seg.id === 'SUPPRESSED' && "data-[state=active]:text-destructive"
               )}
@@ -210,7 +250,7 @@ export default function NewsletterHub() {
                 </TableHeader>
                 <TableBody>
                   {filteredContacts.map((contact: any) => (
-                    <TableRow key={contact.id}>
+                    <TableRow key={contact.email} className="group hover:bg-secondary/5">
                       <TableCell>
                         <div className="flex items-center gap-4">
                           <div className={cn(
@@ -220,7 +260,7 @@ export default function NewsletterHub() {
                             {activeSegment === 'SUPPRESSED' ? <XCircle className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
                           </div>
                           <div>
-                            <p className="font-black text-sm">{contact.name || 'Anonymous Node'}</p>
+                            <p className="font-black text-sm group-hover:text-primary transition-colors">{contact.name || 'Anonymous Node'}</p>
                             <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-[0.2em] mt-0.5">{contact.email}</p>
                           </div>
                         </div>
@@ -242,18 +282,32 @@ export default function NewsletterHub() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                           {activeSegment !== 'SUPPRESSED' ? (
+                           {canManage && activeSegment !== 'SUPPRESSED' && (
+                             <>
+                               <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(contact)} className="rounded-xl h-9 w-9">
+                                 <Edit3 className="w-4 h-4" />
+                               </Button>
+                               <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleUnsubscribe(contact.email)} 
+                                disabled={isProcessing === contact.email}
+                                className="rounded-xl h-9 w-9 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                               >
+                                 {isProcessing === contact.email ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
+                               </Button>
+                             </>
+                           )}
+                           {canManage && activeSegment === 'SUPPRESSED' && (
                              <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => handleUnsubscribe(contact.email)} 
-                              disabled={isProcessing === contact.email}
-                              className="rounded-xl h-9 w-9 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                               variant="ghost" 
+                               size="icon" 
+                               onClick={() => handlePurge(contact.email)}
+                               disabled={isProcessing === contact.email}
+                               className="rounded-xl h-9 w-9 text-destructive hover:bg-destructive/10"
                              >
-                               {isProcessing === contact.email ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
+                               {isProcessing === contact.email ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                              </Button>
-                           ) : (
-                             <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hover:bg-primary/10"><RotateCcw className="w-4 h-4" /></Button>
                            )}
                            <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9"><MoreVertical className="w-4 h-4" /></Button>
                         </div>
@@ -271,11 +325,13 @@ export default function NewsletterHub() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
-               <UserPlus className="w-8 h-8 text-primary" />
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+               {selectedContact ? <Edit3 className="w-8 h-8 text-primary" /> : <UserPlus className="w-8 h-8 text-primary" />}
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight text-center">Identity Injection</DialogTitle>
-            <DialogDescription className="text-center font-medium">Orchestrate a new audience node for newsletter propagation.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">
+              {selectedContact ? 'Synchronize Identity' : 'Identity Injection'}
+            </DialogTitle>
+            <DialogDescription className="text-center font-medium">Orchestrate a new or existing audience node for newsletter propagation.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-6">
@@ -285,6 +341,7 @@ export default function NewsletterHub() {
                 placeholder="officer@entity.com" 
                 value={form.email} 
                 onChange={e => setForm({...form, email: e.target.value})}
+                disabled={!!selectedContact}
               />
             </div>
             <div className="space-y-2">
@@ -322,8 +379,8 @@ export default function NewsletterHub() {
           <DialogFooter className="pt-8 border-t border-border/20">
             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl">Abort Mission</Button>
             <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="px-12 shadow-2xl h-14 rounded-2xl">
-              {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-              Stabilize Node
+              {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              {selectedContact ? 'Synchronize Node' : 'Stabilize Node'}
             </Button>
           </DialogFooter>
         </DialogContent>

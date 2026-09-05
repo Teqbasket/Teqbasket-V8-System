@@ -731,7 +731,7 @@ function CMSArchitectContent() {
                               {heroForm.badge}
                             </div>
                             <h1 className="text-4xl font-black tracking-tighter leading-none">
-                              {heroForm.title.split('\n').map((l, i, arr) => (
+                              {heroForm.title.split('\n').map((l: string, i: number, arr: any[]) => (
                                   <span key={i} className={cn(i === arr.length - 1 ? "text-apn-lime" : "")}>
                                     {l}<br/>
                                   </span>
