@@ -50,9 +50,10 @@ import {
   Trash2,
   ListOrdered,
   BarChart3,
-  ListTree
+  ListTree,
+  ArrowUpRight
 } from 'lucide-react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -83,7 +84,7 @@ import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory, Project } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
@@ -133,7 +134,16 @@ function CMSArchitectContent() {
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   
+  // Handshake with Hero Registry
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
+
+  // Partner Merge Auto-Sync: Published Project Mesh
+  const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
+    'projects', 
+    [where('status', '==', 'PUBLISHED')],
+    100,
+    activeTab === 'PORTFOLIO'
+  );
 
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -299,7 +309,7 @@ function CMSArchitectContent() {
       }, { merge: true });
       toast({ title: "Hero Mesh Stabilized" });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: "Sync Anomaly", description: e.message });
+      toast({ variant: "destructive", title: "Sync Anomaly", description: e.message });
     } finally {
       setIsProcessing(null);
     }
@@ -313,7 +323,7 @@ function CMSArchitectContent() {
       if (result.success) {
         toast({ title: "Node Purged", description: "Registry entry forensicially removed." });
       } else {
-        toast({ variant: 'destructive', title: "Purge Failed", description: result.error });
+        toast({ variant: "destructive", title: "Purge Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -496,7 +506,7 @@ function CMSArchitectContent() {
             </div>
           </div>
         ) : (
-          <div className="animate-fade-in-up">
+          <div className="animate-fade-in-up space-y-12">
             {loadingNodes ? (
               <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
             ) : filteredNodes.length === 0 ? (
@@ -573,6 +583,78 @@ function CMSArchitectContent() {
                   </TableBody>
                 </Table>
               </Card>
+            )}
+
+            {/* PARTNER MERGE AUTO-SYNC SECTION */}
+            {activeTab === 'PORTFOLIO' && (
+              <div className="space-y-6 pt-12 animate-fade-in-up">
+                 <div className="flex items-center gap-3 ml-4">
+                    <ShieldCheck className="w-6 h-6 text-primary" />
+                    <h3 className="text-2xl font-black tracking-tight">Auto-Synced Mission Nodes</h3>
+                    <Badge variant="success" className="font-black">LIVE MESH</Badge>
+                 </div>
+                 <p className="text-sm font-medium text-muted-foreground ml-4 max-w-2xl">
+                    These partner identities are forensicially synchronized from the Project Desk. When a mission reaches stabilization (Published), its client logo is automatically projected into the reputation mesh.
+                 </p>
+                 
+                 <Card className="border-none glass-card overflow-hidden">
+                    <Table>
+                       <TableHeader>
+                          <TableRow>
+                             <TableHead>Partner Identity</TableHead>
+                             <TableHead>Mission Origin</TableHead>
+                             <TableHead>Visual Asset</TableHead>
+                             <TableHead className="text-right">Actions</TableHead>
+                          </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                          {loadingSync ? (
+                            <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                          ) : syncedProjects.length === 0 ? (
+                            <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No mission nodes currently synchronized.</TableCell></TableRow>
+                          ) : (
+                            syncedProjects.map(proj => (
+                              <TableRow key={proj.id} className="group hover:bg-primary/[0.02]">
+                                 <TableCell>
+                                    <div className="flex items-center gap-4">
+                                       <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                                          <Users className="w-5 h-5 text-primary" />
+                                       </div>
+                                       <div>
+                                          <p className="font-black text-sm">{proj.clientName || 'Partner Entity'}</p>
+                                          <p className="text-[9px] font-mono text-muted-foreground uppercase">Linked Project</p>
+                                       </div>
+                                    </div>
+                                 </TableCell>
+                                 <TableCell>
+                                    <Badge variant="outline" className="text-[8px] uppercase tracking-widest font-black bg-secondary/10">
+                                       {proj.title}
+                                    </Badge>
+                                 </TableCell>
+                                 <TableCell>
+                                    <div className="relative w-12 h-8 rounded-lg overflow-hidden border border-border/50 bg-background/50">
+                                       <Image 
+                                          src={proj.showcaseMetadata?.clientLogo || proj.image || ''} 
+                                          alt="" 
+                                          fill 
+                                          className="object-contain" 
+                                       />
+                                    </div>
+                                 </TableCell>
+                                 <TableCell className="text-right">
+                                    <Link href={`/dashboard/projects/${proj.id}`}>
+                                       <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest h-9 rounded-xl">
+                                          Mission Hub <ArrowUpRight className="w-3.5 h-3.5" />
+                                       </Button>
+                                    </Link>
+                                 </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                       </TableBody>
+                    </Table>
+                 </Card>
+              </div>
             )}
           </div>
         )}
@@ -767,9 +849,9 @@ function CMSArchitectContent() {
                    </div>
 
                    <div className="space-y-6">
-                      <div className="space-y-2">
+                      <div className="relative pt-6">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Canonical URL</Label>
-                         <div className="relative">
+                         <div className="relative mt-2">
                             <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
                             <Input value={form.seo.canonicalUrl} onChange={e => setForm({...form, seo: {...form.seo, canonicalUrl: e.target.value}})} className="h-11 rounded-xl pl-10 text-[11px]" placeholder="https://apnwebworks.ca/..." />
                          </div>
