@@ -34,15 +34,15 @@ export async function POST(request: Request) {
       
       /**
        * LOCALHOST & DOMAIN STABILIZATION:
-       * In development, we must NOT use 'secure: true' if using plain HTTP.
-       * We also must NOT set a domain like .apnwebworks.ca on localhost.
+       * We strictly follow the detected protocol. Using secure: true on HTTP 
+       * (even in prod mode on proxies) can cause browsers to drop the identity node.
        */
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
       const isProd = process.env.NODE_ENV === 'production';
       const isRootHost = host.includes(rootDomain);
       
       // Clinical determination of security flags
-      const isSecure = protocol === 'https' || isProd;
+      const isSecure = protocol === 'https';
       const cookieDomain = (isProd && isRootHost) ? `.${rootDomain}` : undefined;
 
       console.log(`[AUTH SESSION] Syncing Node: ${decodedToken.email} | Host: ${host} | Secure: ${isSecure} | Domain: ${cookieDomain || 'LOCAL'}`);

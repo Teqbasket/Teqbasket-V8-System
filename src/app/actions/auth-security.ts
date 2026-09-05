@@ -125,11 +125,12 @@ export async function reportAuthSuccess(uid: string) {
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
     
-    // We attempt a fetch only for previous login metadata
     const userDoc = await userRef.get();
     const userData = userDoc.exists ? userDoc.data() : null;
     const mfaEnabled = userData?.mfaEnabled || false;
-    const roles = userData?.roles || [];
+    
+    // Default to EMPLOYEE role if no roles node exists yet (New User Stabilization)
+    const roles = userData?.roles?.length ? userData.roles : ['EMPLOYEE'];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
@@ -143,19 +144,23 @@ export async function reportAuthSuccess(uid: string) {
     // 1. Update Identity Mesh (users)
     batch.set(userRef, {
       uid,
+      roles,
       previousLogin: userData?.lastLogin || null,
       lastLogin: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      isDeleted: false
     }, { merge: true });
 
     // 2. Update Staff Registry (staff_members)
     batch.set(staffRef, {
       uid,
+      roles,
       failedAttempts: 0,
       lockedUntil: null,
       lastLogin: timestamp,
       updatedAt: timestamp,
-      status: 'active'
+      status: 'active',
+      isDeleted: false
     }, { merge: true });
     
     await batch.commit();

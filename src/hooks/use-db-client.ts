@@ -28,6 +28,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * Enforces zero-trust soft-delete compliance across all telemetry nodes.
  */
 
+// Global registry of active listeners to prevent ca9 internal assertion failures
+const activeListeners = new Map<string, () => void>();
+
 /**
  * High-Fidelity Real-time Listener.
  * Use ONLY for data requiring instantaneous propagation (Chat, Active Missions, Notifications).
@@ -42,11 +45,7 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  const activeListenerRef = useRef<string | null>(null);
-  const lastQueryRef = useRef<any>(null);
-
   // --- CONSTRAINT STABILIZATION MESH ---
-  // Deep-comparison logic to prevent "listener storms" (ca9 errors) in workstations.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
@@ -66,10 +65,9 @@ export function useQueryMesh<T>(
     }
     
     let isMounted = true;
-    const currentListenerId = Math.random().toString(36).substring(7);
+    const listenerKey = `${collectionName}_${stabilizedConstraintsKey}_${dataLimit}`;
 
     // 1. Logic Node: Robust Constraint Detection
-    // Standardize detection across different SDK internal property variations
     const queryConstraints = [...constraints];
     
     const hasIsDeleted = constraints.some(c => {
@@ -77,13 +75,10 @@ export function useQueryMesh<T>(
       return str.includes('isdeleted') && (str.includes('==') || str.includes('equal'));
     });
     
-    // Forensicially prepend the soft-delete filter if not present
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    // 2. Logic Node: Temporal Ordering
-    // Only apply default if no explicit orderBy is present in the mesh
     const hasOrderBy = constraints.some(c => {
       const type = (c as any).type || (c as any)._type || '';
       return type.includes('orderBy') || c.toString().toLowerCase().includes('orderby');
@@ -106,19 +101,17 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 3. Handshake Stabilization: Prevent redundant cycles (Bypasses ca9 error)
-    if (lastQueryRef.current && queryEqual(currentQuery, lastQueryRef.current)) {
-      if (!loading) return;
+    // 2. Handshake Stabilization: Check for existing listener to prevent ca9 assertion failure
+    if (activeListeners.has(listenerKey)) {
+      // Re-use current results if possible or just wait for the existing one to update data
+      return;
     }
-
-    activeListenerRef.current = currentListenerId;
-    lastQueryRef.current = currentQuery;
 
     try {
       setLoading(true);
       const unsubscribe = onSnapshot(currentQuery, 
         (snapshot) => {
-          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          if (!isMounted) return;
           
           const items = snapshot.docs.map(doc => ({
             id: doc.id,
@@ -130,7 +123,7 @@ export function useQueryMesh<T>(
           setError(null);
         },
         async (err) => {
-          if (!isMounted || activeListenerRef.current !== currentListenerId) return;
+          if (!isMounted) return;
           
           if (err.code === 'permission-denied') {
             const permissionError = new FirestorePermissionError({
@@ -147,9 +140,15 @@ export function useQueryMesh<T>(
         }
       );
 
+      activeListeners.set(listenerKey, unsubscribe);
+
       return () => {
         isMounted = false;
-        unsubscribe();
+        const cleanup = activeListeners.get(listenerKey);
+        if (cleanup) {
+          cleanup();
+          activeListeners.delete(listenerKey);
+        }
       };
     } catch (err) {
       if (isMounted) {

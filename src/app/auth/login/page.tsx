@@ -46,12 +46,12 @@ function LoginContent() {
           const errorData = await res.json();
           errorMessage = errorData.error || errorMessage;
         } catch (jsonErr) {
-          // Fallback if response is not JSON
           console.warn('[AUTH] Non-JSON response received from session node.');
         }
         throw new Error(errorMessage);
       }
 
+      // 2. Perform Registry Update & Role Handshake
       const successData = await reportAuthSuccess(user.uid);
       
       const currentHost = window.location.hostname;
@@ -62,6 +62,7 @@ function LoginContent() {
 
       let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) ? redirectParam : '/dashboard';
 
+      // Advanced Subdomain Routing Protocol
       if (isProd && useSubdomains && isRoot && finalRedirect === '/dashboard') {
         const targetPortal = getDefaultPortalForRoles(successData.roles || []);
         if (targetPortal.key !== 'ROOT') {
@@ -70,18 +71,20 @@ function LoginContent() {
         }
       }
 
+      // 3. Execution Node: Clinical Redirect
       if (successData.mfaEnabled) {
         window.location.href = `/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`;
       } else {
         window.location.href = finalRedirect;
       }
     } catch (e: any) {
-      console.error('[AUTH] Session sync failure:', e.message);
+      console.error('[AUTH] Handshake failure:', e.message);
       toast({ 
         variant: "destructive", 
         title: "Sync Anomaly", 
-        description: e.message || "Identity node failed to stabilize. Try again." 
+        description: e.message || "Identity node failed to stabilize. Verify connection and try again." 
       });
+      setIsLoading(false);
     }
   };
 
