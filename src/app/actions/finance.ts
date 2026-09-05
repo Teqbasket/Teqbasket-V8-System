@@ -11,6 +11,7 @@ import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
 import { getInvoiceLink } from '@/lib/portal-urls';
+import { getLegalFooterText } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import { format, addDays } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
@@ -198,7 +199,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 
     await logAuditEvent({
       actorUid: adminUid,
-      actorEmail,
+      actorEmail: actorEmail,
       action: 'INVOICE_UPDATE',
       resource: 'invoices',
       resourceId: id,
@@ -298,6 +299,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
     };
 
     const payLink = getInvoiceLink(invoiceId, true); // Identity-aware link for the client
+    const legalFooter = await getLegalFooterText();
 
     const isReceipt = invoice.status === 'PAID';
     const subject = isReceipt 
@@ -305,8 +307,8 @@ export async function sendInvoiceToClient(invoiceId: string) {
       : `APN WebWorks: Invoice Node ${invoice.displayId} Initialized`;
 
     const body = isReceipt
-      ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been verified.\n\nRegistry Status: PAID\nAccess Node: ${payLink}`
-      : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}`;
+      ? `Greetings ${client.name},\n\nYour payment of ${invoice.currency} ${invoice.total.toLocaleString()} for Invoice Node ${invoice.displayId} has been verified.\n\nRegistry Status: PAID\nAccess Node: ${payLink}${legalFooter}`
+      : `Greetings ${client.name},\n\nA new capital stabilization node (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal Value: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue Date: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nSecure Access Node: ${payLink}${legalFooter}`;
 
     await sendEmail(client.email, subject, body);
 

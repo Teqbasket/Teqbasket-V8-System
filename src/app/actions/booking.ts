@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,6 +8,7 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { createBookingCheckoutSession } from '@/services/billing';
 import { sendEmail } from '@/services/mail';
 import { resolvePackagePriceServer } from '@/services/pricing-service';
+import { getLegalFooterText } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 
 /**
@@ -112,10 +112,11 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       );
 
       // 6. Client Handshake Confirmation Email
+      const legalFooter = await getLegalFooterText();
       notificationPromises.push(sendEmail(
         data.email,
         'APN WebWorks: Project Initiation Node Stabilized',
-        `Greetings ${data.name},\n\nYour service request (${displayId}) for ${data.company || 'your entity'} using the ${packageName} tier has been clinically stabilized in the APN Business OS registry.\n\nTechnical discovery will initiate within 12 operational hours.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED`
+        `Greetings ${data.name},\n\nYour service request (${displayId}) for ${data.company || 'your entity'} using the ${packageName} tier has been clinically stabilized in the APN Business OS registry.\n\nTechnical discovery will initiate within 12 operational hours.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED${legalFooter}`
       ).catch(e => console.error('[BOOKING KERNEL] Client email failed:', e.message)));
 
       await Promise.all(notificationPromises);

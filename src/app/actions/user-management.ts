@@ -10,6 +10,7 @@ import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { env } from '@/core/config/env';
 import { getInviteLink } from '@/lib/portal-urls';
+import { getLegalFooterHtml } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
@@ -182,6 +183,7 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
 
     // 3. Propagation Synthesis
     const inviteLink = getInviteLink(token);
+    const legalFooter = await getLegalFooterHtml();
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
@@ -202,6 +204,7 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
           <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
             <p style="color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin: 0;">Security Node Notice</p>
             <p style="color: #94A3B8; font-size: 10px; line-height: 1.6; margin: 8px 0 0 0;">This invitation token will reach terminus in 48 hours for your protection. If you did not expect this invitation, please ignore this dispatch.</p>
+            ${legalFooter}
           </div>
         </div>
         <p style="text-align: center; color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 24px;">© 2025 APN Global • Forensic Business OS</p>
@@ -255,6 +258,7 @@ export async function resendInvitation(adminUid: string, token: string) {
     if (data.status === 'stabilized') throw new Error('Identity already stabilized.');
 
     const inviteLink = getInviteLink(token);
+    const legalFooter = await getLegalFooterHtml();
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
@@ -275,6 +279,7 @@ export async function resendInvitation(adminUid: string, token: string) {
           <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
             <p style="color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin: 0;">Security Node Notice</p>
             <p style="color: #94A3B8; font-size: 10px; line-height: 1.6; margin: 8px 0 0 0;">This invitation token has been refreshed and will reach terminus in 48 hours.</p>
+            ${legalFooter}
           </div>
         </div>
         <p style="text-align: center; color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 24px;">© 2025 APN Global • Forensic Business OS</p>
