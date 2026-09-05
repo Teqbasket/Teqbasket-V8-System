@@ -8,10 +8,10 @@ import { Loader2, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Shared Legal Discovery Mesh
+ * APN Shared Legal Discovery Mesh - PUBLISHED ONLY v11.2
  * 
  * Clinical component for resolving published legal instruments from the registry.
- * Enforces canonical URL patterns and lifecycle filtering.
+ * ENFORCEMENT: Never projects nodes in 'draft' or 'archived' status.
  */
 
 interface LegalLinksProps {
@@ -21,6 +21,8 @@ interface LegalLinksProps {
 }
 
 export function LegalLinks({ variant = 'horizontal', className, linkClassName }: LegalLinksProps) {
+  // --- LEGAL INTEGRITY GUARD ---
+  // Strictly filter for 'published' status to prevent draft exposure.
   const { data: policies, loading } = useQueryMesh<any>(
     'managed_content',
     [

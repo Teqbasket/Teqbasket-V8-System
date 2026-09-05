@@ -19,10 +19,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 
 /**
- * APN Legal Discovery Node - REGISTRY SYNCHRONIZED v10.5
+ * APN Legal Discovery Node - PUBLISHED ONLY v10.6
  * 
- * Clinical public viewport for strategic instruments (Policies, Terms, etc.).
- * Projects technical payloads directly from the Legal Merge registry.
+ * Clinical public viewport for strategic instruments.
+ * ENFORCEMENT: Rejects Draft nodes to ensure public compliance integrity.
  */
 export default function LegalPolicyPage() {
   const { slug } = useParams();
@@ -33,7 +33,7 @@ export default function LegalPolicyPage() {
     'managed_content',
     [
       where('slug', '==', slug),
-      where('status', '==', 'published'),
+      where('status', '==', 'published'), // STRICT: Never resolve drafts
       where('category', '==', 'LEGAL'),
       limit(1)
     ]

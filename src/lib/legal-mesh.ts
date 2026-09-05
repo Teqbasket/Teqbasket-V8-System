@@ -3,10 +3,10 @@ import { adminDb } from '@/core/firebase/admin';
 import { env } from '@/core/config/env';
 
 /**
- * APN Server-Side Legal Discovery Mesh
+ * APN Server-Side Legal Discovery Mesh - COMPLIANCE HARDENED
  * 
  * Forensicially resolves published legal instruments for system-wide propagation.
- * Used primarily for email footers and high-fidelity dispatches.
+ * ENFORCEMENT: Never retrieves Draft/Unpublished nodes for external dispatches.
  */
 
 export async function getPublishedLegalNodes() {
@@ -14,7 +14,7 @@ export async function getPublishedLegalNodes() {
   try {
     const snap = await adminDb.collection('managed_content')
       .where('category', '==', 'LEGAL')
-      .where('status', '==', 'published')
+      .where('status', '==', 'published') // STRICT: Published Only
       .where('isDeleted', '==', false)
       .orderBy('displayOrder', 'asc')
       .get();
