@@ -26,7 +26,8 @@ import {
   Activity,
   ArrowRight,
   Sparkles,
-  Bell
+  Bell,
+  ArrowUpRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -412,6 +413,84 @@ function ExecutiveHub({
   );
 }
 
+function ClientPortalHub({ projects, notifications, user, loading }: { projects: any[]; notifications: any[]; user: any; loading: boolean }) {
+  if (!user) return null;
+
+  return (
+    <div className="space-y-16">
+      <SyncIntelligenceBrief userId={user.uid} />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <Card className="border-none glass-card p-10 bg-primary text-primary-foreground shadow-3xl shadow-primary/25">
+          <Briefcase className="w-8 h-8 mb-6 opacity-80" />
+          <p className="text-5xl font-black tracking-tighter leading-none">{projects.length}</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-60">Active Missions</p>
+        </Card>
+        <Card className="border-none glass-card p-10">
+          <Bell className="w-8 h-8 mb-6 text-primary" />
+          <p className="text-5xl font-black tracking-tighter leading-none">{notifications.length}</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">New Notifications</p>
+        </Card>
+        <Card className="border-none glass-card p-10">
+          <ShieldCheck className="w-8 h-8 mb-6 text-green-500" />
+          <p className="text-5xl font-black tracking-tighter leading-none">Verified</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Registry Status</p>
+        </Card>
+      </div>
+
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+           <h2 className="text-3xl font-black tracking-tight font-headline uppercase">My Active Missions</h2>
+           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline underline-offset-4">View All Production</Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <Skeleton className="h-64 w-full rounded-[3rem]" />
+            <Skeleton className="h-64 w-full rounded-[3rem]" />
+          </div>
+        ) : projects.length === 0 ? (
+          <EmptyState icon={Briefcase} title="No Active Missions" description="Your project nodes are currently in the planning phase or pending synchronization." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {projects.map((p) => (
+              <Card key={p.id} className="border-none glass-card hover:scale-[1.01] transition-all duration-500 group overflow-hidden">
+                <CardHeader className="p-10 pb-6 flex flex-row items-start justify-between">
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">{p.displayId}</p>
+                    <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{p.title}</CardTitle>
+                  </div>
+                  <StatusIndicator status={p.status} label={p.status} />
+                </CardHeader>
+                <CardContent className="p-10 pt-0 space-y-8">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-end">
+                      <span className="text-[10px] font-black uppercase text-muted-foreground">Overall Progress</span>
+                      <span className="text-xl font-black">{p.progress}%</span>
+                    </div>
+                    <Progress value={p.progress} className="h-2" />
+                  </div>
+                  <div className="pt-6 border-t border-border/10 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                       <Clock className="w-4 h-4 text-primary opacity-60" />
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Target: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
+                    </div>
+                    <Link href={`/dashboard/projects/${p.id}`}>
+                       <Button variant="ghost" className="gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-10">
+                          Production Hub <ArrowUpRight className="w-4 h-4" />
+                       </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardHub() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
@@ -510,6 +589,13 @@ export default function DashboardHub() {
           projects={projects} clients={clients} staff={staff} 
           income={income} expenses={expenses} invoices={[]}
           security={security} activity={activity} user={user}
+          loading={isLoading}
+        />
+      ) : isClient ? (
+        <ClientPortalHub
+          projects={projects}
+          notifications={notifications}
+          user={user}
           loading={isLoading}
         />
       ) : (
