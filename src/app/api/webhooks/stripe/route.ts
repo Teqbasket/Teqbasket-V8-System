@@ -4,7 +4,7 @@ import { verifyWebhookSignature } from '@/services/billing';
 import { adminDb } from '@/core/firebase/admin';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
-import { finalizeInvoicePayment } from '@/app/actions/finance';
+import { finalizeInvoicePayment, markInvoiceAsFailed } from '@/app/actions/finance';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
 
@@ -131,6 +131,11 @@ export async function POST(request: Request) {
 
     case 'checkout.session.async_payment_failed':
     case 'checkout.session.expired':
+      const failureInvoiceId = session.metadata?.invoiceId;
+      if (failureInvoiceId) {
+        await markInvoiceAsFailed(failureInvoiceId, event.type === 'checkout.session.expired' ? 'Checkout session expired.' : 'Transaction failed at gateway.');
+      }
+      
       // Log failure event for security auditing
       await adminDb.collection('securityEvents').add({
         type: 'PAYMENT_FAILURE',

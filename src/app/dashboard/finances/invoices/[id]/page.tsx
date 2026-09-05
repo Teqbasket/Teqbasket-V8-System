@@ -182,14 +182,18 @@ export default function InvoiceDocument() {
   const currencySymbol = CURRENCIES.find(c => c.code === invoice.currency)?.symbol || '$';
 
   const statusTypeMap: Record<InvoiceStatus, any> = {
-    DRAFT: 'pending',
+    PENDING: 'pending',
+    PROCESSING: 'info',
+    PAID: 'success',
+    PARTIALLY_PAID: 'warning',
+    FAILED: 'error',
+    REFUNDED: 'warning',
+    CANCELLED: 'error',
+    DRAFT: 'secondary',
     SENT: 'info',
     VIEWED: 'info',
-    PARTIALLY_PAID: 'warning',
-    PAID: 'success',
     OVERDUE: 'error',
-    VOID: 'pending',
-    REFUNDED: 'warning'
+    VOID: 'secondary'
   };
 
   return (
@@ -536,13 +540,17 @@ export default function InvoiceDocument() {
                      >
                         <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                         <SelectContent className="rounded-xl">
+                           <SelectItem value="PENDING">PENDING</SelectItem>
+                           <SelectItem value="PROCESSING">PROCESSING</SelectItem>
+                           <SelectItem value="PARTIALLY_PAID">PARTIALLY PAID</SelectItem>
+                           <SelectItem value="FAILED">FAILED</SelectItem>
+                           <SelectItem value="REFUNDED">REFUNDED</SelectItem>
+                           <SelectItem value="CANCELLED">CANCELLED</SelectItem>
                            <SelectItem value="DRAFT">DRAFT</SelectItem>
                            <SelectItem value="SENT">SENT</SelectItem>
                            <SelectItem value="VIEWED">VIEWED</SelectItem>
-                           <SelectItem value="PARTIALLY_PAID">PARTIALLY PAID</SelectItem>
                            <SelectItem value="OVERDUE">OVERDUE</SelectItem>
                            <SelectItem value="VOID">VOID</SelectItem>
-                           <SelectItem value="REFUNDED">REFUNDED</SelectItem>
                         </SelectContent>
                      </Select>
                      {isPaid && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest mt-1">PAID node status is locked.</p>}

@@ -331,7 +331,19 @@ export interface Task extends BaseEntity {
 // FINANCE & CAPITAL MESH
 // =========================================================================
 
-export type InvoiceStatus = 'DRAFT' | 'SENT' | 'VIEWED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'VOID' | 'REFUNDED';
+export type InvoiceStatus = 
+  | 'PENDING' 
+  | 'PROCESSING' 
+  | 'PAID' 
+  | 'PARTIALLY_PAID' 
+  | 'FAILED' 
+  | 'REFUNDED' 
+  | 'CANCELLED' 
+  | 'DRAFT' 
+  | 'SENT' 
+  | 'VIEWED' 
+  | 'OVERDUE' 
+  | 'VOID';
 
 export interface InvoiceLineItem {
   description: string;

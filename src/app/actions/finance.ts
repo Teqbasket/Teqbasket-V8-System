@@ -276,6 +276,37 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
   return { success: true };
 }
 
+/**
+ * Orchestrates technical failure recording for failed payment attempts.
+ */
+export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+  const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+  
+  const editEntry: InvoiceEditHistory = {
+    timestamp,
+    actorUid: 'system-billing',
+    actorEmail: 'stripe-handshake',
+    summary: `Payment failed: ${reason}`
+  };
+
+  await invoiceRef.update({
+    status: 'FAILED',
+    updatedAt: timestamp,
+    editHistory: admin.firestore.FieldValue.arrayUnion(editEntry)
+  });
+
+  await logAuditEvent({
+    actorUid: 'system-billing',
+    actorEmail: 'stripe-handshake',
+    action: 'INVOICE_PAYMENT_FAILED',
+    resource: 'invoices',
+    resourceId: invoiceId,
+    status: 'failure',
+    metadata: { reason }
+  });
+}
+
 export async function sendInvoiceToClient(invoiceId: string) {
   try {
     const adminUid = await getVerifiedUid();

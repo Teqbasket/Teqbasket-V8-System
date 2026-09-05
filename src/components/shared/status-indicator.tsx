@@ -30,6 +30,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PARTIALLY_PAID: { variant: "warning", dotColor: "bg-orange-500" },
   ON_HOLD: { variant: "warning", dotColor: "bg-orange-500" },
   PENDING_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
+  REFUNDED: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
