@@ -123,7 +123,15 @@ function CMSArchitectContent() {
     body: { html: '', css: '' }, metadata: {} as any
   });
 
-  const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', [], 500);
+  // --- OPTIMIZED CATEGORY QUERY ---
+  // Real-time listener specifically for the active category
+  const constraints = useMemo(() => {
+    if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; // Ignore list for hero
+    return [where('category', '==', activeTab)];
+  }, [activeTab]);
+
+  const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
+  
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   const [heroForm, setHeroForm] = useState({
@@ -220,11 +228,6 @@ function CMSArchitectContent() {
       return;
     }
 
-    if (!file.type.startsWith('image/')) {
-      toast({ variant: 'destructive', title: 'Type Violation', description: 'Resource must be an image node.' });
-      return;
-    }
-
     setIsProcessing('upload');
     setUploadProgress(0.1); 
     
@@ -283,6 +286,24 @@ function CMSArchitectContent() {
     }
   };
 
+  const handleSaveHero = async () => {
+    if (!user) return;
+    setIsProcessing('hero');
+    try {
+      await setDoc(doc(db, 'managed_content', 'hero-configuration'), {
+        ...heroForm,
+        id: 'hero-configuration',
+        category: 'HERO',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      toast({ title: "Hero Mesh Stabilized" });
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: "Sync Anomaly", description: e.message });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handlePurge = async (id: string) => {
     if (!confirm('Execute clinical purge of this registry node? This action is immutable.')) return;
     setIsProcessing(id);
@@ -299,6 +320,13 @@ function CMSArchitectContent() {
   };
 
   const activeCategoryData = CMS_REGISTRY.find(c => c.id === activeTab);
+
+  const filteredNodes = useMemo(() => {
+    return catNodes.filter(n => 
+      n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      n.slug.toLowerCase().includes(searchQuery.toLowerCase())
+    ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [catNodes, searchQuery]);
 
   return (
     <div className="space-y-12 pb-32">
@@ -470,89 +498,81 @@ function CMSArchitectContent() {
           <div className="animate-fade-in-up">
             {loadingNodes ? (
               <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-            ) : (() => {
-              const catNodes = allNodes.filter(n => n.category === activeTab && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
-              
-              if (catNodes.length === 0) {
-                return (
-                  <EmptyState 
-                    icon={activeCategoryData?.icon || Layout} 
-                    title="Registry Synchronized" 
-                    description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently under maintenance or awaiting new technical nodes.`} 
-                  />
-                );
-              }
-
-              return (
-                <Card className="border-none glass-card overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Identity Node (Name)</TableHead>
-                        <TableHead>Category / Domain</TableHead>
-                        <TableHead className="text-center">Order</TableHead>
-                        <TableHead>Lifecycle Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+            ) : filteredNodes.length === 0 ? (
+              <EmptyState 
+                icon={activeCategoryData?.icon || Layout} 
+                title="Registry Synchronized" 
+                description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently under maintenance or awaiting new technical nodes.`} 
+              />
+            ) : (
+              <Card className="border-none glass-card overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Identity Node (Name)</TableHead>
+                      <TableHead>Category / Domain</TableHead>
+                      <TableHead className="text-center">Order</TableHead>
+                      <TableHead>Lifecycle Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredNodes.map(node => (
+                      <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
+                        <TableCell>
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
+                                 {node.image ? (
+                                    <Image src={node.image} alt="" width={24} height={24} className="object-contain" />
+                                 ) : <FileText className="w-5 h-5 text-primary" />}
+                              </div>
+                              <div>
+                                 <p className="font-black text-sm group-hover:text-primary transition-colors">{node.title}</p>
+                                 <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                              </div>
+                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <div className="flex flex-col gap-1">
+                             <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black w-fit">{node.category}</Badge>
+                             {node.toolCategory && (
+                               <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
+                             )}
+                           </div>
+                        </TableCell>
+                        <TableCell className="text-center">
+                           <span className="font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
+                        </TableCell>
+                        <TableCell>
+                           <StatusIndicator status={node.status} label={node.status} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                           <div className="flex justify-end gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
+                                 <Edit3 className="w-3.5 h-3.5" /> Edit
+                              </Button>
+                              <Link href={`/dashboard/cms/editor/${node.id}`}>
+                                 <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
+                                    <Code className="w-3.5 h-3.5" /> Architect
+                                 </Button>
+                              </Link>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handlePurge(node.id)}
+                                disabled={isProcessing === node.id}
+                                className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
+                              >
+                                 {isProcessing === node.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                              </Button>
+                           </div>
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {catNodes.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)).map(node => (
-                        <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
-                          <TableCell>
-                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
-                                   {node.image ? (
-                                      <Image src={node.image} alt="" width={24} height={24} className="object-contain" />
-                                   ) : <FileText className="w-5 h-5 text-primary" />}
-                                </div>
-                                <div>
-                                   <p className="font-black text-sm group-hover:text-primary transition-colors">{node.title}</p>
-                                   <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
-                                </div>
-                             </div>
-                          </TableCell>
-                          <TableCell>
-                             <div className="flex flex-col gap-1">
-                               <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black w-fit">{node.category}</Badge>
-                               {node.toolCategory && (
-                                 <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
-                               )}
-                             </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                             <span className="font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
-                          </TableCell>
-                          <TableCell>
-                             <StatusIndicator status={node.status} label={node.status} />
-                          </TableCell>
-                          <TableCell className="text-right">
-                             <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
-                                   <Edit3 className="w-3.5 h-3.5" /> Edit
-                                </Button>
-                                <Link href={`/dashboard/cms/editor/${node.id}`}>
-                                   <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
-                                      <Code className="w-3.5 h-3.5" /> Architect
-                                   </Button>
-                                </Link>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  onClick={() => handlePurge(node.id)}
-                                  disabled={isProcessing === node.id}
-                                  className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
-                                >
-                                   {isProcessing === node.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                                </Button>
-                             </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Card>
-              );
-            })()}
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            )}
           </div>
         )}
       </div>

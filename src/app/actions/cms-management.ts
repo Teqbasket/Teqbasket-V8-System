@@ -48,7 +48,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
 
     const isNew = !data.id;
     
-    const payload = {
+    const payload: any = {
       ...data,
       id: docId,
       updatedAt: timestamp,
@@ -58,11 +58,12 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
-      (payload as any).displayId = generateAPNId('DOC', serial);
-      (payload as any).createdAt = timestamp;
-      (payload as any).status = data.status || 'draft';
+      payload.displayId = generateAPNId('DOC', serial);
+      payload.createdAt = timestamp;
+      payload.status = data.status || 'draft';
       await ref.set(payload);
     } else {
+      // Avoid overwriting core fields if not present in partial update
       await ref.update(payload);
     }
 
@@ -214,6 +215,15 @@ export async function purgeManagedNode(id: string) {
     await adminDb.collection('managed_content').doc(id).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'cms-admin',
+      action: 'CMS_NODE_PURGE',
+      resource: 'managed_content',
+      resourceId: id,
+      status: 'success'
     });
 
     return { success: true };
