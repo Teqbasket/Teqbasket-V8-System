@@ -64,6 +64,47 @@ export async function createProjectNode(data: any) {
   }
 }
 
+export async function updateProjectNode(projectId: string, data: any) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    // Clean numeric inputs and prepare payload
+    const payload = {
+      ...data,
+      cost: parseFloat(data.cost) || 0,
+      budget: parseFloat(data.budget) || 0,
+      budgetWarningThreshold: parseFloat(data.budgetWarningThreshold) || 0.8,
+      updatedAt: timestamp
+    };
+
+    // Prevent ID collision in document body
+    if (payload.id) delete payload.id;
+
+    await adminDb.collection('projects').doc(projectId).update(payload);
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'PROJECT_UPDATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { title: data.title }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[PROJECT KERNEL] Update Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 export async function updateProjectShowcase(projectId: string, metadata: Partial<ProjectShowcaseMetadata>) {
   try {
     const adminUid = await getVerifiedUid();
