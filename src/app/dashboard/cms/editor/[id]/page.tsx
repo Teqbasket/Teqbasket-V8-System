@@ -13,6 +13,7 @@ import {
   Loader2, 
   Monitor, 
   Smartphone, 
+  Tablet,
   CheckCircle2, 
   ShieldCheck, 
   X,
@@ -29,7 +30,8 @@ import {
   Layers,
   Binary,
   Lock,
-  ShieldAlert
+  ShieldAlert,
+  AlertTriangle
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs';
@@ -63,10 +65,13 @@ import {
 import { orderBy, limit, where } from 'firebase/firestore';
 
 /**
- * APN Node Architect - ADVANCED CODE MODE v4.0
+ * APN Node Architect - SAFETY INTEGRATED v5.0
  * 
  * High-fidelity architectural workspace featuring HTML/CSS/JS editors.
- * Strict RBAC guards for advanced JavaScript logic.
+ * Features:
+ * - Desktop/Tablet/Mobile preview nodes.
+ * - Code Integrity Sentinel (Blocks save on rendering errors).
+ * - Advanced JS editing for authorized officers.
  */
 export default function NodeArchitectEditor() {
   const { id } = useParams();
@@ -77,10 +82,11 @@ export default function NodeArchitectEditor() {
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeLang, setActiveLang] = useState<'html' | 'css' | 'js'>('html');
-  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [layoutMode, setLayoutMode] = useState<'tabs' | 'split'>('split');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
 
   const { data: node, loading: nodeLoading } = useDocMesh<any>('managed_content', id as string);
   
@@ -95,6 +101,19 @@ export default function NodeArchitectEditor() {
 
   const isAuthorizedForCode = hasPermission(APN_PERMISSIONS.CMS_ADVANCED_CODE);
 
+  // --- CODE INTEGRITY SENTINEL HANDSHAKE ---
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data.type === 'APN_ARCHITECT_ERROR') {
+        setRenderError(event.data.payload.msg);
+      } else if (event.data.type === 'APN_ARCHITECT_SUCCESS') {
+        setRenderError(null);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
   useEffect(() => {
     if (node) {
       setBody({
@@ -107,6 +126,17 @@ export default function NodeArchitectEditor() {
 
   const handleSaveDraft = async () => {
     if (!user || !id) return;
+    
+    // PRE-STABILIZATION SAFETY GUARD
+    if (renderError) {
+      toast({ 
+        variant: 'destructive', 
+        title: "Stabilization Blocked", 
+        description: "A critical technical anomaly is preventing registry synchronization." 
+      });
+      return;
+    }
+
     setIsProcessing(true);
     try {
       const payload = {
@@ -153,6 +183,20 @@ export default function NodeArchitectEditor() {
       <html>
         <head>
           <meta charset="utf-8">
+          <script>
+            window.onerror = function(msg, url, line, col, error) {
+              window.parent.postMessage({ 
+                type: 'APN_ARCHITECT_ERROR', 
+                payload: { msg, line, col } 
+              }, '*');
+              return false;
+            };
+            
+            // Heartbeat successful load
+            window.onload = function() {
+              window.parent.postMessage({ type: 'APN_ARCHITECT_SUCCESS' }, '*');
+            };
+          </script>
           <style>
             body { 
               margin: 0; 
@@ -177,7 +221,10 @@ export default function NodeArchitectEditor() {
             try {
               ${finalJs}
             } catch (e) {
-              console.error('[NODE PREVIEW ERROR]', e);
+              window.parent.postMessage({ 
+                type: 'APN_ARCHITECT_ERROR', 
+                payload: { msg: e.message, line: e.lineNumber } 
+              }, '*');
             }
           </script>
         </body>
@@ -244,7 +291,14 @@ export default function NodeArchitectEditor() {
            <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
               <History className="w-4 h-4" /> Version Ledger
            </Button>
-           <Button onClick={handleSaveDraft} disabled={isProcessing} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl px-10 bg-primary">
+           <Button 
+            onClick={handleSaveDraft} 
+            disabled={isProcessing || !!renderError} 
+            className={cn(
+              "rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 shadow-2xl px-10",
+              renderError ? "bg-muted cursor-not-allowed opacity-50" : "bg-primary"
+            )}
+           >
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Stabilize Draft
            </Button>
@@ -344,7 +398,7 @@ export default function NodeArchitectEditor() {
             </CardContent>
          </Card>
 
-         {/* Right: Real-time Projection Mesh */}
+         {/* Right: Real-time Projection Mesh with Safety Overlays */}
          <Card className={cn(
            "border-none glass-card flex flex-col overflow-hidden transition-all duration-500",
            layoutMode === 'split' ? "flex-1" : "flex-[0.4]",
@@ -360,12 +414,21 @@ export default function NodeArchitectEditor() {
                      <button 
                        onClick={() => setPreviewDevice('desktop')}
                        className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary/10")}
+                       title="Desktop View (100%)"
                      >
                        <Monitor className="w-3.5 h-3.5" />
                      </button>
                      <button 
+                       onClick={() => setPreviewDevice('tablet')}
+                       className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'tablet' ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary/10")}
+                       title="Tablet View (768px)"
+                     >
+                       <Tablet className="w-3.5 h-3.5" />
+                     </button>
+                     <button 
                        onClick={() => setPreviewDevice('mobile')}
                        className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary/10")}
+                       title="Mobile View (375px)"
                      >
                        <Smartphone className="w-3.5 h-3.5" />
                      </button>
@@ -378,9 +441,26 @@ export default function NodeArchitectEditor() {
                </div>
             </CardHeader>
             <CardContent className="flex-1 p-0 flex flex-col bg-slate-200/50 dark:bg-slate-900/50 relative overflow-hidden">
+               {renderError && (
+                 <div className="absolute inset-0 z-50 bg-destructive/10 backdrop-blur-md flex flex-col items-center justify-center p-12 text-center animate-fade-in-up">
+                    <div className="w-20 h-20 bg-destructive/20 rounded-[2rem] flex items-center justify-center border border-destructive/40 mb-6 shadow-2xl">
+                       <ShieldAlert className="w-10 h-10 text-destructive" />
+                    </div>
+                    <div className="space-y-2">
+                       <h4 className="text-xl font-black uppercase text-destructive tracking-tight">Code Anomaly Detected</h4>
+                       <p className="text-destructive font-bold text-xs max-w-sm mx-auto leading-relaxed border border-destructive/20 bg-destructive/5 p-4 rounded-2xl">
+                          {renderError}
+                       </p>
+                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-4">Registry stabilization blocked until resolution.</p>
+                    </div>
+                 </div>
+               )}
+
                <div className={cn(
-                 "flex-1 transition-all duration-700 mx-auto bg-white shadow-2xl overflow-hidden",
-                 previewDevice === 'desktop' ? "w-full" : "w-[375px] my-12 rounded-[3.5rem] border-[14px] border-gray-900 h-[700px]"
+                 "flex-1 transition-all duration-700 mx-auto bg-white shadow-2xl overflow-hidden relative",
+                 previewDevice === 'desktop' ? "w-full" : 
+                 previewDevice === 'tablet' ? "w-[768px] my-8 rounded-[2.5rem] border-[10px] border-gray-900 h-[90%]" :
+                 "w-[375px] my-12 rounded-[3.5rem] border-[14px] border-gray-900 h-[700px]"
                )}>
                   <iframe 
                     className="w-full h-full border-none"
@@ -389,8 +469,11 @@ export default function NodeArchitectEditor() {
                     sandbox="allow-scripts"
                   />
                </div>
-               <div className="p-4 bg-background/80 backdrop-blur-md border-t border-border/30 text-center">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Technical Preview Mesh • Advanced Logic Active • Sandboxed Node</p>
+               <div className="p-4 bg-background/80 backdrop-blur-md border-t border-border/30 text-center flex items-center justify-center gap-3">
+                  <ShieldCheck className={cn("w-3 h-3", renderError ? "text-muted-foreground/30" : "text-primary")} />
+                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
+                    {renderError ? 'Technical Guard Active' : 'Registry Preview Stabilized'} • Advanced Logic Active • Sandboxed Node
+                  </p>
                </div>
             </CardContent>
          </Card>
@@ -438,7 +521,7 @@ export default function NodeArchitectEditor() {
           </div>
 
           <DialogFooter>
-             <Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full rounded-xl h-12 font-black uppercase text-[10px] tracking-widest">Close Ledger</Button>
+             <Button variant="ghost" onClick={() => setIsHistoryOpen(true)} className="w-full rounded-xl h-12 font-black uppercase text-[10px] tracking-widest">Close Ledger</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
