@@ -13,6 +13,7 @@ import type { ProjectShowcaseMetadata } from '@/types/domain';
 
 /**
  * APN Project Management Kernel
+ * Orchestrates clinical project lifecycles with authoritative partner linking.
  */
 
 export async function createProjectNode(data: any) {
@@ -23,6 +24,12 @@ export async function createProjectNode(data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    // --- STRATEGIC PARTNER LINKING PROTOCOL ---
+    // Validate the partner link against the authoritative registry node
+    const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
+    if (!clientDoc.exists) throw new Error('Client node not resolved in registry.');
+    const clientData = clientDoc.data()!;
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('PRJ', serial);
@@ -30,6 +37,7 @@ export async function createProjectNode(data: any) {
     const payload = {
       ...data,
       displayId,
+      clientName: clientData.company, // Denormalized for high-performance discovery
       status: 'PLANNING',
       progress: 0,
       cost: parseFloat(data.cost) || 0,
@@ -55,11 +63,12 @@ export async function createProjectNode(data: any) {
       resource: 'projects',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, title: data.title }
+      metadata: { displayId, title: data.title, clientId: data.clientId }
     });
 
     return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
+    console.error('[PROJECT KERNEL] Creation Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -72,18 +81,22 @@ export async function updateProjectNode(projectId: string, data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    // --- PARTNER LINK VALIDATION ---
+    const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
+    if (!clientDoc.exists) throw new Error('Target client identity node not found.');
+    const clientData = clientDoc.data()!;
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
-    // Clean numeric inputs and prepare payload
     const payload = {
       ...data,
+      clientName: clientData.company, // Refresh denormalized identity
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
       budgetWarningThreshold: parseFloat(data.budgetWarningThreshold) || 0.8,
       updatedAt: timestamp
     };
 
-    // Prevent ID collision in document body
     if (payload.id) delete payload.id;
 
     await adminDb.collection('projects').doc(projectId).update(payload);
@@ -95,7 +108,7 @@ export async function updateProjectNode(projectId: string, data: any) {
       resource: 'projects',
       resourceId: projectId,
       status: 'success',
-      metadata: { title: data.title }
+      metadata: { title: data.title, clientId: data.clientId }
     });
 
     return { success: true };
@@ -165,7 +178,6 @@ export async function activateProjectNode(projectId: string) {
       updatedAt: timestamp
     });
 
-    // Notify Client Node
     if (projectData.clientId) {
       await dispatchNotification('PROJECT_ACTIVATED', projectData.clientId, {
         title: projectData.title,
@@ -212,12 +224,10 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       actualCompletionDate: timestamp,
       productionUrl,
       updatedAt: timestamp,
-      // Initialize as candidate - must not force public publication
       'showcaseMetadata.isEnabled': false,
       'showcaseMetadata.isApproved': false
     });
 
-    // 1. Generate Completion Artifact
     const reportSerial = Math.floor(Math.random() * 1000000);
     const reportId = generateAPNId('DOC', reportSerial);
     
@@ -233,7 +243,6 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       isDeleted: false
     });
 
-    // 2. Initialize Review Token
     const reviewToken = crypto.randomBytes(32).toString('hex');
     const reviewSerial = Math.floor(Math.random() * 1000000);
     const reviewId = generateAPNId('REV', reviewSerial);

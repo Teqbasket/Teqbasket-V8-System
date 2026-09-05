@@ -196,7 +196,7 @@ export default function ProjectDesk() {
 
       const result = await createProjectNode(payload);
       if (result.success) {
-        toast({ title: "Project Added", description: `Project ${result.displayId} created successfully.` });
+        toast({ title: "Project Added", description: `Project ${result.displayId} created and linked to partner successfully.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', image: '', cost: '', budget: '',
@@ -247,7 +247,7 @@ export default function ProjectDesk() {
       });
 
       if (result.success) {
-        toast({ title: "Project Synchronized", description: "Registry node parameters updated." });
+        toast({ title: "Project Synchronized", description: "Registry node parameters and partner link updated." });
         setIsEditProjectDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Update Failed", description: result.error });
@@ -300,7 +300,7 @@ export default function ProjectDesk() {
     if (!project) return [];
     const clientNode = clients.find((c: any) => c.id === project.clientId);
     return [
-      { id: 'client_active', label: 'Client Active', status: clientNode?.status === 'ACTIVE', detail: clientNode?.status || 'N/A' },
+      { id: 'client_active', label: 'Partner Identity Link', status: !!clientNode, detail: clientNode?.company || 'Unlinked' },
       { id: 'payment', label: 'Finances Confirmed', status: project.cost > 0, detail: project.cost > 0 ? 'Project Cost Set' : 'Missing cost details' },
       { id: 'team', label: 'Team Assigned', status: project.team?.length > 0, detail: `${project.team?.length || 0} Members` },
       { id: 'timeline', label: 'Target Date Set', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
@@ -390,7 +390,7 @@ export default function ProjectDesk() {
                 <div className="flex flex-wrap gap-6 mt-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Briefcase className="w-4 h-4 text-primary" />
-                    {clients.find((c: any) => c.id === project.clientId)?.company || 'Resolving...'}
+                    {project.clientName || clients.find((c: any) => c.id === project.clientId)?.company || 'Resolving Partner...'}
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Users className="w-4 h-4 text-accent" />
@@ -773,4 +773,3 @@ export default function ProjectDesk() {
     </div>
   );
 }
-
