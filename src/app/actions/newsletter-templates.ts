@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -8,6 +7,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { sendEmail } from '@/services/mail';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
+import { verifyLegalReadiness } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 
 /**
@@ -18,6 +18,13 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for communication blueprints.');
+
+    // --- COMPLIANCE INTEGRITY SENTINEL ---
+    // Verify legal links resolve correctly before allowing a template to be stabilized
+    const { ready, missing } = await verifyLegalReadiness();
+    if (!ready) {
+      throw new Error(`Compliance Violation: Communication templates require published legal instruments [${missing.join(', ')}] for secure propagation.`);
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const docId = data.id || adminDb.collection('newsletterTemplates').doc().id;
@@ -53,6 +60,7 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
 
     return { success: true, id: docId };
   } catch (error: any) {
+    console.error('[NEWSLETTER KERNEL] Stabilization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }

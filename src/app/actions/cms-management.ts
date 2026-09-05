@@ -6,6 +6,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
+import { verifyLegalReadiness } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
@@ -195,6 +196,15 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for public propagation.');
 
+    // --- COMPLIANCE INTEGRITY SENTINEL ---
+    // Before promoting any node to public, verify that required legal instruments are published.
+    if (isPublic) {
+      const { ready, missing } = await verifyLegalReadiness();
+      if (!ready) {
+        throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published before global propagation can proceed.`);
+      }
+    }
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const status = isPublic ? 'published' : 'draft';
 
@@ -216,6 +226,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     return { success: true };
   } catch (error: any) {
+    console.error('[CMS KERNEL] Publication Error:', error.message);
     return { success: false, error: error.message };
   }
 }

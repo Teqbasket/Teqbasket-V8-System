@@ -29,6 +29,27 @@ export async function getPublishedLegalNodes() {
   }
 }
 
+/**
+ * Verifies that the required baseline legal instruments are published.
+ * Blocks publication of other nodes if compliance baseline is not stabilized.
+ */
+export async function verifyLegalReadiness(): Promise<{ ready: boolean; missing: string[] }> {
+  if (!adminDb) return { ready: true, missing: [] };
+  
+  // Authoritative Baseline: These slugs must exist in 'published' status
+  const requiredSlugs = ['privacy-policy', 'terms-of-service'];
+  
+  const nodes = await getPublishedLegalNodes();
+  const publishedSlugs = nodes.map(n => n.slug);
+  
+  const missing = requiredSlugs.filter(slug => !publishedSlugs.includes(slug));
+  
+  return {
+    ready: missing.length === 0,
+    missing
+  };
+}
+
 export async function getLegalFooterHtml() {
   const nodes = await getPublishedLegalNodes();
   if (nodes.length === 0) return '';

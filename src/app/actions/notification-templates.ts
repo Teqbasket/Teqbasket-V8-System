@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -6,6 +5,7 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { verifyLegalReadiness } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import type { NotificationEvent } from '@/types/domain';
 
@@ -17,6 +17,15 @@ export async function stabilizeNotificationTemplate(adminUid: string, data: any)
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    // --- COMPLIANCE INTEGRITY SENTINEL ---
+    // If the template is being marked as active, verify legal baseline is ready
+    if (data.isActive) {
+      const { ready, missing } = await verifyLegalReadiness();
+      if (!ready) {
+        throw new Error(`Compliance Violation: Communication blueprints require published legal nodes [${missing.join(', ')}] for secure propagation.`);
+      }
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const templateRef = adminDb.collection('notificationTemplates').doc(data.name);
@@ -40,6 +49,7 @@ export async function stabilizeNotificationTemplate(adminUid: string, data: any)
 
     return { success: true };
   } catch (error: any) {
+    console.error('[NOTIFICATION KERNEL] Stabilization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
