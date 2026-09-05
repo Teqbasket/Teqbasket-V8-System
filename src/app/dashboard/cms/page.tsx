@@ -37,7 +37,10 @@ import {
   ClipboardList,
   Move,
   Package as PackageIcon,
-  ChevronRight
+  ChevronRight,
+  SearchCode,
+  ShieldAlert,
+  ArrowRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -120,7 +123,8 @@ function CMSArchitectContent() {
   const [form, setForm] = useState({
     title: '', slug: '', description: '', category: 'SYSTEM' as ManagedCategory,
     status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
-    seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {} as any
+    seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
+    body: { html: '', css: '' }, metadata: {} as any
   });
 
   const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', [], 500);
@@ -189,7 +193,14 @@ function CMSArchitectContent() {
         title: node.title, slug: node.slug, description: node.description, category: node.category,
         status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
         websiteUrl: node.websiteUrl || '', isPublic: node.isPublic ?? true,
-        seo: { title: node.seo?.title || '', description: node.seo?.description || '', keywords: node.seo?.keywords?.join(', ') || '' },
+        seo: { 
+          title: node.seo?.title || '', 
+          description: node.seo?.description || '', 
+          keywords: node.seo?.keywords?.join(', ') || '',
+          canonicalUrl: node.seo?.canonicalUrl || '',
+          ogImage: node.seo?.ogImage || '',
+          robotsIndex: node.seo?.robotsIndex ?? true
+        },
         body: node.body || { html: '', css: '' }, metadata: node.metadata || {}
       });
     } else {
@@ -198,7 +209,8 @@ function CMSArchitectContent() {
         title: '', slug: '', description: '', 
         category: activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory, 
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
-        seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {}
+        seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
+        body: { html: '', css: '' }, metadata: {}
       });
     }
     setIsDialogOpen(true);
@@ -234,15 +246,12 @@ function CMSArchitectContent() {
     }
 
     setIsProcessing('upload');
-    setUploadProgress(0.1); // Immediate visual feedback
+    setUploadProgress(0.1); 
     
     try {
-      // 1. Clinical Optimization Mesh
       const optimizedBlob = await optimizeImageToWebP(file);
-      
-      // 2. Storage Node Initialization
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
+      const extension = 'webp';
       const storagePath = `cms/logos/${Date.now()}_${baseName}.${extension}`;
       const storageRef = ref(storage, storagePath);
       
@@ -279,6 +288,10 @@ function CMSArchitectContent() {
     try {
       const result = await stabilizeManagedNode({
         ...form,
+        seo: {
+          ...form.seo,
+          keywords: form.seo.keywords.split(',').map(k => k.trim()).filter(Boolean)
+        } as any,
         id: selectedNode?.id
       });
       if (result.success) {
@@ -357,11 +370,6 @@ function CMSArchitectContent() {
                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                             <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
                           </h4>
-                          <div className="flex gap-2">
-                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsLogo && <Badge variant="outline" className="text-[7px] font-black bg-primary/5 border-primary/20">LOGO READY</Badge>}
-                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsParticles && <Badge variant="outline" className="text-[7px] font-black bg-accent/5 border-accent/20">PARTICLES</Badge>}
-                             {HERO_ANIMATIONS.find(a => a.id === heroForm.animationPreset)?.supportsGlow && <Badge variant="outline" className="text-[7px] font-black bg-apn-lime/5 border-apn-lime/20">GLOW READY</Badge>}
-                          </div>
                        </div>
                        
                        <div className="space-y-4">
@@ -597,33 +605,6 @@ function CMSArchitectContent() {
                 </div>
              </div>
 
-             {form.category === 'EXPENSE_ITEM' && (
-                <div className="space-y-6 pt-6 border-t border-border/20 animate-fade-in-up">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Standard Cost Parameters</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Default Price (CAD)</Label>
-                      <Input 
-                        type="number" 
-                        placeholder="0.00" 
-                        value={form.metadata?.basePrice || ''} 
-                        onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} 
-                        className="h-12 rounded-xl bg-background font-black" 
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Cost Category</Label>
-                      <Input 
-                        placeholder="e.g. Software, SSL" 
-                        value={form.metadata?.financeCategory || ''} 
-                        onChange={e => setForm({...form, metadata: { ...form.metadata, financeCategory: e.target.value }})} 
-                        className="h-12 rounded-xl bg-background" 
-                      />
-                    </div>
-                  </div>
-                </div>
-             )}
-
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                    <ImageIcon className="w-4 h-4" /> Technical Asset (Logo)
@@ -673,15 +654,45 @@ function CMSArchitectContent() {
              </div>
 
              <div className="space-y-6 pt-6 border-t border-border/20">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Discovery Optimization (SEO)</h4>
-                <div className="space-y-6">
-                   <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Title</Label>
-                      <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} className="h-11 rounded-xl" />
+                <div className="flex items-center justify-between">
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Discovery Optimization (SEO)</h4>
+                   <div className="flex items-center gap-3 p-2 bg-secondary/10 rounded-xl border border-border/50">
+                      <Label htmlFor="robots-index" className="text-[8px] font-black uppercase tracking-widest">Robots Index</Label>
+                      <Switch id="robots-index" checked={form.seo.robotsIndex} onCheckedChange={(c) => setForm({...form, seo: {...form.seo, robotsIndex: c}})} />
                    </div>
-                   <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Description</Label>
-                      <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="rounded-xl h-24" />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Title</Label>
+                         <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} className="h-11 rounded-xl" placeholder="Browser Title Node" />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Meta Description</Label>
+                         <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="rounded-xl h-24 text-xs" placeholder="Search snippet narrative..." />
+                      </div>
+                   </div>
+
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Canonical URL</Label>
+                         <div className="relative">
+                            <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
+                            <Input value={form.seo.canonicalUrl} onChange={e => setForm({...form, seo: {...form.seo, canonicalUrl: e.target.value}})} className="h-11 rounded-xl pl-10 text-[11px]" placeholder="https://apnwebworks.ca/..." />
+                         </div>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Open Graph Image (Social)</Label>
+                         <div className="relative">
+                            <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
+                            <Input value={form.seo.ogImage} onChange={e => setForm({...form, seo: {...form.seo, ogImage: e.target.value}})} className="h-11 rounded-xl pl-10 text-[11px]" placeholder="External or Internal URL" />
+                         </div>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Discovery Keywords</Label>
+                         <Input value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} className="h-11 rounded-xl" placeholder="keyword1, keyword2, mesh" />
+                      </div>
                    </div>
                 </div>
              </div>
