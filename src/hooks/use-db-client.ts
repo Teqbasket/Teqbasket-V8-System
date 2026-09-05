@@ -50,7 +50,7 @@ export function useQueryMesh<T>(
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
+      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
       const op = internal._op || '';
       const value = String(internal._value || '');
@@ -69,13 +69,12 @@ export function useQueryMesh<T>(
     const currentListenerId = Math.random().toString(36).substring(7);
 
     // 1. Logic Node: Robust Constraint Detection
-    // We inspect the internal structure to detect existing filters and ordering
+    // Standardize detection across different SDK internal property variations
     const queryConstraints = [...constraints];
     
     const hasIsDeleted = constraints.some(c => {
-      const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath || '';
-      return field === 'isDeleted';
+      const str = c.toString().toLowerCase();
+      return str.includes('isdeleted') && (str.includes('==') || str.includes('equal'));
     });
     
     // Forensicially prepend the soft-delete filter if not present
@@ -87,7 +86,7 @@ export function useQueryMesh<T>(
     // Only apply default if no explicit orderBy is present in the mesh
     const hasOrderBy = constraints.some(c => {
       const type = (c as any).type || (c as any)._type || '';
-      return type.includes('orderBy');
+      return type.includes('orderBy') || c.toString().toLowerCase().includes('orderby');
     });
 
     if (!hasOrderBy) {
@@ -180,7 +179,7 @@ export function useFetchMesh<T>(
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
+      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
       return `${type}_${field}`;
     }).join('|');
@@ -198,9 +197,8 @@ export function useFetchMesh<T>(
         const queryConstraints = [...constraints];
         
         const hasIsDeleted = constraints.some(c => {
-          const internal = c as any;
-          const field = internal._field?.segments?.join('.') || internal.fieldPath || '';
-          return field === 'isDeleted';
+          const str = c.toString().toLowerCase();
+          return str.includes('isdeleted') && (str.includes('==') || str.includes('equal'));
         });
         
         if (!hasIsDeleted) {
@@ -209,7 +207,7 @@ export function useFetchMesh<T>(
 
         const hasOrderBy = constraints.some(c => {
           const type = (c as any).type || (c as any)._type || '';
-          return type.includes('orderBy');
+          return type.includes('orderBy') || c.toString().toLowerCase().includes('orderby');
         });
 
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
@@ -302,7 +300,7 @@ export function usePaginatedFetchMesh<T>(
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath || 'unknown';
+      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
       return `${type}_${field}`;
     }).join('|');
