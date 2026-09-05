@@ -698,7 +698,7 @@ function CMSArchitectContent() {
                               <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
                                  <Edit3 className="w-3.5 h-3.5" /> Edit
                               </Button>
-                              {node.category !== 'EXPENSE_ITEM' && node.category !== 'BLOCK' && (
+                              {node.category !== 'EXPENSE_ITEM' && (
                                 <Link href={`/dashboard/cms/editor/${node.id}`}>
                                    <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
                                       <Code className="w-3.5 h-3.5" /> Architect
@@ -915,6 +915,18 @@ function CMSArchitectContent() {
                      </div>
                   </div>
 
+                  {form.metadata.blockType === 'CUSTOM_HTML' && (
+                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4 animate-fade-in-up">
+                       <Terminal className="w-5 h-5 text-primary shrink-0" />
+                       <div className="space-y-1">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Payload Protocol</p>
+                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
+                             Please use the <strong>Architect Mesh</strong> (available from the registry list) to orchestrate the HTML and CSS payload for this block.
+                          </p>
+                       </div>
+                    </div>
+                  )}
+
                   {/* GLOBAL PAGE ASSIGNMENT MESH */}
                   <div className="space-y-6 pt-6 border-t border-border/10">
                      <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
@@ -1091,7 +1103,7 @@ function CMSArchitectContent() {
                          {uploadProgress > 0 && (
                             <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                               <span className="text-[9px] font-black">{Math.round(uploadProgress)}%</span>
+                               <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
                             </div>
                          )}
                       </div>
