@@ -21,7 +21,13 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isStaff() && ('OWNER' in getStaffData().roles || 'SUPER_ADMIN' in getStaffData().roles);
+      return isStaff() && (getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN']));
+    }
+
+    function canManageCMS() {
+      return isStaff() && (
+        getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+      );
     }
 
     // --- GLOBAL DENY BY DEFAULT ---
@@ -120,22 +126,22 @@ service cloud.firestore {
 
     match /managed_content/{id=**} {
       allow read: if true; 
-      allow write: if isAdmin();
+      allow write: if canManageCMS();
 
       match /history/{vId} {
         allow read: if isStaff();
-        allow write: if isAdmin();
+        allow write: if canManageCMS();
       }
     }
 
     match /services/{id=**} {
       allow read: if true; 
-      allow write: if isAdmin();
+      allow write: if canManageCMS();
     }
 
     match /packages/{id=**} {
       allow read: if true; 
-      allow write: if isAdmin();
+      allow write: if canManageCMS();
     }
 
     match /media/{id=**} {

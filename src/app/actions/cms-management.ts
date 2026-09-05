@@ -192,7 +192,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_PUBLISH);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for public propagation.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
