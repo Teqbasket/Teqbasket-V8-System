@@ -139,7 +139,7 @@ function CMSArchitectContent() {
     if (catParam && catParam !== activeTab) {
       setActiveTab(catParam);
     }
-  }, [catParam]);
+  }, [catParam, activeTab]);
 
   React.useEffect(() => {
     if (heroDoc) {
@@ -198,6 +198,26 @@ function CMSArchitectContent() {
       });
     }
     setIsDialogOpen(true);
+  };
+
+  /**
+   * High-Fidelity Auto-Slug Logic
+   * Derives a clinical URL-friendly slug from the provided title node.
+   */
+  const handleTitleChange = (val: string) => {
+    setForm(prev => {
+      const next = { ...prev, title: val };
+      // Auto-slug only for new nodes to prevent accidental path shifts
+      if (!selectedNode) {
+        next.slug = val
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, '')
+          .replace(/[\s_-]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+      return next;
+    });
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -502,11 +522,21 @@ function CMSArchitectContent() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Title</Label>
-                   <Input placeholder="e.g. Technical CRM Node" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 font-bold" />
+                   <Input 
+                    placeholder="e.g. Technical CRM Node" 
+                    value={form.title} 
+                    onChange={e => handleTitleChange(e.target.value)} 
+                    className="h-12 font-bold" 
+                   />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
-                   <Input placeholder="e.g. erp-mesh" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
+                   <Input 
+                    placeholder="e.g. erp-mesh" 
+                    value={form.slug} 
+                    onChange={e => setForm({...form, slug: e.target.value})} 
+                    className="h-12 font-mono" 
+                   />
                 </div>
              </div>
 
