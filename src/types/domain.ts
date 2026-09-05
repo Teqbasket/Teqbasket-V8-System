@@ -236,8 +236,9 @@ export interface Project extends BaseEntity {
   description: string;
   internalNotes?: string;
   image?: string;
-  cost: number;
-  budget: number;
+  cost: number; // Client Selling Price
+  budget: number; // Allocated Budget
+  internalEstimatedCost: number; // Internal Estimated Production Cost
   categoryBudgets?: Record<string, number>;
   budgetWarningThreshold?: number; // 0.0 to 1.0
   startDate?: any;

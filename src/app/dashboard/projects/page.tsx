@@ -24,7 +24,9 @@ import {
   ImageIcon,
   Upload,
   X,
-  Save
+  Save,
+  Banknote,
+  Tags
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -112,6 +114,9 @@ export default function ProjectDesk() {
   // Dynamic Budget Categories Handshake
   const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
+  // Standard Costs for Internal Estimation
+  const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && !isClient);
+
   const BUDGET_CATEGORIES = useMemo(() => {
     if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
     return FALLBACK_BUDGET_CATEGORIES;
@@ -126,6 +131,7 @@ export default function ProjectDesk() {
     image: '',
     cost: '',
     budget: '',
+    internalEstimatedCost: '',
     budgetWarningThreshold: '0.8',
     categoryBudgets: {} as Record<string, string>,
     startDate: '',
@@ -177,6 +183,17 @@ export default function ProjectDesk() {
     }
   };
 
+  const handleCostTemplateSelect = (itemId: string) => {
+    const item = standardCosts.find((i: any) => i.id === itemId);
+    if (item && item.metadata?.basePrice) {
+      setForm(prev => ({
+        ...prev,
+        internalEstimatedCost: item.metadata.basePrice.toString()
+      }));
+      toast({ title: "Internal Estimate Set", description: `Template applied: ${item.title}` });
+    }
+  };
+
   const handleInitiate = async () => {
     if (!user) return;
     setIsProcessing(true);
@@ -190,6 +207,7 @@ export default function ProjectDesk() {
         ...form,
         cost: parseFloat(form.cost) || 0,
         budget: parseFloat(form.budget) || 0,
+        internalEstimatedCost: parseFloat(form.internalEstimatedCost) || 0,
         budgetWarningThreshold: parseFloat(form.budgetWarningThreshold) || 0.8,
         categoryBudgets: cleanCategoryBudgets
       };
@@ -199,7 +217,7 @@ export default function ProjectDesk() {
         toast({ title: "Project Added", description: `Project ${result.displayId} created and linked to partner successfully.` });
         setIsDialogOpen(false);
         setForm({
-          title: '', description: '', clientId: '', serviceId: '', image: '', cost: '', budget: '',
+          title: '', description: '', clientId: '', serviceId: '', image: '', cost: '', budget: '', internalEstimatedCost: '',
           budgetWarningThreshold: '0.8', categoryBudgets: {},
           startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: []
         });
@@ -221,6 +239,7 @@ export default function ProjectDesk() {
       image: project.image || '',
       cost: project.cost?.toString() || '0',
       budget: project.budget?.toString() || '0',
+      internalEstimatedCost: project.internalEstimatedCost?.toString() || '0',
       budgetWarningThreshold: project.budgetWarningThreshold?.toString() || '0.8',
       categoryBudgets: project.categoryBudgets || {},
       startDate: project.startDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : '',
@@ -411,7 +430,7 @@ export default function ProjectDesk() {
                   <Progress value={project.progress} className="h-2" />
                 </div>
 
-                <div className="mt-10 pt-8 border-t border-border/20 flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div className="mt-10 pt-8 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-6">
                   <div className="flex items-center gap-4">
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => (
@@ -518,18 +537,52 @@ export default function ProjectDesk() {
                      
                      <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Total Project Fee</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Fee (Client Price)</Label>
                            <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Allocated Budget</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Allocated Production Budget</Label>
                            <Input type="number" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background font-black" />
                         </div>
                      </div>
 
-                     <div className="space-y-6">
+                     <div className="space-y-6 pt-4 border-t border-border/10">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
+                              <Tags className="w-3 h-3" /> Standard Cost Template
+                           </Label>
+                           <Select onValueChange={handleCostTemplateSelect}>
+                              <SelectTrigger className="rounded-2xl h-11 border-accent/20 bg-accent/5">
+                                 <SelectValue placeholder="Pick Template to Calculate Internal Estimate" />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                 {standardCosts.map((item: any) => (
+                                   <SelectItem key={item.id} value={item.id}>{item.title} (${item.metadata?.basePrice})</SelectItem>
+                                 ))}
+                              </SelectContent>
+                           </Select>
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Internal Estimated Cost (Internal Only)</Label>
+                           <div className="relative">
+                              <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent" />
+                              <Input 
+                                type="number" 
+                                placeholder="0.00" 
+                                value={form.internalEstimatedCost} 
+                                onChange={e => setForm({...form, internalEstimatedCost: e.target.value})} 
+                                className="h-12 pl-12 rounded-xl border-accent/20 bg-accent/5 font-black text-accent" 
+                              />
+                           </div>
+                           <p className="text-[8px] font-bold text-muted-foreground uppercase leading-tight ml-1 italic">
+                              This value is isolated from the client portal and used for internal margin analysis.
+                           </p>
+                        </div>
+                     </div>
+
+                     <div className="space-y-6 pt-4 border-t border-border/10">
                         <div className="flex justify-between items-center px-1">
-                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Budget Categories</h4>
+                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Budget Category Distribution</h4>
                            <div className="flex items-center gap-3">
                               <Label className="text-[9px] font-black uppercase opacity-60">Alert Threshold</Label>
                               <Select value={form.budgetWarningThreshold} onValueChange={v => setForm({...form, budgetWarningThreshold: v})}>
@@ -644,7 +697,7 @@ export default function ProjectDesk() {
                      
                      <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Net Project Fee</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Fee (Client Price)</Label>
                            <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
                         </div>
                         <div className="space-y-2">
@@ -653,7 +706,34 @@ export default function ProjectDesk() {
                         </div>
                      </div>
 
-                     <div className="space-y-6">
+                     <div className="space-y-6 pt-4 border-t border-border/10">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
+                              <Tags className="w-3 h-3" /> Internal Estimated Cost
+                           </Label>
+                           <Select onValueChange={handleCostTemplateSelect}>
+                              <SelectTrigger className="rounded-2xl h-11 border-accent/20 bg-accent/5">
+                                 <SelectValue placeholder="Update from Standard Template" />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                 {standardCosts.map((item: any) => (
+                                   <SelectItem key={item.id} value={item.id}>{item.title} (${item.metadata?.basePrice})</SelectItem>
+                                 ))}
+                              </SelectContent>
+                           </Select>
+                           <div className="relative mt-2">
+                              <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent" />
+                              <Input 
+                                type="number" 
+                                value={form.internalEstimatedCost} 
+                                onChange={e => setForm({...form, internalEstimatedCost: e.target.value})} 
+                                className="h-12 pl-12 rounded-xl border-accent/20 bg-accent/5 font-black text-accent" 
+                              />
+                           </div>
+                        </div>
+                     </div>
+
+                     <div className="space-y-6 pt-4 border-t border-border/10">
                         <div className="flex justify-between items-center px-1">
                            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Category Budget Overrides</h4>
                            <div className="flex items-center gap-3">

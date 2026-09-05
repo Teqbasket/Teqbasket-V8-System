@@ -42,6 +42,7 @@ export async function createProjectNode(data: any) {
       progress: 0,
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
+      internalEstimatedCost: parseFloat(data.internalEstimatedCost) || 0,
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
@@ -101,6 +102,7 @@ export async function updateProjectNode(projectId: string, data: any) {
       clientName: clientData.company, // Refresh denormalized identity
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
+      internalEstimatedCost: parseFloat(data.internalEstimatedCost) || 0,
       budgetWarningThreshold: parseFloat(data.budgetWarningThreshold) || 0.8,
       updatedAt: timestamp
     };
