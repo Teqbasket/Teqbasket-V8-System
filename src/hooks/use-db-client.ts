@@ -47,7 +47,6 @@ export function useQueryMesh<T>(
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
-      // Robust detection across different SDK versions
       const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
       const op = internal._op || '';
@@ -102,7 +101,7 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 2. Handshake Stabilization: Check for existing listener to prevent ca9 assertion failure
+    // 2. Handshake Stabilization: Check for existing listener
     if (activeListeners.has(listenerKey)) {
       return;
     }
