@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   collection, 
   query, 
@@ -11,7 +11,6 @@ import {
   limit as firestoreLimit,
   startAfter,
   getDocs,
-  queryEqual,
   type QueryConstraint,
   type QueryDocumentSnapshot,
   type DocumentData
@@ -33,7 +32,6 @@ const activeListeners = new Map<string, () => void>();
 
 /**
  * High-Fidelity Real-time Listener.
- * Use ONLY for data requiring instantaneous propagation (Chat, Active Missions, Notifications).
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -49,6 +47,7 @@ export function useQueryMesh<T>(
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
+      // Robust detection across different SDK versions
       const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
       const op = internal._op || '';
@@ -70,10 +69,9 @@ export function useQueryMesh<T>(
     // 1. Logic Node: Robust Constraint Detection
     const queryConstraints = [...constraints];
     
-    // Improved field detection for soft-delete and ordering protocols
     const hasIsDeleted = constraints.some(c => {
       const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.field?.segments?.join('.') || '';
+      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || '';
       return field === 'isDeleted';
     });
     
@@ -83,7 +81,8 @@ export function useQueryMesh<T>(
 
     const hasOrderBy = constraints.some(c => {
       const internal = c as any;
-      return internal.type === 'orderBy' || internal._type === 'orderBy';
+      const type = internal.type || internal._type;
+      return type === 'orderBy';
     });
 
     if (!hasOrderBy) {
@@ -164,7 +163,6 @@ export function useQueryMesh<T>(
 
 /**
  * Clinical One-Time Fetch.
- * Use for static or slow-changing registries (Clients, Staff, Historical Stats).
  */
 export function useFetchMesh<T>(
   collectionName: string,
@@ -198,7 +196,7 @@ export function useFetchMesh<T>(
         
         const hasIsDeleted = constraints.some(c => {
           const internal = c as any;
-          const field = internal._field?.segments?.join('.') || internal.field?.segments?.join('.') || '';
+          const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || '';
           return field === 'isDeleted';
         });
         
@@ -208,7 +206,8 @@ export function useFetchMesh<T>(
 
         const hasOrderBy = constraints.some(c => {
           const internal = c as any;
-          return internal.type === 'orderBy' || internal._type === 'orderBy';
+          const type = internal.type || internal._type;
+          return type === 'orderBy';
         });
 
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));

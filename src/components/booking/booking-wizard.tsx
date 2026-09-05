@@ -7,16 +7,13 @@ import {
   ChevronRight, 
   ChevronLeft, 
   Loader2, 
-  Zap, 
-  Shield, 
   Briefcase, 
   CreditCard, 
   Target,
   Layers,
   Save,
-  X
+  Zap
 } from 'lucide-react';
-import { CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -38,7 +35,7 @@ interface BookingWizardProps {
 }
 
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
-  const [step, setStep] = useState(initialPackageId ? 1 : 1);
+  const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -87,19 +84,13 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const progress = (step / totalSteps) * 100;
 
   const nextStep = () => {
-    if (step === 1 && skipSelection) {
-      setStep(4);
-    } else {
-      setStep(prev => Math.min(prev + 1, totalSteps));
-    }
+    if (step === 1 && skipSelection) setStep(4);
+    else setStep(prev => Math.min(prev + 1, totalSteps));
   };
   
   const prevStep = () => {
-    if (step === 4 && skipSelection) {
-      setStep(1);
-    } else {
-      setStep(prev => Math.max(prev - 1, 1));
-    }
+    if (step === 4 && skipSelection) setStep(1);
+    else setStep(prev => Math.max(prev - 1, 1));
   };
 
   const handleFinalSubmit = async () => {
@@ -184,7 +175,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       {!isModal && <Progress value={progress} className="h-1 md:h-1.5 bg-secondary/20" />}
 
       <div className={cn("flex-1 flex flex-col justify-center", isModal ? "min-h-[400px]" : "min-h-[450px]")}>
-        {/* Step 1: Contact Info */}
         {step === 1 && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
@@ -214,7 +204,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* Step 2: Service Selection */}
         {step === 2 && !skipSelection && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
@@ -245,7 +234,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* Step 3: Package Plan */}
         {step === 3 && !skipSelection && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up">
             <div className="space-y-2 md:space-y-4">
@@ -281,7 +269,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* Details Phase (Steps 4-13) */}
         {step >= 4 && step <= 13 && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up text-center">
              <div className="w-20 h-20 bg-secondary/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6">
@@ -297,7 +284,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* Step 14: Confirm Request */}
         {step === 14 && (
           <div className="space-y-6 md:space-y-8 animate-fade-in-up text-center">
             <div className="w-20 h-20 md:w-24 md:h-24 bg-primary/10 rounded-[2rem] md:rounded-[2.5rem] flex items-center justify-center mx-auto mb-4 md:mb-8 border border-primary/20">

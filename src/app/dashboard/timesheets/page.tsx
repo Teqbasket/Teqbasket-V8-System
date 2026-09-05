@@ -305,7 +305,7 @@ export default function TimesheetHub() {
                             </div>
                             <div className="text-right space-y-1">
                                <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60">Adjustment</p>
-                               <p className="text-xs font-black text-accent">{formatSeconds(log.newSeconds)}</p>
+                               <p className="text-xs font-black text-accent">{(log.newSeconds / 3600).toFixed(2)}h</p>
                             </div>
                          </div>
                          <p className="text-[10px] font-medium text-muted-foreground italic leading-relaxed">"{log.reason}"</p>
@@ -382,10 +382,4 @@ export default function TimesheetHub() {
       </Dialog>
     </div>
   );
-}
-
-function formatSeconds(seconds: number) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}h ${m}m`;
 }
