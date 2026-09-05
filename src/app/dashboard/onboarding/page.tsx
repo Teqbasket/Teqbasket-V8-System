@@ -19,13 +19,28 @@ import {
   Building2,
   Calendar,
   Layers,
-  AlertCircle
+  AlertCircle,
+  FileText,
+  BadgeCheck,
+  Phone,
+  Mail,
+  CreditCard,
+  X,
+  Plus
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { where, orderBy } from 'firebase/firestore';
@@ -35,19 +50,28 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Onboarding Command Center
- * Orchestrates initial client engagement and technical discovery cycles.
+ * APN Onboarding Command Center - LINKED DISCOVERY v2.0
+ * Orchestrates initial client engagement by linking existing registries.
+ * No data duplication: Reads directly from Clients, Projects, and Bookings.
  */
 
-const ONBOARDING_STAGES = [
-  { id: 'PLANNING', label: 'Initial Planning', icon: Target, color: 'text-primary' },
-  { id: 'APPROVED', label: 'Mission Approved', icon: CheckCircle2, color: 'text-green-500' },
-  { id: 'TEAM_ASSIGNMENT', label: 'Staff Selection', icon: Users, color: 'text-accent' },
-  { id: 'READINESS', label: 'Technical Readiness', icon: ClipboardCheck, color: 'text-orange-500' },
+const ONBOARDING_REQUIREMENTS = [
+  { id: 'business_info', label: 'Business Profile', icon: Building2 },
+  { id: 'content', label: 'Site Copy/Text', icon: FileText },
+  { id: 'media', label: 'Assets & Media', icon: Layers },
+  { id: 'features', label: 'Functional Nodes', icon: Zap },
+  { id: 'design', label: 'Visual Identity', icon: Target },
+  { id: 'contact', label: 'Communication Hub', icon: Mail },
+  { id: 'infrastructure', label: 'Domain/Hosting', icon: ShieldCheck },
+  { id: 'commerce', label: 'Payment Mesh', icon: CreditCard },
+  { id: 'references', label: 'Reference Nodes', icon: FileText },
 ];
 
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const isClient = profile?.roles?.includes('CLIENT');
 
@@ -59,6 +83,7 @@ export default function OnboardingHub() {
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded);
+  const { data: bookings } = useQueryMesh<any>('bookings', [], 100, permissionsLoaded);
 
   const stats = useMemo(() => {
     return {
@@ -76,6 +101,18 @@ export default function OnboardingHub() {
       p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [projects, searchQuery]);
+
+  const handleOpenDetail = (project: any) => {
+    const clientNode = clients.find(c => c.id === project.clientId);
+    const bookingNode = bookings.find(b => b.displayId === project.displayId || b.id === project.bookingId);
+    
+    setSelectedProject({
+      ...project,
+      client: clientNode,
+      booking: bookingNode
+    });
+    setIsDetailOpen(true);
+  };
 
   if (!permissionsLoaded || loadingProjects || loadingClients) {
     return (
@@ -145,9 +182,7 @@ export default function OnboardingHub() {
         ) : (
           filteredNodes.map((project) => {
             const clientNode = clients.find(c => c.id === project.clientId);
-            const stageIndex = ONBOARDING_STAGES.findIndex(s => s.id === project.status);
-            const readinessProgress = ((stageIndex + 1) / ONBOARDING_STAGES.length) * 100;
-
+            
             return (
               <Card key={project.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden">
                 <CardContent className="p-8">
@@ -162,28 +197,24 @@ export default function OnboardingHub() {
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5" /> {clientNode?.company || 'Resolving Entity...'}</span>
-                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Initialized: {format(project.createdAt.toDate(), 'MMM dd, yyyy')}</span>
+                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Resolving Entity...'}</span>
+                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Initialized: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="w-full lg:w-96 space-y-4">
-                       <div className="flex justify-between items-end">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Readiness Mesh</p>
-                          <p className="text-sm font-black">{Math.round(readinessProgress)}%</p>
-                       </div>
-                       <Progress value={readinessProgress} className="h-1.5" />
-                       <div className="flex justify-between items-center text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-                          <span>Stage: {project.status.replace(/_/g, ' ')}</span>
-                          <StatusIndicator status={project.status} label={project.status} showDot={false} />
-                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 shrink-0">
+                    <div className="flex items-center gap-6">
+                       <StatusIndicator status={project.status} label={project.status} />
+                       <Button 
+                        onClick={() => handleOpenDetail(project)}
+                        variant="ghost" 
+                        className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
+                       >
+                          Quick Discovery <Info className="w-4 h-4" />
+                       </Button>
                        <Link href={`/dashboard/projects/${project.id}`}>
                           <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                             Manage Discovery <ArrowUpRight className="w-4 h-4" />
+                             Launch Project <ArrowUpRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </div>
@@ -194,6 +225,150 @@ export default function OnboardingHub() {
           })
         )}
       </div>
+
+      {/* Discovery Detail Dialog */}
+      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[85vh]">
+          {selectedProject && (
+            <>
+              <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
+                 <div className="space-y-3 flex-1">
+                    <div className="flex items-center gap-3">
+                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedProject.displayId}</Badge>
+                       <StatusIndicator status={selectedProject.status} label={selectedProject.status} />
+                    </div>
+                    <DialogTitle className="text-4xl font-black tracking-tight">{selectedProject.title}</DialogTitle>
+                    <div className="flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                       <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> {selectedProject.client?.company}</span>
+                       <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedProject.client?.email}</span>
+                    </div>
+                 </div>
+                 <Button variant="ghost" size="icon" onClick={() => setIsDetailOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>
+              </header>
+
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
+                 {/* Discovery Summary Section */}
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div className="space-y-6">
+                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <Zap className="w-4 h-4" /> Mission Objective
+                       </h3>
+                       <div className="bg-secondary/5 p-6 rounded-[2rem] border border-border/50 text-sm font-medium leading-relaxed text-muted-foreground">
+                          {selectedProject.description || "Mission narrative pending synchronization."}
+                       </div>
+                    </div>
+                    
+                    <div className="space-y-6">
+                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <Target className="w-4 h-4" /> Partner Identity
+                       </h3>
+                       <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 space-y-4">
+                          <div className="flex items-center gap-4">
+                             <Avatar className="h-10 w-10 border-2 border-primary/10">
+                                <AvatarFallback className="font-black bg-white/50">{selectedProject.client?.name?.charAt(0)}</AvatarFallback>
+                             </Avatar>
+                             <div>
+                                <p className="font-bold text-sm">{selectedProject.client?.name}</p>
+                                <p className="text-[10px] font-black uppercase text-muted-foreground">Lead Liaison</p>
+                             </div>
+                          </div>
+                          <div className="pt-2 flex gap-4">
+                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-8"><Phone className="w-3 h-3 mr-2" /> Call</Button>
+                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-8"><Mail className="w-3 h-3 mr-2" /> Message</Button>
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+
+                 {/* 9-Node Readiness Mesh */}
+                 <div className="space-y-8">
+                    <div className="flex justify-between items-end">
+                       <div className="space-y-1">
+                          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                             <ClipboardList className="w-4 h-4" /> Readiness Protocol
+                          </h3>
+                          <p className="text-[10px] font-medium text-muted-foreground">Technical discovery requirement synchronization.</p>
+                       </div>
+                       <Badge variant="secondary" className="font-black text-[9px] px-3">Registry Audit v1.0</Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-9 gap-3">
+                       {ONBOARDING_REQUIREMENTS.map((req) => {
+                         // Logic Node: Determine completion based on metadata or description keywords
+                         const isComplete = selectedProject.description?.toLowerCase().includes(req.id.replace('_', ' '));
+                         
+                         return (
+                           <div 
+                            key={req.id} 
+                            className={cn(
+                              "flex flex-col items-center justify-center p-3 rounded-2xl border transition-all text-center gap-3",
+                              isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/50 opacity-60"
+                            )}
+                           >
+                              <div className={cn(
+                                "w-10 h-10 rounded-full flex items-center justify-center border",
+                                isComplete ? "bg-green-500 text-white border-green-400" : "bg-background text-muted-foreground border-border/50"
+                              )}>
+                                 {isComplete ? <CheckCircle2 className="w-5 h-5" /> : <req.icon className="w-5 h-5" />}
+                              </div>
+                              <span className="text-[7px] font-black uppercase tracking-tighter leading-none px-1">{req.label}</span>
+                           </div>
+                         );
+                       })}
+                    </div>
+                 </div>
+
+                 {/* Associated Assets (Links) */}
+                 {selectedProject.booking && (
+                    <div className="space-y-6">
+                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <CreditCard className="w-4 h-4" /> Capital & Plan Mesh
+                       </h3>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem]">
+                             <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center border border-border/50">
+                                   <Briefcase className="w-5 h-5 text-primary" />
+                                </div>
+                                <div>
+                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Selected Package</p>
+                                   <p className="font-bold text-sm">{selectedProject.booking.packageName || "Standard Discovery"}</p>
+                                </div>
+                             </div>
+                             <Badge variant="outline" className="font-black text-[9px]">${selectedProject.booking.authoritativeAmount || '---'}</Badge>
+                          </Card>
+                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem]">
+                             <div className="flex items-center gap-4">
+                                <div className={cn(
+                                  "w-10 h-10 rounded-xl flex items-center justify-center border",
+                                  selectedProject.booking.paymentStatus === 'succeeded' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-orange-500/10 border-orange-500/20 text-orange-500"
+                                )}>
+                                   {selectedProject.booking.paymentStatus === 'succeeded' ? <BadgeCheck className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+                                </div>
+                                <div>
+                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Deposit Status</p>
+                                   <p className="font-bold text-sm uppercase">{selectedProject.booking.paymentStatus || 'None'}</p>
+                                </div>
+                             </div>
+                             <Button variant="ghost" size="icon" className="rounded-xl h-8 w-8"><ArrowUpRight className="w-4 h-4" /></Button>
+                          </Card>
+                       </div>
+                    </div>
+                 )}
+              </div>
+
+              <DialogFooter className="p-8 md:p-12 border-t border-border/30 bg-secondary/5">
+                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest">Close Discovery</Button>
+                 <Link href={`/dashboard/projects/${selectedProject.id}`}>
+                    <Button className="px-12 h-14 rounded-2xl shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
+                       Proceed to Production Hub <ArrowRight className="w-4 h-4" />
+                    </Button>
+                 </Link>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <div className="pt-20 text-center space-y-6 opacity-30 select-none">
          <div className="flex items-center justify-center gap-6">
@@ -208,3 +383,5 @@ export default function OnboardingHub() {
     </div>
   );
 }
+
+import { ArrowRight } from 'lucide-react';
