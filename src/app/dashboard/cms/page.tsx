@@ -48,7 +48,9 @@ import {
   Palette,
   MessageSquare,
   Trash2,
-  ListOrdered
+  ListOrdered,
+  BarChart3,
+  ListTree
 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -124,9 +126,8 @@ function CMSArchitectContent() {
   });
 
   // --- OPTIMIZED CATEGORY QUERY ---
-  // Real-time listener specifically for the active category
   const constraints = useMemo(() => {
-    if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; // Ignore list for hero
+    if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
     return [where('category', '==', activeTab)];
   }, [activeTab]);
 
@@ -681,7 +682,7 @@ function CMSArchitectContent() {
                 <div className="space-y-2">
                   <Label className="text-[9px] font-black uppercase opacity-60 ml-1">HTML Structure</Label>
                   <Textarea 
-                    placeholder="Enter the high-fidelity HTML payload for this service..." 
+                    placeholder="Enter the high-fidelity HTML payload for this node..." 
                     value={form.body.html} 
                     onChange={e => setForm({...form, body: { ...form.body, html: e.target.value }})} 
                     className="min-h-[200px] font-mono text-xs bg-secondary/10 rounded-2xl"
@@ -729,7 +730,7 @@ function CMSArchitectContent() {
                    <div className="flex-1 space-y-3">
                       <p className="text-sm font-black">Digital Asset Propagation</p>
                       <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Select a professional PNG or SVG node. High-density icons preferred. Max 10MB clinical limit. Optimized to WebP on upload.
+                         Select a professional PNG or SVG node. Max 10MB clinical limit. Optimized to WebP on upload.
                       </p>
                       <div className="relative pt-2">
                         <LinkIcon className="absolute left-3 top-[calc(50%+4px)] -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
