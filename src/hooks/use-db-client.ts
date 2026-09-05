@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -74,8 +73,8 @@ export function useQueryMesh<T>(
     // Improved field detection for soft-delete and ordering protocols
     const hasIsDeleted = constraints.some(c => {
       const internal = c as any;
-      return (internal._field?.segments?.join('.') === 'isDeleted') || 
-             (internal.field?.segments?.join('.') === 'isDeleted');
+      const field = internal._field?.segments?.join('.') || internal.field?.segments?.join('.') || '';
+      return field === 'isDeleted';
     });
     
     if (!hasIsDeleted) {
@@ -84,8 +83,7 @@ export function useQueryMesh<T>(
 
     const hasOrderBy = constraints.some(c => {
       const internal = c as any;
-      const type = internal.type || internal._type || '';
-      return type === 'orderBy';
+      return internal.type === 'orderBy' || internal._type === 'orderBy';
     });
 
     if (!hasOrderBy) {
@@ -200,8 +198,8 @@ export function useFetchMesh<T>(
         
         const hasIsDeleted = constraints.some(c => {
           const internal = c as any;
-          return (internal._field?.segments?.join('.') === 'isDeleted') || 
-                 (internal.field?.segments?.join('.') === 'isDeleted');
+          const field = internal._field?.segments?.join('.') || internal.field?.segments?.join('.') || '';
+          return field === 'isDeleted';
         });
         
         if (!hasIsDeleted) {
@@ -210,8 +208,7 @@ export function useFetchMesh<T>(
 
         const hasOrderBy = constraints.some(c => {
           const internal = c as any;
-          const type = internal.type || internal._type || '';
-          return type === 'orderBy';
+          return internal.type === 'orderBy' || internal._type === 'orderBy';
         });
 
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
