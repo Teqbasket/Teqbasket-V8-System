@@ -77,6 +77,7 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
 import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
+import { CMS_REGISTRY } from '@/lib/cms-registry';
 
 /**
  * APN Dashboard Root Shell
@@ -174,14 +175,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
             { label: 'Hero Configuration', href: '/dashboard/cms?cat=HERO', icon: Rocket },
-            { label: 'Systems', href: '/dashboard/cms?cat=SYSTEM', icon: Cpu },
-            { label: 'Tech Stack', href: '/dashboard/cms?cat=TECHNOLOGY', icon: Binary },
-            { label: 'Services', href: '/dashboard/cms?cat=SERVICE', icon: Zap },
-            { label: 'Solutions', href: '/dashboard/cms?cat=SOLUTION', icon: Lightbulb },
-            { label: 'Industries', href: '/dashboard/cms?cat=INDUSTRY', icon: Briefcase },
-            { label: 'Course Category', href: '/dashboard/cms?cat=COURSE_CATEGORY', icon: GraduationCap },
-            { label: 'Blocks', href: '/dashboard/cms?cat=BLOCK', icon: Layers },
-            { label: 'Custom', href: '/dashboard/cms?cat=CUSTOM', icon: Layout },
+            ...CMS_REGISTRY.filter(c => c.group === 'CONTENT').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
           ]
         },
         {
@@ -189,31 +183,28 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           label: 'Business Content',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: [
-            { label: 'Packages', href: '/dashboard/cms?cat=PACKAGES', icon: PackageIcon },
-            { label: 'Standard Cost', href: '/dashboard/cms?cat=EXPENSE_ITEM', icon: Tags },
-            { label: 'Partner Merge', href: '/dashboard/cms?cat=PORTFOLIO', icon: BadgeCheck },
-            { label: 'Onboarding', href: '/dashboard/cms?cat=REQUIREMENT', icon: ClipboardList },
-          ]
+          subItems: CMS_REGISTRY.filter(c => c.group === 'BUSINESS').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: Shield,
           label: 'Publishing & Legal',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: [
-            { label: 'Blog', href: '/dashboard/cms?cat=BLOG', icon: FileText },
-            { label: 'Legal Merge', href: '/dashboard/cms?cat=LEGAL', icon: Shield },
-          ]
+          subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: CreditCard,
           label: 'Commerce',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: [
-            { label: 'Payment', href: '/dashboard/cms?cat=PAYMENT', icon: CreditCard },
-          ]
+          subItems: CMS_REGISTRY.filter(c => c.group === 'COMMERCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
+        },
+        {
+          icon: Wallet,
+          label: 'Financial Mastery',
+          href: '#',
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: CMS_REGISTRY.filter(c => c.group === 'FINANCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         }
       ]
     },

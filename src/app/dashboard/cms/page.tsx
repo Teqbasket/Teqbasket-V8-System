@@ -90,25 +90,8 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
+import { CMS_REGISTRY } from '@/lib/cms-registry';
 import Link from 'next/link';
-
-const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
-  { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).' },
-  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Corporate technology stack and core engineering frameworks.' },
-  { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.' },
-  { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.' },
-  { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.' },
-  { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.' },
-  { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable high-fidelity UI components.' },
-  { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke operational landing nodes.' },
-  { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Strategic investment tiers and service bundles.' },
-  { id: 'EXPENSE_ITEM', label: 'Standard Cost', icon: Tags, desc: 'Pre-defined project expenditure templates.' },
-  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.' },
-  { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'Client readiness and technical discovery parameters.' },
-  { id: 'BLOG', label: 'Blog', icon: FileText, desc: 'Technical articles and corporate intelligence.' },
-  { id: 'LEGAL', label: 'Legal Merge', icon: Shield, desc: 'Compliance instruments and legal policies.' },
-  { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Financial transaction and gateway orchestration.' },
-];
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
@@ -180,24 +163,6 @@ function CMSArchitectContent() {
       });
     }
   }, [heroDoc]);
-
-  const handleTabChange = (v: string) => {
-    setActiveTab(v as any);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('cat', v);
-    router.push(`/dashboard/cms?${params.toString()}`);
-  };
-
-  const handleSaveHero = async () => {
-    if (!user) return;
-    setIsProcessing('hero');
-    try {
-      await setDoc(doc(db, 'managed_content', 'hero-configuration'), {
-        ...heroForm, updatedAt: serverTimestamp()
-      });
-      toast({ title: "Hero Protocol Stabilized" });
-    } finally { setIsProcessing(null); }
-  };
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     if (node) {
@@ -333,22 +298,22 @@ function CMSArchitectContent() {
     }
   };
 
-  const activeCategoryData = CMS_CATEGORIES.find(c => c.id === activeTab);
+  const activeCategoryData = CMS_REGISTRY.find(c => c.id === activeTab);
 
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label}` : '• Hero'}
+            CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label || 'Node'}` : '• Hero'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {activeTab === 'HERO' ? 'Orchestrate high-fidelity hero section animations and narratives.' : activeCategoryData?.desc}
+            {activeTab === 'HERO' ? 'Orchestrate high-fidelity hero section animations and narratives.' : activeCategoryData?.desc || 'Managing corporate technical registries.'}
           </p>
         </div>
       </div>
 
-      <Tabs value={activeTab} className="space-y-8">
+      <div className="space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-end gap-6 min-h-[48px]">
           {activeTab !== 'HERO' && (
             <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
@@ -363,158 +328,162 @@ function CMSArchitectContent() {
           )}
         </div>
 
-        <TabsContent value="HERO" className="animate-fade-in-up space-y-8">
-           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-              <Card className="border-none glass-card p-10 space-y-8">
-                 <div className="flex justify-between items-start">
-                    <div className="space-y-2">
-                       <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
-                          <Rocket className="w-6 h-6 text-primary" /> Origin Configuration
-                       </h3>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
-                        <Label htmlFor="hero-visibility" className="text-[10px] font-black uppercase tracking-widest">Public Visibility</Label>
-                        <Switch id="hero-visibility" checked={heroForm.isVisible} onCheckedChange={(c) => setHeroForm({...heroForm, isVisible: c})} />
-                     </div>
-                 </div>
+        {activeTab === 'HERO' ? (
+          <div className="animate-fade-in-up space-y-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+                <Card className="border-none glass-card p-10 space-y-8">
+                  <div className="flex justify-between items-start">
+                      <div className="space-y-2">
+                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3">
+                            <Rocket className="w-6 h-6 text-primary" /> Origin Configuration
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
+                          <Label htmlFor="hero-visibility" className="text-[10px] font-black uppercase tracking-widest">Public Visibility</Label>
+                          <Switch id="hero-visibility" checked={heroForm.isVisible} onCheckedChange={(c) => setHeroForm({...heroForm, isVisible: c})} />
+                      </div>
+                  </div>
 
-                 <div className="space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar pr-4">
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
-                       <Input placeholder="Operational Intelligence Mesh V8.0" value={heroForm.badge} onChange={e => setHeroForm({...heroForm, badge: e.target.value})} className="h-12 rounded-xl" />
-                    </div>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative</Label>
-                       <Textarea placeholder="Accelerate Scale. \nCommand Success." value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="h-24 text-xl font-black rounded-2xl" />
-                    </div>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Supporting Copy (Subtitle)</Label>
-                       <Textarea placeholder="The definitive integrated ecosystem..." value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} className="h-24 rounded-2xl" />
-                    </div>
+                  <div className="space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar pr-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
+                        <Input placeholder="Operational Intelligence Mesh V8.0" value={heroForm.badge} onChange={e => setHeroForm({...heroForm, badge: e.target.value})} className="h-12 rounded-xl" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative</Label>
+                        <Textarea placeholder="Accelerate Scale. \nCommand Success." value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="h-24 text-xl font-black rounded-2xl" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Supporting Copy (Subtitle)</Label>
+                        <Textarea placeholder="The definitive integrated ecosystem..." value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} className="h-24 rounded-2xl" />
+                      </div>
 
-                    <div className="space-y-4 pt-6 border-t border-border/20">
-                       <div className="flex justify-between items-center px-1">
-                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                            <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
-                          </h4>
-                       </div>
-                       
-                       <div className="space-y-4">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Preset Mesh</Label>
-                          <Select value={heroForm.animationPreset} onValueChange={(v: HeroAnimationPreset) => setHeroForm({...heroForm, animationPreset: v})}>
-                             <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
-                             <SelectContent className="rounded-2xl">
-                                {HERO_ANIMATIONS.map(opt => (
-                                  <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}>
-                                    <div className="flex flex-col py-1">
-                                      <span className="font-bold">{opt.name}</span>
-                                      <span className="text-[9px] font-medium opacity-60 uppercase">{opt.description}</span>
-                                    </div>
-                                  </SelectItem>
-                                ))}
-                             </SelectContent>
-                          </Select>
-                       </div>
+                      <div className="space-y-4 pt-6 border-t border-border/20">
+                        <div className="flex justify-between items-center px-1">
+                            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                              <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
+                            </h4>
+                        </div>
+                        
+                        <div className="space-y-4">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Preset Mesh</Label>
+                            <Select value={heroForm.animationPreset} onValueChange={(v: HeroAnimationPreset) => setHeroForm({...heroForm, animationPreset: v})}>
+                              <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                              <SelectContent className="rounded-2xl">
+                                  {HERO_ANIMATIONS.map(opt => (
+                                    <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}>
+                                      <div className="flex flex-col py-1">
+                                        <span className="font-bold">{opt.name}</span>
+                                        <span className="text-[9px] font-medium opacity-60 uppercase">{opt.description}</span>
+                                      </div>
+                                    </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
+                        </div>
 
-                       {heroForm.animationPreset === 'CUSTOM_CANVAS' && (
-                         <div className="space-y-3 pt-4 animate-fade-in-up">
-                            <div className="flex items-center justify-between ml-1">
-                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
-                               <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Code className="w-3 h-3" />
-                                  <span className="text-[8px] font-bold">JavaScript Node</span>
-                               </div>
+                        {heroForm.animationPreset === 'CUSTOM_CANVAS' && (
+                          <div className="space-y-3 pt-4 animate-fade-in-up">
+                              <div className="flex items-center justify-between ml-1">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <Code className="w-3 h-3" />
+                                    <span className="text-[8px] font-bold">JavaScript Node</span>
+                                </div>
+                              </div>
+                              <Textarea 
+                                placeholder="// Arguments: ctx, w, h, t, intensity, COLORS" 
+                                className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20 leading-relaxed"
+                                value={heroForm.customCanvasCode}
+                                onChange={e => setHeroForm({...heroForm, customCanvasCode: e.target.value})}
+                              />
+                          </div>
+                        )}
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 mt-4">
+                            <div className="space-y-4">
+                              <div className="flex justify-between items-center px-1">
+                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 h-3" /> Propagation Speed</Label>
+                                  <span className="text-xs font-black text-primary">{heroForm.animationSpeed.toFixed(1)}x</span>
+                              </div>
+                              <Slider 
+                                value={[heroForm.animationSpeed * 10]} 
+                                onValueChange={(v) => setHeroForm({...heroForm, animationSpeed: v[0] / 10})} 
+                                min={1} max={30} step={1} 
+                              />
                             </div>
-                            <Textarea 
-                              placeholder="// Arguments: ctx, w, h, t, intensity, COLORS" 
-                              className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20 leading-relaxed"
-                              value={heroForm.customCanvasCode}
-                              onChange={e => setHeroForm({...heroForm, customCanvasCode: e.target.value})}
+                            <div className="space-y-4">
+                              <div className="flex justify-between items-center px-1">
+                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Move className="w-3 h-3" /> Technical Intensity</Label>
+                                  <span className="text-xs font-black text-primary">{heroForm.animationScale.toFixed(1)}x</span>
+                              </div>
+                              <Slider 
+                                value={[heroForm.animationScale * 10]} 
+                                onValueChange={(v) => setHeroForm({...heroForm, animationScale: v[0] / 10})} 
+                                min={5} max={20} step={1} 
+                              />
+                            </div>
+                        </div>
+                      </div>
+                  </div>
+                  <div className="pt-8 border-t border-border/20 flex justify-end">
+                      <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
+                        {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
+                        Stabilize Hero Mesh
+                      </Button>
+                  </div>
+                </Card>
+
+                <div className="space-y-8">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4">
+                    <Eye className="w-4 h-4" /> Orchestration Preview
+                  </h4>
+                  <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12">
+                      <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
+                      <div className="grid grid-cols-1 gap-12 relative z-10">
+                        <div className="space-y-6">
+                            <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
+                              {heroForm.badge}
+                            </div>
+                            <h1 className="text-4xl font-black tracking-tighter leading-none">
+                              {heroForm.title.split('\n').map((l, i, arr) => (
+                                  <span key={i} className={cn(i === arr.length - 1 ? "text-apn-lime" : "")}>
+                                    {l}<br/>
+                                  </span>
+                              ))}
+                            </h1>
+                        </div>
+                        <div className="h-[250px] relative">
+                            <HeroAnimation 
+                              preset={heroForm.animationPreset} 
+                              speed={heroForm.animationSpeed} 
+                              intensity={heroForm.animationScale}
+                              customCode={heroForm.customCanvasCode}
                             />
-                         </div>
-                       )}
-                       
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 mt-4">
-                          <div className="space-y-4">
-                             <div className="flex justify-between items-center px-1">
-                                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 h-3" /> Propagation Speed</Label>
-                                <span className="text-xs font-black text-primary">{heroForm.animationSpeed.toFixed(1)}x</span>
-                             </div>
-                             <Slider 
-                               value={[heroForm.animationSpeed * 10]} 
-                               onValueChange={(v) => setHeroForm({...heroForm, animationSpeed: v[0] / 10})} 
-                               min={1} max={30} step={1} 
-                             />
-                          </div>
-                          <div className="space-y-4">
-                             <div className="flex justify-between items-center px-1">
-                                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Move className="w-3 h-3" /> Technical Intensity</Label>
-                                <span className="text-xs font-black text-primary">{heroForm.animationScale.toFixed(1)}x</span>
-                             </div>
-                             <Slider 
-                               value={[heroForm.animationScale * 10]} 
-                               onValueChange={(v) => setHeroForm({...heroForm, animationScale: v[0] / 10})} 
-                               min={5} max={20} step={1} 
-                             />
-                          </div>
-                       </div>
-                    </div>
-                 </div>
-                 <div className="pt-8 border-t border-border/20 flex justify-end">
-                    <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
-                       {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
-                       Stabilize Hero Mesh
-                    </Button>
-                 </div>
-              </Card>
+                        </div>
+                      </div>
+                  </div>
+                </div>
+            </div>
+          </div>
+        ) : (
+          <div className="animate-fade-in-up">
+            {loadingNodes ? (
+              <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+            ) : (() => {
+              const catNodes = allNodes.filter(n => n.category === activeTab && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
+              
+              if (catNodes.length === 0) {
+                return (
+                  <EmptyState 
+                    icon={activeCategoryData?.icon || Layout} 
+                    title="Registry Synchronized" 
+                    description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently under maintenance or awaiting new technical nodes.`} 
+                  />
+                );
+              }
 
-              <div className="space-y-8">
-                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4">
-                   <Eye className="w-4 h-4" /> Orchestration Preview
-                 </h4>
-                 <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12">
-                    <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
-                    <div className="grid grid-cols-1 gap-12 relative z-10">
-                       <div className="space-y-6">
-                          <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">
-                             {heroForm.badge}
-                          </div>
-                          <h1 className="text-4xl font-black tracking-tighter leading-none">
-                             {heroForm.title.split('\n').map((l, i, arr) => (
-                                <span key={i} className={cn(i === arr.length - 1 ? "text-apn-lime" : "")}>
-                                   {l}<br/>
-                                </span>
-                             ))}
-                          </h1>
-                       </div>
-                       <div className="h-[250px] relative">
-                          <HeroAnimation 
-                            preset={heroForm.animationPreset} 
-                            speed={heroForm.animationSpeed} 
-                            intensity={heroForm.animationScale}
-                            customCode={heroForm.customCanvasCode}
-                          />
-                       </div>
-                    </div>
-                 </div>
-              </div>
-           </div>
-        </TabsContent>
-
-        {CMS_CATEGORIES.map(cat => {
-          const catNodes = allNodes.filter(n => n.category === cat.id && (n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase())));
-          
-          return (
-            <TabsContent key={cat.id} value={cat.id} className="animate-fade-in-up">
-              {loadingNodes ? (
-                <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-              ) : catNodes.length === 0 ? (
-                <EmptyState 
-                  icon={cat.icon || Layout} 
-                  title="Registry Synchronized" 
-                  description={`The ${cat.label.toLowerCase()} mesh is currently under maintenance or awaiting new technical nodes.`} 
-                />
-              ) : (
+              return (
                 <Card className="border-none glass-card overflow-hidden">
                   <Table>
                     <TableHeader>
@@ -582,11 +551,11 @@ function CMSArchitectContent() {
                     </TableBody>
                   </Table>
                 </Card>
-              )}
-            </TabsContent>
-          );
-        })}
-      </Tabs>
+              );
+            })()}
+          </div>
+        )}
+      </div>
 
       {/* Node Architect Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -629,7 +598,7 @@ function CMSArchitectContent() {
                    <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}>
                       <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         {CMS_CATEGORIES.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.label}</SelectItem>)}
+                         {CMS_REGISTRY.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.label}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>

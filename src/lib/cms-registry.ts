@@ -1,0 +1,44 @@
+import { 
+  Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
+  Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
+  FileText, Shield, CreditCard, ListTree, Box, Rocket
+} from 'lucide-react';
+import { ManagedCategory } from '@/types/domain';
+
+/**
+ * APN Unified CMS Registry
+ * 
+ * The authoritative source of truth for all managed content categories.
+ * Orchestrates icons, labels, and groups for both the UI and sidebar mesh.
+ */
+
+export interface CMSCategoryConfig {
+  id: ManagedCategory;
+  label: string;
+  icon: any;
+  desc: string;
+  group: 'CONTENT' | 'BUSINESS' | 'PUBLISHING' | 'COMMERCE' | 'FINANCE';
+}
+
+export const CMS_REGISTRY: CMSCategoryConfig[] = [
+  { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).', group: 'CONTENT' },
+  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Corporate technology stack and core engineering frameworks.', group: 'CONTENT' },
+  { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.', group: 'CONTENT' },
+  { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.', group: 'CONTENT' },
+  { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.', group: 'CONTENT' },
+  { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.', group: 'CONTENT' },
+  { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable high-fidelity UI components.', group: 'CONTENT' },
+  { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke operational landing nodes.', group: 'CONTENT' },
+  
+  { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
+  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.', group: 'BUSINESS' },
+  { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'Client readiness and technical discovery parameters.', group: 'BUSINESS' },
+  
+  { id: 'BLOG', label: 'Blog', icon: FileText, desc: 'Technical articles and corporate intelligence.', group: 'PUBLISHING' },
+  { id: 'LEGAL', label: 'Legal Merge', icon: Shield, desc: 'Compliance instruments and legal policies.', group: 'PUBLISHING' },
+  
+  { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Financial transaction and gateway orchestration.', group: 'COMMERCE' },
+  
+  { id: 'FINANCE_CATEGORY', label: 'Budget Labels', icon: ListTree, desc: 'Categories for budget tracking and expense classification.', group: 'FINANCE' },
+  { id: 'EXPENSE_ITEM', label: 'Standard Cost', icon: Tags, desc: 'Pre-defined project expenditure templates.', group: 'FINANCE' },
+];
