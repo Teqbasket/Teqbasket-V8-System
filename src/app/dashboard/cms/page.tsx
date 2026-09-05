@@ -86,7 +86,7 @@ import Link from 'next/link';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).' },
-  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Core frameworks and technical tooling mesh.' },
+  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Corporate technology stack and core engineering frameworks.' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.' },
@@ -484,8 +484,8 @@ function CMSArchitectContent() {
               ) : catNodes.length === 0 ? (
                 <EmptyState 
                   icon={cat.icon || Layout} 
-                  title="Node Registry Quiescent" 
-                  description={`The ${cat.label.toLowerCase()} registry has zero active nodes.`} 
+                  title="Registry Synchronized" 
+                  description={`The ${cat.label.toLowerCase()} mesh is currently under maintenance or awaiting new technical nodes.`} 
                 />
               ) : (
                 <Card className="border-none glass-card overflow-hidden">

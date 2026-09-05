@@ -39,9 +39,9 @@ export default function TechStackDetailPage() {
       <html>
         <head>
           <style>
-            body { margin: 0; padding: 40px; font-family: sans-serif; color: #111; background: transparent; line-height: 1.6; }
-            h1, h2, h3 { color: #082A52; }
-            pre { background: #f4f4f4; padding: 20px; border-radius: 1rem; font-family: monospace; overflow-x: auto; }
+            body { margin: 0; padding: 40px; font-family: sans-serif; color: #111; background: transparent; line-height: 1.8; font-size: 18px; }
+            h1, h2, h3 { color: #082A52; margin-top: 2em; }
+            pre { background: #f4f4f4; padding: 20px; border-radius: 1rem; font-family: monospace; overflow-x: auto; border: 1px solid #ddd; }
             ${tech.body.css || ''}
           </style>
         </head>
@@ -56,7 +56,7 @@ export default function TechStackDetailPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Technology Node...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing technical specifications...</p>
       </div>
     );
   }
@@ -68,8 +68,8 @@ export default function TechStackDetailPage() {
           <Binary className="w-10 h-10 text-destructive" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight">Technology Node Not Resolved</h1>
-          <p className="text-muted-foreground font-medium">The requested framework or tool has not been clinically stabilized in our technical registry.</p>
+          <h1 className="text-4xl font-black tracking-tight">Technology Not Found</h1>
+          <p className="text-muted-foreground font-medium">The requested technology details are currently being updated in our registry.</p>
         </div>
         <Button onClick={() => router.push('/')} variant="outline" className="rounded-2xl px-10">Return to Origin</Button>
       </div>
@@ -85,12 +85,12 @@ export default function TechStackDetailPage() {
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back
               </button>
               <div className="flex items-center gap-4 justify-center sm:justify-end">
-                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-3 h-8 hidden md:flex items-center uppercase">{tech.displayId}</Badge>
-                {tech.websiteUrl && <a href={tech.websiteUrl} target="_blank"><Button variant="ghost" size="sm" className="rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest"><Globe className="w-3.5 h-3.5" /> Official Docs</Button></a>}
+                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-3 h-8 hidden md:flex items-center uppercase">TECH-ID: {tech.displayId}</Badge>
+                {tech.websiteUrl && <a href={tech.websiteUrl} target="_blank" rel="noopener noreferrer"><Button variant="ghost" size="sm" className="rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest"><Globe className="w-3.5 h-3.5" /> Official Documentation</Button></a>}
               </div>
            </div>
            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-primary uppercase tracking-widest">
-              <Code className="w-3 h-3" /> Technical Capability Mesh
+              <Code className="w-3 h-3" /> Core Technology
            </div>
            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-none">
              {tech.title}
@@ -102,14 +102,21 @@ export default function TechStackDetailPage() {
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
           <div className="bg-background/40 backdrop-blur-3xl rounded-[3rem] border border-border/40 shadow-2xl overflow-hidden min-h-[600px] relative">
-            <iframe className="w-full h-full min-h-[800px] border-none" title={tech.title} srcDoc={previewContent} sandbox="allow-scripts" />
-            <div className="absolute bottom-8 right-8 flex items-center gap-2 px-4 py-2 bg-background/80 backdrop-blur-xl rounded-2xl border border-border/50 opacity-40 hover:opacity-100 transition-opacity">
+            <iframe 
+              className="w-full h-full min-h-[1000px] border-none" 
+              title={tech.title} 
+              srcDoc={previewContent} 
+              sandbox="allow-scripts" 
+            />
+            <div className="absolute bottom-10 right-10 flex items-center gap-2 px-5 py-2.5 bg-background/80 backdrop-blur-xl rounded-2xl border border-border/50 opacity-40 hover:opacity-100 transition-opacity">
                <ShieldCheck className="w-4 h-4 text-primary" />
                <span className="text-[8px] font-black uppercase tracking-widest">Technical Discovery Verified</span>
             </div>
           </div>
           <div className="mt-12 text-center">
-            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground/60">APN-TECH-NODE: {tech.displayId} • ENCRYPTED PAYLOAD</p>
+            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground/60">
+              TECH-ID: {tech.displayId} • CORPORATE REGISTRY • SECURE DEPLOYMENT
+            </p>
           </div>
         </main>
       </div>
