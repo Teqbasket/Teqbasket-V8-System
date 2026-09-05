@@ -535,6 +535,25 @@ export interface AssistantOrbitConfig {
 }
 
 // =========================================================================
+// EDUCATIONAL MESH (E-Learning)
+// =========================================================================
+
+export interface Course extends BaseEntity {
+  title: string;
+  slug: string;
+  description: string;
+  thumbnail?: string;
+  categoryId: string; // Forensically linked to COURSE_CATEGORY ManagedContentNode
+  instructorIds: string[];
+  status: 'draft' | 'published' | 'archived';
+  price: number;
+  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+  durationMinutes: number;
+  enrollmentCount: number;
+  lessons: { title: string; duration: number; videoUrl: string }[];
+}
+
+// =========================================================================
 // INFRASTRUCTURE & DEVOPS MESH
 // =========================================================================
 

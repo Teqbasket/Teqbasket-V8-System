@@ -19,17 +19,16 @@
       "automationLogs": { "description": "Forensic execution history for automation logic nodes.", "schema": "AutomationLogSchema" }
     },
     "CMS": {
-      "blogs": { "description": "Corporate insights and technical articles.", "schema": "BlogSchema" },
-      "portfolio": { "description": "Showcase of high-performance project nodes.", "schema": "PortfolioSchema" },
-      "services": { "description": "Clinical service offerings and capabilities.", "schema": "ServiceSchema" },
-      "industries": { "description": "Strategic target industries and solutions.", "schema": "IndustrySchema" },
-      "packages": { "description": "Pricing and service tier propagation.", "schema": "PackageSchema" },
-      "reviews": { "description": "Client testimonials and reputation nodes.", "schema": "ReviewSchema" },
+      "managed_content": { "description": "Unified registry for all dynamic content nodes including systems, services, industries, and course categories.", "schema": "ManagedContentNode" },
       "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" },
       "newsletter_contacts": { "description": "Segmented mailing list nodes.", "schema": "NewsletterContactSchema" },
       "newsletter_suppressions": { "description": "Compliant suppression ledger for unsubscribes and bounces." },
       "newsletterTemplates": { "description": "High-fidelity HTML blueprints for audience propagation.", "schema": "NewsletterTemplateSchema" },
       "newsletter_campaigns": { "description": "Coordinated multi-channel dispatch missions.", "schema": "NewsletterCampaignSchema" }
+    },
+    "LMS": {
+      "courses": { "description": "Educational modules forensicially linked to course categories.", "schema": "CourseSchema" },
+      "enrollments": { "description": "Course enrollment telemetry for identity nodes." }
     },
     "CRM": {
       "clients": { "description": "Enterprise client registry and relationship nodes.", "schema": "ClientSchema" },
@@ -55,26 +54,27 @@
     }
   },
   "entities": {
-    "AutomationRuleSchema": {
+    "ManagedContentNode": {
       "properties": {
         "id": { "type": "string" },
         "displayId": { "type": "string" },
-        "name": { "type": "string" },
-        "trigger": { "type": "string", "enum": ["PROJECT_CREATED", "PROJECT_ACTIVATED", "PROJECT_COMPLETED", "TASK_ASSIGNED", "TASK_OVERDUE", "CLIENT_ACTIVATED", "INVOICE_DUE", "PAYMENT_RECEIVED", "DOMAIN_EXPIRING", "SSL_EXPIRING", "REVIEW_RECEIVED"] },
-        "actions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "type": { "type": "string", "enum": ["CREATE_NOTIFICATION", "SEND_EMAIL", "SEND_SMS", "CREATE_TASK", "CREATE_DOCUMENT", "UPDATE_STATUS"] },
-              "params": { "type": "object" }
-            }
-          }
-        },
-        "isActive": { "type": "boolean" },
-        "createdAt": { "type": "timestamp" },
-        "updatedAt": { "type": "timestamp" },
-        "isDeleted": { "type": "boolean" }
+        "title": { "type": "string" },
+        "slug": { "type": "string", "description": "Unique identifier for public URL resolution." },
+        "category": { "type": "string", "enum": ["SYSTEM", "SERVICE", "INDUSTRY", "COURSE_CATEGORY", "BLOG", "LEGAL", "PACKAGES"] },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "displayOrder": { "type": "number" },
+        "body": { "type": "object" },
+        "metadata": { "type": "object" }
+      },
+      "required": ["title", "slug", "category"]
+    },
+    "CourseSchema": {
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "categoryId": { "type": "string", "description": "Reference to a COURSE_CATEGORY node in managed_content." },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "price": { "type": "number" }
       }
     }
   }

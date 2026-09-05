@@ -24,7 +24,23 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     if (!isAuthorized) throw new Error('Unauthorized access to CMS management.');
 
     // --- TECHNICAL VALIDATION MESH ---
-    // If this is a pricing node, validate numeric inputs strictly on the server
+    
+    // 1. DUPLICATE PREVENTION: Enforce unique slugs within the same category
+    if (data.slug && data.category) {
+      const duplicateQuery = await adminDb.collection('managed_content')
+        .where('category', '==', data.category)
+        .where('slug', '==', data.slug)
+        .where('isDeleted', '==', false)
+        .limit(2)
+        .get();
+
+      const isDuplicate = duplicateQuery.docs.some(doc => doc.id !== data.id);
+      if (isDuplicate) {
+        throw new Error(`Registry Collision: Slug "${data.slug}" is already stabilized within the ${data.category} mesh.`);
+      }
+    }
+
+    // 2. Pricing Validation
     if (data.category === 'PACKAGES' && data.metadata) {
       const meta = data.metadata;
       if (meta.basePrice && isNaN(parseFloat(meta.basePrice.toString()))) {
