@@ -5,25 +5,21 @@ import Link from 'next/link';
 import { 
   Cpu, 
   Mail, 
-  Phone, 
-  MapPin, 
+  Globe, 
+  ShieldCheck, 
+  ChevronRight,
   Linkedin, 
   Twitter, 
-  Github, 
-  ChevronRight,
-  Globe,
-  ShieldCheck,
-  ArrowUpRight
+  Github
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useDocMesh } from '@/hooks/use-db-client';
-import { GlassSurface } from '@/components/shared/glass';
+import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
- * APN Global Public Footer - COMPACT RECALIBRATION v10.0
+ * APN Global Public Footer - DYNAMIC REGISTRY SYNC v11.0
  * 
- * Recalibrated for absolute vertical density. 
- * Reduced padding and section spacing to ensure a minimal footprint.
+ * Recalibrated to utilize the Shared Legal Links mesh.
+ * Removes hardcoded compliance URLs in favor of authoritative registry nodes.
  */
 export function PublicFooter() {
   const { data: config } = useDocMesh<any>('managed_content', 'footer-configuration');
@@ -41,11 +37,6 @@ export function PublicFooter() {
       { label: 'The Team', href: '/team' },
       { label: 'Contact', href: 'mailto:hello@apnwebworks.ca' },
       { label: 'Portal', href: '/auth/login' },
-    ],
-    legal: [
-      { label: 'Privacy Policy', href: '/legal/privacy-policy' },
-      { label: 'Terms of Service', href: '/legal/terms-and-conditions' },
-      { label: 'Cookie Protocol', href: '/legal/cookie-policy' },
     ]
   };
 
@@ -106,18 +97,10 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          {/* Column 3: Intelligence */}
+          {/* Column 3: Legal Merge (Dynamic) */}
           <div className="lg:col-span-2 space-y-6">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Intelligence</h4>
-            <ul className="space-y-3">
-              {FOOTER_LINKS.intelligence.map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} className="text-xs font-bold text-muted-foreground hover:text-primary transition-colors">
-                     {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Compliance</h4>
+            <LegalLinks variant="vertical" />
           </div>
 
           {/* Column 4: Contact Handshake */}
@@ -153,16 +136,8 @@ export function PublicFooter() {
              &copy; {new Date().getFullYear()} APN GLOBAL • ALL RIGHTS RESERVED
            </p>
            
-           <div className="flex flex-wrap justify-center gap-6 order-1 md:order-2">
-             {FOOTER_LINKS.legal.map((link) => (
-               <Link 
-                key={link.label} 
-                href={link.href} 
-                className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-primary transition-colors"
-               >
-                 {link.label}
-               </Link>
-             ))}
+           <div className="order-1 md:order-2">
+             <LegalLinks variant="horizontal" />
            </div>
 
            <div className="order-3 flex items-center gap-2.5 px-4 py-2 bg-secondary/10 dark:bg-white/5 rounded-full border border-border/50 select-none opacity-60 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-500">
