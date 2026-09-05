@@ -54,7 +54,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   PlusCircle,
-  Star
+  Star,
+  DollarSign
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -143,10 +144,8 @@ function CMSArchitectContent() {
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   
-  // Handshake with Hero Registry
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
-  // Partner Merge Auto-Sync: Published Project Mesh
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
     'projects', 
     [where('status', '==', 'PUBLISHED')],
@@ -299,6 +298,15 @@ function CMSArchitectContent() {
 
   const handleSaveNode = async () => {
     if (!user) return;
+
+    // Capital Validation
+    if (form.category === 'PACKAGES') {
+      if (!form.metadata.basePrice || isNaN(parseFloat(form.metadata.basePrice))) {
+        toast({ variant: 'destructive', title: 'Validation Error', description: 'Package price must be a valid numeric node.' });
+        return;
+      }
+    }
+
     setIsProcessing('save');
     try {
       const result = await stabilizeManagedNode({
@@ -312,6 +320,8 @@ function CMSArchitectContent() {
       if (result.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: 'destructive', title: 'Stabilization Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -360,7 +370,6 @@ function CMSArchitectContent() {
     ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [catNodes, searchQuery]);
 
-  // Feature Mesh Helpers for Packages
   const addFeature = () => {
     setForm(prev => ({
       ...prev,
@@ -627,7 +636,6 @@ function CMSArchitectContent() {
               </Card>
             )}
 
-            {/* PARTNER MERGE AUTO-SYNC SECTION */}
             {activeTab === 'PORTFOLIO' && (
               <div className="space-y-6 pt-12 animate-fade-in-up">
                  <div className="flex items-center gap-3 ml-4">
@@ -733,7 +741,7 @@ function CMSArchitectContent() {
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary (Short Description)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary (Package Description)</Label>
                 <Textarea placeholder="Core value proposition..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
              </div>
 
@@ -773,7 +781,7 @@ function CMSArchitectContent() {
 
              {/* PACKAGE SPECIFIC METADATA MESH */}
              {form.category === 'PACKAGES' && (
-               <div className="space-y-8 pt-6 border-t border-border-primary/20 animate-fade-in-up">
+               <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                      <CreditCard className="w-4 h-4" /> Capital Configuration
                   </h4>
@@ -805,27 +813,42 @@ function CMSArchitectContent() {
                      </div>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Action Node Label (CTA)</Label>
+                     <Input 
+                      placeholder="e.g. Initialize Discovery" 
+                      value={form.metadata.ctaText} 
+                      onChange={e => setForm({...form, metadata: { ...form.metadata, ctaText: e.target.value }})} 
+                     />
+                  </div>
+
+                  <div className="space-y-6 pt-4 border-t border-border/10">
                      <div className="flex justify-between items-center px-1">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Deliverables (Features)</Label>
                         <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                           <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                           <PlusCircle className="w-3.5 h-3.5" /> Add Feature Node
                         </Button>
                      </div>
-                     <div className="grid grid-cols-1 gap-3">
+                     <div className="grid grid-cols-1 gap-4">
                         {(form.metadata.features || []).map((feat: string, i: number) => (
-                           <div key={i} className="flex gap-3 animate-fade-in-up">
+                           <div key={i} className="flex gap-4 items-center bg-secondary/5 p-4 rounded-2xl border border-border/50 animate-fade-in-up">
+                              <span className="text-[10px] font-black text-primary/40 font-mono w-6">{String(i + 1).padStart(2, '0')}</span>
                               <Input 
-                                placeholder="Deliverable name..." 
+                                placeholder="e.g. 5 Dynamic Page Nodes" 
                                 value={feat} 
                                 onChange={e => updateFeature(i, e.target.value)} 
-                                className="h-10 text-xs rounded-xl" 
+                                className="h-10 text-xs rounded-xl bg-background/50 border-none shadow-none focus-visible:ring-1" 
                               />
-                              <Button variant="ghost" size="icon" onClick={() => removeFeature(i)} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-xl">
+                              <Button variant="ghost" size="icon" onClick={() => removeFeature(i)} className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-xl shrink-0">
                                  <Trash2 className="w-4 h-4" />
                               </Button>
                            </div>
                         ))}
+                        {(form.metadata.features || []).length === 0 && (
+                          <div className="py-10 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
+                             <p className="text-[10px] font-black uppercase tracking-widest">No deliverables defined</p>
+                          </div>
+                        )}
                      </div>
                   </div>
                </div>
