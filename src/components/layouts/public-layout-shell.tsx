@@ -50,7 +50,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
     { label: 'Home', href: '/' },
     { label: 'About', href: '/about' },
     { label: 'Team', href: '/team' },
-    { label: 'Services', href: '/#solutions' },
+    { label: 'Services', href: '/services' },
     { label: 'Industries', href: '/industries' },
     { label: 'Pricing', href: '/pricing' },
     { label: 'Portfolio', href: '/#projects-mesh' },
