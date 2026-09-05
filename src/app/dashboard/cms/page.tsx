@@ -56,7 +56,9 @@ import {
   Star,
   DollarSign,
   Share2,
-  Banknote
+  Banknote,
+  Box,
+  LayoutTemplate
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -108,6 +110,17 @@ const TOOL_CATEGORIES: ToolCategory[] = [
 
 const COST_TYPES = ['Fixed', 'Hourly', 'Daily', 'Monthly', 'Per Item', 'Custom'];
 
+const BLOCK_TYPES = [
+  { value: 'HERO', label: 'Hero Section' },
+  { value: 'FEATURES', label: 'Features Grid' },
+  { value: 'CTA', label: 'Call to Action' },
+  { value: 'FAQ', label: 'FAQ Accordion' },
+  { value: 'TESTIMONIAL', label: 'Testimonial Mesh' },
+  { value: 'STATS', label: 'Telemetry/Stats' },
+  { value: 'TEXT_IMAGE', label: 'Text & Image Split' },
+  { value: 'PRICING', label: 'Pricing Table' }
+];
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
 function CMSArchitectContent() {
@@ -141,7 +154,11 @@ function CMSArchitectContent() {
       financeCategory: '',
       features: [] as string[],
       isPopular: false,
-      ctaText: 'Initialize Discovery'
+      ctaText: 'Initialize Discovery',
+      blockType: 'HERO',
+      subtitle: '',
+      ctaLabel: '',
+      ctaLink: ''
     } as any
   });
 
@@ -227,7 +244,11 @@ function CMSArchitectContent() {
           financeCategory: node.metadata?.financeCategory || '',
           features: node.metadata?.features || [],
           isPopular: node.metadata?.isPopular || false,
-          ctaText: node.metadata?.ctaText || 'Initialize Discovery'
+          ctaText: node.metadata?.ctaText || 'Initialize Discovery',
+          blockType: node.metadata?.blockType || 'HERO',
+          subtitle: node.metadata?.subtitle || '',
+          ctaLabel: node.metadata?.ctaLabel || '',
+          ctaLink: node.metadata?.ctaLink || ''
         } as any
       });
     } else {
@@ -246,7 +267,11 @@ function CMSArchitectContent() {
           financeCategory: '',
           features: [],
           isPopular: false,
-          ctaText: 'Initialize Discovery'
+          ctaText: 'Initialize Discovery',
+          blockType: 'HERO',
+          subtitle: '',
+          ctaLabel: '',
+          ctaLink: ''
         } as any
       });
     }
@@ -627,6 +652,9 @@ function CMSArchitectContent() {
                              {node.category === 'EXPENSE_ITEM' && node.metadata?.financeCategory && (
                                <span className="text-[10px] font-black text-accent uppercase tracking-tighter ml-1">Type: {node.metadata.financeCategory}</span>
                              )}
+                             {node.category === 'BLOCK' && node.metadata?.blockType && (
+                               <span className="text-[10px] font-black text-primary uppercase tracking-widest ml-1">{node.metadata.blockType}</span>
+                             )}
                            </div>
                         </TableCell>
                         <TableCell className="text-center">
@@ -640,7 +668,7 @@ function CMSArchitectContent() {
                               <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
                                  <Edit3 className="w-3.5 h-3.5" /> Edit
                               </Button>
-                              {node.category !== 'EXPENSE_ITEM' && (
+                              {node.category !== 'EXPENSE_ITEM' && node.category !== 'BLOCK' && (
                                 <Link href={`/dashboard/cms/editor/${node.id}`}>
                                    <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
                                       <Code className="w-3.5 h-3.5" /> Architect
@@ -759,7 +787,7 @@ function CMSArchitectContent() {
                    />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug (Auto)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug / Key</Label>
                    <Input 
                     placeholder="e.g. erp-mesh" 
                     value={form.slug} 
@@ -770,8 +798,8 @@ function CMSArchitectContent() {
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary</Label>
-                <Textarea placeholder="Core value proposition..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary (Description)</Label>
+                <Textarea placeholder="Core value proposition or content body..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4 border-t border-border/20">
@@ -807,6 +835,57 @@ function CMSArchitectContent() {
                    />
                 </div>
              </div>
+
+             {/* BLOCK SPECIFIC CONFIGURATION */}
+             {form.category === 'BLOCK' && (
+               <div className="space-y-8 pt-6 border-t border-primary/20 animate-fade-in-up">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <LayoutTemplate className="w-4 h-4" /> Block Architectural Meta
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Type Protocol</Label>
+                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: { ...form.metadata, blockType: v }})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {BLOCK_TYPES.map(type => <SelectItem key={type.value} value={type.value}>{type.label.toUpperCase()}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subtitle Node</Label>
+                        <Input 
+                          placeholder="Supporting narrative..." 
+                          value={form.metadata.subtitle} 
+                          onChange={e => setForm({...form, metadata: { ...form.metadata, subtitle: e.target.value }})} 
+                          className="h-12 rounded-xl"
+                        />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CTA Label (Action Node)</Label>
+                        <Input 
+                          placeholder="e.g. Initialize Discovery" 
+                          value={form.metadata.ctaLabel} 
+                          onChange={e => setForm({...form, metadata: { ...form.metadata, ctaLabel: e.target.value }})} 
+                          className="h-12 rounded-xl"
+                        />
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CTA Link (Path)</Label>
+                        <Input 
+                          placeholder="e.g. /bookings/new" 
+                          value={form.metadata.ctaLink} 
+                          onChange={e => setForm({...form, metadata: { ...form.metadata, ctaLink: e.target.value }})} 
+                          className="h-12 rounded-xl"
+                        />
+                     </div>
+                  </div>
+               </div>
+             )}
 
              {/* EXPENSE ITEM SPECIFIC MESH */}
              {form.category === 'EXPENSE_ITEM' && (
