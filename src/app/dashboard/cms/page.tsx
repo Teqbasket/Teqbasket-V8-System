@@ -112,11 +112,14 @@ const COST_TYPES = ['Fixed', 'Hourly', 'Daily', 'Monthly', 'Per Item', 'Custom']
 
 const BLOCK_TYPES = [
   { value: 'HERO', label: 'Hero Section' },
+  { value: 'TEXT_CONTENT', label: 'Text Content Node' },
+  { value: 'CTA', label: 'Call to Action (CTA)' },
   { value: 'FEATURES', label: 'Features Grid' },
-  { value: 'CTA', label: 'Call to Action' },
+  { value: 'STATS', label: 'Telemetry & Stats' },
   { value: 'FAQ', label: 'FAQ Accordion' },
+  { value: 'LOGO_STRIP', label: 'Logo / Partner Strip' },
   { value: 'TESTIMONIAL', label: 'Testimonial Mesh' },
-  { value: 'STATS', label: 'Telemetry/Stats' },
+  { value: 'CUSTOM_HTML', label: 'Custom HTML Payload' },
   { value: 'TEXT_IMAGE', label: 'Text & Image Split' },
   { value: 'PRICING', label: 'Pricing Table' }
 ];
