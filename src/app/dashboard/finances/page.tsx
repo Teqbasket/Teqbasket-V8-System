@@ -54,7 +54,8 @@ import {
   Box,
   RefreshCcw,
   Tags as TagsIcon,
-  Hash
+  Hash,
+  Printer
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -105,12 +106,13 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { where } from 'firebase/firestore';
+import { LegalLinks } from '@/components/shared/legal-links';
 
 const CURRENCIES = [
   { code: 'USD', label: 'US Dollar ($)' },
   { code: 'CAD', label: 'CA Dollar ($)' },
   { code: 'EUR', label: 'Euro (€)' },
-  { code: 'GBP', label: 'Pound (£)' },
+  { code: 'GBP', label: 'Pound Sterling (£)' },
 ];
 
 const INVOICE_STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'VOID', 'REFUNDED'];
@@ -1121,30 +1123,46 @@ function FinanceOverview({
 }
 
 // --- CLIENT BILLING PORTAL ---
-function ClientBillingPortal({ invoices }: { invoices: any[] }) {
+function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], income: any[], projects: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
+  const receiptPrintRef = useRef<HTMLDivElement>(null);
+
   const stats = useMemo(() => {
     const pending = invoices.filter(i => ['SENT', 'VIEWED', 'PARTIALLY_PAID', 'OVERDUE'].includes(i.status));
     const paid = invoices.filter(i => i.status === 'PAID');
-    return { totalPending: pending.reduce((acc, curr) => acc + curr.balance, 0), totalPaid: paid.reduce((acc, curr) => acc + curr.total, 0), count: invoices.length };
-  }, [invoices]);
+    return { 
+      totalPending: pending.reduce((acc, curr) => acc + curr.balance, 0), 
+      totalPaid: paid.reduce((acc, curr) => acc + curr.total, 0), 
+      count: invoices.length,
+      receiptCount: income.length
+    };
+  }, [invoices, income]);
 
   const filteredInvoices = useMemo(() => {
     let list = invoices;
     if (activeTab === 'pending') list = list.filter(i => ['SENT', 'VIEWED', 'PARTIALLY_PAID', 'OVERDUE'].includes(i.status));
-    else if (activeTab === 'paid') list = list.filter(i => i.status === 'PAID');
     if (searchQuery) list = list.filter(i => i.displayId?.toLowerCase().includes(searchQuery.toLowerCase()));
     return list;
   }, [invoices, activeTab, searchQuery]);
+
+  const filteredReceipts = useMemo(() => {
+    if (searchQuery) {
+      return income.filter(r => r.displayId?.toLowerCase().includes(searchQuery.toLowerCase()) || r.category?.toLowerCase().includes(searchQuery.toLowerCase()));
+    }
+    return income;
+  }, [income, searchQuery]);
+
+  const handlePrintReceipt = () => window.print();
 
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="space-y-2">
         <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Billing & Invoices</h1>
-        <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">View and pay your invoices and download receipts.</p>
+        <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">View and pay your invoices and download official receipts.</p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         <Card className="border-none glass-card p-6 md:p-8 bg-destructive/5 border-destructive/10 shadow-2xl">
           <AlertCircle className="w-8 h-8 mb-4 md:mb-6 text-destructive" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-destructive leading-none">${stats.totalPending.toLocaleString()}</p>
@@ -1155,16 +1173,26 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
           <p className="text-3xl md:text-4xl font-black tracking-tighter text-green-600 leading-none">${stats.totalPaid.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Paid</p>
         </Card>
-        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl"><Clock className="w-8 h-8 mb-4 md:mb-6 text-primary" /><p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.count}</p><p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Invoices</p></Card>
+        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl">
+           <Clock className="w-8 h-8 mb-4 md:mb-6 text-primary" />
+           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.count}</p>
+           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Invoices</p>
+        </Card>
+        <Card className="border-none glass-card p-6 md:p-8 shadow-2xl">
+           <Receipt className="w-8 h-8 mb-4 md:mb-6 text-accent" />
+           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{stats.receiptCount}</p>
+           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Receipts Generated</p>
+        </Card>
       </div>
       <Tabs defaultValue="pending" className="space-y-6 md:space-y-8" onValueChange={setActiveTab}>
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
            <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 h-auto">
              <TabsTrigger value="pending" className="px-8 py-3 rounded-xl font-bold">Unpaid Invoices</TabsTrigger>
-             <TabsTrigger value="paid" className="px-8 py-3 rounded-xl font-bold">Receipts</TabsTrigger>
+             <TabsTrigger value="paid" className="px-8 py-3 rounded-xl font-bold">Official Receipts</TabsTrigger>
            </TabsList>
-           <div className="relative w-full lg:max-w-xl"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search invoices..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+           <div className="relative w-full lg:max-w-xl"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search records..." className="pl-12 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
         </div>
+        
         <TabsContent value="pending" className="animate-fade-in-up">
            {filteredInvoices.length === 0 ? <EmptyState icon={Receipt} title="No invoices found" description="You have no unpaid invoices." /> : (
              <Card className="border-none glass-card overflow-hidden">
@@ -1200,8 +1228,8 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
                        <TableCell><StatusIndicator status={inv.status === 'PAID' ? 'success' : inv.status === 'OVERDUE' ? 'error' : 'warning'} label={inv.status} /></TableCell>
                        <TableCell className="text-right">
                          <Link href={`/dashboard/finances/invoices/${inv.id}`}>
-                           <Button variant={inv.status === 'PAID' ? 'outline' : 'default'} size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-xl rounded-xl">
-                             {inv.status === 'PAID' ? 'View Receipt' : 'Pay Now'}
+                           <Button variant="default" size="sm" className="h-9 gap-2 text-[9px] font-black uppercase tracking-widest shadow-xl rounded-xl">
+                             Pay Balance
                            </Button>
                          </Link>
                        </TableCell>
@@ -1212,7 +1240,126 @@ function ClientBillingPortal({ invoices }: { invoices: any[] }) {
              </Card>
            )}
         </TabsContent>
+
+        <TabsContent value="paid" className="animate-fade-in-up">
+           {filteredReceipts.length === 0 ? <EmptyState icon={CheckCircle2} title="No receipts detected" description="Individual payment receipts will appear here after settlement." /> : (
+             <Card className="border-none glass-card overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Receipt Node</TableHead>
+                      <TableHead>Linked Item</TableHead>
+                      <TableHead>Payment Method</TableHead>
+                      <TableHead>Amount Settled</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredReceipts.map((receipt: any) => (
+                      <TableRow key={receipt.id}>
+                        <TableCell>
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
+                                 <Receipt className="w-5 h-5" />
+                              </div>
+                              <div>
+                                 <p className="font-black text-sm">{receipt.displayId}</p>
+                                 <p className="text-[9px] font-bold text-muted-foreground uppercase">{format(receipt.createdAt.toDate(), 'MMM dd, yyyy')}</p>
+                              </div>
+                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <div className="flex flex-col gap-1">
+                              {receipt.invoiceId && <Badge variant="outline" className="text-[8px] w-fit">INV: {invoices.find(i => i.id === receipt.invoiceId)?.displayId || 'Registry'}</Badge>}
+                              {receipt.projectId && <Badge variant="outline" className="text-[8px] w-fit">PRJ: {projects.find(p => p.id === receipt.projectId)?.title || 'Mission'}</Badge>}
+                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <Badge variant="secondary" className="text-[8px] font-black uppercase tracking-widest">{receipt.paymentMethod}</Badge>
+                        </TableCell>
+                        <TableCell className="font-black text-lg text-green-600">${receipt.amount?.toLocaleString()}</TableCell>
+                        <TableCell className="text-right">
+                           <Button variant="ghost" size="sm" onClick={() => setSelectedReceipt(receipt)} className="gap-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-9">
+                              <Eye className="w-3.5 h-3.5" /> View Receipt
+                           </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+             </Card>
+           )}
+        </TabsContent>
       </Tabs>
+
+      {/* --- OFFICIAL RECEIPT DIALOG (FOR CLIENT) --- */}
+      <Dialog open={!!selectedReceipt} onOpenChange={(open) => !open && setSelectedReceipt(null)}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-0 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+          <div className="flex-1 overflow-y-auto max-h-[85vh] custom-scrollbar" ref={receiptPrintRef}>
+            {selectedReceipt && (
+              <div className="p-10 md:p-16 space-y-12 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:p-0 print:m-0">
+                <div className="flex justify-between items-start">
+                   <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center">
+                         <Cpu className="text-white w-6 h-6" />
+                      </div>
+                      <div>
+                         <p className="font-black text-lg tracking-tight uppercase leading-none">APN WebWorks</p>
+                         <p className="text-[8px] font-black uppercase text-primary tracking-widest mt-1">Settlement Registry Node</p>
+                      </div>
+                   </div>
+                   <div className="text-right">
+                      <h2 className="text-4xl font-black tracking-tighter opacity-10 uppercase leading-none mb-2">RECEIPT</h2>
+                      <p className="text-[10px] font-black uppercase text-primary">Receipt Number</p>
+                      <p className="font-bold font-mono text-sm">{selectedReceipt.displayId}</p>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-12 py-8 border-y border-slate-100 dark:border-slate-800">
+                   <div className="space-y-3">
+                      <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Client Entity</p>
+                      <p className="font-black text-lg leading-tight">{invoices.find(i => i.id === selectedReceipt.invoiceId)?.clientName || 'Partner Entity'}</p>
+                      <p className="text-xs font-medium opacity-60">Verified Identity Node</p>
+                   </div>
+                   <div className="space-y-3 text-right">
+                      <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Verification</p>
+                      <p className="text-xs font-bold">Date: {format(selectedReceipt.createdAt.toDate(), 'MMMM dd, yyyy')}</p>
+                      <p className="text-xs font-bold uppercase">Method: {selectedReceipt.paymentMethod}</p>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <h3 className="text-sm font-black uppercase tracking-widest text-primary border-b border-slate-100 dark:border-slate-800 pb-2">Settlement Detail</h3>
+                   <div className="flex justify-between items-center p-8 bg-slate-50 dark:bg-slate-900 rounded-[2rem]">
+                      <div>
+                        <p className="font-bold text-sm">Payment Verification: {selectedReceipt.category}</p>
+                        <p className="text-[10px] font-medium opacity-60 mt-1">Transaction Ref: {selectedReceipt.transactionRef?.slice(0, 16)}...</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-3xl font-black tracking-tighter">${selectedReceipt.amount.toLocaleString()}</p>
+                        <p className="text-[9px] font-black uppercase text-green-600 tracking-widest">Amount Verified</p>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-8 pt-8 text-center border-t border-slate-100 dark:border-slate-800 opacity-40">
+                  <div className="flex items-center justify-center gap-3">
+                    <ShieldCheck className="w-5 h-5 text-primary" />
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em]">Authentic Registry Entry • APN Business OS</p>
+                  </div>
+                  <LegalLinks variant="horizontal" className="justify-center" />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="p-8 bg-secondary/10 border-t border-border/30 gap-3">
+             <Button variant="ghost" onClick={() => setSelectedReceipt(null)} className="rounded-xl font-black text-[10px] uppercase tracking-widest h-12">Close Viewport</Button>
+             <Button onClick={handlePrintReceipt} className="rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest h-12 shadow-2xl">
+                <Printer className="w-4 h-4" /> Print PDF
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -1224,7 +1371,12 @@ export default function FinanceHub() {
   const isClient = profile?.roles?.includes('CLIENT');
 
   // Unified Data Synchronization Mesh
-  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income');
+  const incomeConstraints = useMemo(() => {
+    if (isClient) return [where('clientId', '==', profile?.uid)];
+    return [];
+  }, [isClient, profile?.uid]);
+
+  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income', incomeConstraints);
   const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses');
   const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices');
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
@@ -1279,7 +1431,13 @@ export default function FinanceHub() {
   }
 
   if (isClient) {
-    return <ClientBillingPortal invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} />;
+    return (
+      <ClientBillingPortal 
+        invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} 
+        income={income}
+        projects={projects}
+      />
+    );
   }
 
   return (

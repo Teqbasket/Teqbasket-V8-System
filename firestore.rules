@@ -96,7 +96,7 @@ service cloud.firestore {
     }
 
     match /income/{id=**} {
-      allow read: if isStaff();
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if false;
     }
 
