@@ -44,7 +44,6 @@ export async function POST(request: Request) {
           if (bookingDoc.exists) {
             const bookingData = bookingDoc.data()!;
             
-            // Only update if not already accepted to maintain idempotency
             if (bookingData.status !== 'ACCEPTED') {
               await bookingRef.update({
                 paymentStatus: 'succeeded',
@@ -53,7 +52,6 @@ export async function POST(request: Request) {
                 updatedAt: timestamp
               });
 
-              // Resolve Executive Mesh for Internal Payment Alert
               const adminsSnap = await adminDb.collection('users')
                 .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
                 .limit(5)
@@ -90,28 +88,27 @@ export async function POST(request: Request) {
         }
       } else if (nodeType === 'INV_PAYMENT') {
         const invoiceId = session.metadata?.invoiceId;
-        const paymentAmount = (session.amount_total || 0) / 100; // Clinical conversion from cents
+        const paymentAmount = (session.amount_total || 0) / 100;
         
         if (invoiceId) {
           try {
-            // 1. Incremental Registry Stabilization
-            await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent, paymentAmount);
+            // 1. Incremental Registry Stabilization & Receipt Generation
+            const result = await finalizeInvoicePayment(invoiceId, session.id, session.payment_intent, paymentAmount);
             
             const invDoc = await adminDb.collection('invoices').doc(invoiceId).get();
             const invData = invDoc.data()!;
             const clientDoc = await adminDb.collection('clients').doc(invData.clientId).get();
             const clientData = clientDoc.data();
 
-            // 2. Dispatch Confirmation / Receipt Handshake to Client
+            // 2. Dispatch Official Receipt Handshake to Client
             if (clientData?.email) {
               await sendEmail(
                 clientData.email,
-                `Verified Payment: Invoice ${invData.displayId}`,
-                `Greetings,\n\nThis is a clinical confirmation of your capital stabilization of ${paymentAmount.toLocaleString()} ${invData.currency} for Invoice Node ${invData.displayId}.\n\nRegistry Status: ${invData.status}\nRemaining Balance: ${invData.balance.toLocaleString()} ${invData.currency}\nVerification Token: ${session.id}\n\nThank you for choosing APN WebWorks.`
+                `Official Receipt: Payment for Invoice ${invData.displayId}`,
+                `Greetings,\n\nThis is a clinical confirmation of your capital stabilization of ${paymentAmount.toLocaleString()} ${invData.currency} for Invoice Node ${invData.displayId}.\n\nOfficial Receipt No.: ${result.receiptId}\nRegistry Status: ${invData.status}\nRemaining Balance: ${invData.balance.toLocaleString()} ${invData.currency}\nVerification Token: ${session.id}\n\nYour official receipt artifact is now available for download in the client portal.`
               );
             }
 
-            // 3. Log Dispatch Event
             await logAuditEvent({
               actorUid: 'stripe-webhook',
               actorEmail: 'billing@apn.com',
@@ -119,7 +116,7 @@ export async function POST(request: Request) {
               resource: 'invoices',
               resourceId: invoiceId,
               status: 'success',
-              metadata: { email: clientData?.email, amount: paymentAmount }
+              metadata: { receiptId: result.receiptId, amount: paymentAmount }
             });
 
           } catch (e: any) {
@@ -137,7 +134,6 @@ export async function POST(request: Request) {
         await markInvoiceAsFailed(failureInvoiceId, event.type === 'checkout.session.expired' ? 'Checkout session expired.' : 'Transaction failed at gateway.');
       }
       
-      // Log failure event for security auditing
       await adminDb.collection('securityEvents').add({
         type: 'PAYMENT_FAILURE',
         nodeType,
@@ -146,8 +142,6 @@ export async function POST(request: Request) {
         reason: event.type,
         metadata: session.metadata
       });
-      
-      console.warn(`[WEBHOOK MESH] Payment failed or expired: ${event.type} for session ${session.id}`);
       break;
 
     default:

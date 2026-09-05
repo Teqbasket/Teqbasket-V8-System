@@ -34,7 +34,9 @@ import {
   Lock,
   Banknote,
   TrendingUp,
-  CreditCard as PaymentIcon
+  CreditCard as PaymentIcon,
+  Download,
+  Receipt
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -75,20 +77,19 @@ export default function InvoiceDocument() {
   const { toast } = useToast();
   const { profile } = usePermissions();
   const printRef = useRef<HTMLDivElement>(null);
+  const receiptPrintRef = useRef<HTMLDivElement>(null);
   
   const [isPaying, setIsPaying] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<any>(null);
   
   const { data: invoice, loading: invoiceLoading } = useDocMesh<Invoice>('invoices', id as string);
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
   const { data: projects } = useQueryMesh<any>('projects');
   const project = projects.find((p: any) => p.id === invoice?.projectId);
   
-  const { data: emails } = useQueryMesh<EmailMessage>('emails', [where('invoiceId', '==', id)]);
-  
-  // Real-time synchronization of the Payment History Ledger
   const { data: payments, loading: loadingPayments } = useQueryMesh<any>('income', [
     where('invoiceId', '==', id),
     orderBy('createdAt', 'desc')
@@ -97,6 +98,7 @@ export default function InvoiceDocument() {
   const [editForm, setEditForm] = useState<any>(null);
 
   const handlePrint = () => window.print();
+  const handlePrintReceipt = () => window.print();
 
   const handlePay = async () => {
     setIsPaying(true);
@@ -294,14 +296,6 @@ export default function InvoiceDocument() {
                     <p className="text-sm font-medium text-muted-foreground">Represented by: {client.name}</p>
                     <p className="text-sm font-medium text-muted-foreground">{client.email}</p>
                   </div>
-                  {invoice.servicePeriodStart && (
-                    <div className="pt-4 flex items-center gap-3">
-                       <Clock className="w-3.5 h-3.5 text-primary opacity-60" />
-                       <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                          Service Period: {format(new Date(invoice.servicePeriodStart), 'MMM dd')} - {format(new Date(invoice.servicePeriodEnd!), 'MMM dd, yyyy')}
-                       </span>
-                    </div>
-                  )}
                </div>
                <div className="space-y-6">
                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Financial Status</h4>
@@ -310,16 +304,6 @@ export default function InvoiceDocument() {
                     <div className="text-right">
                        <p className="text-[9px] font-black uppercase opacity-40">Due Date</p>
                        <p className="font-bold text-sm">{format(new Date(invoice.dueDate), 'MMM dd, yyyy')}</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 bg-secondary/10 rounded-xl">
-                       <p className="text-[8px] font-black uppercase opacity-40">Issue Date</p>
-                       <p className="text-[10px] font-bold">{format(new Date(invoice.issueDate || invoice.createdAt.toDate()), 'MMM dd, yyyy')}</p>
-                    </div>
-                    <div className="p-3 bg-secondary/10 rounded-xl text-right">
-                       <p className="text-[8px] font-black uppercase opacity-40">Currency</p>
-                       <p className="text-[10px] font-bold">{invoice.currency}</p>
                     </div>
                   </div>
                   {(isPaid || isPartial) && (
@@ -357,12 +341,6 @@ export default function InvoiceDocument() {
                     <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Strategic Terms</h4>
                     <p className="text-xs font-medium text-muted-foreground leading-relaxed max-w-md">
                       {invoice.terms || "Standard APN WebWorks service terms applied. Capital stabilization required for production node maintenance."}
-                    </p>
-                  </div>
-                  <div className="space-y-4">
-                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Registry Notes</h4>
-                    <p className="text-xs font-medium text-muted-foreground italic max-w-md">
-                      {invoice.notes || "None."}
                     </p>
                   </div>
                </div>
@@ -409,7 +387,6 @@ export default function InvoiceDocument() {
                </div>
             </div>
 
-            {/* Document Footer Registry */}
             <div className="pt-20 text-center space-y-8 opacity-40">
               <div className="space-y-2">
                 <p className="text-[8px] font-black uppercase tracking-[0.5em]">
@@ -429,110 +406,121 @@ export default function InvoiceDocument() {
           </CardContent>
         </Card>
 
-        {/* Forensic History Mesh */}
+        {/* Forensic Payment History Ledger */}
         <div className="mt-12 space-y-12 print:hidden animate-fade-in-up">
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              
-              {/* Payment History Ledger */}
-              <div className="space-y-6">
-                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                   <Banknote className="w-5 h-5 text-green-500" /> Payment History
-                 </h3>
-                 <div className="space-y-3">
-                    {loadingPayments ? (
-                      <div className="flex justify-center p-8"><Loader2 className="animate-spin w-5 h-5 text-primary" /></div>
-                    ) : payments.length === 0 ? (
-                      <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No capital stabilization nodes found.</p>
-                    ) : (
-                      payments.map((p, i) => (
-                        <Card key={p.id} className="border-none glass-card p-5 flex items-center justify-between group hover:border-green-500/20 transition-all">
-                           <div className="flex items-center gap-5">
-                              <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
-                                 <PaymentIcon className="w-5 h-5" />
+           <div className="space-y-6">
+              <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
+                <Banknote className="w-5 h-5 text-green-500" /> Payment History & Receipts
+              </h3>
+              <div className="space-y-3">
+                 {loadingPayments ? (
+                   <div className="flex justify-center p-8"><Loader2 className="animate-spin w-5 h-5 text-primary" /></div>
+                 ) : payments.length === 0 ? (
+                   <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No capital stabilization nodes found.</p>
+                 ) : (
+                   payments.map((p: any) => (
+                     <Card key={p.id} className="border-none glass-card p-5 flex items-center justify-between group hover:border-green-500/20 transition-all">
+                        <div className="flex items-center gap-5">
+                           <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
+                              <PaymentIcon className="w-5 h-5" />
+                           </div>
+                           <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-sm">Amount: {currencySymbol}{p.amount?.toLocaleString()}</p>
+                                <Badge variant="outline" className="text-[7px] font-black uppercase opacity-60">Receipt: {p.displayId}</Badge>
                               </div>
-                              <div>
-                                 <p className="font-bold text-sm">Amount: {currencySymbol}{p.amount?.toLocaleString()}</p>
-                                 <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
-                                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
-                                    <span className="flex items-center gap-1.5"><ShieldCheck className="w-3 h-3" /> {p.paymentMethod}</span>
-                                 </div>
+                              <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mt-1">
+                                 <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
+                                 <span className="flex items-center gap-1.5"><ShieldCheck className="w-3 h-3" /> {p.paymentMethod}</span>
                               </div>
                            </div>
-                           <Badge variant="success" className="text-[7px] font-black uppercase h-5">VERIFIED</Badge>
-                        </Card>
-                      ))
-                    )}
-                 </div>
-              </div>
-
-              {/* Propagation Ledger */}
-              <div className="space-y-6">
-                 <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                   <Send className="w-5 h-5 text-primary" /> Propagation Ledger
-                 </h3>
-                 <div className="space-y-3">
-                    {!invoice.sendHistory || invoice.sendHistory.length === 0 ? (
-                      <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No dispatches recorded.</p>
-                    ) : (
-                      invoice.sendHistory.map((send, i) => (
-                         <Card key={i} className="border-none glass-card p-5 flex items-center justify-between group hover:border-primary/20 transition-all">
-                            <div className="flex items-center gap-5">
-                               <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
-                                  <Mailbox className="w-5 h-5 text-primary" />
-                               </div>
-                               <div className="space-y-1">
-                                  <p className="font-bold text-sm">Dispatched from {send.sentByEmail}</p>
-                                  <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
-                                     <span className="flex items-center gap-1.5"><User className="w-3 h-3" /> To: {send.recipient}</span>
-                                     <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(send.sentAt.toDate(), 'MMM dd, HH:mm')}</span>
-                                  </div>
-                               </div>
-                            </div>
-                            <Badge variant="outline" className="text-[7px] font-black px-2">RESULT: SUCCESS</Badge>
-                         </Card>
-                      ))
-                    )}
-                 </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Button variant="ghost" size="sm" onClick={() => setSelectedPayment(p)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white">
+                            <Receipt className="w-3 h-3" /> View Receipt
+                          </Button>
+                          <Badge variant="success" className="text-[7px] font-black uppercase h-5">VERIFIED</Badge>
+                        </div>
+                     </Card>
+                   ))
+                 )}
               </div>
            </div>
-
-           {/* Modification Ledger (Manual Overrides) */}
-           {isStaff && (
-             <div className="space-y-6">
-                <h3 className="text-xl font-black tracking-tight flex items-center gap-3 ml-4">
-                  <HistoryIcon className="w-5 h-5 text-primary" /> Registry Modification Ledger
-                </h3>
-                <div className="space-y-3">
-                   {!invoice.editHistory || invoice.editHistory.length === 0 ? (
-                     <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No manual overrides recorded.</p>
-                   ) : (
-                     invoice.editHistory.map((edit, i) => (
-                        <Card key={i} className="border-none glass-card p-6 flex flex-col gap-3">
-                           <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                                    <FileEdit className="w-5 h-5 text-primary" />
-                                 </div>
-                                 <div>
-                                    <p className="font-bold text-sm">Modified by {edit.actorEmail}</p>
-                                    <p className="text-[9px] font-black uppercase text-muted-foreground">{format(edit.timestamp.toDate(), 'MMM dd, yyyy HH:mm:ss')}</p>
-                                 </div>
-                              </div>
-                              <Badge variant="outline" className="text-[8px] uppercase">Manual Override</Badge>
-                           </div>
-                           <p className="text-xs font-medium text-muted-foreground leading-relaxed italic border-l-2 border-primary/20 pl-4 py-1">
-                              {edit.summary}
-                           </p>
-                        </Card>
-                     ))
-                   )}
-                </div>
-             </div>
-           )}
         </div>
       </div>
 
-      {/* Manual Correction Dialog */}
+      {/* --- OFFICIAL RECEIPT DIALOG --- */}
+      <Dialog open={!!selectedPayment} onOpenChange={(open) => !open && setSelectedPayment(null)}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-0 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+          <div className="flex-1 overflow-y-auto max-h-[85vh] custom-scrollbar" ref={receiptPrintRef}>
+            {selectedPayment && (
+              <div className="p-10 md:p-16 space-y-12 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:p-0 print:m-0">
+                {/* Receipt Header */}
+                <div className="flex justify-between items-start">
+                   <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center">
+                         <Cpu className="text-white w-6 h-6" />
+                      </div>
+                      <div>
+                         <p className="font-black text-lg tracking-tight uppercase leading-none">APN WebWorks</p>
+                         <p className="text-[8px] font-black uppercase text-primary tracking-widest mt-1">Registry Settlement Node</p>
+                      </div>
+                   </div>
+                   <div className="text-right">
+                      <h2 className="text-4xl font-black tracking-tighter opacity-10 uppercase leading-none mb-2">RECEIPT</h2>
+                      <p className="text-[10px] font-black uppercase text-primary">Receipt Number</p>
+                      <p className="font-bold font-mono text-sm">{selectedPayment.displayId}</p>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-12 py-8 border-y border-slate-100 dark:border-slate-800">
+                   <div className="space-y-3">
+                      <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Settlement Entity</p>
+                      <p className="font-black text-lg leading-tight">{client.company}</p>
+                      <p className="text-xs font-medium opacity-60">{client.email}</p>
+                   </div>
+                   <div className="space-y-3 text-right">
+                      <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Payment Metadata</p>
+                      <p className="text-xs font-bold">Date: {format(selectedPayment.createdAt.toDate(), 'MMMM dd, yyyy')}</p>
+                      <p className="text-xs font-bold uppercase">Method: {selectedPayment.paymentMethod}</p>
+                      <p className="text-[9px] font-mono opacity-40 uppercase truncate">Ref: {selectedPayment.transactionRef?.slice(0, 20)}...</p>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <h3 className="text-sm font-black uppercase tracking-widest text-primary border-b border-slate-100 dark:border-slate-800 pb-2">Line Item Allocation</h3>
+                   <div className="flex justify-between items-center p-6 bg-slate-50 dark:bg-slate-900 rounded-2xl">
+                      <div>
+                        <p className="font-bold text-sm">Payment against Invoice {invoice.displayId}</p>
+                        <p className="text-[10px] font-medium opacity-60 mt-1">Project: {project?.title || 'General Account'}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-black tracking-tighter">{currencySymbol}{selectedPayment.amount.toLocaleString()}</p>
+                        <p className="text-[9px] font-black uppercase text-green-600 tracking-widest">Amount Settled</p>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-8 pt-8 text-center border-t border-slate-100 dark:border-slate-800 opacity-40">
+                  <div className="flex items-center justify-center gap-3">
+                    <ShieldCheck className="w-5 h-5 text-primary" />
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em]">Verified Transaction Node • APN Business OS</p>
+                  </div>
+                  <LegalLinks variant="horizontal" className="justify-center" />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="p-8 bg-secondary/10 border-t border-border/30 gap-3">
+             <Button variant="ghost" onClick={() => setSelectedPayment(null)} className="rounded-xl font-black text-[10px] uppercase tracking-widest h-12">Close Hub</Button>
+             <Button onClick={handlePrintReceipt} className="rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest h-12 shadow-2xl">
+                <Printer className="w-4 h-4" /> Print Receipt
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Correction Dialog (Existing) */}
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -573,7 +561,6 @@ export default function InvoiceDocument() {
                            <SelectItem value="VOID">VOID</SelectItem>
                         </SelectContent>
                      </Select>
-                     {isPaid && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest mt-1">PAID node status is locked.</p>}
                   </div>
                </div>
 
@@ -634,17 +621,6 @@ export default function InvoiceDocument() {
                            </div>
                         </div>
                      ))}
-                  </div>
-               </div>
-
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Notes</Label>
-                     <Textarea placeholder="Modify narrative..." value={editForm.notes} onChange={e => setEditForm({...editForm, notes: e.target.value})} className="rounded-2xl" />
-                  </div>
-                  <div className="space-y-2">
-                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Terms</Label>
-                     <Textarea placeholder="Modify terms..." value={editForm.terms} onChange={e => setEditForm({...editForm, terms: e.target.value})} className="rounded-2xl" />
                   </div>
                </div>
 

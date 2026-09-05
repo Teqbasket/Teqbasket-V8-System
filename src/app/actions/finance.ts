@@ -58,9 +58,6 @@ export async function createFinancialEntry(data: any) {
 
     const docRef = await adminDb.collection(collection).add(payload);
 
-    // If linked to an invoice, we should ideally trigger a balance update
-    // For this prototype, manual entries assume standalone tracking unless automated via webhook
-
     await logAuditEvent({
       actorUid: actorUid,
       actorEmail: 'system-agent',
@@ -138,7 +135,6 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
 
 /**
  * Performs a controlled registry override.
- * PAID status is strictly protected and can only be achieved via verified transaction handshakes.
  */
 export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
   try {
@@ -157,13 +153,11 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 
     const currentData = invoiceDoc.data() as Invoice;
     
-    // SECURITY GUARD: Never trust manual requests to set PAID status
     if (data.status === 'PAID' && currentData.status !== 'PAID') {
       throw new Error('Manual transition to PAID state is clinically prohibited. Use verified settlement protocol.');
     }
 
     if (currentData.status === 'PAID') {
-      // Allow certain non-financial metadata updates even if paid, but never status/totals
       const forbidden = ['status', 'amount', 'discount', 'taxRate', 'total', 'currency'];
       if (Object.keys(data).some(k => forbidden.includes(k))) {
         throw new Error('Cannot modify financial parameters of a stabilized (PAID) node.');
@@ -188,7 +182,6 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
       updatedAt: timestamp
     };
 
-    // --- FORENSIC EDIT LEDGER ---
     if (currentData.status !== 'DRAFT') {
       let changeNarrative = `Registry override. Fields shifted: ${Object.keys(data).join(', ')}.`;
       if (data.status && data.status !== currentData.status) {
@@ -225,51 +218,45 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 
 /**
  * High-Fidelity Incremental Settlement Engine.
- * Clinically triggered by verified webhook handshakes.
- * Supports partial payments and pro-rated status transitions.
+ * Returns the generated Official Receipt Number (incomeDisplayId).
  */
 export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string, amountReceived?: number) {
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   
-  await adminDb.runTransaction(async (transaction) => {
+  const result = await adminDb.runTransaction(async (transaction) => {
     const invoiceDoc = await transaction.get(invoiceRef);
     if (!invoiceDoc.exists) throw new Error('Invoice not found');
     
     const invoice = invoiceDoc.data() as Invoice;
-    
-    // Determine specific amount paid in this cycle
     const paidNow = amountReceived !== undefined ? amountReceived : invoice.balance;
     const totalPaid = (invoice.amountPaid || 0) + paidNow;
     const remainingBalance = Math.max(0, invoice.total - totalPaid);
-    
-    // An invoice is only PAID if the balance reaches zero within the registry
     const newStatus: InvoiceStatus = remainingBalance <= 0 ? 'PAID' : 'PARTIALLY_PAID';
 
     transaction.update(invoiceRef, {
       status: newStatus,
       amountPaid: totalPaid,
       balance: remainingBalance,
-      stripeSessionId, // Represents latest session
-      paymentIntentId, // Represents latest intent
+      stripeSessionId,
+      paymentIntentId,
       updatedAt: timestamp
     });
 
     const incomeRef = adminDb.collection('income').doc();
     const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('INC', serial);
+    const incomeDisplayId = generateAPNId('INC', serial);
 
-    // Record the discrete payment node in the income ledger
     transaction.set(incomeRef, {
-      displayId,
+      displayId: incomeDisplayId,
       invoiceId,
       clientId: invoice.clientId,
       projectId: invoice.projectId || null,
       amount: paidNow,
-      taxAmount: 0, // Recorded as gross transaction amount
+      taxAmount: 0,
       status: 'APPROVED',
       category: 'Invoiced Revenue',
-      description: `Verified ${newStatus === 'PAID' ? 'Final' : 'Partial'} Payment for Invoice ${invoice.displayId}`,
+      description: `Official Receipt for ${newStatus === 'PAID' ? 'Final' : 'Partial'} Payment against Invoice ${invoice.displayId}`,
       transactionRef: paymentIntentId,
       paymentMethod: 'Stripe',
       date: format(new Date(), 'yyyy-MM-dd'),
@@ -277,6 +264,8 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       updatedAt: timestamp,
       isDeleted: false
     });
+
+    return { incomeDisplayId, newStatus };
   });
 
   await logAuditEvent({
@@ -286,10 +275,10 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     resource: 'invoices',
     resourceId: invoiceId,
     status: 'success',
-    metadata: { stripeSessionId, paymentIntentId, amountReceived }
+    metadata: { receiptId: result.incomeDisplayId, stripeSessionId, amountReceived }
   });
 
-  return { success: true };
+  return { success: true, receiptId: result.incomeDisplayId };
 }
 
 /**
@@ -312,14 +301,11 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
     editHistory: admin.firestore.FieldValue.arrayUnion(editEntry)
   });
 
-  await logAuditEvent({
-    actorUid: 'system-billing',
-    actorEmail: 'stripe-handshake',
-    action: 'INVOICE_PAYMENT_FAILED',
-    resource: 'invoices',
-    resourceId: invoiceId,
-    status: 'failure',
-    metadata: { reason }
+  await adminDb.collection('securityEvents').add({
+    type: 'INVOICE_PAYMENT_FAILURE',
+    invoiceId,
+    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    reason
   });
 }
 
@@ -351,7 +337,7 @@ export async function sendInvoiceToClient(invoiceId: string) {
       recipient: client.email
     };
 
-    const payLink = getInvoiceLink(invoiceId, true); // Identity-aware link for the client
+    const payLink = getInvoiceLink(invoiceId, true);
     const legalFooter = await getLegalFooterText();
 
     const isReceipt = invoice.status === 'PAID';
@@ -380,18 +366,8 @@ export async function sendInvoiceToClient(invoiceId: string) {
 
     await invoiceRef.update(updateData);
 
-    await dispatchNotification('PAYMENT_REMINDER' as any, invoice.clientId, {
-      displayId: invoice.displayId,
-      amount: `${invoice.currency} ${invoice.total.toLocaleString()}`,
-      due_date: format(new Date(invoice.dueDate), 'MMM dd, yyyy'),
-      resource: 'invoices',
-      resourceId: invoiceId,
-      severity: isReceipt ? 'success' : isPartial ? 'warning' : 'critical'
-    });
-
     return { success: true };
   } catch (error: any) {
-    console.error('[FINANCE KERNEL] Dispatch Failure:', error);
     return { success: false, error: error.message };
   }
 }
@@ -407,7 +383,6 @@ export async function initializeInvoicePayment(invoiceId: string) {
 
     if (!client) throw new Error('Client not found');
 
-    // We initialize payment specifically for the REMAINING balance
     const session = await createInvoiceCheckoutSession({
       invoiceId,
       displayId: invoice.displayId,
@@ -435,13 +410,12 @@ export async function initializeRenewalInvoice(data: {
     if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for renewal generation.');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
-    // Create a new invoice node using the existing registry orchestrator
     const res = await createInvoiceNode({
       clientId: data.clientId,
       amount: data.amount,
-      taxRate: 13, // Standard APN Global Tax Mesh
+      taxRate: 13,
       dueDate: format(addDays(new Date(), 7), 'yyyy-MM-dd'),
       notes: `Infrastructure Renewal: ${data.type}`,
       lineItems: [{
@@ -453,7 +427,6 @@ export async function initializeRenewalInvoice(data: {
     });
 
     if (res.success) {
-      // Link the infrastructure node to the generated capital node for forensic tracking
       await adminDb.collection('domains').doc(data.domainId).update({
         lastRenewalInvoiceId: res.id,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -462,7 +435,6 @@ export async function initializeRenewalInvoice(data: {
 
     return res;
   } catch (error: any) {
-    console.error('[FINANCE KERNEL] Renewal Initiation Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
