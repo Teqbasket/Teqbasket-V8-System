@@ -34,7 +34,10 @@ import {
   FilePlus2,
   GraduationCap,
   Layers,
-  ClipboardList
+  ClipboardList,
+  Move,
+  Package as PackageIcon,
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -50,6 +53,14 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -67,6 +78,7 @@ import { doc, setDoc, serverTimestamp, where } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
+import Link from 'next/link';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).' },
@@ -107,7 +119,7 @@ function CMSArchitectContent() {
     seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {} as any
   });
 
-  const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content');
+  const { data: allNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', [], 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
   const [heroForm, setHeroForm] = useState({
@@ -419,39 +431,59 @@ function CMSArchitectContent() {
                   description={`The ${cat.label.toLowerCase()} registry has zero active nodes.`} 
                 />
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {catNodes.map(node => (
-                    <Card key={node.id} className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden">
-                        <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between space-y-0">
-                          <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
-                              {node.image ? (
-                                <Image src={node.image} alt="" width={32} height={32} className="object-contain" />
-                              ) : <FileText className="w-6 h-6 text-primary" />}
-                          </div>
-                          <StatusIndicator status={node.status} label={node.status} />
-                        </CardHeader>
-                        <CardContent className="p-8 pt-0 space-y-6">
-                          <div className="space-y-1">
-                              <h3 className="text-xl font-black truncate">{node.title}</h3>
-                              <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
-                              {cat.id === 'EXPENSE_ITEM' && node.metadata?.basePrice && (
-                                <p className="text-xs font-black text-primary mt-2">Standard Cost: ${node.metadata.basePrice}</p>
-                              )}
-                          </div>
-                          <div className="flex justify-between items-center pt-6 border-t border-border/10">
-                              <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
-                                <Edit3 className="w-3.5 h-3.5" /> Edit
-                              </Button>
-                              <Link href={`/dashboard/cms/editor/${node.id}`}>
-                                <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
-                                    <Code className="w-3.5 h-3.5" /> Architect
+                <Card className="border-none glass-card overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Identity Node</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-center">Order</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {catNodes.map(node => (
+                        <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
+                          <TableCell>
+                             <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
+                                   {node.image ? (
+                                      <Image src={node.image} alt="" width={24} height={24} className="object-contain" />
+                                   ) : <FileText className="w-5 h-5 text-primary" />}
+                                </div>
+                                <div>
+                                   <p className="font-black text-sm group-hover:text-primary transition-colors">{node.title}</p>
+                                   <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                                </div>
+                             </div>
+                          </TableCell>
+                          <TableCell>
+                             <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black">{node.category}</Badge>
+                          </TableCell>
+                          <TableCell>
+                             <StatusIndicator status={node.status} label={node.status} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                             <span className="text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
+                          </TableCell>
+                          <TableCell className="text-right">
+                             <div className="flex justify-end gap-2">
+                                <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
+                                   <Edit3 className="w-3.5 h-3.5" /> Edit
                                 </Button>
-                              </Link>
-                          </div>
-                        </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                                <Link href={`/dashboard/cms/editor/${node.id}`}>
+                                   <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
+                                      <Code className="w-3.5 h-3.5" /> Architect
+                                   </Button>
+                                </Link>
+                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Card>
               )}
             </TabsContent>
           );
