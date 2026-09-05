@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -25,12 +26,17 @@ import {
   Clock,
   Layout,
   Terminal,
-  Layers
+  Layers,
+  Binary,
+  Lock,
+  ShieldAlert
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-clike';
+import 'prismjs/components/prism-javascript';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -40,6 +46,8 @@ import { Badge } from '@/components/ui/badge';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { saveContentVersion, rollbackNode } from '@/app/actions/cms-management';
 import { parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
@@ -55,19 +63,20 @@ import {
 import { orderBy, limit, where } from 'firebase/firestore';
 
 /**
- * APN Node Architect - TEMPLATE AWARE v3.0
+ * APN Node Architect - ADVANCED CODE MODE v4.0
  * 
- * High-fidelity architectural workspace featuring side-by-side HTML/CSS editors.
- * Now supports clinical Layout Template resolution for real-time composed previews.
+ * High-fidelity architectural workspace featuring HTML/CSS/JS editors.
+ * Strict RBAC guards for advanced JavaScript logic.
  */
 export default function NodeArchitectEditor() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useUser();
+  const { hasPermission } = usePermissions();
   
   const [isProcessing, setIsProcessing] = useState(false);
-  const [activeLang, setActiveLang] = useState<'html' | 'css'>('html');
+  const [activeLang, setActiveLang] = useState<'html' | 'css' | 'js'>('html');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [layoutMode, setLayoutMode] = useState<'tabs' | 'split'>('split');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -82,13 +91,16 @@ export default function NodeArchitectEditor() {
   const historyConstraints = useMemo(() => [orderBy('createdAt', 'desc'), limit(10)], []);
   const { data: historyNodes } = useQueryMesh<any>(`managed_content/${id}/history`, historyConstraints);
 
-  const [body, setBody] = useState({ html: '', css: '' });
+  const [body, setBody] = useState({ html: '', css: '', js: '' });
+
+  const isAuthorizedForCode = hasPermission(APN_PERMISSIONS.CMS_ADVANCED_CODE);
 
   useEffect(() => {
     if (node) {
       setBody({
         html: node.body?.html || '',
-        css: node.body?.css || ''
+        css: node.body?.css || '',
+        js: node.body?.jsConfig || ''
       });
     }
   }, [node]);
@@ -97,7 +109,12 @@ export default function NodeArchitectEditor() {
     if (!user || !id) return;
     setIsProcessing(true);
     try {
-      const result = await saveContentVersion(id as string, body, 'Architectural Calibration');
+      const payload = {
+        html: body.html,
+        css: body.css,
+        jsConfig: isAuthorizedForCode ? body.js : (node.body?.jsConfig || '')
+      };
+      const result = await saveContentVersion(id as string, payload, 'Architectural Calibration');
       if (result.success) {
         toast({ title: "Node Synchronized", description: "Snapshot archived in history mesh." });
       }
@@ -121,9 +138,9 @@ export default function NodeArchitectEditor() {
   };
 
   const previewContent = useMemo(() => {
-    // Determine the authoritative HTML source: Bespoke Body OR Template Projection
     let finalHtml = body.html;
     let finalCss = body.css;
+    let finalJs = isAuthorizedForCode ? body.js : (node?.body?.jsConfig || '');
 
     if (layoutTemplate) {
       const templateVars = node?.metadata?.templateFields || {};
@@ -135,6 +152,7 @@ export default function NodeArchitectEditor() {
       <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="utf-8">
           <style>
             body { 
               margin: 0; 
@@ -143,7 +161,6 @@ export default function NodeArchitectEditor() {
               color: #1a1a1a; 
               background: #ffffff; 
             }
-            /* SYSTEM SCOPING CONTAINER */
             #apn-node-container {
               min-height: 100vh;
               padding: 40px;
@@ -156,10 +173,17 @@ export default function NodeArchitectEditor() {
           <div id="apn-node-container">
             ${finalHtml}
           </div>
+          <script>
+            try {
+              ${finalJs}
+            } catch (e) {
+              console.error('[NODE PREVIEW ERROR]', e);
+            }
+          </script>
         </body>
       </html>
     `;
-  }, [body, layoutTemplate, node?.metadata?.templateFields]);
+  }, [body, layoutTemplate, node?.metadata?.templateFields, isAuthorizedForCode]);
 
   if (nodeLoading) {
     return (
@@ -187,10 +211,10 @@ export default function NodeArchitectEditor() {
                  <span className="flex items-center gap-1.5"><Terminal className="w-3 h-3" /> Node Architect</span>
                  <span>•</span>
                  <span>{node?.category} Payload</span>
-                 {layoutTemplate && (
+                 {isAuthorizedForCode && (
                    <>
                      <span>•</span>
-                     <span className="text-accent flex items-center gap-1.5"><Layout className="w-3 h-3" /> Using Layout: {layoutTemplate.title}</span>
+                     <span className="text-accent flex items-center gap-1.5"><Binary className="w-3 h-3" /> Advanced Mode Active</span>
                    </>
                  )}
               </div>
@@ -239,10 +263,14 @@ export default function NodeArchitectEditor() {
                <Tabs value={activeLang} onValueChange={(v: any) => setActiveLang(v)} className="w-full">
                   <TabsList className="bg-transparent h-14 p-0 px-6 gap-8">
                      <TabsTrigger value="html" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        <FileCode className="w-4 h-4" /> HTML Payload
+                        <FileCode className="w-4 h-4" /> HTML
                      </TabsTrigger>
                      <TabsTrigger value="css" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        <Sparkles className="w-4 h-4" /> Scoped CSS
+                        <Sparkles className="w-4 h-4" /> CSS
+                     </TabsTrigger>
+                     <TabsTrigger value="js" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Binary className="w-4 h-4" /> JS
+                        {!isAuthorizedForCode && <Lock className="w-3 h-3 opacity-40 ml-1" />}
                      </TabsTrigger>
                   </TabsList>
                </Tabs>
@@ -282,17 +310,35 @@ export default function NodeArchitectEditor() {
                  </div>
                ) : (
                  <div className="flex-1 overflow-auto custom-scrollbar relative">
-                    <Editor
-                      value={activeLang === 'html' ? body.html : body.css}
-                      onValueChange={code => setBody(prev => ({ ...prev, [activeLang]: code }))}
-                      highlight={code => highlight(code, activeLang === 'html' ? languages.markup : languages.css, activeLang)}
-                      padding={40}
-                      className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
-                      textareaClassName="focus:outline-none"
-                    />
-                    <div className="absolute top-4 right-8 opacity-20 pointer-events-none text-[8px] font-black uppercase tracking-[0.4em] text-white">
-                       {activeLang} Mesh
-                    </div>
+                    {activeLang === 'js' && !isAuthorizedForCode ? (
+                      <div className="flex-1 h-full flex flex-col items-center justify-center space-y-6 p-12 text-center">
+                         <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center border border-destructive/20">
+                            <ShieldAlert className="w-10 h-10 text-destructive" />
+                         </div>
+                         <div className="space-y-2">
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">Restricted Registry Node</h3>
+                            <p className="text-gray-400 text-sm max-w-xs mx-auto">Advanced script editing requires specialized technical authorization from the Security Kernel.</p>
+                         </div>
+                      </div>
+                    ) : (
+                      <>
+                        <Editor
+                          value={activeLang === 'html' ? body.html : activeLang === 'css' ? body.css : body.js}
+                          onValueChange={code => setBody(prev => ({ ...prev, [activeLang]: code }))}
+                          highlight={code => {
+                            if (activeLang === 'html') return highlight(code, languages.markup, 'markup');
+                            if (activeLang === 'css') return highlight(code, languages.css, 'css');
+                            return highlight(code, languages.javascript, 'javascript');
+                          }}
+                          padding={40}
+                          className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
+                          textareaClassName="focus:outline-none"
+                        />
+                        <div className="absolute top-4 right-8 opacity-20 pointer-events-none text-[8px] font-black uppercase tracking-[0.4em] text-white">
+                          {activeLang.toUpperCase()} Mesh
+                        </div>
+                      </>
+                    )}
                  </div>
                )}
             </CardContent>
@@ -344,7 +390,7 @@ export default function NodeArchitectEditor() {
                   />
                </div>
                <div className="p-4 bg-background/80 backdrop-blur-md border-t border-border/30 text-center">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Technical Preview Mesh • Scoped CSS Active • Sandboxed Node</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Technical Preview Mesh • Advanced Logic Active • Sandboxed Node</p>
                </div>
             </CardContent>
          </Card>

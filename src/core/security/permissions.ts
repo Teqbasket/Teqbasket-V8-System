@@ -37,6 +37,7 @@ export const APN_PERMISSIONS = {
   DEVOPS_READ: 'devops.read',
   DEVOPS_MANAGE: 'devops.manage',
   CMS_MANAGE: 'cms.manage',
+  CMS_ADVANCED_CODE: 'cms.advanced_code',
   REPORTS_READ: 'reports.read',
   SECURITY_AUDIT_READ: 'security.audit.read',
   IDENTITY_VERIFY_SUBMIT: 'identity.verify.submit',
@@ -72,6 +73,7 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.DEVOPS_MANAGE,
     APN_PERMISSIONS.REPORTS_READ,
     APN_PERMISSIONS.DOCUMENTS_READ,
+    APN_PERMISSIONS.CMS_ADVANCED_CODE,
   ],
   CFO: [
     APN_PERMISSIONS.FINANCE_READ,
