@@ -26,7 +26,9 @@ import {
   Mail,
   CreditCard,
   X,
-  Plus
+  Plus,
+  Lock,
+  Globe
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -48,31 +50,31 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
+import { updateProjectOnboardingChecklist } from '@/app/actions/project-management';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Onboarding Command Center - LINKED DISCOVERY v2.0
- * Orchestrates initial client engagement by linking existing registries.
- * No data duplication: Reads directly from Clients, Projects, and Bookings.
+ * APN Onboarding Command Center - LINKED DISCOVERY v2.1
+ * Orchestrates initial client engagement with identity-bound persistent checklists.
  */
 
-const ONBOARDING_REQUIREMENTS = [
-  { id: 'business_info', label: 'Business Profile', icon: Building2 },
-  { id: 'content', label: 'Site Copy/Text', icon: FileText },
-  { id: 'media', label: 'Assets & Media', icon: Layers },
-  { id: 'features', label: 'Functional Nodes', icon: Zap },
-  { id: 'design', label: 'Visual Identity', icon: Target },
-  { id: 'contact', label: 'Communication Hub', icon: Mail },
-  { id: 'infrastructure', label: 'Domain/Hosting', icon: ShieldCheck },
-  { id: 'commerce', label: 'Payment Mesh', icon: CreditCard },
-  { id: 'references', label: 'Reference Nodes', icon: FileText },
+const ONBOARDING_NODES = [
+  { id: 'business_info', label: 'Business Info Received', icon: Building2 },
+  { id: 'branding_assets', label: 'Branding Assets Received', icon: Layers },
+  { id: 'infrastructure', label: 'Domain/Hosting Access', icon: Globe },
+  { id: 'required_access', label: 'Required Access Received', icon: Lock },
+  { id: 'content', label: 'Content Received', icon: FileText },
+  { id: 'requirements', label: 'Requirements Confirmed', icon: BadgeCheck },
 ];
 
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isProcessingNode, setIsProcessingNode] = useState<string | null>(null);
   
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
   const isClient = profile?.roles?.includes('CLIENT');
 
   // Registry Constraints: Focus on early-lifecycle projects
@@ -114,10 +116,35 @@ export default function OnboardingHub() {
     setIsDetailOpen(true);
   };
 
+  const handleToggleNode = async (projectId: string, nodeKey: string, currentStatus: string) => {
+    const nextStatus = currentStatus === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
+    setIsProcessingNode(nodeKey);
+    try {
+      const result = await updateProjectOnboardingChecklist(projectId, nodeKey, nextStatus);
+      if (result.success) {
+        // Update local state for immediate visual feedback in the dialog
+        setSelectedProject((prev: any) => ({
+          ...prev,
+          onboardingChecklist: {
+            ...(prev.onboardingChecklist || {}),
+            [nodeKey]: nextStatus
+          }
+        }));
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessingNode(null);
+    }
+  };
+
   if (!permissionsLoaded || loadingProjects || loadingClients) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <div className="relative">
+          <Loader2 className="w-16 h-16 text-primary animate-spin" />
+          <ClipboardList className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
+        </div>
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing Onboarding Mesh...</p>
       </div>
     );
@@ -138,7 +165,7 @@ export default function OnboardingHub() {
 
       {/* Telemetry Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="border-none glass-card p-8 border-l-4 border-primary bg-primary/5">
+        <Card className="border-none glass-card p-8 border-l-4 border-primary bg-primary/5 shadow-2xl shadow-primary/5">
            <Layers className="w-8 h-8 text-primary mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.total}</p>
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Onboarding Nodes</p>
@@ -165,7 +192,7 @@ export default function OnboardingHub() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             placeholder="Query Onboarding Registry..." 
-            className="pl-12 h-12 rounded-2xl"
+            className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -182,6 +209,8 @@ export default function OnboardingHub() {
         ) : (
           filteredNodes.map((project) => {
             const clientNode = clients.find(c => c.id === project.clientId);
+            const checklist = project.onboardingChecklist || {};
+            const completedCount = Object.values(checklist).filter(v => v === 'COMPLETED').length;
             
             return (
               <Card key={project.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden">
@@ -193,12 +222,18 @@ export default function OnboardingHub() {
                       </div>
                       <div className="space-y-2 min-w-0">
                         <div className="flex items-center gap-3">
-                           <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase">{project.title}</h3>
+                           <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{project.title}</h3>
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                            <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Resolving Entity...'}</span>
                            <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Initialized: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
+                           <span className={cn(
+                             "flex items-center gap-2 font-black",
+                             completedCount === ONBOARDING_NODES.length ? "text-green-500" : "text-primary"
+                           )}>
+                             <ShieldCheck className="w-3.5 h-3.5" /> {completedCount}/{ONBOARDING_NODES.length} Nodes Stabilized
+                           </span>
                         </div>
                       </div>
                     </div>
@@ -237,7 +272,7 @@ export default function OnboardingHub() {
                        <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedProject.displayId}</Badge>
                        <StatusIndicator status={selectedProject.status} label={selectedProject.status} />
                     </div>
-                    <DialogTitle className="text-4xl font-black tracking-tight">{selectedProject.title}</DialogTitle>
+                    <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedProject.title}</DialogTitle>
                     <div className="flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                        <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> {selectedProject.client?.company}</span>
                        <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedProject.client?.email}</span>
@@ -247,13 +282,12 @@ export default function OnboardingHub() {
               </header>
 
               <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
-                 {/* Discovery Summary Section */}
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                           <Zap className="w-4 h-4" /> Mission Objective
                        </h3>
-                       <div className="bg-secondary/5 p-6 rounded-[2rem] border border-border/50 text-sm font-medium leading-relaxed text-muted-foreground">
+                       <div className="bg-secondary/5 p-6 rounded-[2rem] border border-border/50 text-sm font-medium leading-relaxed text-muted-foreground italic">
                           {selectedProject.description || "Mission narrative pending synchronization."}
                        </div>
                     </div>
@@ -273,46 +307,69 @@ export default function OnboardingHub() {
                              </div>
                           </div>
                           <div className="pt-2 flex gap-4">
-                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-8"><Phone className="w-3 h-3 mr-2" /> Call</Button>
-                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-8"><Mail className="w-3 h-3 mr-2" /> Message</Button>
+                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-9 border-border/50"><Phone className="w-3 h-3 mr-2" /> Call</Button>
+                             <Button variant="outline" size="sm" className="flex-1 text-[8px] font-black uppercase rounded-xl h-9 border-border/50"><Mail className="w-3 h-3 mr-2" /> Message</Button>
                           </div>
                        </div>
                     </div>
                  </div>
 
-                 {/* 9-Node Readiness Mesh */}
+                 {/* 6-Node Readiness Mesh with Toggle Protocol */}
                  <div className="space-y-8">
                     <div className="flex justify-between items-end">
                        <div className="space-y-1">
                           <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                             <ClipboardList className="w-4 h-4" /> Readiness Protocol
+                             <ClipboardList className="w-4 h-4" /> Discovery Adjacency Mesh
                           </h3>
-                          <p className="text-[10px] font-medium text-muted-foreground">Technical discovery requirement synchronization.</p>
+                          <p className="text-[10px] font-medium text-muted-foreground">Calibrate technical readiness for production handoff.</p>
                        </div>
-                       <Badge variant="secondary" className="font-black text-[9px] px-3">Registry Audit v1.0</Badge>
+                       <Badge variant="secondary" className="font-black text-[9px] px-4 py-1 rounded-full uppercase tracking-widest border border-border/50">Staff Command Mode</Badge>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-9 gap-3">
-                       {ONBOARDING_REQUIREMENTS.map((req) => {
-                         // Logic Node: Determine completion based on metadata or description keywords
-                         const isComplete = selectedProject.description?.toLowerCase().includes(req.id.replace('_', ' '));
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                       {ONBOARDING_NODES.map((node) => {
+                         const currentStatus = selectedProject.onboardingChecklist?.[node.id] || 'PENDING';
+                         const isComplete = currentStatus === 'COMPLETED';
                          
                          return (
-                           <div 
-                            key={req.id} 
+                           <button 
+                            key={node.id} 
+                            onClick={() => handleToggleNode(selectedProject.id, node.id, currentStatus)}
+                            disabled={isProcessingNode === node.id}
                             className={cn(
-                              "flex flex-col items-center justify-center p-3 rounded-2xl border transition-all text-center gap-3",
-                              isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/50 opacity-60"
+                              "flex flex-col items-center justify-center p-8 rounded-[2rem] border-2 transition-all duration-500 text-center gap-4 relative overflow-hidden group",
+                              isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/50",
+                              isProcessingNode === node.id && "animate-pulse cursor-wait"
                             )}
                            >
                               <div className={cn(
-                                "w-10 h-10 rounded-full flex items-center justify-center border",
+                                "w-14 h-14 rounded-2xl flex items-center justify-center border transition-all duration-500 group-hover:scale-110 shadow-xl",
                                 isComplete ? "bg-green-500 text-white border-green-400" : "bg-background text-muted-foreground border-border/50"
                               )}>
-                                 {isComplete ? <CheckCircle2 className="w-5 h-5" /> : <req.icon className="w-5 h-5" />}
+                                 {isProcessingNode === node.id ? (
+                                   <Loader2 className="w-6 h-6 animate-spin" />
+                                 ) : isComplete ? (
+                                   <CheckCircle2 className="w-6 h-6" />
+                                 ) : (
+                                   <node.icon className="w-6 h-6" />
+                                 )}
                               </div>
-                              <span className="text-[7px] font-black uppercase tracking-tighter leading-none px-1">{req.label}</span>
-                           </div>
+                              <div className="space-y-1 relative z-10">
+                                <span className="text-[10px] font-black uppercase tracking-widest leading-tight">{node.label}</span>
+                                <p className={cn(
+                                  "text-[8px] font-black uppercase tracking-[0.2em]",
+                                  isComplete ? "text-green-600" : "text-muted-foreground opacity-40"
+                                )}>
+                                  {currentStatus}
+                                </p>
+                              </div>
+                              
+                              {/* Atmospheric Glow */}
+                              <div className={cn(
+                                "absolute inset-0 transition-opacity duration-700",
+                                isComplete ? "bg-gradient-to-br from-green-500/5 via-transparent to-transparent opacity-100" : "opacity-0"
+                              )} />
+                           </button>
                          );
                        })}
                     </div>
@@ -322,22 +379,22 @@ export default function OnboardingHub() {
                  {selectedProject.booking && (
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <CreditCard className="w-4 h-4" /> Capital & Plan Mesh
+                          <CreditCard className="w-4 h-4" /> Capital & Strategy Mesh
                        </h3>
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem]">
+                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem] border border-border/50">
                              <div className="flex items-center gap-4">
                                 <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center border border-border/50">
                                    <Briefcase className="w-5 h-5 text-primary" />
                                 </div>
                                 <div>
-                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Selected Package</p>
-                                   <p className="font-bold text-sm">{selectedProject.booking.packageName || "Standard Discovery"}</p>
+                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Selected Plan</p>
+                                   <p className="font-bold text-sm uppercase">{selectedProject.booking.packageName || "Standard Discovery"}</p>
                                 </div>
                              </div>
-                             <Badge variant="outline" className="font-black text-[9px]">${selectedProject.booking.authoritativeAmount || '---'}</Badge>
+                             <Badge variant="outline" className="font-black text-[9px] bg-background border-primary/20 text-primary">${selectedProject.booking.authoritativeAmount || '---'}</Badge>
                           </Card>
-                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem]">
+                          <Card className="border-none bg-secondary/5 p-6 flex items-center justify-between group hover:bg-secondary/10 transition-all rounded-[1.5rem] border border-border/50">
                              <div className="flex items-center gap-4">
                                 <div className={cn(
                                   "w-10 h-10 rounded-xl flex items-center justify-center border",
@@ -346,7 +403,7 @@ export default function OnboardingHub() {
                                    {selectedProject.booking.paymentStatus === 'succeeded' ? <BadgeCheck className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
                                 </div>
                                 <div>
-                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Deposit Status</p>
+                                   <p className="text-[10px] font-black uppercase text-muted-foreground">Settlement Node</p>
                                    <p className="font-bold text-sm uppercase">{selectedProject.booking.paymentStatus || 'None'}</p>
                                 </div>
                              </div>
@@ -358,10 +415,10 @@ export default function OnboardingHub() {
               </div>
 
               <DialogFooter className="p-8 md:p-12 border-t border-border/30 bg-secondary/5">
-                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest">Close Discovery</Button>
+                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close Discovery</Button>
                  <Link href={`/dashboard/projects/${selectedProject.id}`}>
                     <Button className="px-12 h-14 rounded-2xl shadow-2xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                       Proceed to Production Hub <ArrowRight className="w-4 h-4" />
+                       Open Production Hub <ArrowRight className="w-4 h-4" />
                     </Button>
                  </Link>
               </DialogFooter>
@@ -377,11 +434,9 @@ export default function OnboardingHub() {
             <div className="h-[1px] w-24 bg-border" />
          </div>
          <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN-ONBOARDING-MESH • REGISTRY STABILIZATION NODE • V8 COMMAND
+            APN-ONBOARDING-MESH • PERSISTENT CHECKLIST SYNC • REGISTRY STABILIZED
          </p>
       </div>
     </div>
   );
 }
-
-import { ArrowRight } from 'lucide-react';

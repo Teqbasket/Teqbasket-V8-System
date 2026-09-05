@@ -9,7 +9,7 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
-import type { ProjectShowcaseMetadata } from '@/types/domain';
+import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
  * APN Project Management Kernel
@@ -45,6 +45,14 @@ export async function createProjectNode(data: any) {
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
+      onboardingChecklist: {
+        business_info: 'PENDING',
+        branding_assets: 'PENDING',
+        infrastructure: 'PENDING',
+        required_access: 'PENDING',
+        content: 'PENDING',
+        requirements: 'PENDING'
+      },
       showcaseMetadata: {
         isEnabled: false,
         isApproved: false,
@@ -114,6 +122,38 @@ export async function updateProjectNode(projectId: string, data: any) {
     return { success: true };
   } catch (error: any) {
     console.error('[PROJECT KERNEL] Update Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateProjectOnboardingChecklist(projectId: string, nodeKey: string, status: OnboardingChecklistStatus) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const updatePath = `onboardingChecklist.${nodeKey}`;
+
+    await adminDb.collection('projects').doc(projectId).update({
+      [updatePath]: status,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'onboarding-officer',
+      action: 'PROJECT_ONBOARDING_UPDATE',
+      resource: 'projects',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { nodeKey, status }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

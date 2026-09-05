@@ -227,6 +227,8 @@ export interface ProjectShowcaseMetadata {
   showcaseProjectId?: string;
 }
 
+export type OnboardingChecklistStatus = 'PENDING' | 'COMPLETED';
+
 export interface Project extends BaseEntity {
   clientId: string;
   clientName?: string;
@@ -254,6 +256,7 @@ export interface Project extends BaseEntity {
     blocked: number;
   };
   showcaseMetadata?: ProjectShowcaseMetadata;
+  onboardingChecklist?: Record<string, OnboardingChecklistStatus>;
 }
 
 export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';
