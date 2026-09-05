@@ -15,16 +15,18 @@ import {
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
-import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { PriceDisplay } from '@/components/pricing/price-display';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * APN Pricing Node - REGISTRY SYNCHRONIZED v12.1
  * Support for custom package imagery and clinical discovery propagation.
  */
 export default function PricingPage() {
+  // --- REGISTRY HANDSHAKE MESH ---
   const packageConstraints = useMemo(() => [
     where('category', '==', 'PACKAGES'),
     where('status', '==', 'published'),
@@ -55,11 +57,19 @@ export default function PricingPage() {
           <div className="flex items-center justify-center py-32">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
           </div>
+        ) : packages.length === 0 ? (
+          <div className="py-32 text-center border-2 border-dashed border-border/30 rounded-[3rem] space-y-6 opacity-40">
+             <Target className="w-16 h-16 text-muted-foreground/20 mx-auto" />
+             <div className="space-y-2">
+                <p className="text-sm font-black uppercase tracking-widest">Pricing Mesh Quiescent</p>
+                <p className="text-xs font-medium max-w-xs mx-auto">Investment tiers are currently being recalibrated in the registry.</p>
+             </div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 items-stretch">
             {packages.map((pkg) => {
               const meta = pkg.metadata || {};
-              const isPopular = meta.isPopular || pkg.displayOrder === 2;
+              const isPopular = meta.isPopular;
               
               return (
                 <GlassCard key={pkg.id} className={cn(
@@ -97,7 +107,6 @@ export default function PricingPage() {
                       countryPrices={meta.countryPrices}
                       className="text-foreground"
                     />
-                    {meta.period && <span className="text-muted-foreground font-black text-xs uppercase tracking-[0.3em]">{meta.period}</span>}
                   </div>
 
                   <div className="space-y-6 flex-1 mb-12">
