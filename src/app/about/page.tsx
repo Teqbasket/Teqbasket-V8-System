@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import Link from 'next/link';
 
 /**
@@ -134,5 +136,3 @@ export default function AboutPage() {
     </PublicLayoutShell>
   );
 }
-
-import { Card } from '@/components/ui/card';
