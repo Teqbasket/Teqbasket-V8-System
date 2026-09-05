@@ -17,6 +17,10 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { ManagedContentNode } from '@/types/domain';
 import { Badge } from '@/components/ui/badge';
 
+/**
+ * APN Systems Registry - Public Discovery Page
+ * Forensicially synchronized ERP, CRM, LMS, and custom management nodes.
+ */
 export default function SystemsDirectory() {
   const systemConstraints = useMemo(() => [
     where('category', '==', 'SYSTEM'),
@@ -73,7 +77,7 @@ export default function SystemsDirectory() {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
                     <div className="absolute bottom-4 left-6">
-                      <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-border/50 text-primary">{system.displayId || 'SYS-NODE'}</Badge>
+                      <Badge variant="outline" className="bg-background/80 backdrop-blur-md border-border/50 text-primary">{system.displayId || 'ID-PENDING'}</Badge>
                     </div>
                   </div>
 
@@ -89,7 +93,7 @@ export default function SystemsDirectory() {
                     <span className="text-[10px] font-black uppercase tracking-widest text-primary group-hover:gap-4 transition-all flex items-center gap-2">
                       Initialize Interface <ArrowRight className="w-3.5 h-3.5" />
                     </span>
-                    <ShieldCheck className="w-5 h-5 text-primary/20 group-hover:text-primary transition-colors" />
+                    <ShieldCheck className="w-5 h-5 transition-all duration-500 text-primary/10 group-hover:text-primary" />
                   </div>
                 </GlassCard>
               </Link>

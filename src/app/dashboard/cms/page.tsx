@@ -2,83 +2,41 @@
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { 
   FileText, 
   Plus, 
   Search, 
   Edit3, 
-  Trash2, 
   Layout, 
   Zap, 
-  Monitor, 
   Loader2, 
   Globe, 
   Briefcase, 
   CreditCard, 
-  EyeOff, 
-  ShieldCheck, 
   Shield, 
   FileCode, 
-  ChevronRight, 
-  SearchCode, 
   Code, 
-  Settings, 
-  Database, 
   Cpu, 
   Lightbulb, 
   Binary, 
-  Wrench, 
   Link as LinkIcon, 
   Eye, 
   ImageIcon, 
   Sparkles, 
   Save, 
   Rocket, 
-  Users, 
-  Linkedin, 
-  Twitter, 
-  Github, 
-  CheckCircle2, 
-  Trash, 
-  ClipboardList, 
-  Target, 
-  ListTodo, 
-  ExternalLink, 
   BadgeCheck, 
-  ArrowUpRight, 
-  Package as PackageIcon, 
-  PlusCircle, 
   X, 
-  Bot, 
   RefreshCcw, 
-  Sliders, 
-  Type, 
-  AlignLeft, 
-  LayoutTemplate, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Move, 
-  User, 
-  UserCheck,
-  Banknote,
-  Globe2,
-  HelpCircle,
-  DollarSign,
-  MonitorCheck,
-  AlertTriangle,
-  Smartphone,
-  MousePointer2,
   Upload,
   Tags,
-  Receipt,
   FilePlus2,
   GraduationCap,
-  Layers
+  Layers,
+  ClipboardList
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -99,36 +57,33 @@ import { Slider } from '@/components/ui/slider';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { stabilizeManagedNode, publishManagedNode } from '@/app/actions/cms-management';
+import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, AssistantOrbitConfig, HeroAnimationPreset, PricingMode, HeroAnimationPresetConfig } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
-import { doc, setDoc, serverTimestamp, updateDoc, where, collection, addDoc, deleteDoc, orderBy } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, where } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { usePriceResolver } from '@/hooks/use-price-resolver';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 
 const CMS_CATEGORIES: { id: ManagedCategory; label: string; icon: any; desc: string }[] = [
-  { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'ERP, CRM, POS, LMS nodes.' },
-  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Technical tools, languages, and frameworks.' },
-  { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical modules.' },
-  { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Enterprise strategies.' },
-  { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Market sector architectures.' },
-  { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Education vertical nodes.' },
-  { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable design components.' },
-  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Client logos and reputation nodes.' },
-  { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'What we need to get started nodes.' },
-  { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Pricing tiers and service bundles.' },
-  { id: 'FINANCE_CATEGORY', label: 'Cost Categories', icon: Tags, desc: 'Project budget and expense categories.' },
-  { id: 'EXPENSE_ITEM', label: 'Standard Costs', icon: FilePlus2, desc: 'Reusable project expense templates (SSL, API, etc).' },
-  { id: 'BLOG', label: 'Blogs', icon: FileText, desc: 'Technical articles.' },
-  { id: 'LEGAL', label: 'Legal Mesh', icon: Shield, desc: 'Privacy and Terms.' },
-  { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Dynamic pricing nodes.' },
-  { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke landing nodes.' }
+  { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).' },
+  { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Core frameworks and technical tooling mesh.' },
+  { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.' },
+  { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.' },
+  { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.' },
+  { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.' },
+  { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable high-fidelity UI components.' },
+  { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke operational landing nodes.' },
+  { id: 'PACKAGES', label: 'Packages', icon: PackageIcon, desc: 'Strategic investment tiers and service bundles.' },
+  { id: 'EXPENSE_ITEM', label: 'Standard Cost', icon: Tags, desc: 'Pre-defined project expenditure templates.' },
+  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.' },
+  { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'Client readiness and technical discovery parameters.' },
+  { id: 'BLOG', label: 'Blog', icon: FileText, desc: 'Technical articles and corporate intelligence.' },
+  { id: 'LEGAL', label: 'Legal Merge', icon: Shield, desc: 'Compliance instruments and legal policies.' },
+  { id: 'PAYMENT', label: 'Payment', icon: CreditCard, desc: 'Financial transaction and gateway orchestration.' },
 ];
 
 function CMSArchitectContent() {
@@ -136,7 +91,7 @@ function CMSArchitectContent() {
   const router = useRouter();
   const catParam = searchParams.get('cat') as ManagedCategory;
   
-  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO' | 'TEAM' | 'ASSISTANT' | 'FOOTER'>(catParam || 'SYSTEM');
+  const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>(catParam || 'SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -225,7 +180,7 @@ function CMSArchitectContent() {
       setSelectedNode(null);
       setForm({ 
         title: '', slug: '', description: '', 
-        category: (activeTab === 'HERO' || activeTab === 'TEAM' || activeTab === 'ASSISTANT' || activeTab === 'FOOTER') ? 'SYSTEM' : activeTab as ManagedCategory, 
+        category: activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory, 
         status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '' }, body: { html: '', css: '' }, metadata: {}
       });
@@ -301,7 +256,7 @@ function CMSArchitectContent() {
                 <Input placeholder="Filter Registry..." className="pl-12 rounded-2xl h-12" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
               </div>
               <Button onClick={() => handleOpenDialog()} className="h-12 rounded-2xl gap-2 shadow-2xl">
-                 <Plus className="w-5 h-5" /> Initialize Node
+                 <Plus className="w-5 h-5" /> Initialize Registry Node
               </Button>
             </div>
           )}
@@ -458,7 +413,11 @@ function CMSArchitectContent() {
               {loadingNodes ? (
                 <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
               ) : catNodes.length === 0 ? (
-                <EmptyState icon={Layout} title="Registry Quiescent" description={`No nodes initialized for ${cat.label}.`} />
+                <EmptyState 
+                  icon={cat.icon || Layout} 
+                  title="Node Registry Quiescent" 
+                  description={`The ${cat.label.toLowerCase()} registry has zero active nodes.`} 
+                />
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {catNodes.map(node => (
