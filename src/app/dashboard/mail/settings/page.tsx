@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -21,7 +20,11 @@ import {
   ChevronRight,
   Shield,
   Search,
-  Plus
+  Plus,
+  Zap,
+  TriangleAlert,
+  Terminal,
+  Activity
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,7 +33,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { stabilizeMailAccount, getAuthorizedMailboxes } from '@/app/actions/mail-settings';
+import { stabilizeMailAccount, getAuthorizedMailboxes, testMailConnectionAction } from '@/app/actions/mail-settings';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
@@ -38,7 +41,7 @@ export default function MailSettingsPage() {
   const { user } = useUser();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [mailboxes, setMailboxes] = useState<any[]>([]);
   const [activeMailboxId, setActiveMailboxId] = useState<string | null>(null);
   
@@ -47,6 +50,7 @@ export default function MailSettingsPage() {
     type: 'PERSONAL' as any,
     category: 'GENERAL' as any,
     displayName: '',
+    fromName: '',
     email: '',
     smtpHost: '',
     smtpPort: '587',
@@ -84,6 +88,7 @@ export default function MailSettingsPage() {
           type: active.type || 'PERSONAL',
           category: active.category || 'GENERAL',
           displayName: active.displayName || '',
+          fromName: active.fromName || active.displayName || '',
           email: active.email || '',
           smtpHost: active.smtpHost || '',
           smtpPort: active.smtpPort?.toString() || '587',
@@ -101,7 +106,7 @@ export default function MailSettingsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    setIsProcessing(true);
+    setIsProcessing('save');
     try {
       const result = await stabilizeMailAccount(user.uid, form);
       if (result.success) {
@@ -111,7 +116,22 @@ export default function MailSettingsPage() {
         toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
+    }
+  };
+
+  const handleTestConnection = async () => {
+    if (!user) return;
+    setIsProcessing('test');
+    try {
+      const result = await testMailConnectionAction(user.uid, form);
+      if (result.success) {
+        toast({ title: "Handshake Verified", description: result.message });
+      } else {
+        toast({ variant: "destructive", title: "Handshake Refused", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
     }
   };
 
@@ -121,7 +141,8 @@ export default function MailSettingsPage() {
       id: '',
       type: 'COMPANY',
       category: 'GENERAL',
-      displayName: '',
+      displayName: 'New Mailbox Node',
+      fromName: '',
       email: '',
       smtpHost: '',
       smtpPort: '587',
@@ -196,6 +217,9 @@ export default function MailSettingsPage() {
                      </div>
                    </button>
                  ))}
+                 {mailboxes.length === 0 && (
+                   <p className="p-8 text-center text-[10px] font-black uppercase text-muted-foreground opacity-40">No nodes resolved.</p>
+                 )}
               </CardContent>
            </Card>
 
@@ -211,7 +235,7 @@ export default function MailSettingsPage() {
         </div>
 
         {/* Configuration Core */}
-        <form onSubmit={handleSave} className="lg:col-span-3 space-y-8 animate-fade-in-up">
+        <div className="lg:col-span-3 space-y-8 animate-fade-in-up">
           <Card className="border-none glass-card p-8">
             <CardHeader className="p-0 mb-8 flex flex-row items-center gap-4">
                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
@@ -223,6 +247,14 @@ export default function MailSettingsPage() {
                </div>
             </CardHeader>
             <CardContent className="p-0 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Account Name (Internal)</Label>
+                 <Input 
+                  placeholder="e.g. Sales Registry" 
+                  value={form.displayName} 
+                  onChange={e => setForm({...form, displayName: e.target.value})}
+                 />
+              </div>
               <div className="space-y-2">
                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mailbox Type</Label>
                  <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
@@ -250,14 +282,6 @@ export default function MailSettingsPage() {
                     </SelectContent>
                  </Select>
               </div>
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Display Name</Label>
-                 <Input 
-                  placeholder="e.g. CEO Office" 
-                  value={form.displayName} 
-                  onChange={e => setForm({...form, displayName: e.target.value})}
-                 />
-              </div>
             </CardContent>
           </Card>
 
@@ -267,17 +291,25 @@ export default function MailSettingsPage() {
                   <Mail className="w-6 h-6 text-primary" />
                </div>
                <div>
-                  <CardTitle className="text-xl font-black tracking-tight uppercase">Official Address</CardTitle>
+                  <CardTitle className="text-xl font-black tracking-tight uppercase">Identity Propagation</CardTitle>
                   <CardDescription className="font-medium">Primary sender attributes for automated dispatches.</CardDescription>
                </div>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-6">
                <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Corporate Mail Address</Label>
                   <Input 
                    placeholder="officer@apnwebworks.com" 
                    value={form.email} 
                    onChange={e => setForm({...form, email: e.target.value})}
+                  />
+               </div>
+               <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Sender Name (From)</Label>
+                  <Input 
+                   placeholder="e.g. APN WebWorks Support" 
+                   value={form.fromName} 
+                   onChange={e => setForm({...form, fromName: e.target.value})}
                   />
                </div>
             </CardContent>
@@ -380,17 +412,27 @@ export default function MailSettingsPage() {
             </Card>
           </div>
 
-          <div className="flex justify-center pt-8">
+          <div className="flex flex-col sm:flex-row justify-center gap-4 pt-8">
              <Button 
-              type="submit" 
-              disabled={isProcessing}
+              variant="outline"
+              disabled={isProcessing !== null}
+              onClick={handleTestConnection}
+              className="h-16 px-12 rounded-[2.5rem] text-xs font-black uppercase tracking-widest gap-3"
+             >
+               {isProcessing === 'test' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5 text-primary" />}
+               Test Connection Handshake
+             </Button>
+
+             <Button 
+              disabled={isProcessing !== null}
+              onClick={handleSave}
               className="h-16 px-16 rounded-[2.5rem] text-sm font-black uppercase tracking-[0.2em] shadow-[0_20px_50px_rgba(var(--primary),0.3)] transition-all"
              >
-               {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <ShieldCheck className="w-5 h-5 mr-2" />}
+               {isProcessing === 'save' ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <ShieldCheck className="w-5 h-5 mr-2" />}
                Stabilize Active Context
              </Button>
           </div>
-        </form>
+        </div>
       </div>
 
       {/* Security Metadata Footer */}

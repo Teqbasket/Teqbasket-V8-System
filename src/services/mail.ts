@@ -42,7 +42,6 @@ export async function sendEmail(to: string, subject: string, body: string, html?
 
     console.log(`[MAIL SERVICE] System dispatch successful to ${to}`);
   } catch (error: any) {
-    // SECURITY KERNEL: Sanitize error to prevent credential leakage in thrown message
     const isAuthError = error.message?.toLowerCase().includes('auth') || error.code === 'EAUTH';
     const safeMessage = isAuthError 
       ? 'Mail gateway authentication failed. Verify restricted nodes.' 
@@ -50,6 +49,32 @@ export async function sendEmail(to: string, subject: string, body: string, html?
     
     console.error('[MAIL SERVICE] System Transmission Failure:', error.message);
     throw new Error(safeMessage);
+  }
+}
+
+/**
+ * Clinical Verification of SMTP parameters.
+ */
+export async function verifyMailConnection(data: any) {
+  const transporter = nodemailer.createTransport({
+    host: data.smtpHost,
+    port: parseInt(data.smtpPort),
+    secure: data.smtpPort === 465 || data.encryption === 'SSL',
+    auth: {
+      user: data.smtpUsername || data.email,
+      pass: data.smtpPassword,
+    },
+    // Standard timeout for verification mesh
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+  });
+
+  try {
+    const success = await transporter.verify();
+    return success;
+  } catch (error: any) {
+    console.warn('[MAIL SERVICE] Verification Node Rejected:', error.message);
+    throw new Error(error.message);
   }
 }
 
@@ -85,7 +110,7 @@ export async function sendEmailFromAccount(
     });
 
     await transporter.sendMail({
-      from: `"${data.displayName || 'APN Officer'}" <${data.email}>`,
+      from: `"${data.fromName || data.displayName || 'APN Officer'}" <${data.email}>`,
       to,
       subject,
       text: body,

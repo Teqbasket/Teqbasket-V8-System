@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -7,6 +6,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { generateAPNId } from '@/lib/id-generator';
+import { verifyMailConnection } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
@@ -41,19 +41,49 @@ export async function getAuthorizedMailboxes(uid: string) {
   }
 }
 
+/**
+ * Executes a clinical connection test for the provided mail parameters.
+ * Decrypts existing secrets if a partial update is detected.
+ */
+export async function testMailConnectionAction(adminUid: string, data: any) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.MAIL_SEND);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    let smtpPassword = data.smtpPassword;
+    
+    // If testing an existing account and password wasn't changed
+    if (data.id && smtpPassword === '••••••••') {
+      const existing = await adminDb.collection('mail_accounts').doc(data.id).get();
+      if (existing.exists) {
+        smtpPassword = decryptSecret(existing.data()?.smtpPassword);
+      }
+    }
+
+    const result = await verifyMailConnection({
+      ...data,
+      smtpPassword
+    });
+
+    return { success: true, message: 'Handshake successful. Gateway stabilized.' };
+  } catch (error: any) {
+    console.error('[MAIL SETTINGS] Connection Test Failure:', error.message);
+    return { success: false, error: error.message || 'Gateway unreachable.' };
+  }
+}
+
 export async function stabilizeMailAccount(adminUid: string, data: any) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.MAIL_SEND);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for mail configuration.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const docId = data.id || adminUid; // Default to personal ID if no ID provided
+    const docId = data.id || adminDb.collection('mail_accounts').doc().id;
     const accountRef = adminDb.collection('mail_accounts').doc(docId);
     const existingDoc = await accountRef.get();
 
     if (existingDoc.exists) {
       const existingData = existingDoc.data()!;
-      // Verify authorization to update
       if (existingData.ownerUid !== adminUid && !existingData.authorizedUids.includes(adminUid)) {
         throw new Error('Identity not authorized for this mailbox node.');
       }
@@ -73,7 +103,8 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
       authorizedUids: existingDoc.exists ? existingDoc.data()?.authorizedUids : [adminUid],
       type: data.type || 'PERSONAL',
       category: data.category || 'GENERAL',
-      displayName: data.displayName,
+      displayName: data.displayName, // Account Name
+      fromName: data.fromName || data.displayName, // Sender Name
       email: data.email,
       smtpHost: data.smtpHost,
       smtpPort: parseInt(data.smtpPort),
