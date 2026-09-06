@@ -2,10 +2,12 @@
 
 import { adminDb } from '@/core/firebase/admin';
 import { sendEmailFromAccount } from '@/services/mail';
+import { moveEmailToServerFolder } from '@/services/mail-sync';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
+import type { EmailFolder } from '@/types/domain';
 
 /**
  * APN Mail Operations Kernel
@@ -173,6 +175,41 @@ export async function purgeEmailAction(emailId: string) {
 
     await adminDb.collection('emails').doc(emailId).update({
       isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Relocates a dispatch to a different folder and synchronizes with server.
+ */
+export async function moveEmailToFolderAction(emailId: string, targetFolder: EmailFolder) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const emailRef = adminDb.collection('emails').doc(emailId);
+    const emailDoc = await emailRef.get();
+    
+    if (!emailDoc.exists) throw new Error('Email node not resolved.');
+    const data = emailDoc.data()!;
+
+    // 1. Synchronize with Remote IMAP Server if possible
+    if (data.imapUid && data.mailboxId) {
+      try {
+        await moveEmailToServerFolder(data.mailboxId, data.imapUid, targetFolder);
+      } catch (e) {
+        console.warn('[MAIL ACTION] Remote folder move failed. Updating local registry only.', e);
+      }
+    }
+
+    // 2. Stabilize Registry Transition
+    await emailRef.update({
+      folder: targetFolder,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 

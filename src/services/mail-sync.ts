@@ -5,6 +5,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 import { generateAPNId } from '@/lib/id-generator';
+import type { EmailFolder } from '@/types/domain';
 
 /**
  * APN Mail Synchronization Service
@@ -14,6 +15,7 @@ import { generateAPNId } from '@/lib/id-generator';
  * - Decrypted credential resolution
  * - MIME parsing (Body/Headers)
  * - Idempotent registry stabilization (Message-ID mapping)
+ * - Move to folder synchronization
  */
 
 export async function synchronizeMailbox(mailboxId: string, limitCount: number = 20) {
@@ -107,7 +109,8 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
             timestamp,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            isDeleted: false
+            isDeleted: false,
+            imapUid: msg.uid // Store UID for future move/delete actions
           });
         } else {
           // Update flags if necessary (e.g. Read/Unread sync)
@@ -131,6 +134,61 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
     }
   } catch (error: any) {
     console.error(`[MAIL SYNC] Synchronization Anomaly (${mailboxId}):`, error.message);
+    throw error;
+  } finally {
+    await client.logout();
+  }
+}
+
+/**
+ * Moves a message on the actual IMAP server.
+ */
+export async function moveEmailToServerFolder(mailboxId: string, messageUid: number, targetFolder: EmailFolder) {
+  const mailboxDoc = await adminDb.collection('mail_accounts').doc(mailboxId).get();
+  if (!mailboxDoc.exists) throw new Error('Mailbox not found');
+  const mailbox = mailboxDoc.data()!;
+  
+  const decryptedPassword = decryptSecret(mailbox.imapPassword);
+
+  const client = new ImapFlow({
+    host: mailbox.imapHost,
+    port: parseInt(mailbox.imapPort || '993'),
+    secure: mailbox.imapPort === '993' || mailbox.encryption !== 'NONE',
+    auth: {
+      user: mailbox.smtpUsername || mailbox.email,
+      pass: decryptedPassword
+    },
+    logger: false
+  });
+
+  try {
+    await client.connect();
+    
+    // Most IMAP servers use specific path names
+    const folderMapping: Record<EmailFolder, string> = {
+      'INBOX': 'INBOX',
+      'SENT': 'Sent',
+      'DRAFTS': 'Drafts',
+      'ARCHIVE': 'Archive',
+      'SPAM': 'Junk',
+      'TRASH': 'Trash'
+    };
+
+    const targetPath = folderMapping[targetFolder] || targetFolder;
+
+    // We assume the message is being moved FROM Inbox for this implementation
+    // A robust system would track the current folder on the message object
+    const lock = await client.getMailboxLock('INBOX');
+    try {
+      await client.messageMove(messageUid.toString(), targetPath, { uid: true });
+      console.log(`[MAIL SYNC] Moved UID ${messageUid} to ${targetPath} on server.`);
+    } finally {
+      lock.release();
+    }
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error('[MAIL SYNC] Remote Move Failure:', error.message);
     throw error;
   } finally {
     await client.logout();

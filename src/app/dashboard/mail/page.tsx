@@ -40,7 +40,9 @@ import {
   Globe,
   Settings2,
   RefreshCcw,
-  Save
+  Save,
+  ShieldAlert,
+  ArrowRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -69,7 +71,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { syncMailboxAction } from '@/app/actions/mail-sync';
-import { sendEmailAction, stabilizeDraftAction, purgeEmailAction } from '@/app/actions/mail-ops';
+import { sendEmailAction, stabilizeDraftAction, purgeEmailAction, moveEmailToFolderAction } from '@/app/actions/mail-ops';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { where } from 'firebase/firestore';
@@ -80,6 +82,7 @@ const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'SENT', label: 'Sent', icon: Send },
   { id: 'DRAFTS', label: 'Drafts', icon: FileText },
   { id: 'ARCHIVE', label: 'Archive', icon: Archive },
+  { id: 'SPAM', label: 'Junk / Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Trash', icon: Trash2 },
 ];
 
@@ -273,6 +276,21 @@ export default function MailCenter() {
     }
   };
 
+  const handleMoveToFolder = async (id: string, folder: EmailFolder) => {
+    setIsProcessing(id);
+    try {
+      const res = await moveEmailToFolderAction(id, folder);
+      if (res.success) {
+        toast({ title: "Dispatch Relocated", description: `Node moved to ${folder} mesh.` });
+        if (selectedEmailId === id) setSelectedEmailId(null);
+      } else {
+        toast({ variant: "destructive", title: "Relocation Failed", description: res.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handlePurge = async (id: string) => {
     if (!confirm('Execute clinical removal of this node?')) return;
     const res = await purgeEmailAction(id);
@@ -451,9 +469,12 @@ export default function MailCenter() {
                 <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setSelectedEmailId(null)}>
                   <ChevronLeft className="w-6 h-6" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => handlePurge(selectedEmail.id)} className="rounded-xl text-destructive hover:bg-destructive/10">
-                  <Trash2 className="w-5 h-5" />
-                </Button>
+                
+                <div className="flex gap-1 items-center bg-background/50 p-1 rounded-xl border border-border/50">
+                  <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'ARCHIVE')} title="Archive" className="h-8 w-8 rounded-lg"><Archive className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'SPAM')} title="Spam" className="h-8 w-8 rounded-lg"><ShieldAlert className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'TRASH')} title="Trash" className="h-8 w-8 rounded-lg text-destructive"><Trash2 className="w-4 h-4" /></Button>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="icon" onClick={() => handleCompose('reply', selectedEmail)} className="rounded-xl"><Reply className="w-5 h-5" /></Button>
@@ -462,8 +483,20 @@ export default function MailCenter() {
                     <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48 glass-card p-2 rounded-2xl">
+                    <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2">Mission Actions</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => handleCompose('reply-all', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><ReplyAll className="w-4 h-4" /> Reply All</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleCompose('forward', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><Forward className="w-4 h-4" /> Forward</DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-border/30" />
+                    <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2">Relocate Node</DropdownMenuLabel>
+                    {FOLDERS.filter(f => f.id !== activeFolder).map(folder => (
+                      <DropdownMenuItem key={folder.id} onClick={() => handleMoveToFolder(selectedEmail.id, folder.id)} className="rounded-xl gap-3 font-bold text-xs">
+                        <folder.icon className="w-3.5 h-3.5" /> Move to {folder.label}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator className="bg-border/30" />
+                    <DropdownMenuItem onClick={() => handlePurge(selectedEmail.id)} className="rounded-xl gap-3 font-bold text-xs text-destructive">
+                      <X className="w-4 h-4" /> Purge from Registry
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -488,6 +521,28 @@ export default function MailCenter() {
               <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap bg-secondary/5 p-6 rounded-[2rem] border border-border/30">
                 {selectedEmail.body}
               </div>
+              
+              {selectedEmail.hasAttachments && selectedEmail.attachments?.length > 0 && (
+                <div className="space-y-4 pt-8 border-t border-border/20">
+                   <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Technical Artifacts</h4>
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {selectedEmail.attachments.map((at: any, idx: number) => (
+                        <div key={idx} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/40 transition-all">
+                           <div className="flex items-center gap-4 min-w-0">
+                              <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center">
+                                 <Paperclip className="w-5 h-5 text-primary" />
+                              </div>
+                              <div className="min-w-0">
+                                 <p className="text-xs font-bold truncate">{at.fileName}</p>
+                                 <p className="text-[9px] font-black uppercase opacity-40">{Math.round(at.size / 1024)} KB</p>
+                              </div>
+                           </div>
+                           <Button variant="ghost" size="icon" onClick={() => window.open(at.url)} className="rounded-xl group-hover:bg-primary group-hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+              )}
             </div>
           </>
         )}
@@ -559,3 +614,4 @@ export default function MailCenter() {
     </div>
   );
 }
+

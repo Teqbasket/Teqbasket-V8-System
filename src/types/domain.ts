@@ -714,10 +714,11 @@ export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 
 export type ChatRoomType = 'PROJECT' | 'INTERNAL' | 'DM' | 'LEADERSHIP' | 'GLOBAL';
 
-export type EmailFolder = 'INBOX' | 'SENT' | 'DRAFTS' | 'ARCHIVE' | 'TRASH';
+export type EmailFolder = 'INBOX' | 'SENT' | 'DRAFTS' | 'ARCHIVE' | 'SPAM' | 'TRASH';
 
 export interface EmailMessage extends BaseEntity {
   mailboxId: string;
+  messageId: string; // IMAP Message-ID
   from: { email: string; name: string };
   to: string[];
   cc: string[];
