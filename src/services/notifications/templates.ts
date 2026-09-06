@@ -97,5 +97,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
   ONBOARDING_NODE_COMPLETED: (d) => ({
     title: 'Onboarding Milestone Synchronized',
     message: `Technical discovery node "${d.nodeLabel}" for mission "${d.title}" is now COMPLETED.`
-  })
+  }),
+  NEW_EMAIL_RECEIVED: (d) => ({
+    title: 'New Dispatch Received',
+    message: `A new message from ${d.senderName} (${d.senderEmail}) has arrived in the ${d.mailboxName} registry.`
+  }),
 };

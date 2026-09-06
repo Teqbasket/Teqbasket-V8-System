@@ -4,6 +4,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 import { generateAPNId } from '@/lib/id-generator';
 import type { EmailFolder } from '@/types/domain';
+import { dispatchNotification } from '@/services/notifications/kernel';
 
 /**
  * APN Mail Synchronization Service
@@ -67,7 +68,7 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
       // Process in reverse (newest first)
       for (const msg of messages.reverse()) {
         const parsed = await simpleParser(msg.source);
-        const messageId = parsed.messageId || `uid-${msg.uid}-${mailboxId}`;
+        const messageId = (parsed as any).messageId || `uid-${msg.uid}-${mailboxId}`;
         
         // 1. Idempotency Check: Verify if node already exists
         const existing = await adminDb.collection('emails')
@@ -77,33 +78,34 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
           .get();
 
         if (existing.empty) {
-          const timestamp = parsed.date ? admin.firestore.Timestamp.fromDate(parsed.date) : admin.firestore.FieldValue.serverTimestamp();
+          const timestamp = (parsed as any).date ? admin.firestore.Timestamp.fromDate((parsed as any).date) : admin.firestore.FieldValue.serverTimestamp();
           
           const serial = Math.floor(Math.random() * 1000000);
           const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
 
           // 2. Registry Stabilization
-          await adminDb.collection('emails').add({
+          const emailDoc = await adminDb.collection('emails').add({
             mailboxId,
             messageId,
             displayId,
             from: {
-              email: parsed.from?.value[0]?.address || 'unknown',
-              name: parsed.from?.value[0]?.name || ''
+              email: (parsed as any).from?.value[0]?.address || 'unknown',
+              name: (parsed as any).from?.value[0]?.name || ''
             },
-            to: parsed.to ? (Array.isArray(parsed.to) ? parsed.to : [parsed.to]).map((t: any) => t.value[0]?.address).filter(Boolean) : [],
-            cc: parsed.cc ? (Array.isArray(parsed.cc) ? parsed.cc : [parsed.cc]).map((t: any) => t.value[0]?.address).filter(Boolean) : [],
-            subject: parsed.subject || '(No Subject)',
-            body: parsed.text || parsed.textAsHtml || '',
-            htmlBody: parsed.html || '',
+            to: (parsed as any).to ? (Array.isArray((parsed as any).to) ? (parsed as any).to : [(parsed as any).to]).map((t: any) => t.value[0]?.address).filter(Boolean) : [],
+            cc: (parsed as any).cc ? (Array.isArray((parsed as any).cc) ? (parsed as any).cc : [(parsed as any).cc]).map((t: any) => t.value[0]?.address).filter(Boolean) : [],
+            subject: (parsed as any).subject || '(No Subject)',
+            body: (parsed as any).text || (parsed as any).textAsHtml || '',
+            htmlBody: (parsed as any).html || '',
             folder: 'INBOX',
             isRead: msg.flags.has('\\Seen'),
             isStarred: msg.flags.has('\\Flagged'),
-            hasAttachments: parsed.attachments && parsed.attachments.length > 0,
-            attachments: parsed.attachments?.map((a: any) => ({
+            hasAttachments: (parsed as any).attachments && (parsed as any).attachments.length > 0,
+            attachments: (parsed as any).attachments?.map((a: any) => ({
               fileName: a.filename || 'attachment',
               size: a.size,
-              contentType: a.contentType
+              contentType: a.contentType,
+              url: '#' // Logic for actual storage URL would go here
             })) || [],
             timestamp,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -111,6 +113,21 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
             isDeleted: false,
             imapUid: msg.uid // Store UID for future move/delete actions
           });
+
+          // 3. Dispatch Notification to authorized identity nodes
+          const recipients = new Set<string>([mailbox.ownerUid, ...(mailbox.authorizedUids || [])]);
+          
+          for (const uid of recipients) {
+            await dispatchNotification('NEW_EMAIL_RECEIVED', uid, {
+              senderName: (parsed as any).from?.value[0]?.name || 'Unknown',
+              senderEmail: (parsed as any).from?.value[0]?.address || 'unknown',
+              mailboxName: mailbox.displayName || mailbox.email,
+              mailboxId: mailboxId,
+              resource: 'emails',
+              resourceId: emailDoc.id,
+              severity: 'info'
+            });
+          }
         } else {
           // Update flags if necessary (e.g. Read/Unread sync)
           const docId = existing.docs[0].id;

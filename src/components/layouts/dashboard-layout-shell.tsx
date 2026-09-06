@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -80,6 +79,9 @@ import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
 import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 /**
  * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.7
@@ -115,6 +117,13 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const { hasPermission, profile } = usePermissions();
   const { user, logout } = useUser();
   const { preferences, updatePreferences } = useAudio();
+
+  // --- NOTIFICATION MESH SYNC ---
+  const { data: notifications } = useQueryMesh<any>('notifications', [
+    where('recipientUid', '==', user?.uid || ''),
+    where('status', '==', 'unread'),
+    orderBy('createdAt', 'desc')
+  ], 10, !!user);
 
   const isClient = profile?.roles?.includes('CLIENT');
 
@@ -268,7 +277,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           </div>
           {(!collapsed || mobileOpen) && (
             <div className="flex flex-col">
-              <span className="font-black text-lg tracking-tighter leading-none font-headline">APN OS</span>
+              <span className="font-black text-lg tracking-tighter leading-none font-headline">APN</span>
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">WebWorks</span>
             </div>
           )}
@@ -451,11 +460,59 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               <Button variant="ghost" size="icon" className="rounded-2xl hover:bg-primary/5 h-11 w-11" onClick={() => updatePreferences({ masterMute: !preferences.masterMute })} aria-label={preferences.masterMute ? "Unmute" : "Mute"}>
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-primary" />}
               </Button>
-              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11">
-                <Bell className="w-5 h-5 text-primary" />
-                <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
-              </Button>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11">
+                    <Bell className="w-5 h-5 text-primary" />
+                    {notifications.length > 0 && (
+                      <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 rounded-[2rem] p-2 glass-card">
+                  <DropdownMenuLabel className="px-4 py-3">
+                    <div className="flex justify-between items-center">
+                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Intelligence Ledger</span>
+                       {notifications.length > 0 && <Badge variant="default" className="text-[8px] h-4">{notifications.length} NEW</Badge>}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-border/30" />
+                  <div className="max-h-[400px] overflow-y-auto custom-scrollbar p-1 space-y-1">
+                    {notifications.length === 0 ? (
+                      <div className="p-10 text-center space-y-3 opacity-40">
+                         <ShieldCheck className="w-8 h-8 mx-auto text-primary" />
+                         <p className="text-[9px] font-black uppercase tracking-widest">Registry Status: Nominal</p>
+                      </div>
+                    ) : (
+                      notifications.map((notif: any) => (
+                        <DropdownMenuItem key={notif.id} asChild className="rounded-2xl p-4 cursor-pointer focus:bg-primary/5 transition-all">
+                          <Link href={notif.secure_link || '#'}>
+                            <div className="flex gap-4 items-start w-full">
+                               <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                                  <Zap className="w-4 h-4 text-primary" />
+                               </div>
+                               <div className="min-w-0 space-y-1">
+                                  <p className="font-bold text-xs leading-none truncate">{notif.title}</p>
+                                  <p className="text-[10px] text-muted-foreground line-clamp-2 leading-snug">{notif.message}</p>
+                                  <p className="text-[8px] font-black uppercase opacity-40 pt-1">{format(notif.createdAt?.toDate() || new Date(), 'HH:mm')}</p>
+                               </div>
+                            </div>
+                          </Link>
+                        </DropdownMenuItem>
+                      ))
+                    )}
+                  </div>
+                  <DropdownMenuSeparator className="bg-border/30" />
+                  <Link href="/dashboard/activity">
+                    <DropdownMenuItem className="rounded-xl px-4 py-3 justify-center text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
+                      View Full Activity Ledger
+                    </DropdownMenuItem>
+                  </Link>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
+
             <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

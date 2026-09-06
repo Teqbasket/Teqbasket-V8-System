@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { 
   Inbox, 
   Send, 
@@ -50,6 +50,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -95,9 +96,10 @@ const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'TRASH', label: 'Trash', icon: Trash2 },
 ];
 
-export default function MailCenter() {
+function MailCenterContent() {
   const { user } = useUser();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   
   const [activeFolder, setActiveFolder] = useState<EmailFolder>('INBOX');
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
@@ -143,7 +145,12 @@ export default function MailCenter() {
       const res = await getAuthorizedMailboxes(user.uid);
       if (res.success && res.data) {
         setMailboxes(res.data);
-        if (res.data.length > 0 && !activeMailboxId) {
+        
+        // 1. Handshake with URL-driven mailbox
+        const urlMailboxId = searchParams.get('mailboxId');
+        if (urlMailboxId && res.data.some(m => m.id === urlMailboxId)) {
+          setActiveMailboxId(urlMailboxId);
+        } else if (res.data.length > 0 && !activeMailboxId) {
           const firstMailbox = res.data[0];
           setActiveMailboxId(firstMailbox.id);
           handleSync(firstMailbox.id);
@@ -161,6 +168,14 @@ export default function MailCenter() {
   }, [activeMailboxId]);
 
   const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 500, !!activeMailboxId);
+
+  // 2. Handshake with URL-driven email record
+  useEffect(() => {
+    const urlEmailId = searchParams.get('emailId');
+    if (urlEmailId && messages.some(m => m.id === urlEmailId)) {
+      setSelectedEmailId(urlEmailId);
+    }
+  }, [searchParams, messages]);
 
   const isFilterActive = useMemo(() => {
     return !!(searchFilters.sender || searchFilters.recipient || searchFilters.subject || searchFilters.keywords || searchFilters.dateStart || searchFilters.dateEnd || searchFilters.hasAttachment || searchFilters.status !== 'ALL');
@@ -811,5 +826,13 @@ export default function MailCenter() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function MailCenter() {
+  return (
+    <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
+      <MailCenterContent />
+    </Suspense>
   );
 }

@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  experimental: {
+    serverComponentsExternalPackages: ['imapflow', 'mailparser', 'nodemailer'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

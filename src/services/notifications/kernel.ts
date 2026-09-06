@@ -59,6 +59,8 @@ export async function dispatchNotification(
         portalType = (roles.includes('CFO') || roles.includes('FINANCE') || roles.includes('OWNER') || roles.includes('SUPER_ADMIN')) ? 'CFO' : 'ADMIN';
       } else if (['projects', 'tasks'].includes(payload.resource)) {
         portalType = 'CORETEAM';
+      } else if (payload.resource === 'emails') {
+        portalType = 'CORETEAM';
       } else if (['securityEvents', 'auditLogs', 'global', 'sessions'].includes(payload.resource)) {
         portalType = 'ADMIN';
       } else if (['clients', 'bookings', 'leads'].includes(payload.resource)) {
@@ -83,6 +85,7 @@ export async function dispatchNotification(
       else if (r === 'bookings') path = `/dashboard/bookings`;
       else if (r === 'reports') path = `/dashboard/reports`;
       else if (r === 'managed_content') path = `/dashboard/cms`;
+      else if (r === 'emails') path = `/dashboard/mail?mailboxId=${payload.mailboxId}&emailId=${rid}`;
       else if (['staff_members', 'users', 'invitations'].includes(r)) path = `/dashboard/settings`;
       else if (['securityEvents', 'auditLogs', 'sessions'].includes(r)) path = `/dashboard/security`;
 
@@ -126,6 +129,7 @@ export async function dispatchNotification(
         severity: payload.severity || 'info',
         resource: payload.resource || null,
         resourceId: payload.resourceId || null,
+        secure_link: payload.secure_link || null,
         createdAt: timestamp,
         updatedAt: timestamp,
         isDeleted: false

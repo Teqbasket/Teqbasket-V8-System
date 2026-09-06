@@ -706,7 +706,8 @@ export type NotificationEvent =
   | 'LEAVE_APPROVED'
   | 'LEAVE_REJECTED'
   | 'REMINDER_ALERT'
-  | 'ONBOARDING_NODE_COMPLETED';
+  | 'ONBOARDING_NODE_COMPLETED'
+  | 'NEW_EMAIL_RECEIVED';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
