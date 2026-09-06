@@ -45,6 +45,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   DropdownMenu, 
@@ -369,7 +370,7 @@ export default function NewsletterTemplateHub() {
                          <Button variant="outline" className="rounded-xl h-10 w-10 md:h-11 md:w-11 p-0 border-border/50"><MoreVertical className="w-5 h-5" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-56 glass-card p-2 rounded-2xl" align="end">
-                         <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-3 py-2 opacity-60">Mission Actions</DropdownMenuLabel>
+                         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2 opacity-60">Mission Actions</DropdownMenuLabel>
                          <DropdownMenuItem onClick={() => handleDuplicate(activeTemplateId)} className="rounded-xl gap-3 font-bold text-xs"><Copy className="w-4 h-4" /> Duplicate Node</DropdownMenuItem>
                          <DropdownMenuItem onClick={handleTestSend} className="rounded-xl gap-3 font-bold text-xs"><Send className="w-4 h-4" /> Test Handshake</DropdownMenuItem>
                          <DropdownMenuSeparator className="bg-border/30" />
