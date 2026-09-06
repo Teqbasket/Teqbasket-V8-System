@@ -585,6 +585,26 @@ export interface DevOpsDomain extends BaseEntity {
   monitoringTelemetry?: any;
 }
 
+export interface MediaFolder extends BaseEntity {
+  name: string;
+  parentId: string | null; // null for root
+  path: string; // e.g. "/Root/Designs"
+  itemCount: number;
+}
+
+export interface MediaAsset extends BaseEntity {
+  fileName: string;
+  storagePath: string;
+  url: string;
+  mimeType: string;
+  size: number;
+  provider: string;
+  storageAccountId: string;
+  uploadedBy: string;
+  folderId: string | null;
+  altText?: string;
+}
+
 // =========================================================================
 // AUTOMATION & LOGIC
 // =========================================================================
@@ -755,4 +775,3 @@ export interface Reminder extends BaseEntity {
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
-

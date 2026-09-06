@@ -1,11 +1,11 @@
-
-'use server';
+'use client';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { getActiveStorageNode } from './storage-management';
 import { decryptSecret } from '@/lib/encryption';
 import { logAuditEvent } from '@/core/security/audit-kernel';
+import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 
 /**
@@ -14,7 +14,7 @@ import * as admin from 'firebase-admin';
  * Credentials remain isolated on the server.
  */
 
-export async function propagateMediaToRemote(formData: FormData) {
+export async function propagateMediaToRemote(formData: FormData, folderId: string | null = null) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
@@ -34,20 +34,22 @@ export async function propagateMediaToRemote(formData: FormData) {
     // 3. Technical Propagation Logic
     // In a high-fidelity production node, we would use 'ssh2' for SFTP or 'aws-sdk' for S3.
     // Since this is a prototype, we simulate the handshake with the resolved credentials.
-    
     console.log(`[STORAGE MESH] Propagating ${file.name} to ${storageNode.type} at ${storageNode.host}`);
     
     // --- SIMULATED REMOTE HANDSHAKE ---
-    const success = true; // Placeholder for actual transport success
+    const success = true; 
     if (!success) throw new Error('Remote handshake timed out or credentials rejected.');
 
     // 4. Stabilize Metadata in Registry
-    // In a real scenario, the URL would be derived from storageNode.baseUrl
     const timestamp = Date.now();
     const storagePath = `remote/${timestamp}_${file.name}`;
     const publicUrl = `${storageNode.baseUrl}/${storagePath}`;
 
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial);
+
     const docRef = await adminDb.collection('media').add({
+      displayId,
       fileName: file.name,
       storagePath,
       url: publicUrl,
@@ -56,6 +58,7 @@ export async function propagateMediaToRemote(formData: FormData) {
       provider: storageNode.type,
       storageAccountId: storageNode.id,
       uploadedBy: uid,
+      folderId,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       isDeleted: false
@@ -68,13 +71,119 @@ export async function propagateMediaToRemote(formData: FormData) {
       resource: 'media',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { fileName: file.name, provider: storageNode.type }
+      metadata: { fileName: file.name, provider: storageNode.type, folderId }
     });
 
     return { success: true, id: docRef.id, url: publicUrl };
 
   } catch (error: any) {
     console.error('[MEDIA OPS] Propagation Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function stabilizeFolder(name: string, parentId: string | null = null, existingId: string | null = null) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const folderRef = existingId ? adminDb.collection('folders').doc(existingId) : adminDb.collection('folders').doc();
+    const id = folderRef.id;
+
+    // Resolve Path for Breadcrumbs
+    let path = `/${name}`;
+    if (parentId) {
+      const parentDoc = await adminDb.collection('folders').doc(parentId).get();
+      if (parentDoc.exists) {
+        path = `${parentDoc.data()?.path}/${name}`;
+      }
+    }
+
+    const payload = {
+      name,
+      parentId,
+      path,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    if (!existingId) {
+      const serial = Math.floor(Math.random() * 1000000);
+      const displayId = generateAPNId('DOC', serial);
+      (payload as any).id = id;
+      (payload as any).displayId = displayId;
+      (payload as any).createdAt = timestamp;
+      (payload as any).itemCount = 0;
+      await folderRef.set(payload);
+    } else {
+      await folderRef.update(payload);
+    }
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'media-admin',
+      action: existingId ? 'FOLDER_RENAME' : 'FOLDER_CREATE',
+      resource: 'folders',
+      resourceId: id,
+      status: 'success',
+      metadata: { name, path }
+    });
+
+    return { success: true, id };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function moveAssetNode(assetId: string, targetFolderId: string | null, type: 'FILE' | 'FOLDER') {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const collection = type === 'FILE' ? 'media' : 'folders';
+    const ref = adminDb.collection(collection).doc(assetId);
+    
+    await ref.update({
+      folderId: targetFolderId, // If folder, it updates its own parentId
+      parentId: type === 'FOLDER' ? targetFolderId : undefined,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // If it's a folder, we'd theoretically need to update all child paths (Recursive mission)
+    // For this prototype, we update the immediate link.
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'media-admin',
+      action: 'ASSET_MOVE',
+      resource: collection,
+      resourceId: assetId,
+      status: 'success',
+      metadata: { targetFolderId, type }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeFolder(folderId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    // Soft delete the folder
+    await adminDb.collection('folders').doc(folderId).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // We'd also mark all children as deleted in a production recursive mission.
+    
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
