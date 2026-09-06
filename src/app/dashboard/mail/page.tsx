@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   Inbox, 
   Send, 
@@ -39,7 +39,8 @@ import {
   Mailbox,
   Globe,
   Settings2,
-  RefreshCcw
+  RefreshCcw,
+  Save
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -68,12 +69,10 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { syncMailboxAction } from '@/app/actions/mail-sync';
-import { sendEmailAction } from '@/app/actions/mail-ops';
+import { sendEmailAction, stabilizeDraftAction, purgeEmailAction } from '@/app/actions/mail-ops';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { db } from '@/core/firebase/client';
-import { collection, addDoc, serverTimestamp, where } from 'firebase/firestore';
-import { generateAPNId } from '@/lib/id-generator';
+import { where } from 'firebase/firestore';
 import type { EmailMessage, EmailFolder } from '@/types/domain';
 
 const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
@@ -101,13 +100,16 @@ export default function MailCenter() {
   const [loadingMailboxes, setLoadingMailboxes] = useState(true);
   
   const [composeForm, setComposeForm] = useState({
+    id: '', // Draft ID if editing
     to: '', cc: '', bcc: '', subject: '', body: '',
     showCC: false, showBCC: false
   });
 
   const [linkedNode, setLinkedNode] = useState<{ type: string; id: string }>({ type: 'NONE', id: '' });
+  const [isDraftSaving, setIsDraftSaving] = useState(false);
+  const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
 
-  // Load Authorized Mailboxes Handshake
+  // Load Authorized Mailboxes
   useEffect(() => {
     async function load() {
       if (!user) return;
@@ -115,10 +117,9 @@ export default function MailCenter() {
       const res = await getAuthorizedMailboxes(user.uid);
       if (res.success && res.data) {
         setMailboxes(res.data);
-        if (res.data.length > 0) {
+        if (res.data.length > 0 && !activeMailboxId) {
           const firstMailbox = res.data[0];
           setActiveMailboxId(firstMailbox.id);
-          // Initial sync of the first mailbox
           handleSync(firstMailbox.id);
         }
       }
@@ -127,7 +128,7 @@ export default function MailCenter() {
     load();
   }, [user]);
 
-  // Registry Constraints: Multi-mailbox isolation mesh
+  // Registry Constraints
   const mailConstraints = useMemo(() => {
     if (!activeMailboxId) return [where('isDeleted', '==', true)];
     return [where('mailboxId', '==', activeMailboxId)];
@@ -145,7 +146,6 @@ export default function MailCenter() {
         m.body.toLowerCase().includes(q)
       );
     }
-    // Newest first by timestamp
     return list.sort((a, b) => {
       const ta = a.timestamp?.toDate ? a.timestamp.toDate().getTime() : 0;
       const tb = b.timestamp?.toDate ? b.timestamp.toDate().getTime() : 0;
@@ -162,14 +162,11 @@ export default function MailCenter() {
   const handleSync = async (id?: string) => {
     const targetId = id || activeMailboxId;
     if (!targetId || isSyncing) return;
-
     setIsSyncing(true);
     try {
       const result = await syncMailboxAction(targetId);
-      if (result.success) {
-        toast({ title: "Mesh Synchronized", description: `${result.count} dispatches resolved from remote host.` });
-      } else {
-        toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
+      if (result.success && result.count > 0) {
+        toast({ title: "Mesh Synchronized", description: `${result.count} dispatches resolved.` });
       }
     } catch (e) {
       console.warn('[MAIL UI] Sync anomaly', e);
@@ -178,13 +175,29 @@ export default function MailCenter() {
     }
   };
 
-  const handleCompose = (type: 'new' | 'reply' | 'reply-all' | 'forward' = 'new', source?: EmailMessage) => {
+  const handleCompose = (type: 'new' | 'reply' | 'reply-all' | 'forward' | 'draft' = 'new', source?: EmailMessage) => {
     if (type === 'new') {
-      setComposeForm({ to: '', cc: '', bcc: '', subject: '', body: '', showCC: false, showBCC: false });
+      setComposeForm({ id: '', to: '', cc: '', bcc: '', subject: '', body: '', showCC: false, showBCC: false });
       setLinkedNode({ type: 'NONE', id: '' });
+    } else if (type === 'draft' && source) {
+      setComposeForm({
+        id: source.id,
+        to: source.to.join(', '),
+        cc: source.cc.join(', '),
+        bcc: source.bcc.join(', '),
+        subject: source.subject,
+        body: source.body,
+        showCC: source.cc.length > 0,
+        showBCC: source.bcc.length > 0
+      });
+      setLinkedNode({ 
+        type: source.projectId ? 'PROJECT' : source.clientId ? 'CLIENT' : 'NONE', 
+        id: source.projectId || source.clientId || '' 
+      });
     } else if (source) {
       const prefix = type === 'forward' ? 'Fwd: ' : 'Re: ';
       setComposeForm({
+        id: '',
         to: source.from.email,
         cc: type === 'reply-all' ? source.cc.join(', ') : '',
         bcc: '',
@@ -201,6 +214,38 @@ export default function MailCenter() {
     setIsComposeOpen(true);
   };
 
+  const handleSaveDraft = useCallback(async (isAuto = false) => {
+    if (!activeMailboxId || isDraftSaving) return;
+    setIsDraftSaving(true);
+    try {
+      const result = await stabilizeDraftAction({
+        id: composeForm.id,
+        mailboxId: activeMailboxId,
+        to: composeForm.to,
+        cc: composeForm.cc,
+        bcc: composeForm.bcc,
+        subject: composeForm.subject,
+        body: composeForm.body,
+        clientId: linkedNode.type === 'CLIENT' ? linkedNode.id : undefined,
+        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : undefined
+      });
+      if (result.success) {
+        setComposeForm(prev => ({ ...prev, id: result.id! }));
+        setLastAutoSave(new Date());
+        if (!isAuto) toast({ title: "Draft Stabilized" });
+      }
+    } finally {
+      setIsDraftSaving(false);
+    }
+  }, [activeMailboxId, composeForm, linkedNode, isDraftSaving, toast]);
+
+  // Auto-Save Effect
+  useEffect(() => {
+    if (!isComposeOpen || !composeForm.to && !composeForm.subject && !composeForm.body) return;
+    const timer = setTimeout(() => handleSaveDraft(true), 30000); // 30s auto-save
+    return () => clearTimeout(timer);
+  }, [isComposeOpen, composeForm.to, composeForm.subject, composeForm.body, handleSaveDraft]);
+
   const handleSend = async () => {
     if (!user || !activeMailboxId) return;
     setIsSending(true);
@@ -213,19 +258,27 @@ export default function MailCenter() {
         subject: composeForm.subject,
         body: composeForm.body,
         clientId: linkedNode.type === 'CLIENT' ? linkedNode.id : undefined,
-        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : undefined
+        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : undefined,
+        draftId: composeForm.id || undefined
       });
 
       if (result.success) {
-        toast({ title: "Dispatch Propagated", description: "Message sent and stabilized in registry." });
+        toast({ title: "Dispatch Propagated", description: "Message sent and stabilized." });
         setIsComposeOpen(false);
       } else {
         toast({ variant: "destructive", title: "Transmission Failed", description: result.error });
       }
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "System Error", description: e.message });
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handlePurge = async (id: string) => {
+    if (!confirm('Execute clinical removal of this node?')) return;
+    const res = await purgeEmailAction(id);
+    if (res.success) {
+      toast({ title: "Registry Node Purged" });
+      if (selectedEmailId === id) setSelectedEmailId(null);
     }
   };
 
@@ -246,7 +299,6 @@ export default function MailCenter() {
         "w-72 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
         selectedEmailId ? "hidden xl:flex" : "hidden md:flex"
       )}>
-        {/* Mailbox Switcher Node */}
         <div className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -264,8 +316,6 @@ export default function MailCenter() {
                  </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-64 glass-card p-2 rounded-2xl" align="start">
-                 <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2 opacity-60">Identity Contexts</DropdownMenuLabel>
-                 <DropdownMenuSeparator className="bg-border/30" />
                  {mailboxes.map(m => (
                    <DropdownMenuItem 
                     key={m.id} 
@@ -317,33 +367,28 @@ export default function MailCenter() {
         </CardContent>
       </Card>
 
-      {/* Message List Mesh */}
+      {/* Message List */}
       <Card className={cn(
         "flex flex-col border-none glass-card overflow-hidden shrink-0 transition-all duration-500",
         selectedEmailId ? "hidden lg:flex lg:w-96" : "w-full md:flex-1"
       )}>
         <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 space-y-4">
           <div className="flex items-center justify-between">
-             <div className="flex items-center gap-2">
-                <h3 className="font-black uppercase tracking-widest text-xs">{activeFolder}</h3>
-             </div>
-             <div className="flex items-center gap-2">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className={cn("h-9 w-9 rounded-lg", isSyncing && "animate-spin")} 
-                  onClick={() => handleSync()}
-                  disabled={isSyncing}
-                >
-                  <RefreshCcw className="w-4 h-4" />
-                </Button>
-                <Button onClick={() => handleCompose()} size="icon" className="h-9 w-9 rounded-lg md:hidden"><Plus className="w-4 h-4" /></Button>
-             </div>
+             <h3 className="font-black uppercase tracking-widest text-xs">{activeFolder}</h3>
+             <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn("h-9 w-9 rounded-lg", isSyncing && "animate-spin")} 
+                onClick={() => handleSync()}
+                disabled={isSyncing}
+              >
+                <RefreshCcw className="w-4 h-4" />
+              </Button>
           </div>
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Query corporate mail..." 
+              placeholder="Query mail..." 
               className="pl-12 h-11 rounded-xl bg-background"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
@@ -351,41 +396,32 @@ export default function MailCenter() {
           </div>
         </CardHeader>
         <CardContent className="flex-1 p-0 overflow-y-auto custom-scrollbar">
-          {messagesLoading || isSyncing ? (
-            <div className="flex flex-col items-center justify-center p-24 space-y-4 opacity-40">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-[10px] font-black uppercase tracking-widest">{isSyncing ? 'Syncing Server...' : 'Resolving Local Mesh...'}</p>
-            </div>
+          {messagesLoading ? (
+            <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : filteredMessages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center space-y-4 opacity-40">
-               <Inbox className="w-12 h-12" />
-               <p className="text-xs font-black uppercase tracking-widest">Registry node empty</p>
-            </div>
+            <EmptyState icon={Inbox} title="Registry empty" description="No dispatches found in this folder." className="border-none" />
           ) : (
             <div className="divide-y divide-border/10">
               {filteredMessages.map((msg) => (
                 <button
                   key={msg.id}
-                  onClick={() => setSelectedEmailId(msg.id)}
+                  onClick={() => activeFolder === 'DRAFTS' ? handleCompose('draft', msg) : setSelectedEmailId(msg.id)}
                   className={cn(
                     "w-full text-left p-4 md:p-6 transition-all group flex flex-col gap-2 relative border-l-4",
                     selectedEmailId === msg.id ? "bg-primary/5 border-primary" : (!msg.isRead ? "border-accent/40 bg-accent/5" : "border-transparent hover:bg-secondary/5")
                   )}
                 >
                   <div className="flex justify-between items-center">
-                    <p className={cn("text-[10px] md:text-xs font-black uppercase tracking-tight truncate flex-1", !msg.isRead ? "text-primary" : "text-muted-foreground")}>
-                      {msg.from.name || msg.from.email}
+                    <p className={cn("text-[10px] md:text-xs font-black uppercase truncate flex-1", !msg.isRead ? "text-primary" : "text-muted-foreground")}>
+                      {activeFolder === 'SENT' ? msg.to.join(', ') : (msg.from.name || msg.from.email)}
                     </p>
-                    <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap ml-4">
+                    <span className="text-[10px] font-bold text-muted-foreground ml-4">
                       {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h4 className={cn("text-xs md:text-sm font-bold truncate tracking-tight flex-1", !msg.isRead ? "text-foreground" : "text-muted-foreground")}>
-                      {msg.subject}
-                    </h4>
-                    {msg.hasAttachments && <Paperclip className="w-3 h-3 text-muted-foreground opacity-40" />}
-                  </div>
+                  <h4 className={cn("text-xs md:text-sm font-bold truncate tracking-tight", !msg.isRead ? "text-foreground" : "text-muted-foreground")}>
+                    {msg.subject}
+                  </h4>
                   <p className="text-[10px] text-muted-foreground line-clamp-1 truncate opacity-60">
                     {msg.body.substring(0, 100)}
                   </p>
@@ -415,12 +451,11 @@ export default function MailCenter() {
                 <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setSelectedEmailId(null)}>
                   <ChevronLeft className="w-6 h-6" />
                 </Button>
-                <div className="hidden xs:flex items-center gap-1 md:gap-2">
-                  <Button variant="ghost" size="icon" className="rounded-xl"><Archive className="w-5 h-5" /></Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl text-destructive hover:bg-destructive/10"><Trash2 className="w-5 h-5" /></Button>
-                </div>
+                <Button variant="ghost" size="icon" onClick={() => handlePurge(selectedEmail.id)} className="rounded-xl text-destructive hover:bg-destructive/10">
+                  <Trash2 className="w-5 h-5" />
+                </Button>
               </div>
-              <div className="flex items-center gap-1 md:gap-2">
+              <div className="flex items-center gap-2">
                 <Button variant="ghost" size="icon" onClick={() => handleCompose('reply', selectedEmail)} className="rounded-xl"><Reply className="w-5 h-5" /></Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -429,13 +464,12 @@ export default function MailCenter() {
                   <DropdownMenuContent align="end" className="w-48 glass-card p-2 rounded-2xl">
                     <DropdownMenuItem onClick={() => handleCompose('reply-all', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><ReplyAll className="w-4 h-4" /> Reply All</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleCompose('forward', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><Forward className="w-4 h-4" /> Forward</DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive focus:text-destructive"><Trash2 className="w-4 h-4" /> Delete</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 space-y-8 md:space-y-12">
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 space-y-8">
               <div className="space-y-6">
                 <h2 className="text-2xl md:text-3xl font-black tracking-tighter leading-tight">{selectedEmail.subject}</h2>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border/20">
@@ -444,41 +478,16 @@ export default function MailCenter() {
                       <AvatarFallback className="bg-primary/10 text-primary font-black uppercase">{selectedEmail.from.name?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 truncate">
-                        <p className="font-bold text-sm">{selectedEmail.from.name || selectedEmail.from.email}</p>
-                        <span className="text-[10px] text-muted-foreground hidden xs:block">&lt;{selectedEmail.from.email}&gt;</span>
-                      </div>
+                      <p className="font-bold text-sm">{selectedEmail.from.name || selectedEmail.from.email}</p>
                       <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 truncate">to {selectedEmail.to.join(', ')}</p>
                     </div>
                   </div>
-                  <div className="text-left sm:text-right">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{selectedEmail.timestamp ? format(selectedEmail.timestamp.toDate(), 'PPPP HH:mm') : '---'}</p>
-                  </div>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{selectedEmail.timestamp ? format(selectedEmail.timestamp.toDate(), 'PPPP HH:mm') : '---'}</p>
                 </div>
               </div>
-
-              <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap selection:bg-primary/20 bg-secondary/5 p-6 rounded-[2rem] border border-border/30">
+              <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap bg-secondary/5 p-6 rounded-[2rem] border border-border/30">
                 {selectedEmail.body}
               </div>
-
-              {selectedEmail.hasAttachments && (
-                <div className="pt-8 md:pt-12 border-t border-border/20">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
-                    <Paperclip className="w-4 h-4" /> Artifacts ({selectedEmail.attachments.length})
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {selectedEmail.attachments.map((file, i) => (
-                      <Card key={i} className="group border-none glass-card bg-secondary/5 hover:bg-secondary/10 transition-all p-4 flex items-center gap-4">
-                        <FileText className="w-5 h-5 text-primary" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold truncate">{file.fileName}</p>
-                          <p className="text-[8px] font-black uppercase opacity-40">{Math.round(file.size / 1024)} KB</p>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </>
         )}
@@ -487,8 +496,8 @@ export default function MailCenter() {
       {/* Compose Overlay */}
       {isComposeOpen && (
         <div className={cn(
-          "fixed z-[150] transition-all duration-500 flex flex-col bg-background lg:bg-transparent",
-          isMaximized || typeof window !== 'undefined' && window.innerWidth < 1024 ? "inset-0 md:inset-6 lg:inset-12" : "bottom-0 right-12 w-[600px] h-[750px]"
+          "fixed z-[150] transition-all duration-500 flex flex-col bg-background lg:bg-transparent shadow-2xl",
+          isMaximized ? "inset-0 md:inset-6 lg:inset-12" : "bottom-0 right-12 w-[600px] h-[750px]"
         )}>
           <Card className="flex-1 border-none shadow-2xl lg:rounded-t-[2.5rem] flex flex-col overflow-hidden glass-card">
             <header className="p-4 md:p-6 bg-primary text-primary-foreground flex items-center justify-between shrink-0">
@@ -496,15 +505,16 @@ export default function MailCenter() {
                 <AtSign className="w-5 h-5" />
                 <div className="flex flex-col">
                   <h3 className="font-black text-[10px] uppercase tracking-widest">New Dispatch</h3>
-                  <p className="text-[8px] font-bold opacity-60 uppercase">From: {activeMailbox?.email}</p>
+                  <p className="text-[8px] font-bold opacity-60 uppercase">{activeMailbox?.email}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                {lastAutoSave && <span className="text-[8px] font-black uppercase opacity-40 mr-4">Auto-saved {format(lastAutoSave, 'HH:mm:ss')}</span>}
                 <Button variant="ghost" size="icon" onClick={() => setIsMaximized(!isMaximized)} className="text-white hover:bg-white/20 h-8 w-8 rounded-lg hidden lg:flex">
                   {isMaximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => setIsComposeOpen(false)} className="text-white hover:bg-white/20 h-10 w-10 md:h-8 md:w-8 rounded-lg">
-                  <X className="w-6 h-6 md:w-5 md:h-5" />
+                <Button variant="ghost" size="icon" onClick={() => setIsComposeOpen(false)} className="text-white hover:bg-white/20 h-8 w-8 rounded-lg">
+                  <X className="w-5 h-5" />
                 </Button>
               </div>
             </header>
@@ -514,29 +524,12 @@ export default function MailCenter() {
                 <div className="flex items-center gap-4 px-4 py-1">
                   <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">To</span>
                   <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold" value={composeForm.to} onChange={e => setComposeForm({...composeForm, to: e.target.value})} />
-                  <div className="flex gap-2">
-                    <button onClick={() => setComposeForm(f => ({...f, showCC: !f.showCC}))} className="text-[8px] font-black uppercase opacity-40 hover:opacity-100 transition-opacity">CC</button>
-                    <button onClick={() => setComposeForm(f => ({...f, showBCC: !f.showBCC}))} className="text-[8px] font-black uppercase opacity-40 hover:opacity-100 transition-opacity">BCC</button>
-                  </div>
                 </div>
-                {composeForm.showCC && (
-                  <div className="flex items-center gap-4 px-4 py-1 border-t border-border/5">
-                    <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">CC</span>
-                    <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none" value={composeForm.cc} onChange={e => setComposeForm({...composeForm, cc: e.target.value})} />
-                  </div>
-                )}
-                {composeForm.showBCC && (
-                  <div className="flex items-center gap-4 px-4 py-1 border-t border-border/5">
-                    <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">BCC</span>
-                    <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none" value={composeForm.bcc} onChange={e => setComposeForm({...composeForm, bcc: e.target.value})} />
-                  </div>
-                )}
                 <div className="flex items-center gap-4 px-4 py-2 border-t border-border/10">
                   <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">Sub</span>
                   <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-black" value={composeForm.subject} onChange={e => setComposeForm({...composeForm, subject: e.target.value})} />
                 </div>
               </div>
-
               <div className="flex-1 p-4 md:p-8">
                 <textarea 
                   className="w-full h-full bg-transparent border-none focus:outline-none resize-none text-sm font-medium leading-relaxed custom-scrollbar"
@@ -547,15 +540,17 @@ export default function MailCenter() {
               </div>
 
               <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5 flex items-center justify-between shrink-0">
-                <Button onClick={handleSend} disabled={isSending || !activeMailboxId || !composeForm.to} className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
-                  {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-                  <span className="hidden sm:inline">Propagate Dispatch</span>
-                  <span className="sm:hidden">Send</span>
-                </Button>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><RotateCcw className="w-5 h-5" /></Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><Paperclip className="w-5 h-5" /></Button>
+                <div className="flex gap-4">
+                  <Button onClick={handleSend} disabled={isSending || !composeForm.to} className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
+                    {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+                    Propagate
+                  </Button>
+                  <Button variant="outline" onClick={() => handleSaveDraft()} disabled={isDraftSaving} className="h-12 px-6 rounded-2xl gap-2 font-black uppercase text-[10px] border-border/50">
+                    {isDraftSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    Draft
+                  </Button>
                 </div>
+                <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><Paperclip className="w-5 h-5" /></Button>
               </footer>
             </CardContent>
           </Card>

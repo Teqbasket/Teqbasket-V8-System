@@ -21,6 +21,7 @@ export async function sendEmailAction(data: {
   body: string;
   projectId?: string;
   clientId?: string;
+  draftId?: string; // Optional ID to purge after sending
 }) {
   try {
     const uid = await getVerifiedUid();
@@ -34,9 +35,9 @@ export async function sendEmailAction(data: {
     // 2. Execute SMTP Handshake
     const result = await sendEmailFromAccount({
       accountId: data.mailboxId,
-      to: data.to.split(',').map(e => e.trim()),
-      cc: data.cc ? data.cc.split(',').map(e => e.trim()) : undefined,
-      bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()) : undefined,
+      to: data.to.split(',').map(e => e.trim()).filter(Boolean),
+      cc: data.cc ? data.cc.split(',').map(e => e.trim()).filter(Boolean) : undefined,
+      bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : undefined,
       subject: data.subject,
       body: data.body
     });
@@ -54,9 +55,9 @@ export async function sendEmailAction(data: {
         email: mailbox.email, 
         name: mailbox.fromName || mailbox.displayName || 'APN Officer' 
       },
-      to: data.to.split(',').map(e => e.trim()),
-      cc: data.cc ? data.cc.split(',').map(e => e.trim()) : [],
-      bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()) : [],
+      to: data.to.split(',').map(e => e.trim()).filter(Boolean),
+      cc: data.cc ? data.cc.split(',').map(e => e.trim()).filter(Boolean) : [],
+      bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : [],
       subject: data.subject,
       body: data.body,
       folder: 'SENT',
@@ -74,7 +75,15 @@ export async function sendEmailAction(data: {
 
     await adminDb.collection('emails').add(emailDoc);
 
-    // 4. Forensic Audit
+    // 4. Clean up Draft Node if applicable
+    if (data.draftId) {
+      await adminDb.collection('emails').doc(data.draftId).update({
+        isDeleted: true,
+        updatedAt: timestamp
+      });
+    }
+
+    // 5. Forensic Audit
     await logAuditEvent({
       actorUid: uid,
       actorEmail: mailbox.email,
@@ -88,6 +97,87 @@ export async function sendEmailAction(data: {
     return { success: true };
   } catch (error: any) {
     console.error('[MAIL ACTION] Transmission Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Stabilizes a draft node in the registry.
+ */
+export async function stabilizeDraftAction(data: {
+  id?: string;
+  mailboxId: string;
+  to?: string;
+  cc?: string;
+  bcc?: string;
+  subject?: string;
+  body?: string;
+  projectId?: string;
+  clientId?: string;
+}) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const isNew = !data.id;
+    const docId = data.id || adminDb.collection('emails').doc().id;
+    const ref = adminDb.collection('emails').doc(docId);
+
+    const mailboxDoc = await adminDb.collection('mail_accounts').doc(data.mailboxId).get();
+    const mailbox = mailboxDoc.data() || { email: 'unknown' };
+
+    const payload: any = {
+      mailboxId: data.mailboxId,
+      from: { 
+        email: mailbox.email, 
+        name: mailbox.fromName || mailbox.displayName || 'APN Officer' 
+      },
+      to: data.to ? data.to.split(',').map(e => e.trim()).filter(Boolean) : [],
+      cc: data.cc ? data.cc.split(',').map(e => e.trim()).filter(Boolean) : [],
+      bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : [],
+      subject: data.subject || '(No Subject)',
+      body: data.body || '',
+      folder: 'DRAFTS',
+      isRead: true,
+      isStarred: false,
+      updatedAt: timestamp,
+      isDeleted: false,
+      clientId: data.clientId || null,
+      projectId: data.projectId || null
+    };
+
+    if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'DRF');
+      payload.createdAt = timestamp;
+      payload.timestamp = timestamp;
+      await ref.set(payload);
+    } else {
+      await ref.update(payload);
+    }
+
+    return { success: true, id: docId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Clinically purges an email node from the registry.
+ */
+export async function purgeEmailAction(emailId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    await adminDb.collection('emails').doc(emailId).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
