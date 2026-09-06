@@ -38,8 +38,10 @@ import {
   ChevronDown,
   Mailbox,
   Globe,
-  Settings2
+  Settings2,
+  RefreshCcw
 } from 'lucide-react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -65,6 +67,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
+import { syncMailboxAction } from '@/app/actions/mail-sync';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { db } from '@/core/firebase/client';
@@ -90,6 +93,7 @@ export default function MailCenter() {
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   
   const [mailboxes, setMailboxes] = useState<any[]>([]);
   const [activeMailboxId, setActiveMailboxId] = useState<string | null>(null);
@@ -110,7 +114,12 @@ export default function MailCenter() {
       const res = await getAuthorizedMailboxes(user.uid);
       if (res.success && res.data) {
         setMailboxes(res.data);
-        if (res.data.length > 0) setActiveMailboxId(res.data[0].id);
+        if (res.data.length > 0) {
+          const firstMailbox = res.data[0];
+          setActiveMailboxId(firstMailbox.id);
+          // Initial sync of the first mailbox
+          handleSync(firstMailbox.id);
+        }
       }
       setLoadingMailboxes(false);
     }
@@ -124,9 +133,6 @@ export default function MailCenter() {
   }, [activeMailboxId]);
 
   const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 200, !!activeMailboxId);
-  const { data: clients } = useQueryMesh<any>('clients');
-  const { data: projects } = useQueryMesh<any>('projects');
-  const { data: invoices } = useQueryMesh<any>('invoices');
 
   const filteredMessages = useMemo(() => {
     let list = messages.filter(m => m.folder === activeFolder);
@@ -138,7 +144,12 @@ export default function MailCenter() {
         m.body.toLowerCase().includes(q)
       );
     }
-    return list;
+    // Newest first by timestamp
+    return list.sort((a, b) => {
+      const ta = a.timestamp?.toDate ? a.timestamp.toDate().getTime() : 0;
+      const tb = b.timestamp?.toDate ? b.timestamp.toDate().getTime() : 0;
+      return tb - ta;
+    });
   }, [messages, activeFolder, searchQuery]);
 
   const activeMailbox = mailboxes.find(m => m.id === activeMailboxId);
@@ -146,6 +157,25 @@ export default function MailCenter() {
     messages.find(m => m.id === selectedEmailId), 
     [messages, selectedEmailId]
   );
+
+  const handleSync = async (id?: string) => {
+    const targetId = id || activeMailboxId;
+    if (!targetId || isSyncing) return;
+
+    setIsSyncing(true);
+    try {
+      const result = await syncMailboxAction(targetId);
+      if (result.success) {
+        toast({ title: "Mesh Synchronized", description: `${result.count} dispatches resolved from remote host.` });
+      } else {
+        toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
+      }
+    } catch (e) {
+      console.warn('[MAIL UI] Sync anomaly', e);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const handleCompose = (type: 'new' | 'reply' | 'reply-all' | 'forward' = 'new', source?: EmailMessage) => {
     if (type === 'new') {
@@ -175,7 +205,7 @@ export default function MailCenter() {
     setIsSending(true);
     try {
       const serial = Math.floor(Math.random() * 1000000);
-      const displayId = generateAPNId('DOC', serial);
+      const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
       
       const payload: any = {
         mailboxId: activeMailboxId,
@@ -251,7 +281,7 @@ export default function MailCenter() {
                  {mailboxes.map(m => (
                    <DropdownMenuItem 
                     key={m.id} 
-                    onClick={() => { setActiveMailboxId(m.id); setSelectedEmailId(null); }}
+                    onClick={() => { setActiveMailboxId(m.id); setSelectedEmailId(null); handleSync(m.id); }}
                     className={cn("rounded-xl px-4 py-2 font-bold gap-3", activeMailboxId === m.id ? "bg-primary/10 text-primary" : "")}
                    >
                       <Globe className="w-4 h-4" /> 
@@ -305,12 +335,22 @@ export default function MailCenter() {
         selectedEmailId ? "hidden lg:flex lg:w-96" : "w-full md:flex-1"
       )}>
         <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 space-y-4">
-          <div className="flex items-center justify-between md:hidden">
+          <div className="flex items-center justify-between">
              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-10 w-10"><Menu className="w-6 h-6" /></Button>
                 <h3 className="font-black uppercase tracking-widest text-xs">{activeFolder}</h3>
              </div>
-             <Button onClick={() => handleCompose()} size="icon" className="h-10 w-10 rounded-xl"><Plus className="w-5 h-5" /></Button>
+             <div className="flex items-center gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className={cn("h-9 w-9 rounded-lg", isSyncing && "animate-spin")} 
+                  onClick={() => handleSync()}
+                  disabled={isSyncing}
+                >
+                  <RefreshCcw className="w-4 h-4" />
+                </Button>
+                <Button onClick={() => handleCompose()} size="icon" className="h-9 w-9 rounded-lg md:hidden"><Plus className="w-4 h-4" /></Button>
+             </div>
           </div>
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -323,8 +363,11 @@ export default function MailCenter() {
           </div>
         </CardHeader>
         <CardContent className="flex-1 p-0 overflow-y-auto custom-scrollbar">
-          {messagesLoading ? (
-            <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+          {messagesLoading || isSyncing ? (
+            <div className="flex flex-col items-center justify-center p-24 space-y-4 opacity-40">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <p className="text-[10px] font-black uppercase tracking-widest">{isSyncing ? 'Syncing Server...' : 'Resolving Local Mesh...'}</p>
+            </div>
           ) : filteredMessages.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 text-center space-y-4 opacity-40">
                <Inbox className="w-12 h-12" />
@@ -337,22 +380,27 @@ export default function MailCenter() {
                   key={msg.id}
                   onClick={() => setSelectedEmailId(msg.id)}
                   className={cn(
-                    "w-full text-left p-4 md:p-6 transition-all group flex flex-col gap-2 relative",
-                    selectedEmailId === msg.id ? "bg-primary/5" : "hover:bg-secondary/5"
+                    "w-full text-left p-4 md:p-6 transition-all group flex flex-col gap-2 relative border-l-4",
+                    selectedEmailId === msg.id ? "bg-primary/5 border-primary" : (!msg.isRead ? "border-accent/40 bg-accent/5" : "border-transparent hover:bg-secondary/5")
                   )}
                 >
-                  {!msg.isRead && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />}
                   <div className="flex justify-between items-center">
                     <p className={cn("text-[10px] md:text-xs font-black uppercase tracking-tight truncate flex-1", !msg.isRead ? "text-primary" : "text-muted-foreground")}>
                       {msg.from.name || msg.from.email}
                     </p>
                     <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap ml-4">
-                      {format(msg.timestamp?.toDate() || new Date(), 'HH:mm')}
+                      {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
                     </span>
                   </div>
-                  <h4 className={cn("text-xs md:text-sm font-bold truncate tracking-tight", !msg.isRead ? "text-foreground" : "text-muted-foreground")}>
-                    {msg.subject}
-                  </h4>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h4 className={cn("text-xs md:text-sm font-bold truncate tracking-tight flex-1", !msg.isRead ? "text-foreground" : "text-muted-foreground")}>
+                      {msg.subject}
+                    </h4>
+                    {msg.hasAttachments && <Paperclip className="w-3 h-3 text-muted-foreground opacity-40" />}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground line-clamp-1 truncate opacity-60">
+                    {msg.body.substring(0, 100)}
+                  </p>
                 </button>
               ))}
             </div>
@@ -416,12 +464,12 @@ export default function MailCenter() {
                     </div>
                   </div>
                   <div className="text-left sm:text-right">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{format(selectedEmail.timestamp?.toDate() || new Date(), 'PPPP')}</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{selectedEmail.timestamp ? format(selectedEmail.timestamp.toDate(), 'PPPP HH:mm') : '---'}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap selection:bg-primary/20">
+              <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap selection:bg-primary/20 bg-secondary/5 p-6 rounded-[2rem] border border-border/30">
                 {selectedEmail.body}
               </div>
 
@@ -512,4 +560,3 @@ export default function MailCenter() {
     </div>
   );
 }
-
