@@ -43,7 +43,11 @@ import {
   Save,
   ShieldAlert,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  Filter,
+  Calendar,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -64,9 +68,12 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
+  DialogDescription,
   DialogFooter 
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -74,9 +81,10 @@ import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { syncMailboxAction } from '@/app/actions/mail-sync';
 import { sendEmailAction, stabilizeDraftAction, purgeEmailAction, moveEmailToFolderAction } from '@/app/actions/mail-ops';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, isAfter, isBefore, startOfDay, endOfDay } from 'date-fns';
 import { where } from 'firebase/firestore';
 import type { EmailMessage, EmailFolder } from '@/types/domain';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'INBOX', label: 'Inbox', icon: Inbox },
@@ -98,13 +106,14 @@ export default function MailCenter() {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isSearchDialogOpen, setIsSearchDialogOpen] = useState(false);
   
   const [mailboxes, setMailboxes] = useState<any[]>([]);
   const [activeMailboxId, setActiveMailboxId] = useState<string | null>(null);
   const [loadingMailboxes, setLoadingMailboxes] = useState(true);
   
   const [composeForm, setComposeForm] = useState({
-    id: '', // Draft ID if editing
+    id: '', 
     to: '', cc: '', bcc: '', subject: '', body: '',
     showCC: false, showBCC: false
   });
@@ -113,6 +122,18 @@ export default function MailCenter() {
   const [isDraftSaving, setIsDraftSaving] = useState(false);
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [isActionProcessing, setIsActionProcessing] = useState<string | null>(null);
+
+  // Advanced Search Mesh
+  const [searchFilters, setSearchFilters] = useState({
+    sender: '',
+    recipient: '',
+    subject: '',
+    keywords: '',
+    dateStart: '',
+    dateEnd: '',
+    hasAttachment: false,
+    status: 'ALL' as 'ALL' | 'READ' | 'UNREAD'
+  });
 
   // Load Authorized Mailboxes
   useEffect(() => {
@@ -139,10 +160,16 @@ export default function MailCenter() {
     return [where('mailboxId', '==', activeMailboxId)];
   }, [activeMailboxId]);
 
-  const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 200, !!activeMailboxId);
+  const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 500, !!activeMailboxId);
+
+  const isFilterActive = useMemo(() => {
+    return !!(searchFilters.sender || searchFilters.recipient || searchFilters.subject || searchFilters.keywords || searchFilters.dateStart || searchFilters.dateEnd || searchFilters.hasAttachment || searchFilters.status !== 'ALL');
+  }, [searchFilters]);
 
   const filteredMessages = useMemo(() => {
     let list = messages.filter(m => m.folder === activeFolder);
+    
+    // Quick Search Mesh
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       list = list.filter(m => 
@@ -151,12 +178,37 @@ export default function MailCenter() {
         m.body.toLowerCase().includes(q)
       );
     }
+
+    // Advanced Search Mesh
+    if (isFilterActive) {
+      list = list.filter(m => {
+        const matchesSender = !searchFilters.sender || m.from.email.toLowerCase().includes(searchFilters.sender.toLowerCase()) || m.from.name?.toLowerCase().includes(searchFilters.sender.toLowerCase());
+        const matchesRecipient = !searchFilters.recipient || m.to.some(t => t.toLowerCase().includes(searchFilters.recipient.toLowerCase()));
+        const matchesSubject = !searchFilters.subject || m.subject.toLowerCase().includes(searchFilters.subject.toLowerCase());
+        const matchesKeywords = !searchFilters.keywords || m.body.toLowerCase().includes(searchFilters.keywords.toLowerCase());
+        const matchesAttachment = !searchFilters.hasAttachment || m.hasAttachments;
+        
+        let matchesStatus = true;
+        if (searchFilters.status === 'READ') matchesStatus = m.isRead === true;
+        if (searchFilters.status === 'UNREAD') matchesStatus = m.isRead === false;
+
+        let matchesDate = true;
+        if (m.timestamp) {
+          const date = m.timestamp.toDate();
+          if (searchFilters.dateStart && isBefore(date, startOfDay(new Date(searchFilters.dateStart)))) matchesDate = false;
+          if (searchFilters.dateEnd && isAfter(date, endOfDay(new Date(searchFilters.dateEnd)))) matchesDate = false;
+        }
+
+        return matchesSender && matchesRecipient && matchesSubject && matchesKeywords && matchesAttachment && matchesStatus && matchesDate;
+      });
+    }
+
     return list.sort((a, b) => {
       const ta = a.timestamp?.toDate ? a.timestamp.toDate().getTime() : 0;
       const tb = b.timestamp?.toDate ? b.timestamp.toDate().getTime() : 0;
       return tb - ta;
     });
-  }, [messages, activeFolder, searchQuery]);
+  }, [messages, activeFolder, searchQuery, searchFilters, isFilterActive]);
 
   const activeMailbox = mailboxes.find(m => m.id === activeMailboxId);
   const selectedEmail = useMemo(() => 
@@ -303,6 +355,13 @@ export default function MailCenter() {
     }
   };
 
+  const clearFilters = () => {
+    setSearchFilters({
+      sender: '', recipient: '', subject: '', keywords: '',
+      dateStart: '', dateEnd: '', hasAttachment: false, status: 'ALL'
+    });
+  };
+
   if (loadingMailboxes) {
     return (
       <div className="flex flex-col items-center justify-center p-24 gap-4">
@@ -396,20 +455,35 @@ export default function MailCenter() {
         <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 space-y-4">
           <div className="flex items-center justify-between">
              <h3 className="font-black uppercase tracking-widest text-xs">{activeFolder}</h3>
-             <Button 
-                variant="ghost" 
-                size="icon" 
-                className={cn("h-9 w-9 rounded-lg", isSyncing && "animate-spin")} 
-                onClick={() => handleSync()}
-                disabled={isSyncing}
-              >
-                <RefreshCcw className="w-4 h-4" />
-              </Button>
+             <div className="flex items-center gap-2">
+                {isFilterActive && (
+                  <Badge variant="success" onClick={clearFilters} className="cursor-pointer gap-2 h-7 px-3 animate-fade-in-up">
+                    <CheckCircle2 className="w-3 h-3" /> Filters Active
+                  </Badge>
+                )}
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className={cn("h-9 w-9 rounded-lg", isFilterActive && "text-primary bg-primary/10")} 
+                  onClick={() => setIsSearchDialogOpen(true)}
+                >
+                  <Filter className="w-4 h-4" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className={cn("h-9 w-9 rounded-lg", isSyncing && "animate-spin")} 
+                  onClick={() => handleSync()}
+                  disabled={isSyncing}
+                >
+                  <RefreshCcw className="w-4 h-4" />
+                </Button>
+             </div>
           </div>
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Query mail..." 
+              placeholder="Quick search..." 
               className="pl-12 h-11 rounded-xl bg-background"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
@@ -420,7 +494,7 @@ export default function MailCenter() {
           {messagesLoading ? (
             <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : filteredMessages.length === 0 ? (
-            <EmptyState icon={Inbox} title="Registry empty" description="No dispatches found in this folder." className="border-none" />
+            <EmptyState icon={Inbox} title="Registry empty" description={isFilterActive ? "No dispatches match your filter criteria." : "No dispatches found in this folder."} className="border-none" />
           ) : (
             <div className="divide-y divide-border/10">
               {filteredMessages.map((msg) => (
@@ -433,10 +507,13 @@ export default function MailCenter() {
                   )}
                 >
                   <div className="flex justify-between items-center">
-                    <p className={cn("text-[10px] md:text-xs font-black uppercase truncate flex-1", !msg.isRead ? "text-primary" : "text-muted-foreground")}>
-                      {activeFolder === 'SENT' ? msg.to.join(', ') : (msg.from.name || msg.from.email)}
-                    </p>
-                    <span className="text-[10px] font-bold text-muted-foreground ml-4">
+                    <div className="flex items-center gap-2 truncate flex-1">
+                      {msg.hasAttachments && <Paperclip className="w-3 h-3 text-muted-foreground shrink-0" />}
+                      <p className={cn("text-[10px] md:text-xs font-black uppercase truncate", !msg.isRead ? "text-primary" : "text-muted-foreground")}>
+                        {activeFolder === 'SENT' ? msg.to.join(', ') : (msg.from.name || msg.from.email)}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold text-muted-foreground ml-4 shrink-0">
                       {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
                     </span>
                   </div>
@@ -643,6 +720,96 @@ export default function MailCenter() {
           </Card>
         </div>
       )}
+
+      {/* Advanced Search Dialog */}
+      <Dialog open={isSearchDialogOpen} onOpenChange={setIsSearchDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+               <Filter className="w-8 h-8 text-primary" />
+            </div>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Advanced Mesh Search</DialogTitle>
+            <DialogDescription className="text-center font-medium">Orchestrate complex registry queries across the communication mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Sender</label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Email or Name" className="pl-12" value={searchFilters.sender} onChange={e => setSearchFilters({...searchFilters, sender: e.target.value})} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Recipient</label>
+                <div className="relative">
+                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Recipient email" className="pl-12" value={searchFilters.recipient} onChange={e => setSearchFilters({...searchFilters, recipient: e.target.value})} />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Narrative</label>
+              <Input placeholder="Search subject lines..." value={searchFilters.subject} onChange={e => setSearchFilters({...searchFilters, subject: e.target.value})} />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Keywords (Body)</label>
+              <Input placeholder="Search message content..." value={searchFilters.keywords} onChange={e => setSearchFilters({...searchFilters, keywords: e.target.value})} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Date</label>
+                <div className="relative">
+                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input type="date" className="pl-12" value={searchFilters.dateStart} onChange={e => setSearchFilters({...searchFilters, dateStart: e.target.value})} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">End Date</label>
+                <div className="relative">
+                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input type="date" className="pl-12" value={searchFilters.dateEnd} onChange={e => setSearchFilters({...searchFilters, dateEnd: e.target.value})} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/10">
+               <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Read Status</label>
+                  <Select value={searchFilters.status} onValueChange={(v: any) => setSearchFilters({...searchFilters, status: v})}>
+                    <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                      <SelectItem value="READ">READ ONLY</SelectItem>
+                      <SelectItem value="UNREAD">UNREAD ONLY</SelectItem>
+                    </SelectContent>
+                  </Select>
+               </div>
+               <div className="flex items-center gap-3 pt-6 px-2">
+                  <Checkbox 
+                    id="has-attachment" 
+                    checked={searchFilters.hasAttachment} 
+                    onCheckedChange={(c) => setSearchFilters({...searchFilters, hasAttachment: c === true})} 
+                  />
+                  <Label htmlFor="has-attachment" className="text-[10px] font-black uppercase tracking-widest cursor-pointer">Has Attachments Only</Label>
+               </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+            <Button variant="ghost" onClick={clearFilters} className="rounded-xl gap-2 h-12 px-6 border-border/50 text-muted-foreground">
+               <RotateCcw className="w-4 h-4" /> Reset Filters
+            </Button>
+            <Button onClick={() => setIsSearchDialogOpen(false)} className="px-12 shadow-2xl h-12 rounded-xl font-black uppercase text-[10px] tracking-widest">
+              Stabilize Search
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

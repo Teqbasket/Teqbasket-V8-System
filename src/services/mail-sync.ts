@@ -1,6 +1,4 @@
 import 'server-only';
-import { ImapFlow } from 'imapflow';
-import { simpleParser } from 'mailparser';
 import { adminDb } from '@/core/firebase/admin';
 import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
@@ -11,14 +9,15 @@ import type { EmailFolder } from '@/types/domain';
  * APN Mail Synchronization Service
  * 
  * Orchestrates clinical IMAP handshakes to ingest real email dispatches.
- * Features:
- * - Decrypted credential resolution
- * - MIME parsing (Body/Headers)
- * - Idempotent registry stabilization (Message-ID mapping)
- * - Move to folder synchronization
+ * Utilizes dynamic imports for Node-only modules to satisfy Next.js 15 bundler constraints.
  */
 
 export async function synchronizeMailbox(mailboxId: string, limitCount: number = 20) {
+  // --- DYNAMIC MODULE HANDSHAKE ---
+  // We utilize dynamic imports to ensure Node.js built-ins (net, tls) are only resolved on the server.
+  const { ImapFlow } = await import('imapflow');
+  const { simpleParser } = await import('mailparser');
+
   const mailboxDoc = await adminDb.collection('mail_accounts').doc(mailboxId).get();
   
   if (!mailboxDoc.exists) {
@@ -144,6 +143,8 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
  * Moves a message on the actual IMAP server.
  */
 export async function moveEmailToServerFolder(mailboxId: string, messageUid: number, targetFolder: EmailFolder) {
+  const { ImapFlow } = await import('imapflow');
+  
   const mailboxDoc = await adminDb.collection('mail_accounts').doc(mailboxId).get();
   if (!mailboxDoc.exists) throw new Error('Mailbox not found');
   const mailbox = mailboxDoc.data()!;
@@ -177,7 +178,6 @@ export async function moveEmailToServerFolder(mailboxId: string, messageUid: num
     const targetPath = folderMapping[targetFolder] || targetFolder;
 
     // We assume the message is being moved FROM Inbox for this implementation
-    // A robust system would track the current folder on the message object
     const lock = await client.getMailboxLock('INBOX');
     try {
       await client.messageMove(messageUid.toString(), targetPath, { uid: true });
