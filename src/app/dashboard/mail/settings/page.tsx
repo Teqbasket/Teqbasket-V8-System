@@ -24,7 +24,8 @@ import {
   Zap,
   TriangleAlert,
   Terminal,
-  Activity
+  Activity,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ import { useToast } from '@/hooks/use-toast';
 import { stabilizeMailAccount, getAuthorizedMailboxes, testMailConnectionAction } from '@/app/actions/mail-settings';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { ALL_APN_ROLES } from '@/core/security/permissions';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function MailSettingsPage() {
   const { user } = useUser();
@@ -59,7 +62,8 @@ export default function MailSettingsPage() {
     encryption: 'TLS' as 'TLS' | 'SSL' | 'NONE',
     imapHost: '',
     imapPort: '993',
-    imapPassword: ''
+    imapPassword: '',
+    authorizedRoles: [] as string[]
   });
 
   const loadAll = async () => {
@@ -97,7 +101,8 @@ export default function MailSettingsPage() {
           encryption: active.encryption || 'TLS',
           imapHost: active.imapHost || '',
           imapPort: active.imapPort?.toString() || '993',
-          imapPassword: active.imapPassword || ''
+          imapPassword: active.imapPassword || '',
+          authorizedRoles: active.authorizedRoles || []
         });
       }
     }
@@ -151,8 +156,15 @@ export default function MailSettingsPage() {
       encryption: 'TLS',
       imapHost: '',
       imapPort: '993',
-      imapPassword: ''
+      imapPassword: '',
+      authorizedRoles: []
     });
+  };
+
+  const toggleRole = (role: string) => {
+    const current = form.authorizedRoles || [];
+    const updated = current.includes(role) ? current.filter(r => r !== role) : [...current, role];
+    setForm({...form, authorizedRoles: updated});
   };
 
   if (loading && mailboxes.length === 0) {
@@ -315,6 +327,36 @@ export default function MailSettingsPage() {
             </CardContent>
           </Card>
 
+          {/* Access Mesh Management */}
+          <Card className="border-none glass-card p-8">
+            <CardHeader className="p-0 mb-8 flex flex-row items-center gap-4">
+               <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center border border-accent/20">
+                  <ShieldCheck className="w-6 h-6 text-accent" />
+               </div>
+               <div>
+                  <CardTitle className="text-xl font-black tracking-tight uppercase">Access Mesh Protocol</CardTitle>
+                  <CardDescription className="font-medium">Define which identity roles can resolve this communication node.</CardDescription>
+               </div>
+            </CardHeader>
+            <CardContent className="p-0 space-y-6">
+               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {ALL_APN_ROLES.map(role => (
+                    <div 
+                      key={role} 
+                      onClick={() => toggleRole(role)}
+                      className={cn(
+                        "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
+                        form.authorizedRoles?.includes(role) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20"
+                      )}
+                    >
+                      <Checkbox checked={form.authorizedRoles?.includes(role)} onCheckedChange={() => toggleRole(role)} />
+                      <span className="text-[9px] font-black uppercase tracking-widest">{role.replace('_', ' ')}</span>
+                    </div>
+                  ))}
+               </div>
+            </CardContent>
+          </Card>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* SMTP Mesh */}
             <Card className="border-none glass-card p-8 flex flex-col h-full">
@@ -443,10 +485,11 @@ export default function MailSettingsPage() {
             </div>
             <div>
                <p className="font-bold text-sm">Clinical Encryption Protocol</p>
-               <p className="text-xs text-muted-foreground font-medium">This interface utilizes AES-256-GCM for server-side secret management. Credentials are never exposed to the client DOM.</p>
+               <p className="text-xs text-muted-foreground font-medium">This interface utilizes AES-256-GCM for server-side secret management. Access rights are determined by role and explicit UID mapping.</p>
             </div>
          </div>
       </div>
     </div>
   );
 }
+

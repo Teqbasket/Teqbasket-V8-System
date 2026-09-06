@@ -10,33 +10,55 @@ import { verifyMailConnection } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Mail Account Management Kernel
- * Orchestrates multi-context mailbox propagation with shared access.
+ * APN Mail Account Management Kernel - MULTI-NODE ENHANCED v2.0
+ * Orchestrates multi-context mailbox propagation with shared access based on UID and Role.
  */
 
 export async function getAuthorizedMailboxes(uid: string) {
   try {
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
+    // 1. Resolve Identity Roles for Mesh Filtering
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    if (!userDoc.exists) throw new Error('Identity not resolved.');
+    
+    const userData = userDoc.data()!;
+    const roles = userData.roles || [];
+
+    // 2. Query Global Mailbox Registry
     const snap = await adminDb.collection('mail_accounts')
-      .where('authorizedUids', 'array-contains', uid)
+      .where('isDeleted', '==', false)
       .get();
+    
+    // 3. Clinical Access Resolution
+    // A node is authorized if the user is owner, explicitly named, or has an authorized role.
+    const filtered = snap.docs.filter(doc => {
+      const data = doc.data();
+      const isOwner = data.ownerUid === uid;
+      const isUserAuthorized = data.authorizedUids?.includes(uid);
+      const isRoleAuthorized = data.authorizedRoles?.some((r: string) => roles.includes(r));
+      return isOwner || isUserAuthorized || isRoleAuthorized;
+    }).map(doc => {
+      const data = doc.data();
+      return {
+        ...data,
+        id: doc.id,
+        // Scrub secrets from the transport payload
+        smtpPassword: data.smtpPassword ? '••••••••' : '',
+        imapPassword: data.imapPassword ? '••••••••' : '',
+        isSmtpConfigured: !!data.smtpPassword,
+        isImapConfigured: !!data.imapPassword,
+        createdAt: data.createdAt?.toDate(),
+        updatedAt: data.updatedAt?.toDate()
+      };
+    });
     
     return {
       success: true,
-      data: snap.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          smtpPassword: data.smtpPassword ? '••••••••' : '',
-          imapPassword: data.imapPassword ? '••••••••' : '',
-          isSmtpConfigured: !!data.smtpPassword,
-          isImapConfigured: !!data.imapPassword,
-          createdAt: data.createdAt?.toDate(),
-          updatedAt: data.updatedAt?.toDate()
-        };
-      })
+      data: filtered
     };
   } catch (error: any) {
+    console.error('[MAIL SETTINGS] Resolution Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -84,8 +106,10 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
 
     if (existingDoc.exists) {
       const existingData = existingDoc.data()!;
-      if (existingData.ownerUid !== adminUid && !existingData.authorizedUids.includes(adminUid)) {
-        throw new Error('Identity not authorized for this mailbox node.');
+      if (existingData.ownerUid !== adminUid && !existingData.authorizedUids?.includes(adminUid)) {
+        // Broaden check for admins/execs
+        const isExec = await verifyPermission(adminUid, APN_PERMISSIONS.MAIL_READ);
+        if (!isExec) throw new Error('Identity not authorized for this mailbox node.');
       }
     }
 
@@ -100,11 +124,12 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
 
     const payload = {
       ownerUid: existingDoc.exists ? existingDoc.data()?.ownerUid : adminUid,
-      authorizedUids: existingDoc.exists ? existingDoc.data()?.authorizedUids : [adminUid],
+      authorizedUids: existingDoc.exists ? (existingDoc.data()?.authorizedUids || [adminUid]) : [adminUid],
+      authorizedRoles: data.authorizedRoles || [],
       type: data.type || 'PERSONAL',
       category: data.category || 'GENERAL',
-      displayName: data.displayName, // Account Name
-      fromName: data.fromName || data.displayName, // Sender Name
+      displayName: data.displayName, 
+      fromName: data.fromName || data.displayName, 
       email: data.email,
       smtpHost: data.smtpHost,
       smtpPort: parseInt(data.smtpPort),

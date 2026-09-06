@@ -34,7 +34,11 @@ import {
   FileSearch,
   Zap,
   CreditCard,
-  Menu
+  Menu,
+  ChevronDown,
+  Mailbox,
+  Globe,
+  Settings2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -60,10 +64,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { db } from '@/core/firebase/client';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, where } from 'firebase/firestore';
 import { generateAPNId } from '@/lib/id-generator';
 import type { EmailMessage, EmailFolder } from '@/types/domain';
 
@@ -86,6 +91,10 @@ export default function MailCenter() {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSending, setIsSending] = useState(false);
   
+  const [mailboxes, setMailboxes] = useState<any[]>([]);
+  const [activeMailboxId, setActiveMailboxId] = useState<string | null>(null);
+  const [loadingMailboxes, setLoadingMailboxes] = useState(true);
+  
   const [composeForm, setComposeForm] = useState({
     to: '', cc: '', bcc: '', subject: '', body: '',
     showCC: false, showBCC: false
@@ -93,7 +102,28 @@ export default function MailCenter() {
 
   const [linkedNode, setLinkedNode] = useState<{ type: string; id: string }>({ type: 'NONE', id: '' });
 
-  const { data: messages, loading } = useQueryMesh<EmailMessage>('emails');
+  // Load Authorized Mailboxes Handshake
+  useEffect(() => {
+    async function load() {
+      if (!user) return;
+      setLoadingMailboxes(true);
+      const res = await getAuthorizedMailboxes(user.uid);
+      if (res.success && res.data) {
+        setMailboxes(res.data);
+        if (res.data.length > 0) setActiveMailboxId(res.data[0].id);
+      }
+      setLoadingMailboxes(false);
+    }
+    load();
+  }, [user]);
+
+  // Registry Constraints: Multi-mailbox isolation mesh
+  const mailConstraints = useMemo(() => {
+    if (!activeMailboxId) return [where('isDeleted', '==', true)];
+    return [where('mailboxId', '==', activeMailboxId)];
+  }, [activeMailboxId]);
+
+  const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 200, !!activeMailboxId);
   const { data: clients } = useQueryMesh<any>('clients');
   const { data: projects } = useQueryMesh<any>('projects');
   const { data: invoices } = useQueryMesh<any>('invoices');
@@ -111,6 +141,7 @@ export default function MailCenter() {
     return list;
   }, [messages, activeFolder, searchQuery]);
 
+  const activeMailbox = mailboxes.find(m => m.id === activeMailboxId);
   const selectedEmail = useMemo(() => 
     messages.find(m => m.id === selectedEmailId), 
     [messages, selectedEmailId]
@@ -140,15 +171,18 @@ export default function MailCenter() {
   };
 
   const handleSend = async () => {
-    if (!user) return;
+    if (!user || !activeMailboxId) return;
     setIsSending(true);
     try {
       const serial = Math.floor(Math.random() * 1000000);
       const displayId = generateAPNId('DOC', serial);
       
       const payload: any = {
-        mailboxId: user.uid,
-        from: { email: user.email!, name: user.displayName || 'Officer' },
+        mailboxId: activeMailboxId,
+        from: { 
+          email: activeMailbox?.email || user.email!, 
+          name: activeMailbox?.fromName || activeMailbox?.displayName || user.displayName || 'Officer' 
+        },
         to: composeForm.to.split(',').map(e => e.trim()),
         cc: composeForm.cc ? composeForm.cc.split(',').map(e => e.trim()) : [],
         bcc: composeForm.bcc ? composeForm.bcc.split(',').map(e => e.trim()) : [],
@@ -177,19 +211,70 @@ export default function MailCenter() {
     }
   };
 
+  if (loadingMailboxes) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 gap-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Orchestrating Mail Mesh...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
       
-      {/* Sidebar Navigation: Hidden on mobile when viewing email or folder list */}
+      {/* Sidebar Navigation */}
       <Card className={cn(
-        "w-64 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
+        "w-72 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
         selectedEmailId ? "hidden xl:flex" : "hidden md:flex"
       )}>
-        <div className="p-4 md:p-6">
-          <Button onClick={() => handleCompose()} className="w-full h-12 md:h-14 rounded-2xl gap-3 text-sm font-black uppercase tracking-widest shadow-2xl">
-            <Plus className="w-5 h-5" /> Compose
+        {/* Mailbox Switcher Node */}
+        <div className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
+           <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                 <button className="w-full flex items-center justify-between p-3 rounded-2xl bg-background border border-border/50 hover:border-primary/40 transition-all group">
+                    <div className="flex items-center gap-3 min-w-0">
+                       <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 shrink-0">
+                          <Mailbox className="w-5 h-5 text-primary" />
+                       </div>
+                       <div className="min-w-0 text-left">
+                          <p className="text-xs font-black uppercase tracking-tight truncate">{activeMailbox?.displayName || 'Select Node'}</p>
+                          <p className="text-[9px] font-medium text-muted-foreground truncate">{activeMailbox?.email}</p>
+                       </div>
+                    </div>
+                    <ChevronDown className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity ml-2 shrink-0" />
+                 </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-64 glass-card p-2 rounded-2xl" align="start">
+                 <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2 opacity-60">Identity Contexts</DropdownMenuLabel>
+                 <DropdownMenuSeparator className="bg-border/30" />
+                 {mailboxes.map(m => (
+                   <DropdownMenuItem 
+                    key={m.id} 
+                    onClick={() => { setActiveMailboxId(m.id); setSelectedEmailId(null); }}
+                    className={cn("rounded-xl px-4 py-2 font-bold gap-3", activeMailboxId === m.id ? "bg-primary/10 text-primary" : "")}
+                   >
+                      <Globe className="w-4 h-4" /> 
+                      <div className="flex flex-col">
+                        <span className="text-xs">{m.displayName}</span>
+                        <span className="text-[8px] opacity-60 font-black">{m.email}</span>
+                      </div>
+                   </DropdownMenuItem>
+                 ))}
+                 <DropdownMenuSeparator className="bg-border/30" />
+                 <Link href="/dashboard/mail/settings">
+                   <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-primary">
+                      <Settings2 className="w-4 h-4" /> Manage Nodes
+                   </DropdownMenuItem>
+                 </Link>
+              </DropdownMenuContent>
+           </DropdownMenu>
+
+           <Button onClick={() => handleCompose()} className="w-full h-12 rounded-2xl gap-3 text-xs font-black uppercase tracking-widest shadow-2xl mt-4 bg-primary text-white">
+            <Plus className="w-4 h-4" /> Compose Dispatch
           </Button>
         </div>
+
         <CardContent className="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
           {FOLDERS.map((folder) => (
             <button
@@ -204,7 +289,7 @@ export default function MailCenter() {
                 <folder.icon className={cn("w-5 h-5", activeFolder === folder.id ? "" : "text-muted-foreground group-hover:text-primary")} />
                 <span className="text-sm font-bold">{folder.label}</span>
               </div>
-              {folder.id === 'INBOX' && (
+              {folder.id === 'INBOX' && activeMailboxId && (
                 <Badge variant="secondary" className={cn("rounded-full px-2 py-0.5 text-[10px]", activeFolder === folder.id ? "bg-white/20 text-white" : "")}>
                   {messages.filter(m => m.folder === 'INBOX' && !m.isRead).length}
                 </Badge>
@@ -238,7 +323,7 @@ export default function MailCenter() {
           </div>
         </CardHeader>
         <CardContent className="flex-1 p-0 overflow-y-auto custom-scrollbar">
-          {loading ? (
+          {messagesLoading ? (
             <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : filteredMessages.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 text-center space-y-4 opacity-40">
@@ -306,9 +391,9 @@ export default function MailCenter() {
                     <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48 glass-card p-2 rounded-2xl">
-                    <DropdownMenuItem onClick={() => handleCompose('reply-all', selectedEmail)} className="rounded-xl gap-3 font-bold"><ReplyAll className="w-4 h-4" /> Reply All</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleCompose('forward', selectedEmail)} className="rounded-xl gap-3 font-bold"><Forward className="w-4 h-4" /> Forward</DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-destructive focus:text-destructive"><Trash2 className="w-4 h-4" /> Delete</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleCompose('reply-all', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><ReplyAll className="w-4 h-4" /> Reply All</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleCompose('forward', selectedEmail)} className="rounded-xl gap-3 font-bold text-xs"><Forward className="w-4 h-4" /> Forward</DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive focus:text-destructive"><Trash2 className="w-4 h-4" /> Delete</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -363,17 +448,20 @@ export default function MailCenter() {
         )}
       </Card>
 
-      {/* Compose Overlay: Fullscreen on mobile, anchored on desktop */}
+      {/* Compose Overlay */}
       {isComposeOpen && (
         <div className={cn(
           "fixed z-[150] transition-all duration-500 flex flex-col bg-background lg:bg-transparent",
-          isMaximized || window.innerWidth < 1024 ? "inset-0 md:inset-6 lg:inset-12" : "bottom-0 right-12 w-[600px] h-[750px]"
+          isMaximized || typeof window !== 'undefined' && window.innerWidth < 1024 ? "inset-0 md:inset-6 lg:inset-12" : "bottom-0 right-12 w-[600px] h-[750px]"
         )}>
           <Card className="flex-1 border-none shadow-2xl lg:rounded-t-[2.5rem] flex flex-col overflow-hidden glass-card">
             <header className="p-4 md:p-6 bg-primary text-primary-foreground flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <AtSign className="w-5 h-5" />
-                <h3 className="font-black text-sm uppercase tracking-widest">New Dispatch</h3>
+                <div className="flex flex-col">
+                  <h3 className="font-black text-[10px] uppercase tracking-widest">New Dispatch</h3>
+                  <p className="text-[8px] font-bold opacity-60 uppercase">From: {activeMailbox?.email}</p>
+                </div>
               </div>
               <div className="flex items-center gap-1">
                 <Button variant="ghost" size="icon" onClick={() => setIsMaximized(!isMaximized)} className="text-white hover:bg-white/20 h-8 w-8 rounded-lg hidden lg:flex">
@@ -407,14 +495,14 @@ export default function MailCenter() {
               </div>
 
               <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5 flex items-center justify-between shrink-0">
-                <Button onClick={handleSend} disabled={isSending} className="h-12 px-8 rounded-2xl gap-3 shadow-xl">
+                <Button onClick={handleSend} disabled={isSending || !activeMailboxId} className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
                   {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                   <span className="hidden sm:inline">Propagate Dispatch</span>
                   <span className="sm:hidden">Send</span>
                 </Button>
                 <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12"><RotateCcw className="w-5 h-5" /></Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12"><Paperclip className="w-5 h-5" /></Button>
+                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><RotateCcw className="w-5 h-5" /></Button>
+                  <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><Paperclip className="w-5 h-5" /></Button>
                 </div>
               </footer>
             </CardContent>
@@ -424,3 +512,4 @@ export default function MailCenter() {
     </div>
   );
 }
+
