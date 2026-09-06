@@ -80,9 +80,10 @@ import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/sh
 import { CMS_REGISTRY } from '@/lib/cms-registry';
 
 /**
- * APN Dashboard Root Shell
+ * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.6
+ * 
  * Orchestrates technical discovery interfaces for verified identity nodes.
- * Hardened for theme-aware mobile drawers and consistent typography.
+ * FIX: Accordion headings now strictly toggle expansion without navigation.
  */
 
 interface NavItem {
@@ -115,38 +116,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
   const isClient = profile?.roles?.includes('CLIENT');
 
-  useEffect(() => {
-    setMobileOpen(false);
-    setShowMobileSearch(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-  }, [mobileOpen]);
-
-  const toggleGroup = (label: string) => {
-    setExpandedGroups(prev => 
-      prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
-    );
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    
-    setIsSearching(true);
-    router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    
-    setTimeout(() => {
-      setIsSearching(false);
-      setShowMobileSearch(false);
-    }, 800);
-  };
-
+  // --- REGISTRY DEFINITION ---
   const navGroups: NavGroup[] = [
     {
       label: "Operations",
@@ -230,6 +200,66 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     }
   ];
 
+  // --- ORCHESTRATION SENTINELS ---
+
+  // Auto-expand group containing active sub-item
+  useEffect(() => {
+    const currentUrl = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '');
+    const groupsToExpand: string[] = [];
+    
+    navGroups.forEach(group => {
+      group.items.forEach(item => {
+        if (item.subItems?.some(sub => currentUrl.includes(sub.href))) {
+          groupsToExpand.push(item.label);
+        }
+      });
+    });
+
+    if (groupsToExpand.length > 0) {
+      setExpandedGroups(prev => {
+        const next = [...prev];
+        groupsToExpand.forEach(label => {
+          if (!next.includes(label)) next.push(label);
+        });
+        return next;
+      });
+    }
+  }, [pathname, searchParams]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setShowMobileSearch(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [mobileOpen]);
+
+  const toggleGroup = (e: React.MouseEvent, label: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setExpandedGroups(prev => 
+      prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
+    );
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    
+    setIsSearching(true);
+    router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    
+    setTimeout(() => {
+      setIsSearching(false);
+      setShowMobileSearch(false);
+    }, 800);
+  };
+
   const NavContent = () => (
     <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
@@ -259,7 +289,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 </h4>
               )}
               {visibleItems.map((item) => {
-                const isActive = pathname === item.href || (item.subItems?.some(s => pathname + '?' + searchParams.toString() === s.href) || false);
+                const currentUrl = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '');
+                const isActive = pathname === item.href || (item.subItems?.some(s => currentUrl.includes(s.href)) || false);
                 const isExpanded = expandedGroups.includes(item.label);
                 const hasSubItems = item.subItems && item.subItems.length > 0;
 
@@ -267,9 +298,10 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                   <div key={item.label} className="space-y-1">
                     {hasSubItems ? (
                       <button 
-                        onClick={() => toggleGroup(item.label)}
+                        type="button"
+                        onClick={(e) => toggleGroup(e, item.label)}
                         className={cn(
-                          "w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-300 group relative",
+                          "w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-300 group relative outline-none",
                           isActive && !isExpanded ? "bg-primary/5 text-primary" : "hover:bg-primary/5 text-foreground hover:text-primary"
                         )}
                       >
@@ -302,7 +334,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     {hasSubItems && isExpanded && (!collapsed || mobileOpen) && (
                       <div className="pl-4 space-y-1 mt-1 animate-in slide-in-from-top-2 duration-300">
                         {item.subItems?.map(sub => {
-                          const isSubActive = (pathname + '?' + searchParams.toString()).includes(sub.href);
+                          const isSubActive = currentUrl.includes(sub.href);
                           return (
                             <Link 
                               key={sub.label}
@@ -330,6 +362,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <div className="p-4 border-t border-border/30 space-y-3 shrink-0 bg-background/50 backdrop-blur-md">
         {(!collapsed || mobileOpen) && <ThemeToggle />}
         <button 
+          type="button"
           onClick={() => setCollapsed(!collapsed)}
           className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-primary/5 transition-all group"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
