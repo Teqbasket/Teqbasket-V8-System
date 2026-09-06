@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -24,10 +25,22 @@ service cloud.firestore {
       return isStaff() && (getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN']));
     }
 
+    function isExecutive() {
+      return isStaff() && (getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO']));
+    }
+
     function canManageCMS() {
       return isStaff() && (
         getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
       );
+    }
+
+    // --- ACCESS CONTROL MESH (MEDIA) ---
+    function hasAccessToMedia(resourceData) {
+      return isExecutive() || 
+             resourceData.ownerId == request.auth.uid || 
+             request.auth.uid in resourceData.sharedWithUids ||
+             (isStaff() && getStaffData().roles.hasAny(resourceData.sharedWithRoles));
     }
 
     // --- GLOBAL DENY BY DEFAULT ---
@@ -72,12 +85,10 @@ service cloud.firestore {
     }
 
     match /tasks/{taskId} {
-      // Logic: Staff see all; Clients see tasks linked to their ID. 
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
 
       match /comments/{commentId} {
-        // Comments inherit access from parent task
         allow read: if isStaff() || (resource.data.isInternal == false && get(/databases/$(database)/documents/tasks/$(taskId)).data.clientId == request.auth.uid);
         allow write: if isStaff() || (isOwner(request.resource.data.authorUid) && request.resource.data.isInternal == false);
       }
@@ -134,6 +145,18 @@ service cloud.firestore {
       }
     }
 
+    match /media/{id=**} {
+      allow read: if hasAccessToMedia(resource.data);
+      allow create: if isStaff();
+      allow update, delete: if isExecutive() || resource.data.ownerId == request.auth.uid;
+    }
+
+    match /folders/{id=**} {
+      allow read: if hasAccessToMedia(resource.data);
+      allow create: if isStaff();
+      allow update, delete: if isExecutive() || resource.data.ownerId == request.auth.uid;
+    }
+
     match /services/{id=**} {
       allow read: if true; 
       allow write: if canManageCMS();
@@ -142,11 +165,6 @@ service cloud.firestore {
     match /packages/{id=**} {
       allow read: if true; 
       allow write: if canManageCMS();
-    }
-
-    match /media/{id=**} {
-      allow read: if true;
-      allow write: if isStaff();
     }
 
     match /reviews/{id=**} {

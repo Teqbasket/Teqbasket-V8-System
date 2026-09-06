@@ -1,3 +1,4 @@
+
 'use client';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -58,6 +59,9 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       provider: storageNode.type,
       storageAccountId: storageNode.id,
       uploadedBy: uid,
+      ownerId: uid,
+      sharedWithUids: [],
+      sharedWithRoles: [],
       folderId,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -100,7 +104,7 @@ export async function stabilizeFolder(name: string, parentId: string | null = nu
       }
     }
 
-    const payload = {
+    const payload: any = {
       name,
       parentId,
       path,
@@ -111,10 +115,13 @@ export async function stabilizeFolder(name: string, parentId: string | null = nu
     if (!existingId) {
       const serial = Math.floor(Math.random() * 1000000);
       const displayId = generateAPNId('DOC', serial);
-      (payload as any).id = id;
-      (payload as any).displayId = displayId;
-      (payload as any).createdAt = timestamp;
-      (payload as any).itemCount = 0;
+      payload.id = id;
+      payload.displayId = displayId;
+      payload.createdAt = timestamp;
+      payload.itemCount = 0;
+      payload.ownerId = uid;
+      payload.sharedWithUids = [];
+      payload.sharedWithRoles = [];
       await folderRef.set(payload);
     } else {
       await folderRef.update(payload);
@@ -150,9 +157,6 @@ export async function moveAssetNode(assetId: string, targetFolderId: string | nu
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // If it's a folder, we'd theoretically need to update all child paths (Recursive mission)
-    // For this prototype, we update the immediate link.
-
     await logAuditEvent({
       actorUid: uid,
       actorEmail: 'media-admin',
@@ -169,19 +173,96 @@ export async function moveAssetNode(assetId: string, targetFolderId: string | nu
   }
 }
 
+export async function shareAssetNode(
+  assetId: string, 
+  type: 'FILE' | 'FOLDER', 
+  shareConfig: { uid?: string; role?: string }
+) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const collection = type === 'FILE' ? 'media' : 'folders';
+    const ref = adminDb.collection(collection).doc(assetId);
+    const doc = await ref.get();
+    
+    if (!doc.exists) throw new Error('Target node not found');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const updateData: any = { updatedAt: timestamp };
+
+    if (shareConfig.uid) {
+      updateData.sharedWithUids = admin.firestore.FieldValue.arrayUnion(shareConfig.uid);
+    } else if (shareConfig.role) {
+      updateData.sharedWithRoles = admin.firestore.FieldValue.arrayUnion(shareConfig.role);
+    }
+
+    await ref.update(updateData);
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'security-admin',
+      action: 'ASSET_SHARE_GRANT',
+      resource: collection,
+      resourceId: assetId,
+      status: 'success',
+      metadata: { type, ...shareConfig }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function revokeAssetAccess(
+  assetId: string, 
+  type: 'FILE' | 'FOLDER', 
+  revokeConfig: { uid?: string; role?: string }
+) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const collection = type === 'FILE' ? 'media' : 'folders';
+    const ref = adminDb.collection(collection).doc(assetId);
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const updateData: any = { updatedAt: timestamp };
+
+    if (revokeConfig.uid) {
+      updateData.sharedWithUids = admin.firestore.FieldValue.arrayRemove(revokeConfig.uid);
+    } else if (revokeConfig.role) {
+      updateData.sharedWithRoles = admin.firestore.FieldValue.arrayRemove(revokeConfig.role);
+    }
+
+    await ref.update(updateData);
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'security-admin',
+      action: 'ASSET_SHARE_REVOKE',
+      resource: collection,
+      resourceId: assetId,
+      status: 'success',
+      metadata: { type, ...revokeConfig }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function purgeFolder(folderId: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    // Soft delete the folder
     await adminDb.collection('folders').doc(folderId).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // We'd also mark all children as deleted in a production recursive mission.
-    
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };

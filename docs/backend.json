@@ -23,6 +23,7 @@
     "CMS": {
       "managed_content": { "description": "Unified registry for all dynamic content nodes including systems, services, industries, and course categories.", "schema": "ManagedContentNode" },
       "media": { "description": "Managed asset library for CMS and operational nodes.", "schema": "MediaSchema" },
+      "folders": { "description": "Hierarchical directory structure for the media hub.", "schema": "MediaFolderSchema" },
       "newsletter_contacts": { "description": "Segmented mailing list nodes.", "schema": "NewsletterContactSchema" },
       "newsletter_suppressions": { "description": "Compliant suppression ledger for unsubscribes and bounces." },
       "newsletterTemplates": { "description": "High-fidelity HTML blueprints for audience propagation.", "schema": "NewsletterTemplateSchema" },
@@ -67,6 +68,24 @@
         "bucket": { "type": "string" },
         "baseUrl": { "type": "string" },
         "isActive": { "type": "boolean" }
+      }
+    },
+    "MediaSchema": {
+      "properties": {
+        "fileName": { "type": "string" },
+        "url": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "sharedWithUids": { "type": "array", "items": { "type": "string" } },
+        "sharedWithRoles": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "MediaFolderSchema": {
+      "properties": {
+        "name": { "type": "string" },
+        "parentId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "sharedWithUids": { "type": "array", "items": { "type": "string" } },
+        "sharedWithRoles": { "type": "array", "items": { "type": "string" } }
       }
     }
   }
