@@ -71,7 +71,8 @@ import {
   ShieldCheck,
   Clock,
   Info,
-  Users
+  Users,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -173,6 +174,8 @@ function CMSArchitectContent() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -207,8 +210,7 @@ function CMSArchitectContent() {
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: layoutTemplates } = useQueryMesh<ManagedContentNode>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE'), where('status', '==', 'published')]);
-  const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')]);
-
+  
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
     'projects', 
     [where('status', '==', 'PUBLISHED')],
@@ -256,6 +258,8 @@ function CMSArchitectContent() {
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     setUploadProgress(0);
+    setUploadError(null);
+    setLastFile(null);
     const category = activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory;
     
     if (node) {
@@ -317,17 +321,14 @@ function CMSArchitectContent() {
     });
   };
 
-  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-
-    if (file.size > MAX_FILE_SIZE) {
-      toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Technical asset exceeds 10MB ceiling.' });
-      return;
-    }
-
+  const performUpload = async (file: File) => {
+    setUploadError(null);
     setIsProcessing('upload');
-    setUploadProgress(0.1); 
+    setUploadProgress(1); // Start immediately
+
+    // 1. Immediate Local Preview Node
+    const localUrl = URL.createObjectURL(file);
+    setForm(prev => ({ ...prev, image: localUrl }));
     
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
@@ -341,30 +342,54 @@ function CMSArchitectContent() {
       uploadTask.on('state_changed', 
         (snapshot) => {
           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 0.1));
+          setUploadProgress(Math.max(progress, 1));
         },
         (error) => {
-          toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
+          setUploadError(error.message);
           setIsProcessing(null);
           setUploadProgress(0);
+          toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({ ...prev, image: url }));
           setIsProcessing(null);
           setUploadProgress(0);
+          setUploadError(null);
           toast({ title: "Asset Synchronized" });
+          
+          // Cleanup local blob
+          URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
-      toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
+      setUploadError(err.message);
       setIsProcessing(null);
       setUploadProgress(0);
+      toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
     }
+  };
+
+  const handleAssetUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > MAX_FILE_SIZE) {
+      toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Technical asset exceeds 10MB ceiling.' });
+      return;
+    }
+
+    setLastFile(file);
+    performUpload(file);
   };
 
   const handleSaveNode = async () => {
     if (!user) return;
+
+    if (isProcessing === 'upload') {
+       toast({ variant: 'warning', title: 'Upload in Progress', description: 'Please wait for technical assets to stabilize.' });
+       return;
+    }
 
     if (form.category === 'PACKAGES' || form.category === 'EXPENSE_ITEM') {
       if (form.metadata.basePrice && isNaN(parseFloat(form.metadata.basePrice))) {
@@ -502,14 +527,29 @@ function CMSArchitectContent() {
                  <div className="relative group shrink-0">
                     <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
                        {form.image ? <Image src={form.image} alt="" width={64} height={64} className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                       {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</div>}
+                       {isProcessing === 'upload' && (
+                         <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                           <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                           <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
+                         </div>
+                       )}
+                       {uploadError && (
+                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                             <ShieldAlert className="w-6 h-6 text-destructive" />
+                          </div>
+                       )}
                     </div>
-                    <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                    {uploadError ? (
+                       <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><RotateCcw className="w-4 h-4" /></button>
+                    ) : (
+                       <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                    )}
                     <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
                  </div>
                  <div className="flex-1 space-y-2">
                     <p className="text-sm font-black uppercase tracking-tight">Technical Asset Propagation</p>
                     <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Select the primary visual node for the system. Optimized to WebP on upload.</p>
+                    {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                  </div>
               </div>
            </div>
@@ -583,14 +623,29 @@ function CMSArchitectContent() {
                 <div className="relative group shrink-0">
                    <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
                       {form.image ? <Image src={form.image} alt="" width={64} height={64} className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                      {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</div>}
+                      {isProcessing === 'upload' && (
+                        <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                           <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                           <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
+                        </div>
+                      )}
+                      {uploadError && (
+                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                             <ShieldAlert className="w-6 h-6 text-destructive" />
+                          </div>
+                      )}
                    </div>
-                   <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                   {uploadError ? (
+                      <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><RotateCcw className="w-4 h-4" /></button>
+                   ) : (
+                      <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                   )}
                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
                 </div>
                 <div className="flex-1 space-y-2">
-                   <p className="text-sm font-black uppercase tracking-tight">Identity Asset</p>
+                   <p className="text-sm font-black">Identity Asset</p>
                    <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Optimized to WebP on upload.</p>
+                   {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                 </div>
              </div>
           </div>

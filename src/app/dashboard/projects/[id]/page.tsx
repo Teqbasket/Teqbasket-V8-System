@@ -69,7 +69,8 @@ import {
   Lock,
   Binary,
   Save,
-  Upload
+  Upload,
+  RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -153,8 +154,14 @@ export default function ProjectDetailNode() {
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [timerLoading, setTimerLoading] = useState(false);
+  
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [lastLogoFile, setLastLogoFile] = useState<File | null>(null);
+
   const [projectUploadProgress, setProjectUploadProgress] = useState(0);
+  const [projectUploadError, setProjectUploadError] = useState<string | null>(null);
+  const [lastProjectFile, setLastProjectFile] = useState<File | null>(null);
   
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -317,55 +324,62 @@ export default function ProjectDetailNode() {
     } finally { setTimerLoading(false); }
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const performLogoUpload = async (file: File) => {
+    setUploadError(null);
+    setUploadProgress(1);
+    const localUrl = URL.createObjectURL(file);
+    setShowcaseForm(prev => ({ ...prev, clientLogo: localUrl }));
+
+    try {
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
+      const storagePath = `projects/logos/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const storageRef = ref(storage, storagePath);
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+      
+      uploadTask.on('state_changed',
+        (snap) => setUploadProgress(Math.max((snap.bytesTransferred / snap.totalBytes) * 100, 1)),
+        (err) => { setUploadError(err.message); setUploadProgress(0); },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
+          setUploadProgress(0);
+          setUploadError(null);
+          toast({ title: "Logo Synchronized" });
+          URL.revokeObjectURL(localUrl);
+        }
+      );
+    } catch (err: any) { setUploadError(err.message); setUploadProgress(0); }
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user || !project) return;
     if (file.size > MAX_IMAGE_SIZE) {
       toast({ variant: "destructive", title: "Scale Violation", description: "Logo exceeds 2MB limit." });
       return;
     }
-    setUploadProgress(0.1);
-    try {
-      const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const storagePath = `projects/logos/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
-      const storageRef = ref(storage, storagePath);
-      
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-      uploadTask.on('state_changed',
-        (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-        (err) => { toast({ variant: "destructive", title: "Upload Failed", description: err.message }); setUploadProgress(0); },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
-          setUploadProgress(0);
-          toast({ title: "Logo Synchronized" });
-        }
-      );
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
-      setUploadProgress(0);
-    }
+    setLastLogoFile(file);
+    performLogoUpload(file);
   };
 
-  const handleProjectImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user || !project) return;
-    if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
-      return;
-    }
-    setProjectUploadProgress(0.1);
+  const performProjectImageUpload = async (file: File) => {
+    setProjectUploadError(null);
+    setProjectUploadProgress(1);
+    const localUrl = URL.createObjectURL(file);
+    // Temporary UI update
+    await updateDoc(doc(db, 'projects', project.id), { image: localUrl });
+
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const storagePath = `projects/visuals/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
       const storageRef = ref(storage, storagePath);
-      
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+
       uploadTask.on('state_changed',
-        (snap) => setProjectUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-        (err) => { toast({ variant: "destructive", title: "Upload Failed", description: err.message }); setProjectUploadProgress(0); },
+        (snap) => setProjectUploadProgress(Math.max((snap.bytesTransferred / snap.totalBytes) * 100, 1)),
+        (err) => { setProjectUploadError(err.message); setProjectUploadProgress(0); },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           await updateDoc(doc(db, 'projects', project.id), {
@@ -373,13 +387,23 @@ export default function ProjectDetailNode() {
             updatedAt: serverTimestamp()
           });
           setProjectUploadProgress(0);
+          setProjectUploadError(null);
           toast({ title: "Project Visual Synchronized" });
+          URL.revokeObjectURL(localUrl);
         }
       );
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
-      setProjectUploadProgress(0);
+    } catch (err: any) { setProjectUploadError(err.message); setProjectUploadProgress(0); }
+  };
+
+  const handleProjectImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !project) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
+      return;
     }
+    setLastProjectFile(file);
+    performProjectImageUpload(file);
   };
 
   const handleUpdateShowcase = async () => {
@@ -514,20 +538,30 @@ export default function ProjectDetailNode() {
                           <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
                         )}
                         {projectUploadProgress > 0 && (
-                           <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-xs font-black text-primary">
-                              {Math.round(projectUploadProgress)}%
+                           <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                              <span className="text-[10px] font-black text-primary">{Math.round(projectUploadProgress)}%</span>
                            </div>
                         )}
+                        {projectUploadError && (
+                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                             <ShieldAlert className="w-10 h-10 text-destructive" />
+                          </div>
+                        )}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                           <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                             Replace Visual
-                           </Button>
+                           {projectUploadError ? (
+                             <Button variant="outline" size="sm" onClick={() => lastProjectFile && performProjectImageUpload(lastProjectFile)} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest gap-2">
+                                <RotateCcw className="w-3.5 h-3.5" /> Retry
+                             </Button>
+                           ) : (
+                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                               Replace Visual
+                             </Button>
+                           )}
                         </div>
                      </div>
                      <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleProjectImageUpload} />
-                     <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed text-center italic">
-                        This visual is the primary identity node for the project registry.
-                     </p>
+                     {projectUploadError && <p className="text-[9px] font-bold text-destructive text-center uppercase tracking-widest">{projectUploadError}</p>}
                   </Card>
                </div>
             </TabsContent>
@@ -678,16 +712,29 @@ export default function ProjectDetailNode() {
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Client Logo</Label>
                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
                               <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
-                                 {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                                 {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain p-2" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
                                  {uploadProgress > 0 && (
-                                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
-                                       {Math.round(uploadProgress)}%
+                                    <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                       <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                       <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
+                                    </div>
+                                 )}
+                                 {uploadError && (
+                                    <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                                       <ShieldAlert className="w-5 h-5 text-destructive" />
                                     </div>
                                  )}
                               </div>
-                              <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isProcessing} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
+                              {uploadError ? (
+                                <Button variant="outline" size="sm" onClick={() => lastLogoFile && performLogoUpload(lastLogoFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
+                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
+                                </Button>
+                              ) : (
+                                <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={uploadProgress > 0} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
+                              )}
                               <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                            </div>
+                           {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                         </div>
                      </div>
                      <div className="space-y-8">
@@ -701,7 +748,7 @@ export default function ProjectDetailNode() {
                               </SelectContent>
                            </Select>
                         </div>
-                        <Button onClick={handleUpdateShowcase} disabled={isProcessing} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
+                        <Button onClick={handleUpdateShowcase} disabled={isProcessing || uploadProgress > 0} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
                         {(project.status === 'COMPLETED' || project.status === 'PUBLISHED') && showcaseForm.isEnabled && (
                           <Button onClick={handlePublish} disabled={isProcessing} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
                         )}

@@ -32,7 +32,9 @@ import {
   History,
   ShieldCheck,
   Package as PackageIcon,
-  Settings
+  Settings,
+  RotateCcw,
+  ShieldAlert
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -92,6 +94,8 @@ export default function ProjectDesk() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const { user } = useUser();
@@ -150,16 +154,14 @@ export default function ProjectDesk() {
 
   const [editTeam, setEditTeam] = useState<string[]>([]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
+  const performUpload = async (file: File) => {
+    setUploadError(null);
+    setUploadProgress(1); // Start immediately
+    
+    // Immediate local preview
+    const localUrl = URL.createObjectURL(file);
+    setForm(prev => ({ ...prev, image: localUrl }));
 
-    if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
-      return;
-    }
-
-    setUploadProgress(0.1);
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
@@ -171,23 +173,40 @@ export default function ProjectDesk() {
       uploadTask.on('state_changed',
         (snapshot) => {
           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 0.1));
+          setUploadProgress(Math.max(progress, 1));
         },
         (error) => {
-          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
+          setUploadError(error.message);
           setUploadProgress(0);
+          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({ ...prev, image: url }));
           setUploadProgress(0);
+          setUploadError(null);
           toast({ title: "Visual Synchronized", description: "Project identity visual updated." });
+          URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+      setUploadError(err.message);
       setUploadProgress(0);
+      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
     }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
+      return;
+    }
+
+    setLastFile(file);
+    performUpload(file);
   };
 
   const addStandardCostToBudget = (itemId: string) => {
@@ -225,6 +244,12 @@ export default function ProjectDesk() {
 
   const handleInitiate = async () => {
     if (!user) return;
+    
+    if (uploadProgress > 0) {
+       toast({ variant: 'warning', title: 'Upload Active', description: 'Please wait for technical visuals to stabilize.' });
+       return;
+    }
+
     setIsProcessing(true);
     try {
       const cleanCategoryBudgets: Record<string, number> = {};
@@ -260,6 +285,8 @@ export default function ProjectDesk() {
 
   const handleOpenEditDialog = (project: any) => {
     setSelectedProject(project);
+    setUploadError(null);
+    setLastFile(null);
     setForm({
       title: project.title || '',
       description: project.description || '',
@@ -283,6 +310,12 @@ export default function ProjectDesk() {
 
   const handleUpdateProject = async () => {
     if (!user || !selectedProject) return;
+    
+    if (uploadProgress > 0) {
+      toast({ variant: 'warning', title: 'Upload Active', description: 'Please wait for technical visuals to stabilize.' });
+      return;
+    }
+
     setIsProcessing(true);
     try {
       const cleanCategoryBudgets: Record<string, number> = {};
@@ -524,18 +557,31 @@ export default function ProjectDesk() {
                                <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                              )}
                              {uploadProgress > 0 && (
-                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
-                                   {Math.round(uploadProgress)}%
+                                <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                   <span className="text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</span>
+                                </div>
+                             )}
+                             {uploadError && (
+                                <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                                   <ShieldAlert className="w-6 h-6 text-destructive" />
                                 </div>
                              )}
                           </div>
                           <div className="space-y-2">
-                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
-                                <Upload className="w-3.5 h-3.5 mr-2" /> Upload Visual
-                             </Button>
+                             {uploadError ? (
+                               <Button variant="outline" size="sm" onClick={() => lastFile && performUpload(lastFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
+                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
+                               </Button>
+                             ) : (
+                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
+                                  <Upload className="w-3.5 h-3.5 mr-2" /> Upload Visual
+                               </Button>
+                             )}
                           </div>
                           <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
                        </div>
+                       {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest text-center">{uploadError}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -666,7 +712,7 @@ export default function ProjectDesk() {
             </div>
             <DialogFooter className="pt-8 border-t border-border/20">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
+              <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
                 Add Project
               </Button>
@@ -702,18 +748,31 @@ export default function ProjectDesk() {
                                <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                              )}
                              {uploadProgress > 0 && (
-                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">
-                                   {Math.round(uploadProgress)}%
+                                <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                   <span className="text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</span>
+                                </div>
+                             )}
+                             {uploadError && (
+                                <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                                   <ShieldAlert className="w-6 h-6 text-destructive" />
                                 </div>
                              )}
                           </div>
                           <div className="space-y-2">
-                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
-                                <Upload className="w-3.5 h-3.5 mr-2" /> Replace Visual
-                             </Button>
+                             {uploadError ? (
+                               <Button variant="outline" size="sm" onClick={() => lastFile && performUpload(lastFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
+                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
+                               </Button>
+                             ) : (
+                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
+                                  <Upload className="w-3.5 h-3.5 mr-2" /> Replace Visual
+                               </Button>
+                             )}
                           </div>
                           <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
                        </div>
+                       {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest text-center">{uploadError}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -841,7 +900,7 @@ export default function ProjectDesk() {
             </div>
             <DialogFooter className="pt-8 border-t border-border/20">
               <Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)}>Abort</Button>
-              <Button onClick={handleUpdateProject} disabled={isProcessing || !form.title || !form.clientId} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
+              <Button onClick={handleUpdateProject} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Registry Node
               </Button>

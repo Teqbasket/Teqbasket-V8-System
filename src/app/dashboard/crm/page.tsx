@@ -29,7 +29,8 @@ import {
   ImageIcon,
   AlertCircle,
   Upload,
-  Link as LinkIcon
+  Link as LinkIcon,
+  RotateCcw
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -79,6 +80,8 @@ export default function CRMPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailError, setemailError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Client Dialog State
@@ -126,6 +129,8 @@ export default function CRMPage() {
   const handleOpenClientDialog = (client: any | null = null) => {
     setemailError(null);
     setUploadProgress(0);
+    setUploadError(null);
+    setLastFile(null);
     if (client) {
       setSelectedClient(client);
       setClientForm({
@@ -154,21 +159,17 @@ export default function CRMPage() {
     setIsClientDialogOpen(true);
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-
-    if (file.size > MAX_LOGO_SIZE) {
-      toast({ variant: "destructive", title: "File too large", description: "Logo must be under 2MB." });
-      return;
-    }
-
-    setUploadProgress(0);
+  const performUpload = async (file: File) => {
+    setUploadError(null);
+    setUploadProgress(1); // Start immediately
     
+    // 1. Immediate local preview handshake
+    const localUrl = URL.createObjectURL(file);
+    setClientForm(prev => ({ ...prev, logo: localUrl }));
+
     try {
-      // 1. Clinical Optimization Mesh
+      // Optimization Mesh
       const optimizedBlob = await optimizeImageToWebP(file);
-      
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
@@ -179,26 +180,53 @@ export default function CRMPage() {
 
       uploadTask.on('state_changed',
         (snapshot) => {
-          setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(Math.max(progress, 1));
         },
         (error) => {
+          setUploadError(error.message);
+          setUploadProgress(0);
           toast({ variant: "destructive", title: "Upload Failed", description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setClientForm(prev => ({ ...prev, logo: url }));
           setUploadProgress(0);
-          toast({ title: "Logo Synchronized", description: "Brand asset optimized and uploaded." });
+          setUploadError(null);
+          toast({ title: "Logo Synchronized" });
+          
+          // Cleanup local blob
+          URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
+      setUploadError(err.message);
+      setUploadProgress(0);
       toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
     }
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > MAX_LOGO_SIZE) {
+      toast({ variant: "destructive", title: "File too large", description: "Logo must be under 2MB." });
+      return;
+    }
+
+    setLastFile(file);
+    performUpload(file);
   };
 
   const handleSaveClient = async () => {
     if (!user) return;
     
+    if (uploadProgress > 0) {
+      toast({ variant: 'warning', title: 'Upload Active', description: 'Please wait for technical assets to stabilize.' });
+      return;
+    }
+
     if (!validateEmail(clientForm.email)) {
       toast({ variant: "destructive", title: "Validation Error", description: "Please fix the errors before saving." });
       return;
@@ -495,14 +523,25 @@ export default function CRMPage() {
                                <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
                             </div>
                          )}
+                         {uploadError && (
+                            <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                               <ShieldAlert className="w-6 h-6 text-destructive" />
+                            </div>
+                         )}
                       </div>
-                      <button 
-                        onClick={() => logoInputRef.current?.click()}
-                        disabled={uploadProgress > 0}
-                        className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
-                      >
-                         <Upload className="w-4 h-4" />
-                      </button>
+                      {uploadError ? (
+                        <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30">
+                           <RotateCcw className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button 
+                          onClick={() => logoInputRef.current?.click()}
+                          disabled={uploadProgress > 0}
+                          className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                        >
+                           <Upload className="w-4 h-4" />
+                        </button>
+                      )}
                       <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                    </div>
                    <div className="flex-1 space-y-4">
@@ -511,7 +550,8 @@ export default function CRMPage() {
                         <Input placeholder="e.g. Acme Corp" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL (Optional)</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo Registry Hub</Label>
+                        {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                         <div className="relative">
                           <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
                           <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px] pl-9" />
@@ -529,7 +569,7 @@ export default function CRMPage() {
 
           <DialogFooter className="pt-6 md:pt-8 border-t border-border/20 flex flex-col sm:flex-row gap-3">
              <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)} disabled={isProcessing} className="w-full sm:w-auto">Cancel</Button>
-             <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company || !!emailError} className="w-full sm:w-auto px-10 shadow-2xl">
+             <Button onClick={handleSaveClient} disabled={isProcessing || !clientForm.company || !!emailError || uploadProgress > 0} className="w-full sm:w-auto px-10 shadow-2xl">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Save Client"}
              </Button>
           </DialogFooter>
