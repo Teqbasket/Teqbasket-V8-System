@@ -7,6 +7,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { getInviteLink } from '@/lib/portal-urls';
 import { generateAPNId } from '@/lib/id-generator';
+import { processNewsletterAutomation } from './newsletter-automations';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 import type { ClientStatus } from '@/types/domain';
@@ -56,7 +57,18 @@ export async function stabilizeClientNode(adminUid: string, data: any) {
       payload.createdBy = adminUid;
       await clientRef.set(payload);
     } else {
+      const existing = await clientRef.get();
+      const existingData = existing.data()!;
       await clientRef.update(payload);
+
+      // TRIGGER: Client Status Change Automation
+      if (payload.status && payload.status !== existingData.status) {
+        await processNewsletterAutomation('CLIENT_STATUS_CHANGE', {
+          email: payload.email,
+          name: payload.name || payload.company,
+          status: payload.status
+        });
+      }
     }
 
     // Forensic Logging
@@ -165,11 +177,21 @@ export async function updateClientStatus(
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const oldStatus = clientDoc.data()?.status;
+    const email = clientDoc.data()?.email;
 
     await clientRef.update({
       status,
       updatedAt: timestamp
     });
+
+    // TRIGGER: Automation Mesh
+    if (status !== oldStatus && email) {
+      await processNewsletterAutomation('CLIENT_STATUS_CHANGE', {
+        email,
+        name: clientDoc.data()?.name || clientDoc.data()?.company,
+        status: status
+      });
+    }
 
     await logAuditEvent({
       actorUid: adminUid,

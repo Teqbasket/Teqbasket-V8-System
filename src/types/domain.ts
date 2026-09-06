@@ -834,3 +834,34 @@ export interface NewsletterCampaign extends BaseEntity {
     complaints: number;
   };
 }
+
+// =========================================================================
+// NEWSLETTER AUTOMATION MESH
+// =========================================================================
+
+export type NewsletterAutomationTrigger = 
+  | "NEW_SUBSCRIBER" 
+  | "TAG_ADDED" 
+  | "CLIENT_STATUS_CHANGE";
+
+export interface NewsletterAutomation extends BaseEntity {
+  name: string;
+  trigger: NewsletterAutomationTrigger;
+  conditions: {
+    tag?: string;
+    clientStatus?: string;
+    segment?: NewsletterSegment;
+  };
+  templateId: string;
+  mailboxId: string;
+  isActive: boolean;
+  cooldownHours: number;
+  maxSendsPerContact: number;
+}
+
+export interface NewsletterAutomationLog extends BaseEntity {
+  automationId: string;
+  email: string;
+  lastSentAt: any;
+  sendCount: number;
+}

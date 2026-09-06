@@ -206,6 +206,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Audience Mesh', href: '/dashboard/mail/newsletter', icon: Users },
             { label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns', icon: Target },
             { label: 'Blueprints', href: '/dashboard/mail/newsletter/templates', icon: Layout },
+            { label: 'Automations', href: '/dashboard/mail/newsletter?tab=automations', icon: Zap },
           ]
         },
       ]
@@ -551,7 +552,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar">
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2" aria-label="Breadcrumb">
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2" aria-label="Breadcrumb">
               <Link href="/dashboard" className="hover:opacity-80">Home</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
