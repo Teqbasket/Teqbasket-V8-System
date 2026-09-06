@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -57,7 +58,8 @@ import {
   Shield,
   CreditCard,
   Code,
-  Rocket
+  Rocket,
+  HardDrive
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -80,10 +82,10 @@ import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/sh
 import { CMS_REGISTRY } from '@/lib/cms-registry';
 
 /**
- * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.6
+ * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.7
  * 
  * Orchestrates technical discovery interfaces for verified identity nodes.
- * FIX: Accordion headings now strictly toggle expansion without navigation.
+ * Added Infrastructure -> Storage Registry.
  */
 
 interface NavItem {
@@ -182,9 +184,10 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: "Infrastructure",
       items: [
-        { icon: ImageIcon, label: 'Media', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: ImageIcon, label: 'Media Hub', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: HardDrive, label: 'Storage Mesh', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Globe, label: 'Monitoring', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Mailbox, label: 'Mail', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Mailbox, label: 'Mail Control', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { icon: Radio, label: 'Newsletter', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     },
@@ -193,14 +196,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       items: [
         { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: Activity, label: 'Activity Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: ShieldCheck, label: 'Security', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: ShieldCheck, label: 'Security Hub', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Database, label: 'Backup & Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Zap, label: 'Automations', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
       ]
     }
   ];
-
-  // --- ORCHESTRATION SENTINELS ---
 
   // Auto-expand group containing active sub-item
   useEffect(() => {
@@ -250,10 +251,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    
     setIsSearching(true);
     router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    
     setTimeout(() => {
       setIsSearching(false);
       setShowMobileSearch(false);
@@ -384,7 +383,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       <Link href="#main-content" className="sr-only">Skip to main content</Link>
       
-      {/* SIDEBAR MESH: DESKTOP */}
       <GlassPanel 
         className={cn(
           "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0 shrink-0",
@@ -394,7 +392,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <NavContent />
       </GlassPanel>
 
-      {/* MOBILE OVERLAY */}
       {mobileOpen && (
         <div 
           className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden animate-in fade-in duration-300"
@@ -402,7 +399,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         />
       )}
 
-      {/* MOBILE DRAWER: SIDEBAR STYLE */}
       <GlassPanel 
         className={cn(
           "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none shadow-3xl bg-background",
@@ -418,39 +414,20 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <NavContent />
       </GlassPanel>
 
-      {/* MAIN VIEWPORT MESH */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Background Atmosphere */}
         <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
 
-        {/* TOP NAVIGATION RIBBON */}
         <GlassNav className="h-20 flex items-center justify-between z-50 gap-4 border-t-0 border-x-0">
           <div className="flex items-center gap-4 flex-1">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="lg:hidden h-12 w-12 rounded-xl" 
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-            >
+            <Button variant="ghost" size="icon" className="lg:hidden h-12 w-12 rounded-xl" onClick={() => setMobileOpen(true)} aria-label="Open menu">
               <Menu className="w-7 h-7" />
             </Button>
-
             <div className={cn(
               "flex-1 max-w-lg transition-all",
               showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4 animate-in slide-in-from-top duration-300" : "hidden sm:block"
             )}>
-              {showMobileSearch && (
-                <Button variant="ghost" size="icon" onClick={() => setShowMobileSearch(false)} aria-label="Close search">
-                  <ChevronLeft className="w-6 h-6" />
-                </Button>
-              )}
               <form onSubmit={handleSearch} className="relative w-full" role="search">
-                {isSearching ? (
-                  <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
-                ) : (
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-                )}
+                {isSearching ? <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" /> : <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />}
                 <input 
                   type="text" 
                   autoFocus={showMobileSearch}
@@ -461,87 +438,58 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold",
                     isValidAPNId(searchQuery.toUpperCase()) && "border-primary/60 text-primary"
                   )}
-                  aria-label="Search"
                 />
               </form>
             </div>
           </div>
 
           <div className="flex items-center gap-2 lg:gap-6">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="sm:hidden h-12 w-12 rounded-xl"
-              onClick={() => setShowMobileSearch(true)}
-              aria-label="Open search"
-            >
+            <Button variant="ghost" size="icon" className="sm:hidden h-12 w-12 rounded-xl" onClick={() => setShowMobileSearch(true)} aria-label="Open search">
               <Search className="w-6 h-6 text-primary" />
             </Button>
-
             <div className="hidden xs:flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="rounded-2xl hover:bg-primary/5 h-11 w-11"
-                onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}
-                aria-label={preferences.masterMute ? "Unmute sound" : "Mute sound"}
-              >
+              <Button variant="ghost" size="icon" className="rounded-2xl hover:bg-primary/5 h-11 w-11" onClick={() => updatePreferences({ masterMute: !preferences.masterMute })} aria-label={preferences.masterMute ? "Unmute" : "Mute"}>
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-primary" />}
               </Button>
-              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11" aria-label="View notifications">
+              <Button variant="ghost" size="icon" className="relative rounded-2xl hover:bg-primary/5 h-11 w-11">
                 <Bell className="w-5 h-5 text-primary" />
                 <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full border-2 border-background animate-pulse"></span>
               </Button>
             </div>
-            
-            <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" aria-hidden="true" />
-
+            <div className="h-8 w-[1px] bg-border/50 mx-1 hidden sm:block" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all focus-visible:ring-2 focus-visible:ring-primary focus:outline-none group" aria-label="Account menu">
+                <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all group">
                   <div className="text-right hidden sm:block mr-1">
                     <p className="text-sm font-black tracking-tight">{user?.displayName || 'User'}</p>
                     <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Signed In</p>
                   </div>
                   <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all rounded-xl">
-                    <AvatarImage src={user?.photoURL || ''} alt="" className="object-cover" />
-                    <AvatarFallback className="bg-primary/10 text-primary font-black rounded-xl">
-                      {user?.displayName?.charAt(0) || 'U'}
-                    </AvatarFallback>
+                    <AvatarImage src={user?.photoURL || ''} className="object-cover" />
+                    <AvatarFallback className="bg-primary/10 text-primary font-black rounded-xl">{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                   </Avatar>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card border-border/40">
-                <DropdownMenuLabel className="px-4 py-3">
-                  <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Account</p>
-                  <p className="text-sm font-black truncate">{user?.email}</p>
-                </DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card">
+                <DropdownMenuLabel className="px-4 py-3"><p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Identity</p><p className="text-sm font-black truncate">{user?.email}</p></DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border/30" />
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
-                  <User className="w-4 h-4" /> My Profile
-                </DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl px-4 py-3 cursor-pointer focus:bg-primary/10 focus:text-primary font-bold flex items-center gap-3 transition-all">
-                  <Settings className="w-4 h-4" /> Settings
-                </DropdownMenuItem>
+                <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><User className="w-4 h-4" /> My Profile</DropdownMenuItem>
+                <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><Settings className="w-4 h-4" /> Settings</DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border/30" />
-                <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive font-bold flex items-center gap-3 transition-all">
-                  <LogOut className="w-4 h-4" /> Sign Out
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 text-destructive font-bold gap-3"><LogOut className="w-4 h-4" /> Sign Out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </GlassNav>
 
-        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar">
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2 md:pb-0" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:opacity-80 transition-opacity">Home</Link>
+            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2" aria-label="Breadcrumb">
+              <Link href="/dashboard" className="hover:opacity-80">Home</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
-                  <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span className={cn(i === arr.length - 1 ? "font-black" : "opacity-60")}>
-                    {part.replace(/-/g, ' ').toUpperCase()}
-                  </span>
+                  <ChevronRight className="w-3 h-3 shrink-0" />
+                  <span className={cn(i === arr.length - 1 ? "font-black" : "opacity-60")}>{part.replace(/-/g, ' ').toUpperCase()}</span>
                 </React.Fragment>
               ))}
             </nav>

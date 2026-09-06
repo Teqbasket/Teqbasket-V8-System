@@ -1,3 +1,4 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -15,6 +16,7 @@
       "documents": { "description": "Unified document registry for reports, blueprints, and artifacts.", "schema": "DocumentSchema" },
       "chatRooms": { "description": "Real-time communication channels.", "schema": "ChatRoomSchema" },
       "mail_accounts": { "description": "Authorized mail server configurations for identity nodes.", "schema": "MailAccountSchema" },
+      "storage_accounts": { "description": "Configured remote storage nodes for media propagation.", "schema": "StorageAccountSchema" },
       "automationRules": { "description": "Event-driven orchestration rules for ecosystem automation.", "schema": "AutomationRuleSchema" },
       "automationLogs": { "description": "Forensic execution history for automation logic nodes.", "schema": "AutomationLogSchema" }
     },
@@ -54,27 +56,17 @@
     }
   },
   "entities": {
-    "ManagedContentNode": {
+    "StorageAccountSchema": {
       "properties": {
         "id": { "type": "string" },
-        "displayId": { "type": "string" },
-        "title": { "type": "string" },
-        "slug": { "type": "string", "description": "Unique identifier for public URL resolution." },
-        "category": { "type": "string", "enum": ["SYSTEM", "SERVICE", "INDUSTRY", "COURSE_CATEGORY", "BLOG", "LEGAL", "PACKAGES"] },
-        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
-        "displayOrder": { "type": "number" },
-        "body": { "type": "object" },
-        "metadata": { "type": "object" }
-      },
-      "required": ["title", "slug", "category"]
-    },
-    "CourseSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "categoryId": { "type": "string", "description": "Reference to a COURSE_CATEGORY node in managed_content." },
-        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
-        "price": { "type": "number" }
+        "type": { "type": "string", "enum": ["SFTP", "S3", "FTP"] },
+        "host": { "type": "string" },
+        "port": { "type": "number" },
+        "username": { "type": "string" },
+        "password": { "type": "string", "description": "Encrypted node." },
+        "bucket": { "type": "string" },
+        "baseUrl": { "type": "string" },
+        "isActive": { "type": "boolean" }
       }
     }
   }
