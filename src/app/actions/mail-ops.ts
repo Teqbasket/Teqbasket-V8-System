@@ -6,13 +6,52 @@ import { moveEmailToServerFolder } from '@/services/mail-sync';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import { verifyMailboxAccess } from './mail-settings';
 import * as admin from 'firebase-admin';
 import type { EmailFolder } from '@/types/domain';
 
 /**
- * APN Mail Operations Kernel
- * Orchestrates clinical dispatches and registry synchronization.
+ * APN Mail Operations Kernel - SECURITY HARDENED v6.0
+ * Orchestrates clinical dispatches and registry synchronization with strict authorization handshakes.
  */
+
+/**
+ * Captures UI-driven mail events for forensic auditing.
+ */
+export async function recordMailAudit(params: {
+  action: 'EMAIL_OPEN' | 'ATTACHMENT_DOWNLOAD' | 'MAILBOX_SELECT' | 'EMAIL_COMPOSE_INIT';
+  mailboxId: string;
+  messageId?: string;
+  metadata?: any;
+}) {
+  const uid = await getVerifiedUid();
+  if (!uid) return;
+
+  // Authorization Check
+  const isPermitted = await verifyMailboxAccess(uid, params.mailboxId);
+  if (!isPermitted) {
+    console.warn(`[MAIL SECURITY] Unauthorized audit attempt for mailbox ${params.mailboxId} by ${uid}`);
+    return;
+  }
+
+  const userDoc = await adminDb.collection('users').doc(uid).get();
+  const userData = userDoc.data();
+  const roles = userData?.roles || [];
+
+  await logAuditEvent({
+    actorUid: uid,
+    actorEmail: userData?.email || 'unknown',
+    action: params.action,
+    resource: 'emails',
+    resourceId: params.messageId || params.mailboxId,
+    status: 'success',
+    metadata: {
+      mailboxId: params.mailboxId,
+      roles,
+      ...params.metadata
+    }
+  });
+}
 
 export async function sendEmailAction(data: {
   mailboxId: string;
@@ -23,18 +62,25 @@ export async function sendEmailAction(data: {
   body: string;
   projectId?: string;
   clientId?: string;
-  draftId?: string; // Optional ID to purge after sending
+  draftId?: string; 
 }) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('Unauthenticated: Access Key Missing');
 
-    // 1. Resolve Account Attributes
+    // 1. Authorization Handshake
+    const isPermitted = await verifyMailboxAccess(uid, data.mailboxId);
+    if (!isPermitted) throw new Error('Access Denied: Identity not authorized for this mailbox node.');
+
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const roles = userDoc.data()?.roles || [];
+
+    // 2. Resolve Account Attributes
     const mailboxDoc = await adminDb.collection('mail_accounts').doc(data.mailboxId).get();
-    if (!mailboxDoc.exists) throw new Error('Mailbox node not found');
+    if (!mailboxDoc.exists) throw new Error('Mailbox node not resolved in registry.');
     const mailbox = mailboxDoc.data()!;
 
-    // 2. Execute SMTP Handshake
+    // 3. Execute SMTP Handshake
     const result = await sendEmailFromAccount({
       accountId: data.mailboxId,
       to: data.to.split(',').map(e => e.trim()).filter(Boolean),
@@ -46,7 +92,7 @@ export async function sendEmailAction(data: {
 
     if (!result.success) throw new Error(result.error);
 
-    // 3. Stabilize SENT record in registry
+    // 4. Stabilize SENT record in registry
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
@@ -62,7 +108,7 @@ export async function sendEmailAction(data: {
       bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : [],
       subject: data.subject,
       body: data.body,
-      folder: 'SENT',
+      folder: 'SENT' as EmailFolder,
       isRead: true,
       isStarred: false,
       hasAttachments: false,
@@ -77,7 +123,7 @@ export async function sendEmailAction(data: {
 
     await adminDb.collection('emails').add(emailDoc);
 
-    // 4. Clean up Draft Node if applicable
+    // 5. Clean up Draft Node if applicable
     if (data.draftId) {
       await adminDb.collection('emails').doc(data.draftId).update({
         isDeleted: true,
@@ -85,15 +131,20 @@ export async function sendEmailAction(data: {
       });
     }
 
-    // 5. Forensic Audit
+    // 6. Forensic Audit
     await logAuditEvent({
       actorUid: uid,
       actorEmail: mailbox.email,
-      action: 'EMAIL_DISPATCH_SUCCESS',
+      action: 'EMAIL_SEND',
       resource: 'emails',
       resourceId: displayId,
       status: 'success',
-      metadata: { to: data.to, subject: data.subject }
+      metadata: { 
+        to: data.to, 
+        subject: data.subject,
+        mailboxId: data.mailboxId,
+        roles
+      }
     });
 
     return { success: true };
@@ -103,9 +154,6 @@ export async function sendEmailAction(data: {
   }
 }
 
-/**
- * Stabilizes a draft node in the registry.
- */
 export async function stabilizeDraftAction(data: {
   id?: string;
   mailboxId: string;
@@ -120,6 +168,10 @@ export async function stabilizeDraftAction(data: {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
+
+    // 1. Authorization Handshake
+    const isPermitted = await verifyMailboxAccess(uid, data.mailboxId);
+    if (!isPermitted) throw new Error('Access Denied: Identity not permitted to access this node.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const isNew = !data.id;
@@ -140,7 +192,7 @@ export async function stabilizeDraftAction(data: {
       bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : [],
       subject: data.subject || '(No Subject)',
       body: data.body || '',
-      folder: 'DRAFTS',
+      folder: 'DRAFTS' as EmailFolder,
       isRead: true,
       isStarred: false,
       updatedAt: timestamp,
@@ -165,17 +217,36 @@ export async function stabilizeDraftAction(data: {
   }
 }
 
-/**
- * Clinically purges an email node from the registry.
- */
 export async function purgeEmailAction(emailId: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    await adminDb.collection('emails').doc(emailId).update({
+    const emailRef = adminDb.collection('emails').doc(emailId);
+    const emailDoc = await emailRef.get();
+    if (!emailDoc.exists) throw new Error('Email node not resolved.');
+    const data = emailDoc.data()!;
+
+    // 1. Authorization Handshake
+    const isPermitted = await verifyMailboxAccess(uid, data.mailboxId);
+    if (!isPermitted) throw new Error('Access Denied: Identity not authorized for this node.');
+
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const roles = userDoc.data()?.roles || [];
+
+    await emailRef.update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: userDoc.data()?.email || 'unknown',
+      action: 'EMAIL_PURGE',
+      resource: 'emails',
+      resourceId: data.displayId || emailId,
+      status: 'success',
+      metadata: { mailboxId: data.mailboxId, roles }
     });
 
     return { success: true };
@@ -184,9 +255,6 @@ export async function purgeEmailAction(emailId: string) {
   }
 }
 
-/**
- * Relocates a dispatch to a different folder and synchronizes with server.
- */
 export async function moveEmailToFolderAction(emailId: string, targetFolder: EmailFolder) {
   try {
     const uid = await getVerifiedUid();
@@ -194,11 +262,17 @@ export async function moveEmailToFolderAction(emailId: string, targetFolder: Ema
 
     const emailRef = adminDb.collection('emails').doc(emailId);
     const emailDoc = await emailRef.get();
-    
     if (!emailDoc.exists) throw new Error('Email node not resolved.');
     const data = emailDoc.data()!;
 
-    // 1. Synchronize with Remote IMAP Server if possible
+    // 1. Authorization Handshake
+    const isPermitted = await verifyMailboxAccess(uid, data.mailboxId);
+    if (!isPermitted) throw new Error('Access Denied: Identity not permitted to modify this node.');
+
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const roles = userDoc.data()?.roles || [];
+
+    // 2. Synchronize with Remote IMAP Server if possible
     if (data.imapUid && data.mailboxId) {
       try {
         await moveEmailToServerFolder(data.mailboxId, data.imapUid, targetFolder);
@@ -207,10 +281,25 @@ export async function moveEmailToFolderAction(emailId: string, targetFolder: Ema
       }
     }
 
-    // 2. Stabilize Registry Transition
+    // 3. Stabilize Registry Transition
     await emailRef.update({
       folder: targetFolder,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // 4. Forensic Audit
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: userDoc.data()?.email || 'unknown',
+      action: 'EMAIL_RELOCATE',
+      resource: 'emails',
+      resourceId: data.displayId || emailId,
+      status: 'success',
+      metadata: { 
+        mailboxId: data.mailboxId, 
+        targetFolder,
+        roles 
+      }
     });
 
     return { success: true };

@@ -10,15 +10,57 @@ import { verifyMailConnection } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Mail Account Management Kernel - MULTI-NODE ENHANCED v2.0
- * Orchestrates multi-context mailbox propagation with shared access based on UID and Role.
+ * APN Mail Account Management Kernel - SECURITY & SESSION HARDENED v6.0
+ * Orchestrates multi-context mailbox propagation with strict zero-trust verification.
  */
+
+/**
+ * AUTHORITATIVE ACCESS VERIFIER
+ * Clinical server-side check to ensure an identity has current rights to a mailbox node.
+ * This is the primary defense against role-shift or session expiry anomalies.
+ */
+export async function verifyMailboxAccess(uid: string, mailboxId: string): Promise<boolean> {
+  if (!uid || !mailboxId) return false;
+
+  try {
+    const [userDoc, mailboxDoc] = await Promise.all([
+      adminDb.collection('users').doc(uid).get(),
+      adminDb.collection('mail_accounts').doc(mailboxId).get()
+    ]);
+
+    if (!userDoc.exists || !mailboxDoc.exists) return false;
+    
+    const userData = userDoc.data()!;
+    const mailboxData = mailboxDoc.data()!;
+
+    if (mailboxData.isDeleted) return false;
+
+    // 1. Owner Handshake
+    if (mailboxData.ownerUid === uid) return true;
+
+    // 2. Explicit User Authorization
+    if (mailboxData.authorizedUids?.includes(uid)) return true;
+
+    // 3. Role-Based Authorization Mesh
+    const userRoles = userData.roles || [];
+    const mailboxRoles = mailboxData.authorizedRoles || [];
+    if (userRoles.some((r: string) => mailboxRoles.includes(r))) return true;
+
+    // 4. Master Override (Executive Control)
+    if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('OWNER')) return true;
+
+    return false;
+  } catch (e) {
+    console.error('[MAIL SECURITY] Authorization Handshake Error:', e);
+    return false;
+  }
+}
 
 export async function getAuthorizedMailboxes(uid: string) {
   try {
     if (!adminDb) throw new Error('Registry gateway offline.');
 
-    // 1. Resolve Identity Roles for Mesh Filtering
+    // 1. Resolve Identity Profile for Mesh Filtering
     const userDoc = await adminDb.collection('users').doc(uid).get();
     if (!userDoc.exists) throw new Error('Identity not resolved.');
     
@@ -31,13 +73,13 @@ export async function getAuthorizedMailboxes(uid: string) {
       .get();
     
     // 3. Clinical Access Resolution
-    // A node is authorized if the user is owner, explicitly named, or has an authorized role.
     const filtered = snap.docs.filter(doc => {
       const data = doc.data();
       const isOwner = data.ownerUid === uid;
       const isUserAuthorized = data.authorizedUids?.includes(uid);
       const isRoleAuthorized = data.authorizedRoles?.some((r: string) => roles.includes(r));
-      return isOwner || isUserAuthorized || isRoleAuthorized;
+      const isMaster = roles.includes('SUPER_ADMIN') || roles.includes('OWNER');
+      return isOwner || isUserAuthorized || isRoleAuthorized || isMaster;
     }).map(doc => {
       const data = doc.data();
       return {
@@ -63,10 +105,6 @@ export async function getAuthorizedMailboxes(uid: string) {
   }
 }
 
-/**
- * Executes a clinical connection test for the provided mail parameters.
- * Decrypts existing secrets if a partial update is detected.
- */
 export async function testMailConnectionAction(adminUid: string, data: any) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.MAIL_SEND);
@@ -74,7 +112,6 @@ export async function testMailConnectionAction(adminUid: string, data: any) {
 
     let smtpPassword = data.smtpPassword;
     
-    // If testing an existing account and password wasn't changed
     if (data.id && smtpPassword === '••••••••') {
       const existing = await adminDb.collection('mail_accounts').doc(data.id).get();
       if (existing.exists) {
@@ -105,12 +142,9 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
     const existingDoc = await accountRef.get();
 
     if (existingDoc.exists) {
-      const existingData = existingDoc.data()!;
-      if (existingData.ownerUid !== adminUid && !existingData.authorizedUids?.includes(adminUid)) {
-        // Broaden check for admins/execs
-        const isExec = await verifyPermission(adminUid, APN_PERMISSIONS.MAIL_READ);
-        if (!isExec) throw new Error('Identity not authorized for this mailbox node.');
-      }
+      // SECURITY HANDSHAKE: Ensure modifier has current rights to the node
+      const isPermitted = await verifyMailboxAccess(adminUid, docId);
+      if (!isPermitted) throw new Error('Access Denied: Identity not authorized to modify this node.');
     }
 
     // Clinical processing of secrets
@@ -145,7 +179,7 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
 
     if (!existingDoc.exists) {
       const serial = Math.floor(Math.random() * 1000000);
-      (payload as any).displayId = generateAPNId('DOC', serial);
+      (payload as any).displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
       (payload as any).createdAt = timestamp;
       await accountRef.set(payload);
     } else {
@@ -154,12 +188,12 @@ export async function stabilizeMailAccount(adminUid: string, data: any) {
 
     await logAuditEvent({
       actorUid: adminUid,
-      actorEmail: 'system-mail',
+      actorEmail: 'mail-admin',
       action: 'MAIL_ACCOUNT_STABILIZE',
       resource: 'mail_accounts',
       resourceId: docId,
       status: 'success',
-      metadata: { email: data.email, type: payload.type, category: payload.category }
+      metadata: { email: data.email, type: payload.type }
     });
 
     return { success: true, id: docId };

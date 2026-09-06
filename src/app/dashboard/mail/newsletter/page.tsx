@@ -26,8 +26,13 @@ import {
   RotateCcw,
   Edit3,
   Save,
-  X
+  X,
+  AlertCircle,
+  ShieldAlert,
+  UserMinus,
+  Tags
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -61,6 +66,8 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 const SEGMENT_MANIFEST = [
   { id: 'ALL', label: 'All Contacts', icon: Users },
@@ -68,6 +75,8 @@ const SEGMENT_MANIFEST = [
   { id: 'LEAD', label: 'Leads', icon: Target },
   { id: 'ACTIVE_CLIENT', label: 'Active Clients', icon: ShieldCheck },
   { id: 'PREVIOUS_CLIENT', label: 'Previous Clients', icon: Inbox },
+  { id: 'SUSPENDED_LEAD', label: 'Suspended Leads', icon: UserMinus },
+  { id: 'LEAD_GEN', label: 'Lead Gen', icon: Layers },
   { id: 'SUPPRESSED', label: 'Suppression Ledger', icon: XCircle },
 ];
 
@@ -91,9 +100,19 @@ export default function NewsletterHub() {
     email: '',
     name: '',
     segment: 'SUBSCRIBER' as NewsletterSegment,
+    status: 'active' as NewsletterStatus,
     tags: '',
-    source: 'manual'
+    source: 'manual',
+    notes: ''
   });
+
+  const allTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    contacts.forEach(c => {
+      if (Array.isArray(c.tags)) c.tags.forEach(t => tagSet.add(t.toUpperCase()));
+    });
+    return Array.from(tagSet).sort();
+  }, [contacts]);
 
   const filteredContacts = useMemo(() => {
     let list = activeSegment === 'SUPPRESSED' ? suppressions : contacts;
@@ -106,7 +125,8 @@ export default function NewsletterHub() {
       const q = searchQuery.toLowerCase();
       list = list.filter(c => 
         c.email.toLowerCase().includes(q) || 
-        c.name?.toLowerCase().includes(q)
+        c.name?.toLowerCase().includes(q) ||
+        (Array.isArray(c.tags) && c.tags.some((t: string) => t.toLowerCase().includes(q)))
       );
     }
 
@@ -120,12 +140,14 @@ export default function NewsletterHub() {
         email: contact.email,
         name: contact.name || '',
         segment: contact.segment || 'SUBSCRIBER',
+        status: contact.status || 'active',
         tags: Array.isArray(contact.tags) ? contact.tags.join(', ') : '',
-        source: contact.source || 'manual'
+        source: contact.source || 'manual',
+        notes: contact.notes || ''
       });
     } else {
       setSelectedContact(null);
-      setForm({ email: '', name: '', segment: 'SUBSCRIBER', tags: '', source: 'manual' });
+      setForm({ email: '', name: '', segment: 'SUBSCRIBER', status: 'active', tags: '', source: 'manual', notes: '' });
     }
     setIsDialogOpen(true);
   };
@@ -139,7 +161,7 @@ export default function NewsletterHub() {
         tags: form.tags.split(',').map(t => t.trim()).filter(Boolean)
       });
       if (result.success) {
-        toast({ title: "Identity Synchronized", description: "Audience node propagated to registry." });
+        toast({ title: "Registry Stabilized", description: `Contact registry node for ${form.email} synchronized.` });
         setIsDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
@@ -155,7 +177,7 @@ export default function NewsletterHub() {
     try {
       const result = await unsubscribeContact(email, 'manual');
       if (result.success) {
-        toast({ title: "Compliance Handshake Complete", description: "Identity node moved to suppression ledger." });
+        toast({ title: "Contact Suppressed", description: "Identity node moved to suppression ledger." });
       }
     } finally {
       setIsProcessing(null);
@@ -175,6 +197,16 @@ export default function NewsletterHub() {
     }
   };
 
+  const insertTag = (tag: string) => {
+    const current = form.tags.split(',').map(t => t.trim()).filter(Boolean);
+    if (!current.includes(tag)) {
+      setForm(prev => ({
+        ...prev,
+        tags: [...current, tag].join(', ')
+      }));
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -188,11 +220,11 @@ export default function NewsletterHub() {
         </div>
         <div className="flex gap-4">
           <Button variant="outline" className="gap-2 h-12 rounded-2xl shadow-xl border-border/50">
-            <Download className="w-4 h-4" /> Export Node
+            <Download className="w-4 h-4" /> Export Mesh
           </Button>
           {canManage && (
-            <Button onClick={() => handleOpenDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl">
-              <Plus className="w-5 h-5" /> Initialize Contact
+            <Button onClick={() => handleOpenDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
+              <Plus className="w-4 h-4" /> Add Contact
             </Button>
           )}
         </div>
@@ -202,7 +234,7 @@ export default function NewsletterHub() {
         <div className="relative w-full lg:max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Query Audience Registry..." 
+            placeholder="Query Name, Email, or Tag..." 
             className="pl-12 h-12 rounded-2xl"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -233,7 +265,7 @@ export default function NewsletterHub() {
           ) : filteredContacts.length === 0 ? (
             <EmptyState 
               icon={SEGMENT_MANIFEST.find(s => s.id === activeSegment)?.icon || Users} 
-              title={`${activeSegment.replace('_', ' ')} Registry Empty`} 
+              title={`${activeSegment.replace(/_/g, ' ')} Registry Empty`} 
               description="No identity nodes have been synchronized for the current segment parameters."
             />
           ) : (
@@ -242,9 +274,10 @@ export default function NewsletterHub() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Identity Node</TableHead>
+                    <TableHead>Technical Tags</TableHead>
                     <TableHead>Source / Origin</TableHead>
-                    <TableHead>Segment Mesh</TableHead>
-                    <TableHead>Stabilized</TableHead>
+                    <TableHead>Contact Type</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -266,6 +299,15 @@ export default function NewsletterHub() {
                         </div>
                       </TableCell>
                       <TableCell>
+                        <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+                           {Array.isArray(contact.tags) && contact.tags.length > 0 ? contact.tags.map((t: string) => (
+                             <Badge key={t} variant="outline" className="text-[7px] font-black uppercase tracking-tighter border-primary/20 text-primary/80 bg-primary/5 px-1.5 h-4">{t}</Badge>
+                           )) : (
+                             <span className="text-[8px] font-black uppercase opacity-20 tracking-widest italic">UNTAGGED</span>
+                           )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
                         <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black">
                           {contact.source || contact.reason || 'manual'}
                         </Badge>
@@ -276,15 +318,13 @@ export default function NewsletterHub() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-                          {contact.createdAt ? format(contact.createdAt.toDate(), 'MMM dd, yyyy') : 'N/A'}
-                        </span>
+                        <StatusIndicator status={contact.status || 'active'} label={contact.status || 'active'} showDot={true} />
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                            {canManage && activeSegment !== 'SUPPRESSED' && (
                              <>
-                               <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(contact)} className="rounded-xl h-9 w-9">
+                               <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(contact)} className="rounded-xl h-9 w-9 hover:bg-primary/10 text-primary">
                                  <Edit3 className="w-4 h-4" />
                                </Button>
                                <Button 
@@ -321,7 +361,7 @@ export default function NewsletterHub() {
         </TabsContent>
       </Tabs>
 
-      {/* Initialize Contact Dialog */}
+      {/* Add/Edit Contact Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -329,58 +369,105 @@ export default function NewsletterHub() {
                {selectedContact ? <Edit3 className="w-8 h-8 text-primary" /> : <UserPlus className="w-8 h-8 text-primary" />}
             </div>
             <DialogTitle className="text-3xl font-black tracking-tight text-center">
-              {selectedContact ? 'Synchronize Identity' : 'Identity Injection'}
+              {selectedContact ? 'Edit Contact' : 'Add Contact'}
             </DialogTitle>
             <DialogDescription className="text-center font-medium">Orchestrate a new or existing audience node for newsletter propagation.</DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 space-y-6">
+          <div className="py-6 space-y-6 max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Node</label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Node</Label>
               <Input 
                 placeholder="officer@entity.com" 
                 value={form.email} 
                 onChange={e => setForm({...form, email: e.target.value})}
                 disabled={!!selectedContact}
+                className="h-12 rounded-xl font-bold"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Name</label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Name</Label>
               <Input 
                 placeholder="Full Legal Name" 
                 value={form.name} 
                 onChange={e => setForm({...form, name: e.target.value})}
+                className="h-12 rounded-xl font-bold"
               />
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Segment Mapping</label>
-              <Select value={form.segment} onValueChange={(v: any) => setForm({...form, segment: v})}>
-                <SelectTrigger className="rounded-2xl h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl">
-                  <SelectItem value="SUBSCRIBER">SUBSCRIBER</SelectItem>
-                  <SelectItem value="LEAD">PIPELINE LEAD</SelectItem>
-                  <SelectItem value="ACTIVE_CLIENT">ACTIVE CLIENT</SelectItem>
-                  <SelectItem value="CUSTOM">CUSTOM LIST</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Type</Label>
+                <Select value={form.segment} onValueChange={(v: any) => setForm({...form, segment: v})}>
+                  <SelectTrigger className="rounded-xl h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    <SelectItem value="SUBSCRIBER">SUBSCRIBER</SelectItem>
+                    <SelectItem value="LEAD">LEAD</SelectItem>
+                    <SelectItem value="ACTIVE_CLIENT">ACTIVE CLIENT</SelectItem>
+                    <SelectItem value="PREVIOUS_CLIENT">PREVIOUS CLIENT</SelectItem>
+                    <SelectItem value="SUSPENDED_LEAD">SUSPENDED LEAD</SelectItem>
+                    <SelectItem value="LEAD_GEN">LEAD GEN</SelectItem>
+                    <SelectItem value="CUSTOM">CUSTOM LIST</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
+                <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                  <SelectTrigger className="rounded-xl h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    <SelectItem value="active">ACTIVE</SelectItem>
+                    <SelectItem value="unsubscribed">UNSUBSCRIBED</SelectItem>
+                    <SelectItem value="bounced">BOUNCED</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Tags (Comma Separated)</label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                 <Tags className="w-3.5 h-3.5" /> Technical Discovery Tags
+              </Label>
               <Input 
-                placeholder="SAAS, ENTERPRISE, Q4" 
+                placeholder="SAAS, ENTERPRISE, Q4 (Comma separated)" 
                 value={form.tags} 
                 onChange={e => setForm({...form, tags: e.target.value})}
+                className="h-12 rounded-xl font-mono text-[10px]"
+              />
+              {allTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {allTags.map(tag => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => insertTag(tag)}
+                      className="text-[7px] font-black uppercase bg-secondary/10 hover:bg-primary/10 border border-border/50 hover:border-primary/30 rounded-lg px-2 py-0.5 transition-all"
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Separate multiple tags with commas for multi-registry discovery.</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Notes</Label>
+              <Textarea 
+                placeholder="Registry metadata..." 
+                value={form.notes} 
+                onChange={e => setForm({...form, notes: e.target.value})}
+                className="min-h-[80px] rounded-xl"
               />
             </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl">Abort Mission</Button>
-            <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="px-12 shadow-2xl h-14 rounded-2xl">
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl h-12">Abort</Button>
+            <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
               {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-              {selectedContact ? 'Synchronize Node' : 'Stabilize Node'}
+              {selectedContact ? 'Save Changes' : 'Add Contact'}
             </Button>
           </DialogFooter>
         </DialogContent>

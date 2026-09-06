@@ -58,7 +58,8 @@ import {
   CreditCard,
   Code,
   Rocket,
-  HardDrive
+  HardDrive,
+  Target
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -87,7 +88,6 @@ import { format } from 'date-fns';
  * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.7
  * 
  * Orchestrates technical discovery interfaces for verified identity nodes.
- * Added Infrastructure -> Storage Registry.
  */
 
 interface NavItem {
@@ -197,7 +197,17 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         { icon: HardDrive, label: 'Storage Mesh', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Globe, label: 'Monitoring', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Mailbox, label: 'Mail Control', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
-        { icon: Radio, label: 'Newsletter', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { 
+          icon: Radio, 
+          label: 'Newsletter', 
+          href: '#', 
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Audience Mesh', href: '/dashboard/mail/newsletter', icon: Users },
+            { label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns', icon: Target },
+            { label: 'Blueprints', href: '/dashboard/mail/newsletter/templates', icon: Layout },
+          ]
+        },
       ]
     },
     {
@@ -417,7 +427,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       >
         <div className="absolute top-4 right-4 lg:hidden">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-xl p-2 h-10 w-10">
-            <X className="w-6 h-6 text-foreground" />
+            <X className="w-8 h-8 text-foreground" />
           </Button>
         </div>
         <NavContent />

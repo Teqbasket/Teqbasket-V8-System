@@ -4,6 +4,8 @@ import { NotificationEvent } from '@/types/domain';
  * APN Notification Template Registry
  * Maps clinical events to branded titles and narratives.
  * The kernel automatically appends secure_link to email dispatches.
+ * 
+ * BATCH CAPABILITY: Templates now support 'count' for digest propagation.
  */
 export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { title: string; message: string }> = {
   PROJECT_CREATED: (d) => ({
@@ -99,7 +101,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
     message: `Technical discovery node "${d.nodeLabel}" for mission "${d.title}" is now COMPLETED.`
   }),
   NEW_EMAIL_RECEIVED: (d) => ({
-    title: 'New Dispatch Received',
-    message: `A new message from ${d.senderName} (${d.senderEmail}) has arrived in the ${d.mailboxName} registry.`
+    title: d.count > 1 ? `${d.count} New Dispatches Received` : 'New Dispatch Received',
+    message: d.count > 1 
+      ? `${d.count} new technical dispatches have arrived in the ${d.mailboxName} registry.`
+      : `A new message from ${d.senderName} has arrived in the ${d.mailboxName} registry.`
   }),
 };

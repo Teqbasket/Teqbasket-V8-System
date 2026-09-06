@@ -9,61 +9,69 @@ import * as admin from 'firebase-admin';
 import type { NewsletterSegment, NewsletterStatus } from '@/types/domain';
 
 /**
- * APN Newsletter Orchestration Kernel
- * Handles compliant subscriber management and suppression meshes.
+ * APN Newsletter Orchestration Kernel - REAL-TIME SYNC v4.2
+ * Handles compliant subscriber management and suppression meshes with real Firestore persistence.
  */
 
 export async function stabilizeNewsletterContact(adminUid: string, data: {
   email: string;
   name: string;
   segment: NewsletterSegment;
+  status?: NewsletterStatus;
   tags?: string[];
   source?: string;
+  notes?: string;
 }) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for audience management.');
 
+    const cleanEmail = data.email.toLowerCase().trim();
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const contactRef = adminDb.collection('newsletter_contacts').doc(data.email.toLowerCase());
+    const contactRef = adminDb.collection('newsletter_contacts').doc(cleanEmail);
     const existing = await contactRef.get();
 
-    // 1. Check if suppressed
-    const suppression = await adminDb.collection('newsletter_suppressions').doc(data.email.toLowerCase()).get();
+    // 1. Compliance Handshake: Check if suppressed
+    const suppression = await adminDb.collection('newsletter_suppressions').doc(cleanEmail).get();
     if (suppression.exists) {
       return { success: false, error: 'Identity node is currently in the clinical suppression ledger.' };
     }
 
-    const payload = {
-      ...data,
-      email: data.email.toLowerCase(),
-      status: 'active' as NewsletterStatus,
+    const payload: any = {
+      email: cleanEmail,
+      name: data.name,
+      segment: data.segment,
+      status: data.status || 'active',
+      tags: Array.from(new Set(data.tags || [])).map(t => t.trim().toUpperCase()).filter(Boolean), // ENFORCED: Unique clinical tags
+      source: data.source || 'manual',
+      notes: data.notes || '',
       updatedAt: timestamp,
     };
 
     if (!existing.exists) {
       const serial = Math.floor(Math.random() * 1000000);
-      (payload as any).displayId = generateAPNId('DOC', serial);
-      (payload as any).createdAt = timestamp;
-      (payload as any).isDeleted = false;
-      (payload as any).source = data.source || 'manual';
+      payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'CON');
+      payload.createdAt = timestamp;
+      payload.isDeleted = false;
       await contactRef.set(payload);
     } else {
       await contactRef.update(payload);
     }
 
+    // 2. Forensic Auditing
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-cms',
-      action: 'NEWSLETTER_CONTACT_STABILIZE',
+      action: existing.exists ? 'NEWSLETTER_CONTACT_UPDATE' : 'NEWSLETTER_CONTACT_ADD',
       resource: 'newsletter_contacts',
-      resourceId: data.email,
+      resourceId: cleanEmail,
       status: 'success',
-      metadata: { segment: data.segment }
+      metadata: { segment: data.segment, contactStatus: payload.status, tagCount: payload.tags.length }
     });
 
     return { success: true };
   } catch (error: any) {
+    console.error('[NEWSLETTER ACTION] Stabilization Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -71,7 +79,7 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
 export async function unsubscribeContact(email: string, reason: string = 'manual') {
   try {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const cleanEmail = email.toLowerCase();
+    const cleanEmail = email.toLowerCase().trim();
     const contactRef = adminDb.collection('newsletter_contacts').doc(cleanEmail);
     const contactDoc = await contactRef.get();
 

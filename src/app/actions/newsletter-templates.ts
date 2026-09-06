@@ -11,7 +11,8 @@ import { verifyLegalReadiness } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Newsletter Template Orchestration Kernel
+ * APN Newsletter Template Orchestration Kernel - COMPLIANCE HARDENED v5.0
+ * Orchestrates reusable HTML blueprints for mission-critical dispatches.
  */
 
 export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
@@ -20,7 +21,6 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
     if (!isAuthorized) throw new Error('Unauthorized privilege level for communication blueprints.');
 
     // --- COMPLIANCE INTEGRITY SENTINEL ---
-    // Verify legal links resolve correctly before allowing a template to be stabilized
     const { ready, missing } = await verifyLegalReadiness();
     if (!ready) {
       throw new Error(`Compliance Violation: Communication templates require published legal instruments [${missing.join(', ')}] for secure propagation.`);
@@ -33,16 +33,20 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
     const isNew = !data.id;
     
     const payload = {
-      ...data,
-      id: docId,
+      name: data.name,
+      subject: data.subject,
+      htmlContent: data.htmlContent,
+      textContent: data.textContent || '', // This node serves as the "Preview Text" for inbox discovery
+      category: data.category || 'MARKETING',
+      isActive: data.isActive ?? true,
       updatedAt: timestamp,
       isDeleted: false
     };
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
-      payload.displayId = generateAPNId('DOC', serial);
-      payload.createdAt = timestamp;
+      (payload as any).displayId = generateAPNId('DOC', serial).replace('DOC', 'NLT');
+      (payload as any).createdAt = timestamp;
       await templateRef.set(payload);
     } else {
       await templateRef.update(payload);
@@ -51,16 +55,64 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-cms',
-      action: 'NEWSLETTER_TEMPLATE_STABILIZE',
+      action: isNew ? 'NEWSLETTER_TEMPLATE_INITIALIZE' : 'NEWSLETTER_TEMPLATE_STABILIZE',
       resource: 'newsletterTemplates',
       resourceId: docId,
       status: 'success',
-      metadata: { name: data.name }
+      metadata: { name: data.name, category: payload.category }
     });
 
     return { success: true, id: docId };
   } catch (error: any) {
     console.error('[NEWSLETTER KERNEL] Stabilization Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * DEEP DUPLICATION PROTOCOL
+ * Forensicially clones an existing blueprint for mission iteration.
+ */
+export async function duplicateNewsletterTemplate(adminUid: string, templateId: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const sourceDoc = await adminDb.collection('newsletterTemplates').doc(templateId).get();
+    if (!sourceDoc.exists) throw new Error('Source node not resolved.');
+
+    const source = sourceDoc.data()!;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    const newDocId = adminDb.collection('newsletterTemplates').doc().id;
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial).replace('DOC', 'NLT');
+
+    const payload = {
+      ...source,
+      id: newDocId,
+      displayId,
+      name: `${source.name} (Copy)`,
+      isActive: true,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    await adminDb.collection('newsletterTemplates').doc(newDocId).set(payload);
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-cms',
+      action: 'NEWSLETTER_TEMPLATE_DUPLICATE',
+      resource: 'newsletterTemplates',
+      resourceId: newDocId,
+      status: 'success',
+      metadata: { sourceId: templateId, newDisplayId: displayId }
+    });
+
+    return { success: true, id: newDocId };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
@@ -76,10 +128,9 @@ export async function testNewsletterDispatch(adminUid: string, templateId: strin
     const template = templateDoc.data()!;
     const context = getSampleTemplateContext();
     
-    // Add common newsletter variables
     const fullContext = {
       ...context,
-      unsubscribe_url: 'https://apn.com/unsubscribe/test-node'
+      unsubscribe_url: 'https://apnwebworks.ca/unsubscribe/test-node'
     };
 
     const finalHtml = parseTemplate(template.htmlContent, fullContext);
@@ -106,6 +157,15 @@ export async function purgeNewsletterTemplate(adminUid: string, id: string) {
     await adminDb.collection('newsletterTemplates').doc(id).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-cms',
+      action: 'NEWSLETTER_TEMPLATE_PURGE',
+      resource: 'newsletterTemplates',
+      resourceId: id,
+      status: 'success'
     });
 
     return { success: true };

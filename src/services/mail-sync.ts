@@ -1,3 +1,4 @@
+
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { decryptSecret } from '@/lib/encryption';
@@ -5,17 +6,14 @@ import * as admin from 'firebase-admin';
 import { generateAPNId } from '@/lib/id-generator';
 import type { EmailFolder } from '@/types/domain';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { logAuditEvent } from '@/core/security/audit-kernel';
 
 /**
- * APN Mail Synchronization Service
- * 
- * Orchestrates clinical IMAP handshakes to ingest real email dispatches.
- * Utilizes dynamic imports for Node-only modules to satisfy Next.js 15 bundler constraints.
+ * APN Mail Synchronization Service - AUDIT ENABLED v2.1
+ * Orchestrates technical ingestion missions and forensic state stabilization.
  */
 
 export async function synchronizeMailbox(mailboxId: string, limitCount: number = 20) {
-  // --- DYNAMIC MODULE HANDSHAKE ---
-  // We utilize dynamic imports to ensure Node.js built-ins (net, tls) are only resolved on the server.
   const { ImapFlow } = await import('imapflow');
   const { simpleParser } = await import('mailparser');
 
@@ -47,10 +45,8 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
   try {
     await client.connect();
 
-    // Select the primary ingest node
     const lock = await client.getMailboxLock('INBOX');
     try {
-      // Fetch recent messages
       const messages = [];
       const query = { seq: `${Math.max(1, client.mailbox.exists - limitCount + 1)}:*` };
       
@@ -63,14 +59,15 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
         messages.push(msg);
       }
 
-      console.log(`[MAIL SYNC] Fetched ${messages.length} messages for ${mailbox.email}`);
+      let newEmailsInThisCycle = 0;
+      let lastSenderName = '';
+      let lastSenderEmail = '';
+      let lastEmailId = '';
 
-      // Process in reverse (newest first)
       for (const msg of messages.reverse()) {
         const parsed = await simpleParser(msg.source);
         const messageId = (parsed as any).messageId || `uid-${msg.uid}-${mailboxId}`;
         
-        // 1. Idempotency Check: Verify if node already exists
         const existing = await adminDb.collection('emails')
           .where('mailboxId', '==', mailboxId)
           .where('messageId', '==', messageId)
@@ -83,7 +80,6 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
           const serial = Math.floor(Math.random() * 1000000);
           const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
 
-          // 2. Registry Stabilization
           const emailDoc = await adminDb.collection('emails').add({
             mailboxId,
             messageId,
@@ -97,7 +93,7 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
             subject: (parsed as any).subject || '(No Subject)',
             body: (parsed as any).text || (parsed as any).textAsHtml || '',
             htmlBody: (parsed as any).html || '',
-            folder: 'INBOX',
+            folder: 'INBOX' as EmailFolder,
             isRead: msg.flags.has('\\Seen'),
             isStarred: msg.flags.has('\\Flagged'),
             hasAttachments: (parsed as any).attachments && (parsed as any).attachments.length > 0,
@@ -105,43 +101,49 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
               fileName: a.filename || 'attachment',
               size: a.size,
               contentType: a.contentType,
-              url: '#' // Logic for actual storage URL would go here
+              url: '#'
             })) || [],
             timestamp,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
             isDeleted: false,
-            imapUid: msg.uid // Store UID for future move/delete actions
+            imapUid: msg.uid
           });
 
-          // 3. Dispatch Notification to authorized identity nodes
-          const recipients = new Set<string>([mailbox.ownerUid, ...(mailbox.authorizedUids || [])]);
-          
-          for (const uid of recipients) {
-            await dispatchNotification('NEW_EMAIL_RECEIVED', uid, {
-              senderName: (parsed as any).from?.value[0]?.name || 'Unknown',
-              senderEmail: (parsed as any).from?.value[0]?.address || 'unknown',
-              mailboxName: mailbox.displayName || mailbox.email,
-              mailboxId: mailboxId,
-              resource: 'emails',
-              resourceId: emailDoc.id,
-              severity: 'info'
-            });
-          }
-        } else {
-          // Update flags if necessary (e.g. Read/Unread sync)
-          const docId = existing.docs[0].id;
-          const currentRead = existing.docs[0].data().isRead;
-          const serverRead = msg.flags.has('\\Seen');
-          
-          if (currentRead !== serverRead) {
-            await adminDb.collection('emails').doc(docId).update({
-              isRead: serverRead,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-          }
+          newEmailsInThisCycle++;
+          lastSenderName = (parsed as any).from?.value[0]?.name || 'Unknown';
+          lastSenderEmail = (parsed as any).from?.value[0]?.address || 'unknown';
+          lastEmailId = emailDoc.id;
         }
       }
+
+      if (newEmailsInThisCycle > 0) {
+        const recipients = new Set<string>([mailbox.ownerUid, ...(mailbox.authorizedUids || [])]);
+        
+        for (const uid of recipients) {
+          await dispatchNotification('NEW_EMAIL_RECEIVED', uid, {
+            count: newEmailsInThisCycle,
+            senderName: lastSenderName,
+            senderEmail: lastSenderEmail,
+            mailboxName: mailbox.displayName || mailbox.email,
+            mailboxId: mailboxId,
+            resource: 'emails',
+            resourceId: newEmailsInThisCycle === 1 ? lastEmailId : 'multiple',
+            severity: 'info'
+          });
+        }
+      }
+
+      // Background Execution Audit
+      await logAuditEvent({
+        actorUid: 'system-mail-sync',
+        actorEmail: 'kernel@apn.com',
+        action: 'MAIL_SYNC_BACKGROUND',
+        resource: 'mail_accounts',
+        resourceId: mailboxId,
+        status: 'success',
+        metadata: { newMessages: newEmailsInThisCycle }
+      });
 
       return { success: true, count: messages.length };
 
@@ -156,9 +158,6 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
   }
 }
 
-/**
- * Moves a message on the actual IMAP server.
- */
 export async function moveEmailToServerFolder(mailboxId: string, messageUid: number, targetFolder: EmailFolder) {
   const { ImapFlow } = await import('imapflow');
   
@@ -182,7 +181,6 @@ export async function moveEmailToServerFolder(mailboxId: string, messageUid: num
   try {
     await client.connect();
     
-    // Most IMAP servers use specific path names
     const folderMapping: Record<EmailFolder, string> = {
       'INBOX': 'INBOX',
       'SENT': 'Sent',
@@ -193,12 +191,9 @@ export async function moveEmailToServerFolder(mailboxId: string, messageUid: num
     };
 
     const targetPath = folderMapping[targetFolder] || targetFolder;
-
-    // We assume the message is being moved FROM Inbox for this implementation
     const lock = await client.getMailboxLock('INBOX');
     try {
       await client.messageMove(messageUid.toString(), targetPath, { uid: true });
-      console.log(`[MAIL SYNC] Moved UID ${messageUid} to ${targetPath} on server.`);
     } finally {
       lock.release();
     }

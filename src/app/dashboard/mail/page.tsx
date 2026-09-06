@@ -47,7 +47,8 @@ import {
   Filter,
   Calendar,
   Eye,
-  EyeOff
+  EyeOff,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -80,12 +81,17 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { syncMailboxAction } from '@/app/actions/mail-sync';
-import { sendEmailAction, stabilizeDraftAction, purgeEmailAction, moveEmailToFolderAction } from '@/app/actions/mail-ops';
+import { sendEmailAction, stabilizeDraftAction, purgeEmailAction, moveEmailToFolderAction, recordMailAudit } from '@/app/actions/mail-ops';
 import { cn } from '@/lib/utils';
 import { format, isAfter, isBefore, startOfDay, endOfDay } from 'date-fns';
 import { where } from 'firebase/firestore';
 import type { EmailMessage, EmailFolder } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
+
+/**
+ * APN Mail Center - SECURITY & SESSION HARDENED v6.0
+ * Orchestrates technical communications with real-time zero-trust authorization monitoring.
+ */
 
 const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'INBOX', label: 'Inbox', icon: Inbox },
@@ -137,29 +143,41 @@ function MailCenterContent() {
     status: 'ALL' as 'ALL' | 'READ' | 'UNREAD'
   });
 
-  // Load Authorized Mailboxes
-  useEffect(() => {
-    async function load() {
-      if (!user) return;
-      setLoadingMailboxes(true);
-      const res = await getAuthorizedMailboxes(user.uid);
-      if (res.success && res.data) {
-        setMailboxes(res.data);
-        
-        // 1. Handshake with URL-driven mailbox
-        const urlMailboxId = searchParams.get('mailboxId');
-        if (urlMailboxId && res.data.some(m => m.id === urlMailboxId)) {
-          setActiveMailboxId(urlMailboxId);
-        } else if (res.data.length > 0 && !activeMailboxId) {
-          const firstMailbox = res.data[0];
-          setActiveMailboxId(firstMailbox.id);
-          handleSync(firstMailbox.id);
-        }
+  // Load Authorized Mailboxes & Monitor Session Rights
+  const loadMailboxes = useCallback(async () => {
+    if (!user) return;
+    const res = await getAuthorizedMailboxes(user.uid);
+    if (res.success && res.data) {
+      setMailboxes(res.data);
+      
+      // --- AUTHORIZATION SESSION GUARD ---
+      // If the active mailbox is no longer permitted, displace the identity
+      if (activeMailboxId && !res.data.some(m => m.id === activeMailboxId)) {
+        console.warn(`[MAIL SECURITY] Access revoked for mailbox ${activeMailboxId}`);
+        setActiveMailboxId(null);
+        setSelectedEmailId(null);
+        toast({ 
+          variant: "destructive", 
+          title: "Access Revoked", 
+          description: "Your permissions for this communication node have shifted." 
+        });
       }
-      setLoadingMailboxes(false);
+
+      const urlMailboxId = searchParams.get('mailboxId');
+      if (urlMailboxId && res.data.some(m => m.id === urlMailboxId)) {
+        setActiveMailboxId(urlMailboxId);
+      } else if (res.data.length > 0 && !activeMailboxId) {
+        const firstMailbox = res.data[0];
+        setActiveMailboxId(firstMailbox.id);
+        handleSync(firstMailbox.id);
+      }
     }
-    load();
-  }, [user]);
+    setLoadingMailboxes(false);
+  }, [user, activeMailboxId, searchParams, toast]);
+
+  useEffect(() => {
+    loadMailboxes();
+  }, [loadMailboxes]);
 
   // Registry Constraints
   const mailConstraints = useMemo(() => {
@@ -169,13 +187,53 @@ function MailCenterContent() {
 
   const { data: messages, loading: messagesLoading } = useQueryMesh<EmailMessage>('emails', mailConstraints, 500, !!activeMailboxId);
 
-  // 2. Handshake with URL-driven email record
   useEffect(() => {
     const urlEmailId = searchParams.get('emailId');
-    if (urlEmailId && messages.some(m => m.id === urlEmailId)) {
-      setSelectedEmailId(urlEmailId);
+    if (urlEmailId && urlEmailId !== 'multiple') {
+      if (messages.some(m => m.id === urlEmailId)) {
+        setSelectedEmailId(urlEmailId);
+        const targetEmail = messages.find(m => m.id === urlEmailId);
+        if (targetEmail && targetEmail.folder !== activeFolder) {
+          setActiveFolder(targetEmail.folder);
+        }
+      }
+    } else if (urlEmailId === 'multiple') {
+      setSelectedEmailId(null);
+      setActiveFolder('INBOX');
     }
-  }, [searchParams, messages]);
+  }, [searchParams, messages, activeFolder]);
+
+  // --- AUDIT PROTOCOLS ---
+  
+  useEffect(() => {
+    if (activeMailboxId) {
+      recordMailAudit({ action: 'MAILBOX_SELECT', mailboxId: activeMailboxId });
+    }
+  }, [activeMailboxId]);
+
+  useEffect(() => {
+    if (selectedEmailId && activeMailboxId) {
+      const email = messages.find(m => m.id === selectedEmailId);
+      if (email) {
+        recordMailAudit({ 
+          action: 'EMAIL_OPEN', 
+          mailboxId: activeMailboxId, 
+          messageId: email.displayId || selectedEmailId 
+        });
+      }
+    }
+  }, [selectedEmailId, activeMailboxId, messages]);
+
+  const handleDownload = (email: EmailMessage, fileName: string) => {
+    if (activeMailboxId) {
+      recordMailAudit({ 
+        action: 'ATTACHMENT_DOWNLOAD', 
+        mailboxId: activeMailboxId, 
+        messageId: email.displayId,
+        metadata: { fileName }
+      });
+    }
+  };
 
   const isFilterActive = useMemo(() => {
     return !!(searchFilters.sender || searchFilters.recipient || searchFilters.subject || searchFilters.keywords || searchFilters.dateStart || searchFilters.dateEnd || searchFilters.hasAttachment || searchFilters.status !== 'ALL');
@@ -184,7 +242,6 @@ function MailCenterContent() {
   const filteredMessages = useMemo(() => {
     let list = messages.filter(m => m.folder === activeFolder);
     
-    // Quick Search Mesh
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       list = list.filter(m => 
@@ -194,7 +251,6 @@ function MailCenterContent() {
       );
     }
 
-    // Advanced Search Mesh
     if (isFilterActive) {
       list = list.filter(m => {
         const matchesSender = !searchFilters.sender || m.from.email.toLowerCase().includes(searchFilters.sender.toLowerCase()) || m.from.name?.toLowerCase().includes(searchFilters.sender.toLowerCase());
@@ -239,6 +295,11 @@ function MailCenterContent() {
       const result = await syncMailboxAction(targetId);
       if (result.success && result.count > 0) {
         toast({ title: "Mesh Synchronized", description: `${result.count} dispatches resolved.` });
+      } else if (!result.success && result.error?.includes('Denied')) {
+        // DISPLACEMENT PROTOCOL: Revoke active session if sync refused
+        setActiveMailboxId(null);
+        setSelectedEmailId(null);
+        toast({ variant: "destructive", title: "Access Revoked", description: "Authorization protocol failed." });
       }
     } catch (e) {
       console.warn('[MAIL UI] Sync anomaly', e);
@@ -248,6 +309,15 @@ function MailCenterContent() {
   };
 
   const handleCompose = (type: 'new' | 'reply' | 'reply-all' | 'forward' | 'draft' = 'new', source?: EmailMessage) => {
+    if (activeMailboxId) {
+      recordMailAudit({ 
+        action: 'EMAIL_COMPOSE_INIT', 
+        mailboxId: activeMailboxId, 
+        messageId: source?.displayId,
+        metadata: { type }
+      });
+    }
+
     if (type === 'new') {
       setComposeForm({ id: '', to: '', cc: '', bcc: '', subject: '', body: '', showCC: false, showBCC: false });
       setLinkedNode({ type: 'NONE', id: '' });
@@ -305,16 +375,19 @@ function MailCenterContent() {
         setComposeForm(prev => ({ ...prev, id: result.id! }));
         setLastAutoSave(new Date());
         if (!isAuto) toast({ title: "Draft Stabilized" });
+      } else if (result.error?.includes('Denied')) {
+        setIsComposeOpen(false);
+        setActiveMailboxId(null);
+        toast({ variant: "destructive", title: "Access Revoked" });
       }
     } finally {
       setIsDraftSaving(false);
     }
   }, [activeMailboxId, composeForm, linkedNode, isDraftSaving, toast]);
 
-  // Auto-Save Effect
   useEffect(() => {
-    if (!isComposeOpen || !composeForm.to && !composeForm.subject && !composeForm.body) return;
-    const timer = setTimeout(() => handleSaveDraft(true), 30000); // 30s auto-save
+    if (!isComposeOpen || (!composeForm.to && !composeForm.subject && !composeForm.body)) return;
+    const timer = setTimeout(() => handleSaveDraft(true), 30000); 
     return () => clearTimeout(timer);
   }, [isComposeOpen, composeForm.to, composeForm.subject, composeForm.body, handleSaveDraft]);
 
@@ -339,6 +412,10 @@ function MailCenterContent() {
         setIsComposeOpen(false);
       } else {
         toast({ variant: "destructive", title: "Transmission Failed", description: result.error });
+        if (result.error?.includes('Denied')) {
+           setIsComposeOpen(false);
+           setActiveMailboxId(null);
+        }
       }
     } finally {
       setIsSending(false);
@@ -355,6 +432,10 @@ function MailCenterContent() {
         if (selectedEmailId === id) setSelectedEmailId(null);
       } else {
         toast({ variant: "destructive", title: "Relocation Failed", description: res.error });
+        if (res.error?.includes('Denied')) {
+           setActiveMailboxId(null);
+           setSelectedEmailId(null);
+        }
       }
     } finally {
       setIsActionProcessing(null);
@@ -367,6 +448,8 @@ function MailCenterContent() {
     if (res.success) {
       toast({ title: "Registry Node Purged" });
       if (selectedEmailId === id) setSelectedEmailId(null);
+    } else {
+      toast({ variant: "destructive", title: "Purge Failed", description: res.error });
     }
   };
 
@@ -420,7 +503,7 @@ function MailCenterContent() {
                       <Globe className="w-4 h-4" /> 
                       <div className="flex flex-col">
                         <span className="text-xs">{m.displayName}</span>
-                        <span className="text-[8px] opacity-60 font-black">{m.email}</span>
+                        <span className="text-[8px] font-black opacity-60">{m.email}</span>
                       </div>
                    </DropdownMenuItem>
                  ))}
@@ -661,7 +744,14 @@ function MailCenterContent() {
                                  <p className="text-[9px] font-black uppercase opacity-40">{Math.round(at.size / 1024)} KB</p>
                               </div>
                            </div>
-                           <Button variant="ghost" size="icon" onClick={() => window.open(at.url)} className="rounded-xl group-hover:bg-primary group-hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
+                           <Button 
+                             variant="ghost" 
+                             size="icon" 
+                             onClick={() => { window.open(at.url); handleDownload(selectedEmail, at.fileName); }} 
+                             className="rounded-xl group-hover:bg-primary group-hover:text-white transition-all"
+                           >
+                             <Download className="w-4 h-4" />
+                           </Button>
                         </div>
                       ))}
                    </div>

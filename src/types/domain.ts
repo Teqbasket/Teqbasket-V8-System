@@ -777,3 +777,58 @@ export interface Reminder extends BaseEntity {
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
+
+export type NewsletterSegment = 'SUBSCRIBER' | 'LEAD' | 'ACTIVE_CLIENT' | 'PREVIOUS_CLIENT' | 'SUSPENDED_LEAD' | 'LEAD_GEN' | 'CUSTOM';
+export type NewsletterStatus = 'active' | 'unsubscribed' | 'bounced';
+
+export interface NewsletterContact extends BaseEntity {
+  email: string;
+  name: string;
+  segment: NewsletterSegment;
+  status: NewsletterStatus;
+  tags: string[];
+  source: string;
+  notes: string;
+}
+
+export interface NewsletterTemplate extends BaseEntity {
+  name: string;
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+  category: string;
+  isActive: boolean;
+}
+
+export type CampaignStatus = 'DRAFTS' | 'SCHEDULED' | 'SENDING' | 'COMPLETED' | 'CANCELLED';
+export type AudienceSelectionType = 'ALL' | 'SEGMENT' | 'TAGS' | 'INDIVIDUAL' | 'SMART';
+
+export interface AudienceConfig {
+  type: AudienceSelectionType;
+  segment?: NewsletterSegment;
+  tags?: string[];
+  contactEmails?: string[];
+  source?: string;
+}
+
+export interface NewsletterCampaign extends BaseEntity {
+  name: string;
+  subject: string;
+  previewText?: string;
+  mailboxId: string;
+  audience: AudienceConfig;
+  templateId: string;
+  status: CampaignStatus;
+  sentAt?: any;
+  scheduledAt?: any;
+  timezone?: string;
+  metrics: {
+    sent: number;
+    opened: number;
+    clicked: number;
+    bounced: number;
+    failed: number;
+    unsubscribed: number;
+    complaints: number;
+  };
+}

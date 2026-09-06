@@ -1,3 +1,4 @@
+
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { sendEmail } from '@/services/mail';
@@ -29,10 +30,12 @@ export async function dispatchNotification(
   payload: NotificationPayload
 ) {
   try {
-    // 1. Unified Dispatch Rate Limiting: 50 per hour per recipient identity node
-    const rateLimit = await checkRateLimit('dispatch_notification', 50, 3600, recipientUid);
-    if (!rateLimit.allowed) {
-      console.warn(`[NOTIFICATION KERNEL] Propagation throttled for identity ${recipientUid}.`);
+    // 1. Unified Dispatch Rate Limiting
+    // We maintain a loose throttle for the kernel to prevent catastrophic flooding,
+    // but separate logic below handles noisy channel-specific rate limits.
+    const kernelLimit = await checkRateLimit('notification_kernel', 100, 3600, recipientUid);
+    if (!kernelLimit.allowed) {
+      console.warn(`[NOTIFICATION KERNEL] Critical throttling active for identity ${recipientUid}.`);
       return;
     }
 
@@ -114,12 +117,10 @@ export async function dispatchNotification(
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const channelsUsed: NotificationChannel[] = [];
     const dispatchMesh: Promise<any>[] = [];
 
-    // A. IN-APP REGISTRY
+    // A. IN-APP REGISTRY (Prioritized: Always dispatch if under kernel limit)
     if (prefs.inApp) {
-      channelsUsed.push('IN_APP');
       dispatchMesh.push(adminDb.collection('notifications').add({
         type: event,
         title,
@@ -136,37 +137,40 @@ export async function dispatchNotification(
       }));
     }
 
-    // B. EMAIL NODE
+    // B. EMAIL NODE (Expensive: Aggressive Rate Control)
     if (prefs.email && profile.email) {
-      const emailBody = payload.secure_link 
-        ? `${message}\n\nSecure Access Node: ${payload.secure_link}`
-        : message;
+      const emailLimit = await checkRateLimit('email_dispatch', 20, 3600, recipientUid);
+      if (emailLimit.allowed) {
+        const emailBody = payload.secure_link 
+          ? `${message}\n\nSecure Access Node: ${payload.secure_link}`
+          : message;
 
-      channelsUsed.push('EMAIL');
-      dispatchMesh.push(sendEmail(
-        profile.email, 
-        `APN OS: ${title}`, 
-        emailBody
-      ).catch(e => console.warn(`[NOTIFICATION KERNEL] Email dispatch failed for ${profile.email}`, e)));
+        dispatchMesh.push(sendEmail(
+          profile.email, 
+          `APN OS: ${title}`, 
+          emailBody
+        ).catch(e => console.warn(`[NOTIFICATION KERNEL] Email dispatch failed for ${profile.email}`, e.message)));
+      }
     }
 
-    // C. SMS NODE
+    // C. SMS NODE (High-Priority: Strict Rate Control)
     if (prefs.sms && profile.phone) {
-      let smsEvent: SmsEvent = 'GENERAL_NOTIFICATION';
-      if (event === 'DEADLINE_ALERT') smsEvent = 'CRITICAL_PROJECT_ALERT';
-      if (event === 'PAYMENT_RECEIVED') smsEvent = 'TRANSACTIONAL';
-      
-      channelsUsed.push('SMS');
-      dispatchMesh.push(dispatchSms(recipientUid, smsEvent, {
-        ...payload,
-        title
-      }).catch(e => console.warn(`[NOTIFICATION KERNEL] SMS dispatch failed for ${recipientUid}`, e)));
+      const smsLimit = await checkRateLimit('sms_dispatch', 10, 3600, recipientUid);
+      if (smsLimit.allowed) {
+        let smsEvent: SmsEvent = 'GENERAL_NOTIFICATION';
+        if (event === 'DEADLINE_ALERT') smsEvent = 'CRITICAL_PROJECT_ALERT';
+        if (event === 'PAYMENT_RECEIVED') smsEvent = 'TRANSACTIONAL';
+        
+        dispatchMesh.push(dispatchSms(recipientUid, smsEvent, {
+          ...payload,
+          title
+        }).catch(e => console.warn(`[NOTIFICATION KERNEL] SMS dispatch failed for ${recipientUid}`, e.message)));
+      }
     }
 
     await Promise.all(dispatchMesh);
-    console.log(`[NOTIFICATION KERNEL] Event ${event} stabilized across: ${channelsUsed.join(', ')}`);
 
-  } catch (error) {
-    console.error('[NOTIFICATION KERNEL] Critical Propagation Failure:', error);
+  } catch (error: any) {
+    console.error('[NOTIFICATION KERNEL] Critical Propagation Failure:', error.message);
   }
 }
