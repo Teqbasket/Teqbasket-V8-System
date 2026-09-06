@@ -1,4 +1,4 @@
-'use client';
+'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
