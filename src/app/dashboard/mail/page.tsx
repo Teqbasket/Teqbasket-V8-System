@@ -42,7 +42,8 @@ import {
   RefreshCcw,
   Save,
   ShieldAlert,
-  ArrowRight
+  ArrowRight,
+  ShieldCheck
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -82,7 +83,7 @@ const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'SENT', label: 'Sent', icon: Send },
   { id: 'DRAFTS', label: 'Drafts', icon: FileText },
   { id: 'ARCHIVE', label: 'Archive', icon: Archive },
-  { id: 'SPAM', label: 'Junk / Spam', icon: ShieldAlert },
+  { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Trash', icon: Trash2 },
 ];
 
@@ -111,6 +112,7 @@ export default function MailCenter() {
   const [linkedNode, setLinkedNode] = useState<{ type: string; id: string }>({ type: 'NONE', id: '' });
   const [isDraftSaving, setIsDraftSaving] = useState(false);
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
+  const [isActionProcessing, setIsActionProcessing] = useState<string | null>(null);
 
   // Load Authorized Mailboxes
   useEffect(() => {
@@ -277,17 +279,18 @@ export default function MailCenter() {
   };
 
   const handleMoveToFolder = async (id: string, folder: EmailFolder) => {
-    setIsProcessing(id);
+    setIsActionProcessing(id);
     try {
       const res = await moveEmailToFolderAction(id, folder);
       if (res.success) {
-        toast({ title: "Dispatch Relocated", description: `Node moved to ${folder} mesh.` });
+        const folderLabel = FOLDERS.find(f => f.id === folder)?.label || folder;
+        toast({ title: "Dispatch Relocated", description: `Node moved to ${folderLabel} mesh.` });
         if (selectedEmailId === id) setSelectedEmailId(null);
       } else {
         toast({ variant: "destructive", title: "Relocation Failed", description: res.error });
       }
     } finally {
-      setIsProcessing(null);
+      setIsActionProcessing(null);
     }
   };
 
@@ -472,7 +475,17 @@ export default function MailCenter() {
                 
                 <div className="flex gap-1 items-center bg-background/50 p-1 rounded-xl border border-border/50">
                   <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'ARCHIVE')} title="Archive" className="h-8 w-8 rounded-lg"><Archive className="w-4 h-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'SPAM')} title="Spam" className="h-8 w-8 rounded-lg"><ShieldAlert className="w-4 h-4" /></Button>
+                  
+                  {activeFolder === 'SPAM' ? (
+                    <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'INBOX')} title="Not Spam / Restore" className="h-8 w-8 rounded-lg text-primary">
+                      <ShieldCheck className="w-4 h-4" />
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'SPAM')} title="Mark as Spam" className="h-8 w-8 rounded-lg text-orange-500">
+                      <ShieldAlert className="w-4 h-4" />
+                    </Button>
+                  )}
+
                   <Button variant="ghost" size="icon" onClick={() => handleMoveToFolder(selectedEmail.id, 'TRASH')} title="Trash" className="h-8 w-8 rounded-lg text-destructive"><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </div>
@@ -490,7 +503,7 @@ export default function MailCenter() {
                     <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2">Relocate Node</DropdownMenuLabel>
                     {FOLDERS.filter(f => f.id !== activeFolder).map(folder => (
                       <DropdownMenuItem key={folder.id} onClick={() => handleMoveToFolder(selectedEmail.id, folder.id)} className="rounded-xl gap-3 font-bold text-xs">
-                        <folder.icon className="w-3.5 h-3.5" /> Move to {folder.label}
+                        <folder.icon className={cn("w-3.5 h-3.5", folder.id === 'SPAM' ? "text-orange-500" : "")} /> Move to {folder.label}
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator className="bg-border/30" />
@@ -503,6 +516,12 @@ export default function MailCenter() {
             </header>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 space-y-8">
+              {isActionProcessing === selectedEmail.id && (
+                <div className="absolute inset-0 z-50 bg-background/60 backdrop-blur-sm flex items-center justify-center">
+                  <Loader2 className="w-10 h-10 animate-spin text-primary" />
+                </div>
+              )}
+              
               <div className="space-y-6">
                 <h2 className="text-2xl md:text-3xl font-black tracking-tighter leading-tight">{selectedEmail.subject}</h2>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border/20">
@@ -518,6 +537,19 @@ export default function MailCenter() {
                   <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{selectedEmail.timestamp ? format(selectedEmail.timestamp.toDate(), 'PPPP HH:mm') : '---'}</p>
                 </div>
               </div>
+
+              {activeFolder === 'SPAM' && (
+                <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-2xl flex items-center justify-between gap-4">
+                   <div className="flex items-center gap-3">
+                      <ShieldAlert className="w-5 h-5 text-orange-500" />
+                      <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest">Registry Node isolated as Spam.</p>
+                   </div>
+                   <Button variant="ghost" size="sm" onClick={() => handleMoveToFolder(selectedEmail.id, 'INBOX')} className="h-8 rounded-xl font-black text-[9px] uppercase tracking-widest border border-orange-500/30 text-orange-600 hover:bg-orange-500 hover:text-white">
+                      Not Spam
+                   </Button>
+                </div>
+              )}
+
               <div className="text-sm font-medium leading-relaxed text-muted-foreground whitespace-pre-wrap bg-secondary/5 p-6 rounded-[2rem] border border-border/30">
                 {selectedEmail.body}
               </div>
@@ -614,4 +646,3 @@ export default function MailCenter() {
     </div>
   );
 }
-
