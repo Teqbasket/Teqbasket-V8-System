@@ -68,6 +68,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthorizedMailboxes } from '@/app/actions/mail-settings';
 import { syncMailboxAction } from '@/app/actions/mail-sync';
+import { sendEmailAction } from '@/app/actions/mail-ops';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { db } from '@/core/firebase/client';
@@ -204,38 +205,25 @@ export default function MailCenter() {
     if (!user || !activeMailboxId) return;
     setIsSending(true);
     try {
-      const serial = Math.floor(Math.random() * 1000000);
-      const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
-      
-      const payload: any = {
+      const result = await sendEmailAction({
         mailboxId: activeMailboxId,
-        from: { 
-          email: activeMailbox?.email || user.email!, 
-          name: activeMailbox?.fromName || activeMailbox?.displayName || user.displayName || 'Officer' 
-        },
-        to: composeForm.to.split(',').map(e => e.trim()),
-        cc: composeForm.cc ? composeForm.cc.split(',').map(e => e.trim()) : [],
-        bcc: composeForm.bcc ? composeForm.bcc.split(',').map(e => e.trim()) : [],
+        to: composeForm.to,
+        cc: composeForm.cc,
+        bcc: composeForm.bcc,
         subject: composeForm.subject,
         body: composeForm.body,
-        folder: 'SENT',
-        isRead: true,
-        isStarred: false,
-        hasAttachments: false,
-        attachments: [],
-        timestamp: serverTimestamp(),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        isDeleted: false,
-        displayId,
-        clientId: linkedNode.type === 'CLIENT' ? linkedNode.id : null,
-        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : null,
-        invoiceId: linkedNode.type === 'INVOICE' ? linkedNode.id : null,
-      };
+        clientId: linkedNode.type === 'CLIENT' ? linkedNode.id : undefined,
+        projectId: linkedNode.type === 'PROJECT' ? linkedNode.id : undefined
+      });
 
-      await addDoc(collection(db, 'emails'), payload);
-      toast({ title: "Dispatch Synchronized", description: "Message propagated successfully." });
-      setIsComposeOpen(false);
+      if (result.success) {
+        toast({ title: "Dispatch Propagated", description: "Message sent and stabilized in registry." });
+        setIsComposeOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Transmission Failed", description: result.error });
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "System Error", description: e.message });
     } finally {
       setIsSending(false);
     }
@@ -522,11 +510,27 @@ export default function MailCenter() {
             </header>
 
             <CardContent className="flex-1 p-0 flex flex-col overflow-hidden bg-background">
-              <div className="p-2 md:p-4 space-y-0.5 border-b border-border/10">
-                <div className="flex items-center gap-4 px-4 py-2">
+              <div className="p-2 md:p-4 space-y-1 border-b border-border/10">
+                <div className="flex items-center gap-4 px-4 py-1">
                   <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">To</span>
                   <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-bold" value={composeForm.to} onChange={e => setComposeForm({...composeForm, to: e.target.value})} />
+                  <div className="flex gap-2">
+                    <button onClick={() => setComposeForm(f => ({...f, showCC: !f.showCC}))} className="text-[8px] font-black uppercase opacity-40 hover:opacity-100 transition-opacity">CC</button>
+                    <button onClick={() => setComposeForm(f => ({...f, showBCC: !f.showBCC}))} className="text-[8px] font-black uppercase opacity-40 hover:opacity-100 transition-opacity">BCC</button>
+                  </div>
                 </div>
+                {composeForm.showCC && (
+                  <div className="flex items-center gap-4 px-4 py-1 border-t border-border/5">
+                    <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">CC</span>
+                    <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none" value={composeForm.cc} onChange={e => setComposeForm({...composeForm, cc: e.target.value})} />
+                  </div>
+                )}
+                {composeForm.showBCC && (
+                  <div className="flex items-center gap-4 px-4 py-1 border-t border-border/5">
+                    <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">BCC</span>
+                    <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none" value={composeForm.bcc} onChange={e => setComposeForm({...composeForm, bcc: e.target.value})} />
+                  </div>
+                )}
                 <div className="flex items-center gap-4 px-4 py-2 border-t border-border/10">
                   <span className="text-[9px] font-black uppercase text-muted-foreground w-8 shrink-0">Sub</span>
                   <Input className="border-none bg-transparent h-8 p-0 text-sm focus-visible:ring-0 shadow-none font-black" value={composeForm.subject} onChange={e => setComposeForm({...composeForm, subject: e.target.value})} />
@@ -543,7 +547,7 @@ export default function MailCenter() {
               </div>
 
               <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5 flex items-center justify-between shrink-0">
-                <Button onClick={handleSend} disabled={isSending || !activeMailboxId} className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
+                <Button onClick={handleSend} disabled={isSending || !activeMailboxId || !composeForm.to} className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
                   {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                   <span className="hidden sm:inline">Propagate Dispatch</span>
                   <span className="sm:hidden">Send</span>

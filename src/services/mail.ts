@@ -82,13 +82,17 @@ export async function verifyMailConnection(data: any) {
  * Dispatches email using a specific mail_account registry node.
  * Forensicially decrypts credentials strictly within the server runtime.
  */
-export async function sendEmailFromAccount(
-  accountId: string, 
-  to: string, 
-  subject: string, 
-  body: string, 
-  html?: string
-) {
+export async function sendEmailFromAccount(params: {
+  accountId: string;
+  to: string | string[];
+  subject: string;
+  body: string;
+  html?: string;
+  cc?: string | string[];
+  bcc?: string | string[];
+}) {
+  const { accountId, to, subject, body, html, cc, bcc } = params;
+
   try {
     const accountDoc = await adminDb.collection('mail_accounts').doc(accountId).get();
     if (!accountDoc.exists) throw new Error('Target mailbox node not resolved.');
@@ -112,6 +116,8 @@ export async function sendEmailFromAccount(
     await transporter.sendMail({
       from: `"${data.fromName || data.displayName || 'APN Officer'}" <${data.email}>`,
       to,
+      cc,
+      bcc,
       subject,
       text: body,
       html: html || undefined
