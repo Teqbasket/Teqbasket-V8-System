@@ -27,6 +27,9 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
     const docId = data.id || adminDb.collection('newsletter_campaigns').doc().id;
     const campaignRef = adminDb.collection('newsletter_campaigns').doc(docId);
 
+    const userDoc = await adminDb.collection('users').doc(adminUid).get();
+    const createdByEmail = userDoc.data()?.email || 'unknown-officer';
+
     const isNew = !data.id;
     
     // --- TEMPORAL VALIDATION MESH ---
@@ -41,7 +44,7 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
       scheduledAt = admin.firestore.Timestamp.fromDate(scheduledDate);
     }
 
-    const payload = {
+    const payload: any = {
       name: data.name,
       subject: data.subject,
       previewText: data.previewText || '',
@@ -67,8 +70,10 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
-      (payload as any).displayId = generateAPNId('DOC', serial).replace('DOC', 'CMP');
-      (payload as any).createdAt = timestamp;
+      payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'CMP');
+      payload.createdAt = timestamp;
+      payload.createdBy = adminUid;
+      payload.createdByEmail = createdByEmail;
       await campaignRef.set(payload);
     } else {
       await campaignRef.update(payload);

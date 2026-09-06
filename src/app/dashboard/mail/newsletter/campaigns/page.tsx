@@ -46,7 +46,9 @@ import {
   MousePointer2,
   ShieldAlert,
   UserMinus,
-  Frown
+  Frown,
+  User,
+  Activity
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -84,7 +86,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
-import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, AudienceConfig } from '@/types/domain';
+import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, AudienceConfig, NewsletterCampaign } from '@/types/domain';
 
 export default function CampaignHub() {
   const [activeTab, setActiveTab] = useState('active');
@@ -103,7 +105,7 @@ export default function CampaignHub() {
   const { user } = useUser();
   const { toast } = useToast();
 
-  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<any>('newsletter_campaigns');
+  const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<NewsletterCampaign>('newsletter_campaigns');
   const { data: templates } = useQueryMesh<any>('newsletterTemplates');
   const { data: mailboxes } = useQueryMesh<any>('mail_accounts');
   const { data: contacts } = useQueryMesh<any>('newsletter_contacts');
@@ -444,7 +446,7 @@ export default function CampaignHub() {
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
            <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
              <TabsTrigger value="active" className="px-8 py-3 rounded-xl font-bold">Planned</TabsTrigger>
-             <TabsTrigger value="completed" className="px-8 py-3 rounded-xl font-bold">Archive</TabsTrigger>
+             <TabsTrigger value="completed" className="px-8 py-3 rounded-xl font-bold">Archive & History</TabsTrigger>
            </TabsList>
            <div className="relative w-full lg:max-w-md">
              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -459,7 +461,7 @@ export default function CampaignHub() {
             <EmptyState icon={Radio} title="No Active Missions" description="No planned newsletter campaigns found." />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {filteredCampaigns.map((camp: any) => (
+              {filteredCampaigns.map((camp: NewsletterCampaign) => (
                 <Card key={camp.id} className="border-none glass-card group hover:scale-[1.01] transition-all duration-500 border-l-4 border-transparent hover:border-primary/40">
                   <CardHeader className="p-10 pb-6 flex flex-row items-start justify-between">
                     <div className="space-y-2 flex-1">
@@ -532,56 +534,95 @@ export default function CampaignHub() {
 
         <TabsContent value="completed" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
-             <table className="w-full text-left">
-                <thead className="bg-secondary/5 border-b border-border/30">
-                   <tr>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Mission</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Audience</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Result</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Engagement</th>
-                      <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
-                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border/20">
-                   {filteredCampaigns.map((camp: any) => (
-                     <tr key={camp.id} className="group hover:bg-secondary/5 transition-all">
-                        <td className="p-6">
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/20 text-green-500 group-hover:scale-110 transition-transform">
-                                 <CheckCircle2 className="w-5 h-5" />
-                              </div>
-                              <div>
-                                 <p className="font-bold text-sm group-hover:text-primary transition-colors">{camp.name || camp.subject}</p>
-                                 <p className="text-[9px] font-mono text-muted-foreground mt-1 uppercase">SENT {camp.sentAt ? format(camp.sentAt.toDate(), 'MMM dd, yyyy') : 'STABILIZED'}</p>
-                              </div>
-                           </div>
-                        </td>
-                        <td className="p-6">
-                           <Badge variant="secondary" className="text-[8px] font-black">{camp.audience?.type}</Badge>
-                        </td>
-                        <td className="p-6">
-                           <p className="text-sm font-black text-foreground">{camp.metrics?.sent || 0} unique nodes</p>
-                        </td>
-                        <td className="p-6">
-                           <div className="flex items-center gap-6">
-                              <div className="space-y-1">
-                                 <p className="text-sm font-black text-primary">{camp.metrics?.sent > 0 ? ((camp.metrics.opened / camp.metrics.sent) * 100).toFixed(1) : 0}%</p>
-                                 <p className="text-[8px] font-black uppercase text-muted-foreground">Open</p>
-                              </div>
-                           </div>
-                        </td>
-                        <td className="p-6 text-right">
-                           <div className="flex justify-end gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
-                                 <BarChart3 className="w-3.5 h-3.5" /> Intelligence
-                              </Button>
-                              <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 border border-border/50"><ArrowUpRight className="w-4 h-4" /></Button>
-                           </div>
-                        </td>
-                     </tr>
-                   ))}
-                </tbody>
-             </table>
+             <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left min-w-[1200px]">
+                  <thead className="bg-secondary/5 border-b border-border/30">
+                    <tr>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Mission Node / ID</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Audience Mesh</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sender Node</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Author Identity</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sent Terminus</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Nodes</th>
+                        <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Delivery Summary</th>
+                        <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/20">
+                    {filteredCampaigns.map((camp: NewsletterCampaign) => {
+                      const mailbox = mailboxes.find((m: any) => m.id === camp.mailboxId);
+                      const successRate = camp.metrics?.sent > 0 
+                        ? (((camp.metrics.sent - (camp.metrics.failed + camp.metrics.bounced)) / camp.metrics.sent) * 100).toFixed(1)
+                        : 0;
+
+                      return (
+                        <tr key={camp.id} className="group hover:bg-secondary/5 transition-all">
+                          <td className="p-6">
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/20 text-green-500 group-hover:scale-110 transition-transform">
+                                  <CheckCircle2 className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-bold text-sm group-hover:text-primary transition-colors truncate max-w-[200px]">{camp.name || camp.subject}</p>
+                                  <p className="text-[9px] font-mono text-muted-foreground mt-1 uppercase">{camp.displayId}</p>
+                                </div>
+                            </div>
+                          </td>
+                          <td className="p-6">
+                            <div className="space-y-1">
+                                <Badge variant="secondary" className="text-[8px] font-black uppercase">{camp.audience?.type}</Badge>
+                                {camp.audience?.segment && <p className="text-[8px] font-bold text-muted-foreground ml-1 uppercase">{camp.audience.segment}</p>}
+                            </div>
+                          </td>
+                          <td className="p-6">
+                            <div className="flex items-center gap-2">
+                                <Mailbox className="w-3.5 h-3.5 text-primary/40" />
+                                <span className="text-[10px] font-bold truncate max-w-[120px]">{mailbox?.displayName || mailbox?.email || 'System'}</span>
+                            </div>
+                          </td>
+                          <td className="p-6">
+                            <div className="flex items-center gap-2">
+                                <User className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                <span className="text-[10px] font-bold truncate max-w-[150px]">{camp.createdByEmail || 'Kernel'}</span>
+                            </div>
+                          </td>
+                          <td className="p-6">
+                            <p className="text-[10px] font-black uppercase text-muted-foreground">
+                                {camp.sentAt ? format(camp.sentAt.toDate(), 'MMM dd, HH:mm') : 'N/A'}
+                            </p>
+                          </td>
+                          <td className="p-6 text-center">
+                            <span className="text-xs font-black text-foreground">{camp.metrics?.sent || 0}</span>
+                          </td>
+                          <td className="p-6">
+                            <div className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between text-[8px] font-black uppercase opacity-60">
+                                  <span>Precision</span>
+                                  <span>{successRate}%</span>
+                                </div>
+                                <div className="w-24 h-1 bg-secondary/20 rounded-full overflow-hidden">
+                                  <div className="h-full bg-green-500" style={{ width: `${successRate}%` }} />
+                                </div>
+                                <div className="flex gap-2 text-[7px] font-black uppercase mt-1">
+                                  <span className="text-primary">{camp.metrics.opened} OPENS</span>
+                                  <span className="text-accent">{camp.metrics.clicked} CLICKS</span>
+                                </div>
+                            </div>
+                          </td>
+                          <td className="p-6 text-right">
+                            <div className="flex justify-end gap-2">
+                                <Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
+                                  <BarChart3 className="w-3.5 h-3.5" /> Intelligence
+                                </Button>
+                                <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 border border-border/50"><ArrowUpRight className="w-4 h-4" /></Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+              </table>
+             </div>
            </Card>
         </TabsContent>
       </Tabs>
@@ -938,7 +979,7 @@ export default function CampaignHub() {
                      </p>
                   </div>
                   <div className="p-8 bg-accent/5 rounded-[2rem] border border-accent/20 space-y-2">
-                     <p className="text-[10px] font-black uppercase tracking-widest text-accent">CTR (Engagment)</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-accent">CTR (Engagement)</p>
                      <p className="text-4xl font-black tracking-tighter text-accent">
                         {selectedAnalyticsCampaign.metrics.opened > 0 
                           ? ((selectedAnalyticsCampaign.metrics.clicked / selectedAnalyticsCampaign.metrics.opened) * 100).toFixed(1)
@@ -969,6 +1010,35 @@ export default function CampaignHub() {
                            </div>
                         </div>
                      ))}
+                  </div>
+               </div>
+
+               {/* Mission Metadata Summary */}
+               <div className="space-y-6 pt-6 border-t border-border/20">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                     <FileText className="w-4 h-4" /> Mission Metadata
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-4">
+                        <div className="flex justify-between items-center text-xs">
+                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Sender Node</span>
+                           <span className="font-black truncate max-w-[200px]">{mailboxes.find((m: any) => m.id === selectedAnalyticsCampaign.mailboxId)?.email || 'System'}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-xs">
+                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Blueprint Node</span>
+                           <span className="font-black truncate max-w-[200px]">{templates.find((t: any) => t.id === selectedAnalyticsCampaign.templateId)?.name || 'N/A'}</span>
+                        </div>
+                     </div>
+                     <div className="space-y-4">
+                        <div className="flex justify-between items-center text-xs">
+                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Authorizing Identity</span>
+                           <span className="font-black truncate max-w-[200px]">{selectedAnalyticsCampaign.createdByEmail || 'Kernel'}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-xs">
+                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Propagation Cycle</span>
+                           <span className="font-black">{selectedAnalyticsCampaign.sentAt ? format(selectedAnalyticsCampaign.sentAt.toDate(), 'PPpp') : 'STABILIZED'}</span>
+                        </div>
+                     </div>
                   </div>
                </div>
 

@@ -822,6 +822,8 @@ export interface NewsletterCampaign extends BaseEntity {
   sentAt?: any;
   scheduledAt?: any;
   timezone?: string;
+  createdBy?: string;
+  createdByEmail?: string;
   metrics: {
     sent: number;
     opened: number;
