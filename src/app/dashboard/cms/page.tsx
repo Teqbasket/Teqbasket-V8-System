@@ -117,15 +117,10 @@ import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
-import { CURRENCY_SYMBOLS } from '@/lib/currency-mesh';
-import { format } from 'date-fns';
-import Link from 'next/link';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
-
-const COST_TYPES = ['Fixed', 'Hourly', 'Daily', 'Monthly', 'Per Item', 'Custom'];
 
 const BLOCK_TYPES = [
   { value: 'HERO', label: 'Hero Section' },
@@ -150,6 +145,20 @@ const PAGE_NODES = [
   { id: 'TEAM', label: 'Personnel Registry', icon: Users },
 ];
 
+const ICON_OPTIONS = [
+  { id: 'Cpu', icon: Cpu },
+  { id: 'Database', icon: Database },
+  { id: 'Globe', icon: Globe },
+  { id: 'Layers', icon: Layers },
+  { id: 'Lock', icon: Lock },
+  { id: 'Zap', icon: Zap },
+  { id: 'Monitor', icon: Monitor },
+  { id: 'Layout', icon: Layout },
+  { id: 'Briefcase', icon: Briefcase },
+  { id: 'MessageSquare', icon: MessageSquare },
+  { id: 'FileText', icon: FileText }
+];
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
 function CMSArchitectContent() {
@@ -164,9 +173,7 @@ function CMSArchitectContent() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [seoUploadProgress, setSeoUploadProgress] = useState(0);
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const seoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
@@ -184,26 +191,11 @@ function CMSArchitectContent() {
       templateFields: {} as Record<string, string>,
       basePrice: '',
       baseCurrency: 'USD',
-      costType: 'Fixed',
-      financeCategory: '',
       features: [] as string[],
       isPopular: false,
       ctaText: 'Initialize Discovery',
       blockType: 'HERO',
-      subtitle: '',
-      ctaLabel: '',
-      ctaLink: '',
-      assignedPages: [] as string[],
-      heading: '',
-      subheading: '',
-      primaryCtaLabel: '',
-      primaryCtaLink: '',
-      secondaryCtaLabel: '',
-      secondaryCtaLink: '',
-      buttonText: '',
-      buttonUrl: '',
-      content: '',
-      items: [] as any[]
+      assignedPages: [] as string[]
     } as any
   });
 
@@ -237,20 +229,6 @@ function CMSArchitectContent() {
     customCanvasCode: ''
   });
 
-  const extractedVariables = useMemo(() => {
-    if (!form.metadata.templateId) return [];
-    const template = layoutTemplates.find(t => t.id === form.metadata.templateId);
-    if (!template) return [];
-    
-    const combinedCode = (template.body?.html || '') + (template.body?.css || '');
-    const matches = combinedCode.match(/\{\{(.*?)\}\}/g);
-    if (!matches) return [];
-    
-    const uniqueVars = new Set<string>();
-    matches.forEach(m => uniqueVars.add(m.replace(/\{|\}/g, '').trim()));
-    return Array.from(uniqueVars);
-  }, [form.metadata.templateId, layoutTemplates]);
-
   React.useEffect(() => {
     if (catParam && catParam !== activeTab) {
       setActiveTab(catParam);
@@ -278,7 +256,6 @@ function CMSArchitectContent() {
 
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     setUploadProgress(0);
-    setSeoUploadProgress(0);
     const category = activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory;
     
     if (node) {
@@ -297,32 +274,7 @@ function CMSArchitectContent() {
           robotsIndex: node.seo?.robotsIndex ?? true
         },
         body: node.body || { html: '', css: '' }, 
-        metadata: {
-          templateId: node.metadata?.templateId || '',
-          templateFields: node.metadata?.templateFields || {},
-          basePrice: node.metadata?.basePrice?.toString() || '',
-          baseCurrency: node.metadata?.baseCurrency || 'USD',
-          costType: node.metadata?.costType || 'Fixed',
-          financeCategory: node.metadata?.financeCategory || '',
-          features: node.metadata?.features || [],
-          isPopular: node.metadata?.isPopular || false,
-          ctaText: node.metadata?.ctaText || 'Initialize Discovery',
-          blockType: node.metadata?.blockType || 'HERO',
-          subtitle: node.metadata?.subtitle || '',
-          ctaLabel: node.metadata?.ctaLabel || '',
-          ctaLink: node.metadata?.ctaLink || '',
-          assignedPages: node.metadata?.assignedPages || [],
-          heading: node.metadata?.heading || '',
-          subheading: node.metadata?.subheading || '',
-          primaryCtaLabel: node.metadata?.primaryCtaLabel || '',
-          primaryCtaLink: node.metadata?.primaryCtaLink || '',
-          secondaryCtaLabel: node.metadata?.secondaryCtaLabel || '',
-          secondaryCtaLink: node.metadata?.secondaryCtaLink || '',
-          buttonText: node.metadata?.buttonText || '',
-          buttonUrl: node.metadata?.buttonUrl || '',
-          content: node.metadata?.content || '',
-          items: node.metadata?.items || []
-        } as any
+        metadata: { ...node.metadata } as any
       });
     } else {
       setSelectedNode(null);
@@ -330,7 +282,8 @@ function CMSArchitectContent() {
         title: '', slug: '', description: '', 
         category, 
         toolCategory: 'Frontend',
-        status: 'draft', displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
+        status: category === 'SYSTEM' ? 'published' : 'draft', 
+        displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
         seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
         body: { html: '', css: '' }, 
         metadata: {
@@ -338,26 +291,11 @@ function CMSArchitectContent() {
           templateFields: {},
           basePrice: '',
           baseCurrency: 'USD',
-          costType: 'Fixed',
-          financeCategory: '',
           features: [],
           isPopular: false,
           ctaText: 'Initialize Discovery',
           blockType: 'HERO',
-          subtitle: '',
-          ctaLabel: '',
-          ctaLink: '',
-          assignedPages: [],
-          heading: '',
-          subheading: '',
-          primaryCtaLabel: '',
-          primaryCtaLink: '',
-          secondaryCtaLabel: '',
-          secondaryCtaLink: '',
-          buttonText: '',
-          buttonUrl: '',
-          content: '',
-          items: []
+          assignedPages: []
         } as any
       });
     }
@@ -379,7 +317,7 @@ function CMSArchitectContent() {
     });
   };
 
-  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'image' | 'seo.ogImage') => {
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
@@ -388,17 +326,14 @@ function CMSArchitectContent() {
       return;
     }
 
-    const isSEO = field === 'seo.ogImage';
-    const setProgress = isSEO ? setSeoUploadProgress : setUploadProgress;
-    
     setIsProcessing('upload');
-    setProgress(0.1); 
+    setUploadProgress(0.1); 
     
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `cms/${isSEO ? 'seo' : (form.category === 'BLOCK' ? 'blocks' : 'assets')}/${timestamp}_${baseName}.webp`;
+      const storagePath = `cms/assets/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -406,29 +341,25 @@ function CMSArchitectContent() {
       uploadTask.on('state_changed', 
         (snapshot) => {
           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setProgress(Math.max(progress, 0.1));
+          setUploadProgress(Math.max(progress, 0.1));
         },
         (error) => {
           toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
           setIsProcessing(null);
-          setProgress(0);
+          setUploadProgress(0);
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          if (isSEO) {
-            setForm(prev => ({ ...prev, seo: { ...prev.seo, ogImage: url } }));
-          } else {
-            setForm(prev => ({ ...prev, image: url }));
-          }
+          setForm(prev => ({ ...prev, image: url }));
           setIsProcessing(null);
-          setProgress(0);
-          toast({ title: "Asset Synchronized", description: `Techncial visual propagated to ${isSEO ? 'SEO' : 'registry'} node.` });
+          setUploadProgress(0);
+          toast({ title: "Asset Synchronized" });
         }
       );
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
       setIsProcessing(null);
-      setProgress(0);
+      setUploadProgress(0);
     }
   };
 
@@ -487,9 +418,7 @@ function CMSArchitectContent() {
     try {
       const result = await purgeManagedNode(id);
       if (result.success) {
-        toast({ title: "Node Purged", description: "Registry entry forensicially removed." });
-      } else {
-        toast({ variant: "destructive", title: "Purge Failed", description: result.error });
+        toast({ title: "Node Purged" });
       }
     } finally {
       setIsProcessing(null);
@@ -505,109 +434,112 @@ function CMSArchitectContent() {
     ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [catNodes, searchQuery]);
 
-  const addFeature = () => {
-    setForm(prev => ({
-      ...prev,
-      metadata: { ...prev.metadata, features: [...(prev.metadata.features || []), ''] }
-    }));
-  };
-
-  const updateFeature = (idx: number, val: string) => {
-    const next = [...(form.metadata.features || [])];
-    next[idx] = val;
-    setForm(prev => ({ ...prev, metadata: { ...prev.metadata, features: next } }));
-  };
-
-  const removeFeature = (idx: number) => {
-    setForm(prev => ({
-      ...prev,
-      metadata: { ...prev.metadata, features: prev.metadata.features.filter((_: any, i: number) => i !== idx) }
-    }));
-  };
-
-  const addBlockItem = () => {
-    const type = form.metadata.blockType;
-    let newItem = {};
-    if (type === 'FEATURES') newItem = { icon: 'Zap', label: '', description: '' };
-    if (type === 'STATS') newItem = { value: '', label: '', icon: 'TrendingUp' };
-    if (type === 'FAQ') newItem = { question: '', answer: '' };
-    if (type === 'LOGO_STRIP') newItem = { logo: '', name: '', url: '' };
-    if (type === 'TESTIMONIAL') newItem = { name: '', role: '', content: '', image: '', rating: 5 };
-
-    setForm(prev => ({
-      ...prev,
-      metadata: { ...prev.metadata, items: [...(prev.metadata.items || []), newItem] }
-    }));
-  };
-
-  const updateBlockItem = (idx: number, updates: any) => {
-    const nextItems = [...(form.metadata.items || [])];
-    nextItems[idx] = { ...nextItems[idx], ...updates };
-    setForm(prev => ({
-      ...prev,
-      metadata: { ...prev.metadata, items: nextItems }
-    }));
-  };
-
-  const removeBlockItem = (idx: number) => {
-    setForm(prev => ({
-      ...prev,
-      metadata: { ...prev.metadata, items: prev.metadata.items.filter((_: any, i: number) => i !== idx) }
-    }));
-  };
-
-  const togglePageAssignment = (pageId: string) => {
-    const current = form.metadata.assignedPages || [];
-    const updated = current.includes(pageId) 
-      ? current.filter((id: string) => id !== pageId) 
-      : [...current, pageId];
-    
-    setForm({
-      ...form,
-      metadata: { ...form.metadata, assignedPages: updated }
-    });
-  };
-
-  const handleFieldChange = (key: string, val: string) => {
-    setForm(prev => ({
-      ...prev,
-      metadata: {
-        ...prev.metadata,
-        templateFields: {
-          ...(prev.metadata.templateFields || {}),
-          [key]: val
-        }
-      }
-    }));
-  };
-
-  // --- MODULAR FORM SECTION COMPONENT ---
+  // --- MODULE SPECIFIC FIELD MESH ---
   const ModuleFieldMesh = () => {
     const cat = form.category;
     
+    // DEDICATED SYSTEM FORM
+    if (cat === 'SYSTEM') {
+      return (
+        <div className="space-y-10 animate-fade-in-up">
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Name</Label>
+                    <Input placeholder="e.g. Enterprise ERP" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
+                    <Input placeholder="system-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
+                 </div>
+              </div>
+              <div className="space-y-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Display Order</Label>
+                    <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} className="h-12 rounded-xl" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
+                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                       <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                       <SelectContent>
+                          <SelectItem value="published">ACTIVE / PUBLISHED</SelectItem>
+                          <SelectItem value="draft">DRAFT / UNDER REVIEW</SelectItem>
+                       </SelectContent>
+                    </Select>
+                 </div>
+              </div>
+           </div>
+
+           <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Narrative (Description)</Label>
+              <Textarea placeholder="Define the system's operational purpose..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
+           </div>
+
+           <div className="space-y-6 pt-6 border-t border-border/20">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Interface Icon</Label>
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-11 gap-3">
+                 {ICON_OPTIONS.map(opt => (
+                   <button
+                    key={opt.id}
+                    onClick={() => setForm({...form, icon: opt.id})}
+                    className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all",
+                      form.icon === opt.id ? "bg-primary border-primary text-white shadow-lg scale-110" : "bg-secondary/5 border-transparent text-muted-foreground hover:border-primary/20"
+                    )}
+                   >
+                     <opt.icon className="w-5 h-5" />
+                   </button>
+                 ))}
+              </div>
+           </div>
+
+           <div className="space-y-6 pt-6 border-t border-border/20">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                 <ImageIcon className="w-4 h-4" /> System Identity Visual
+              </h4>
+              <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                 <div className="relative group shrink-0">
+                    <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                       {form.image ? <Image src={form.image} alt="" width={64} height={64} className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                       {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</div>}
+                    </div>
+                    <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                 </div>
+                 <div className="flex-1 space-y-2">
+                    <p className="text-sm font-black uppercase tracking-tight">Technical Asset Propagation</p>
+                    <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Select the primary visual node for the system. Optimized to WebP on upload.</p>
+                 </div>
+              </div>
+           </div>
+        </div>
+      );
+    }
+
+    // FALLBACK GENERIC MODULE (Clean version)
     return (
       <div className="space-y-10 animate-fade-in-up">
-        {/* PHASE 1: IDENTITY & LIFECYCLE (Unified Baseline) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
            <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Title</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
                 <Input placeholder="Registry Name" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
                 <Input placeholder="unique-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
               </div>
            </div>
            <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Lifecycle Status</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
                 <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
                    <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                   <SelectContent className="rounded-xl">
-                      <SelectItem value="draft">DRAFT (DRAFTING)</SelectItem>
-                      <SelectItem value="published">PUBLISHED (PUBLIC)</SelectItem>
-                      <SelectItem value="archived">ARCHIVED (STABILIZED)</SelectItem>
+                   <SelectContent>
+                      <SelectItem value="draft">DRAFT</SelectItem>
+                      <SelectItem value="published">PUBLISHED</SelectItem>
+                      <SelectItem value="archived">ARCHIVED</SelectItem>
                    </SelectContent>
                 </Select>
               </div>
@@ -619,17 +551,14 @@ function CMSArchitectContent() {
         </div>
 
         <div className="space-y-2">
-           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary</Label>
-           <Textarea placeholder="Define the core value or content..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+           <Textarea placeholder="Narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
         </div>
 
-        {/* PHASE 2: MODULE-SPECIFIC RECALIBRATION */}
-        
-        {/* TECH STACK FIELDS */}
         {cat === 'TECHNOLOGY' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-border/20">
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tool Category</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
                 <Select value={form.toolCategory} onValueChange={(v: any) => setForm({...form, toolCategory: v})}>
                    <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                    <SelectContent>
@@ -638,105 +567,14 @@ function CMSArchitectContent() {
                 </Select>
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Documentation URL</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Doc URL</Label>
                 <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} />
              </div>
           </div>
         )}
 
-        {/* PACKAGE FIELDS */}
-        {cat === 'PACKAGES' && (
-          <div className="space-y-8 pt-8 border-t border-border/20">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Price</Label>
-                   <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} className="h-12 text-xl font-black" />
-                </div>
-                <div className="flex items-center gap-3 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
-                   <Label htmlFor="is-popular-sub" className="text-[10px] font-black uppercase tracking-widest flex-1">Executive Choice (Popular)</Label>
-                   <Switch id="is-popular-sub" checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} />
-                </div>
-             </div>
-             <div className="space-y-4">
-                <div className="flex justify-between items-center px-1">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Deliverables</Label>
-                   <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2"><PlusCircle className="w-3 h-3" /> Add Item</Button>
-                </div>
-                {form.metadata.features?.map((f: string, i: number) => (
-                  <div key={i} className="flex gap-4">
-                     <Input placeholder="Feature detail..." value={f} onChange={e => updateFeature(i, e.target.value)} className="h-10 text-xs" />
-                     <Button variant="ghost" size="icon" onClick={() => removeFeature(i)} className="text-destructive"><Trash2 className="w-4 h-4" /></Button>
-                  </div>
-                ))}
-             </div>
-          </div>
-        )}
-
-        {/* EXPENSE / COST FIELDS */}
-        {cat === 'EXPENSE_ITEM' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-border/20">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Cost</Label>
-                <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: { ...form.metadata, basePrice: e.target.value }})} />
-             </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Budget Category</Label>
-                <Select value={form.metadata.financeCategory} onValueChange={v => setForm({...form, metadata: { ...form.metadata, financeCategory: v }})}>
-                   <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Select Category" /></SelectTrigger>
-                   <SelectContent>
-                      {financeCategories.map((c: any) => <SelectItem key={c.id} value={c.title}>{c.title}</SelectItem>)}
-                   </SelectContent>
-                </Select>
-             </div>
-          </div>
-        )}
-
-        {/* BLOG / LEGAL SEO MESH */}
-        {(cat === 'BLOG' || cat === 'LEGAL') && (
-          <div className="space-y-6 pt-8 border-t border-border/20">
-             <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-               <SearchCode className="w-4 h-4" /> Discovery Hub (SEO)
-             </h4>
-             <div className="space-y-4">
-                <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase opacity-60">Meta Description</Label>
-                   <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="rounded-xl h-24 text-xs" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase opacity-60">Keywords</Label>
-                   <Input value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} placeholder="comma, separated" />
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* BLOCK FIELDS */}
-        {cat === 'BLOCK' && (
-          <div className="space-y-8 pt-8 border-t border-border/20">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Type Protocol</Label>
-                <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: { ...form.metadata, blockType: v }})}>
-                   <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                   <SelectContent>
-                      {BLOCK_TYPES.map(type => <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>)}
-                   </SelectContent>
-                </Select>
-             </div>
-             <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Global Page Assignment</Label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                   {PAGE_NODES.map(page => (
-                     <div key={page.id} onClick={() => togglePageAssignment(page.id)} className={cn("p-3 rounded-xl border-2 transition-all cursor-pointer text-center", form.metadata.assignedPages?.includes(page.id) ? "bg-primary/10 border-primary text-primary" : "bg-secondary/5 border-transparent opacity-60")}>
-                        <span className="text-[8px] font-black uppercase tracking-widest">{page.label}</span>
-                     </div>
-                   ))}
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* PHASE 3: ASSETS (For all image-supporting modules) */}
-        {['SYSTEM', 'SERVICE', 'SOLUTION', 'INDUSTRY', 'PACKAGES', 'BLOG', 'PORTFOLIO', 'TECHNOLOGY'].includes(cat) && (
+        {/* Assets Section */}
+        {['SERVICE', 'SOLUTION', 'INDUSTRY', 'PACKAGES', 'BLOG', 'PORTFOLIO', 'TECHNOLOGY'].includes(cat) && (
           <div className="space-y-6 pt-8 border-t border-border/20">
              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" /> Identity Asset
@@ -748,11 +586,11 @@ function CMSArchitectContent() {
                       {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</div>}
                    </div>
                    <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
-                   <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={(e) => handleAssetUpload(e, 'image')} />
+                   <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
                 </div>
                 <div className="flex-1 space-y-2">
-                   <p className="text-sm font-black uppercase tracking-tight">Visual Propagation</p>
-                   <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Select a professional identity asset for this node. Optimized to WebP on upload.</p>
+                   <p className="text-sm font-black uppercase tracking-tight">Identity Asset</p>
+                   <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Optimized to WebP on upload.</p>
                 </div>
              </div>
           </div>
@@ -982,12 +820,6 @@ function CMSArchitectContent() {
                              <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black w-fit">{node.category}</Badge>
                              {node.toolCategory && (
                                <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
-                             )}
-                             {node.category === 'EXPENSE_ITEM' && node.metadata?.financeCategory && (
-                               <span className="text-[10px] font-black text-accent uppercase tracking-tighter ml-1">Type: {node.metadata.financeCategory}</span>
-                             )}
-                             {node.category === 'BLOCK' && node.metadata?.blockType && (
-                               <span className="text-[10px] font-black text-primary uppercase tracking-widest ml-1">{node.metadata.blockType}</span>
                              )}
                            </div>
                         </TableCell>
