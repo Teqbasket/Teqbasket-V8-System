@@ -8,23 +8,24 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 import { env } from '@/core/config/env';
 import { getDefaultPortalForRoles } from '@/core/config/portals';
 import { isSafeRedirect } from '@/lib/portal-urls';
-import { cn } from '@/lib/utils';
 
 /**
  * APN Business OS - Login Node
  * Enforces the "Neural Identity Handshake" protocol with a premium, theme-aware UI.
+ * Hardened for Super Admin redirection and session stabilization.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect');
@@ -32,6 +33,7 @@ function LoginContent() {
 
   const handleSessionSync = async (user: any) => {
     try {
+      setStatusMessage("Synchronizing Session...");
       const idToken = await user.getIdToken();
       
       const res = await fetch('/api/auth/session', {
@@ -41,40 +43,51 @@ function LoginContent() {
       });
       
       if (!res.ok) {
-        let errorMessage = 'Registry synchronization failed.';
-        try {
-          const errorData = await res.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch (jsonErr) {
-          console.warn('[AUTH] Non-JSON response received from session node.');
-        }
-        throw new Error(errorMessage);
+        throw new Error('Registry synchronization failed.');
       }
 
+      setStatusMessage("Resolving Identity...");
       // 2. Perform Registry Update & Role Handshake
+      // This is a server action that ensures the Firestore user profile exists and is updated.
       const successData = await reportAuthSuccess(user.uid);
       
+      if (!successData.success) {
+        throw new Error("Identity node failed to stabilize.");
+      }
+
+      setStatusMessage("Calibrating Portal...");
       const currentHost = window.location.hostname;
       const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
       const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}`;
       const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
       const isProd = process.env.NODE_ENV === 'production';
 
-      let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) ? redirectParam : '/dashboard';
+      // 3. Resolve Target Route based on Identity Roles
+      const targetPortal = getDefaultPortalForRoles(successData.roles || []);
+      
+      let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
+        ? redirectParam 
+        : targetPortal.targetRoute || '/dashboard';
 
-      // Advanced Subdomain Routing Protocol
-      if (isProd && useSubdomains && isRoot && finalRedirect === '/dashboard') {
-        const targetPortal = getDefaultPortalForRoles(successData.roles || []);
+      // Advanced Subdomain Routing Protocol (Production Only)
+      if (isProd && useSubdomains && isRoot && (!redirectParam || redirectParam === '/dashboard')) {
         if (targetPortal.key !== 'ROOT') {
           const { protocol, host } = window.location;
           finalRedirect = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
         }
       }
 
-      // 3. Execution Node: Clinical Redirect
+      // 4. Execution Node: Clinical Redirect
+      // If MFA is enabled, we always route to MFA challenge first
       if (successData.mfaEnabled) {
-        window.location.href = `/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`;
+        router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
       } else {
+        /**
+         * CLEAN HANDOVER:
+         * Using window.location.href ensures the browser re-evaluates the cookie mesh 
+         * and middleware for the target portal, preventing 'Access Denied' bounces 
+         * during auth initialization.
+         */
         window.location.href = finalRedirect;
       }
     } catch (e: any) {
@@ -85,6 +98,7 @@ function LoginContent() {
         description: e.message || "Identity node failed to stabilize. Verify connection and try again." 
       });
       setIsLoading(false);
+      setStatusMessage(null);
     }
   };
 
@@ -92,6 +106,7 @@ function LoginContent() {
     e.preventDefault();
     if (!email || !password) return;
     setIsLoading(true);
+    setStatusMessage("Authenticating...");
     
     try {
       const lockStatus = await checkAccountLock(email);
@@ -102,6 +117,7 @@ function LoginContent() {
           variant: "destructive",
         });
         setIsLoading(false);
+        setStatusMessage(null);
         return;
       }
 
@@ -119,6 +135,7 @@ function LoginContent() {
         variant: "destructive",
       });
       setIsLoading(false);
+      setStatusMessage(null);
     }
   };
 
@@ -128,7 +145,7 @@ function LoginContent() {
         <Link href="/" className="inline-flex w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform duration-500 group">
           <Cpu className="w-10 h-10 text-primary-foreground group-hover:rotate-90 transition-transform duration-700" />
         </Link>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none">APN OS</h1>
+        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none text-foreground font-headline">APN OS</h1>
         <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
           Neural Identity Handshake
         </p>
@@ -136,7 +153,7 @@ function LoginContent() {
 
       <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
         <CardHeader className="p-10 pb-6 text-center bg-secondary/5 border-b border-border/10">
-          <CardTitle className="text-2xl font-black tracking-tight">Portal Entry</CardTitle>
+          <CardTitle className="text-2xl font-black tracking-tight uppercase">Portal Entry</CardTitle>
           <CardDescription className="font-bold text-sm mt-2">Verify your corporate identity to continue.</CardDescription>
         </CardHeader>
         <CardContent className="p-10 space-y-8">
@@ -200,7 +217,7 @@ function LoginContent() {
               {isLoading ? (
                 <div className="flex items-center gap-3">
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Verifying...</span>
+                  <span>{statusMessage || 'Verifying...'}</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
