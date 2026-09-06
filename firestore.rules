@@ -208,6 +208,22 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    match /newsletter_campaigns/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_automations/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_automation_ledger/{id=**} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_suppressions/{id=**} {
+      allow read, write: if isStaff();
+    }
+
     match /chatRooms/{roomId} {
       allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       match /messages/{msgId} {
