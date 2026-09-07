@@ -40,7 +40,8 @@ import {
   Smartphone,
   Mailbox,
   Info,
-  BadgeCheck
+  BadgeCheck,
+  ShieldX
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -112,15 +113,17 @@ export default function NewsletterHub() {
   
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
-  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
+  const canReadContacts = hasPermission(APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ);
+  const canManageContacts = hasPermission(APN_PERMISSIONS.NEWSLETTER_CONTACTS_MANAGE);
+  const canManageAutomation = hasPermission(APN_PERMISSIONS.NEWSLETTER_AUTOMATION_MANAGE);
 
-  const { data: contacts, loading: loadingContacts } = useQueryMesh<any>('newsletter_contacts');
-  const { data: suppressions, loading: loadingSuppressions } = useQueryMesh<any>('newsletter_suppressions');
-  const { data: automations, loading: loadingAutomations } = useQueryMesh<NewsletterAutomation>('newsletter_automations');
-  const { data: templates } = useQueryMesh<any>('newsletterTemplates');
-  const { data: mailboxes } = useQueryMesh<any>('mail_accounts');
+  const { data: contacts, loading: loadingContacts } = useQueryMesh<any>('newsletter_contacts', [], 500, canReadContacts);
+  const { data: suppressions, loading: loadingSuppressions } = useQueryMesh<any>('newsletter_suppressions', [], 500, canReadContacts);
+  const { data: automations, loading: loadingAutomations } = useQueryMesh<NewsletterAutomation>('newsletter_automations', [], 100, canManageAutomation);
+  const { data: templates } = useQueryMesh<any>('newsletterTemplates', [], 100, canManageAutomation);
+  const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [], 100, canManageAutomation);
 
   // Forms
   const [contactForm, setContactForm] = useState({
@@ -166,6 +169,7 @@ export default function NewsletterHub() {
   }, [automations, searchQuery, activeTab]);
 
   const handleOpenContactDialog = (contact: any = null) => {
+    if (!canManageContacts) return;
     if (contact) {
       setSelectedContact(contact);
       setContactForm({
@@ -181,6 +185,7 @@ export default function NewsletterHub() {
   };
 
   const handleOpenAutomationDialog = (auto: any = null) => {
+    if (!canManageAutomation) return;
     if (auto) {
       setSelectedAutomation(auto);
       setAutomationForm({
@@ -239,10 +244,13 @@ export default function NewsletterHub() {
   };
 
   const handleUnsubscribe = async (email: string) => {
+    if (!canManageContacts) return;
     if (!confirm('Execute clinical suppression?')) return;
     const res = await unsubscribeContact(email, 'manual');
     if (res.success) toast({ title: "Contact Suppressed" });
   };
+
+  if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-12 pb-32">
@@ -252,11 +260,12 @@ export default function NewsletterHub() {
           <p className="text-muted-foreground text-lg font-medium max-w-xl">Compliant audience mesh and event-driven automation Lab.</p>
         </div>
         <div className="flex gap-4">
-           {activeTab === 'mesh' ? (
+           {activeTab === 'mesh' && canManageContacts && (
              <Button onClick={() => handleOpenContactDialog()} className="h-14 px-8 rounded-[2rem] shadow-2xl bg-primary font-black uppercase text-xs tracking-widest gap-3">
                <Plus className="w-5 h-5" /> Add Identity Node
              </Button>
-           ) : (
+           )}
+           {activeTab === 'automations' && canManageAutomation && (
              <Button onClick={() => handleOpenAutomationDialog()} className="h-14 px-8 rounded-[2rem] shadow-2xl bg-primary font-black uppercase text-xs tracking-widest gap-3">
                 <Zap className="w-5 h-5" /> Initialize Automation
              </Button>
@@ -277,105 +286,119 @@ export default function NewsletterHub() {
         </div>
 
         <TabsContent value="mesh" className="animate-fade-in-up space-y-10">
-           <Tabs value={activeSegment} onValueChange={setActiveSegment} className="space-y-8">
-              <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto">
-                {SEGMENT_MANIFEST.map(seg => (
-                  <TabsTrigger key={seg.id} value={seg.id} className="px-6 py-2.5 rounded-[1.2rem] font-bold gap-2 text-xs">
-                    <seg.icon className="w-3.5 h-3.5" /> {seg.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+           {!canReadContacts ? (
+             <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to read the Audience Mesh." />
+           ) : (
+             <Tabs value={activeSegment} onValueChange={setActiveSegment} className="space-y-8">
+                <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 h-auto inline-flex flex-wrap overflow-x-auto">
+                  {SEGMENT_MANIFEST.map(seg => (
+                    <TabsTrigger key={seg.id} value={seg.id} className="px-6 py-2.5 rounded-[1.2rem] font-bold gap-2 text-xs">
+                      <seg.icon className="w-3.5 h-3.5" /> {seg.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
 
-              <TabsContent value={activeSegment} className="animate-fade-in-up">
-                 {loadingContacts ? (
-                   <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
-                 ) : filteredContacts.length === 0 ? (
-                   <EmptyState icon={Users} title="Segment Quiescent" description="No identity nodes resolved in this registry segment." />
-                 ) : (
-                   <Card className="border-none glass-card overflow-hidden">
-                      <Table>
-                        <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Tags</TableHead><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                          {filteredContacts.map((contact: any) => (
-                            <TableRow key={contact.email} className="group hover:bg-secondary/5 transition-all">
-                              <TableCell>
-                                 <div className="flex items-center gap-4">
-                                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20"><Mail className="w-5 h-5 text-primary" /></div>
-                                    <div><p className="font-bold text-sm">{contact.name || 'Unknown'}</p><p className="text-[9px] font-mono opacity-60 uppercase">{contact.email}</p></div>
-                                 </div>
-                              </TableCell>
-                              <TableCell>
-                                 <div className="flex flex-wrap gap-1">
-                                    {contact.tags?.map((t: string) => <Badge key={t} variant="outline" className="text-[7px] border-primary/20 text-primary">{t}</Badge>)}
-                                 </div>
-                              </TableCell>
-                              <TableCell><Badge variant="secondary" className="text-[8px] uppercase tracking-widest">{contact.source}</Badge></TableCell>
-                              <TableCell><StatusIndicator status={contact.status} label={contact.status} /></TableCell>
-                              <TableCell className="text-right">
-                                 <div className="flex justify-end gap-2">
-                                    <Button variant="ghost" size="icon" onClick={() => handleOpenContactDialog(contact)} className="h-9 w-9 rounded-lg"><Edit3 className="w-4 h-4" /></Button>
-                                    <Button variant="ghost" size="icon" onClick={() => handleUnsubscribe(contact.email)} className="h-9 w-9 rounded-lg text-destructive"><XCircle className="w-4 h-4" /></Button>
-                                 </div>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                   </Card>
-                 )}
-              </TabsContent>
-           </Tabs>
+                <TabsContent value={activeSegment} className="animate-fade-in-up">
+                  {loadingContacts ? (
+                    <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
+                  ) : filteredContacts.length === 0 ? (
+                    <EmptyState icon={Users} title="Segment Quiescent" description="No identity nodes resolved in this registry segment." />
+                  ) : (
+                    <Card className="border-none glass-card overflow-hidden">
+                        <Table>
+                          <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Tags</TableHead><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                          <TableBody>
+                            {filteredContacts.map((contact: any) => (
+                              <TableRow key={contact.email} className="group hover:bg-secondary/5 transition-all">
+                                <TableCell>
+                                  <div className="flex items-center gap-4">
+                                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20"><Mail className="w-5 h-5 text-primary" /></div>
+                                      <div><p className="font-bold text-sm">{contact.name || 'Unknown'}</p><p className="text-[9px] font-mono opacity-60 uppercase">{contact.email}</p></div>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex flex-wrap gap-1">
+                                      {contact.tags?.map((t: string) => <Badge key={t} variant="outline" className="text-[7px] border-primary/20 text-primary">{t}</Badge>)}
+                                  </div>
+                                </TableCell>
+                                <TableCell><Badge variant="secondary" className="text-[8px] uppercase tracking-widest">{contact.source}</Badge></TableCell>
+                                <TableCell><StatusIndicator status={contact.status} label={contact.status} /></TableCell>
+                                <TableCell className="text-right">
+                                  <div className="flex justify-end gap-2">
+                                      {canManageContacts ? (
+                                        <>
+                                          <Button variant="ghost" size="icon" onClick={() => handleOpenContactDialog(contact)} className="h-9 w-9 rounded-lg"><Edit3 className="w-4 h-4" /></Button>
+                                          <Button variant="ghost" size="icon" onClick={() => handleUnsubscribe(contact.email)} className="h-9 w-9 rounded-lg text-destructive"><XCircle className="w-4 h-4" /></Button>
+                                        </>
+                                      ) : (
+                                        <Badge variant="outline" className="text-[7px] opacity-40">READ-ONLY</Badge>
+                                      )}
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                    </Card>
+                  )}
+                </TabsContent>
+             </Tabs>
+           )}
         </TabsContent>
 
         <TabsContent value="automations" className="animate-fade-in-up space-y-12">
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {loadingAutomations ? (
-                <div className="col-span-full py-24 flex justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
-              ) : automations.length === 0 ? (
-                <div className="col-span-full"><EmptyState icon={Zap} title="No Logic Nodes" description="Engineering required. Initialize your first automation rule." onAction={() => handleOpenAutomationDialog()} actionLabel="Initialize Rule" /></div>
-              ) : (
-                automations.map((auto: NewsletterAutomation) => {
-                  const template = templates.find((t: any) => t.id === auto.templateId);
-                  return (
-                    <Card key={auto.id} className="border-none glass-card group hover:scale-[1.01] transition-all duration-500 overflow-hidden relative">
-                       <CardHeader className="p-10 pb-6 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
-                          <div className="space-y-1">
-                             <div className="flex items-center gap-3">
-                                <Badge variant="outline" className="text-primary border-primary/20 uppercase font-black text-[8px]">{auto.displayId}</Badge>
-                                <StatusIndicator status={auto.isActive ? 'success' : 'pending'} label={auto.isActive ? 'ACTIVE' : 'IDLE'} showDot={true} />
-                             </div>
-                             <CardTitle className="text-2xl font-black mt-2">{auto.name}</CardTitle>
-                          </div>
-                          <button onClick={() => handleOpenAutomationDialog(auto)} className="p-3 rounded-2xl bg-background border border-border/50 hover:border-primary/40 transition-all shadow-sm">
-                             <Settings2 className="w-5 h-5 text-primary" />
-                          </button>
-                       </CardHeader>
-                       <CardContent className="p-10 space-y-8">
-                          <div className="grid grid-cols-2 gap-8">
-                             <div className="space-y-1.5">
-                                <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Trigger Mechanism</p>
-                                <div className="flex items-center gap-2 font-bold text-xs">
-                                   <Play className="w-3.5 h-3.5 text-primary fill-current" /> {auto.trigger?.replace(/_/g, ' ')}
-                                </div>
-                             </div>
-                             <div className="space-y-1.5">
-                                <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Linked Blueprint</p>
-                                <div className="flex items-center gap-2 font-bold text-xs truncate">
-                                   <FileText className="w-3.5 h-3.5 text-accent" /> {template?.name || 'Resolving...'}
-                                </div>
-                             </div>
-                          </div>
+           {!canManageAutomation ? (
+             <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage Logic Automations." />
+           ) : (
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {loadingAutomations ? (
+                  <div className="col-span-full py-24 flex justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
+                ) : automations.length === 0 ? (
+                  <div className="col-span-full"><EmptyState icon={Zap} title="No Logic Nodes" description="Engineering required. Initialize your first automation rule." onAction={() => handleOpenAutomationDialog()} actionLabel="Initialize Rule" /></div>
+                ) : (
+                  automations.map((auto: NewsletterAutomation) => {
+                    const template = templates.find((t: any) => t.id === auto.templateId);
+                    return (
+                      <Card key={auto.id} className="border-none glass-card group hover:scale-[1.01] transition-all duration-500 overflow-hidden relative">
+                        <CardHeader className="p-10 pb-6 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-3">
+                                  <Badge variant="outline" className="text-primary border-primary/20 uppercase font-black text-[8px]">{auto.displayId}</Badge>
+                                  <StatusIndicator status={auto.isActive ? 'success' : 'pending'} label={auto.isActive ? 'ACTIVE' : 'IDLE'} showDot={true} />
+                              </div>
+                              <CardTitle className="text-2xl font-black mt-2">{auto.name}</CardTitle>
+                            </div>
+                            <button onClick={() => handleOpenAutomationDialog(auto)} className="p-3 rounded-2xl bg-background border border-border/50 hover:border-primary/40 transition-all shadow-sm">
+                              <Settings2 className="w-5 h-5 text-primary" />
+                            </button>
+                        </CardHeader>
+                        <CardContent className="p-10 space-y-8">
+                            <div className="grid grid-cols-2 gap-8">
+                              <div className="space-y-1.5">
+                                  <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Trigger Mechanism</p>
+                                  <div className="flex items-center gap-2 font-bold text-xs">
+                                    <Play className="w-3.5 h-3.5 text-primary fill-current" /> {auto.trigger?.replace(/_/g, ' ')}
+                                  </div>
+                              </div>
+                              <div className="space-y-1.5">
+                                  <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Linked Blueprint</p>
+                                  <div className="flex items-center gap-2 font-bold text-xs truncate">
+                                    <FileText className="w-3.5 h-3.5 text-accent" /> {template?.name || 'Resolving...'}
+                                  </div>
+                              </div>
+                            </div>
 
-                          <div className="pt-8 border-t border-border/10 flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                             <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {auto.cooldownHours}h Cooldown</span>
-                             <span className="flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Max {auto.maxSendsPerContact}x per Node</span>
-                          </div>
-                       </CardContent>
-                    </Card>
-                  );
-                })
-              )}
-           </div>
+                            <div className="pt-8 border-t border-border/10 flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                              <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {auto.cooldownHours}h Cooldown</span>
+                              <span className="flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Max {auto.maxSendsPerContact}x per Node</span>
+                            </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+             </div>
+           )}
         </TabsContent>
       </Tabs>
 
@@ -509,7 +532,7 @@ export default function NewsletterHub() {
         </DialogContent>
       </Dialog>
 
-      {/* Existing Dialogs (Contact, etc) remained the same but added triggering logic */}
+      {/* Contact Dialog */}
       <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -569,4 +592,3 @@ export default function NewsletterHub() {
     </div>
   );
 }
-

@@ -178,8 +178,8 @@ async function executeAutomationDispatch(rule: NewsletterAutomation, contact: an
 
 export async function stabilizeAutomationRule(adminUid: string, data: any) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_AUTOMATION_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for automation management.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const docId = data.id || adminDb.collection('newsletter_automations').doc().id;
@@ -210,7 +210,7 @@ export async function stabilizeAutomationRule(adminUid: string, data: any) {
 
 export async function purgeAutomationRule(adminUid: string, id: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_AUTOMATION_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
     await adminDb.collection('newsletter_automations').doc(id).update({
       isDeleted: true,

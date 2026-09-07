@@ -50,7 +50,8 @@ import {
   User,
   Activity,
   RotateCcw,
-  TriangleAlert
+  TriangleAlert,
+  ShieldX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -71,6 +72,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { 
   stabilizeCampaignNode, 
   dispatchCampaignMission, 
@@ -106,11 +109,16 @@ export default function CampaignHub() {
   
   const { user } = useUser();
   const { toast } = useToast();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+
+  const canCreate = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
+  const canSend = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
+  const canViewAnalytics = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS);
 
   const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<NewsletterCampaign>('newsletter_campaigns');
-  const { data: templates } = useQueryMesh<any>('newsletterTemplates');
-  const { data: mailboxes } = useQueryMesh<any>('mail_accounts');
-  const { data: contacts } = useQueryMesh<any>('newsletter_contacts');
+  const { data: templates } = useQueryMesh<any>('newsletterTemplates', [], 100, canCreate);
+  const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [], 100, canCreate);
+  const { data: contacts } = useQueryMesh<any>('newsletter_contacts', [], 100, canCreate);
 
   const [form, setForm] = useState({
     id: '',
@@ -209,7 +217,7 @@ export default function CampaignHub() {
   }, [campaigns, activeTab, searchQuery]);
 
   const handleSyncKernel = async () => {
-    if (!user) return;
+    if (!user || !canSend) return;
     setIsSyncing(true);
     try {
       const res = await processScheduledCampaigns(user.uid);
@@ -222,6 +230,7 @@ export default function CampaignHub() {
   };
 
   const handleOpenDialog = (campaign: any = null) => {
+    if (!canCreate) return;
     if (campaign) {
       setForm({
         id: campaign.id,
@@ -255,18 +264,20 @@ export default function CampaignHub() {
   };
 
   const handleOpenPreview = (campaign: any) => {
+    if (!canSend && !canCreate) return;
     handleOpenDialog(campaign);
     setTestEmail(user?.email || '');
     setIsPreviewOpen(true);
   };
 
   const handleOpenAnalytics = (campaign: any) => {
+    if (!canViewAnalytics) return;
     setSelectedAnalyticsCampaign(campaign);
     setIsAnalyticsOpen(true);
   };
 
   const handleLaunch = async () => {
-    if (!user || !form.id) return;
+    if (!user || !form.id || !canSend) return;
     
     setIsProcessing(form.id);
     try {
@@ -309,7 +320,7 @@ export default function CampaignHub() {
   };
 
   const handleTestDispatch = async () => {
-    if (!user || !testEmail) return;
+    if (!user || !testEmail || !canCreate) return;
     setIsProcessing('test');
     try {
       const result = await testCampaignMission(user.uid, form, testEmail);
@@ -324,7 +335,7 @@ export default function CampaignHub() {
   };
 
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || !canCreate) return;
 
     if (useScheduling && form.scheduledAt) {
       const date = new Date(form.scheduledAt);
@@ -352,6 +363,7 @@ export default function CampaignHub() {
   };
 
   const handlePurge = async (id: string) => {
+    if (!canCreate) return;
     if (!confirm('Execute clinical removal of this campaign?')) return;
     setIsProcessing(id);
     try {
@@ -399,6 +411,12 @@ export default function CampaignHub() {
     });
   }, [activeTemplate]);
 
+  if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
+
+  if (!canCreate && !canViewAnalytics) {
+     return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to access the Campaign Hub." />;
+  }
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -411,13 +429,17 @@ export default function CampaignHub() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" onClick={handleSyncKernel} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-[2rem] border-primary/20 text-primary">
-            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
-            Sync Scheduled Mesh
-          </Button>
-          <Button onClick={() => handleOpenDialog()} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest">
-            <Plus className="w-5 h-5" /> Initialize Mission
-          </Button>
+          {canSend && (
+            <Button variant="outline" onClick={handleSyncKernel} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-[2rem] border-primary/20 text-primary">
+              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+              Sync Scheduled Mesh
+            </Button>
+          )}
+          {canCreate && (
+            <Button onClick={() => handleOpenDialog()} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest">
+              <Plus className="w-5 h-5" /> Initialize Mission
+            </Button>
+          )}
         </div>
       </div>
 
@@ -506,7 +528,7 @@ export default function CampaignHub() {
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        {(camp.status === 'DRAFTS' || camp.status === 'SCHEDULED' || (camp.metrics?.failed > 0)) && (
+                        {(camp.status === 'DRAFTS' || camp.status === 'SCHEDULED' || (camp.metrics?.failed > 0)) && (canSend || canCreate) && (
                           <Button 
                             onClick={() => handleOpenPreview(camp)} 
                             disabled={isProcessing === camp.id}
@@ -521,8 +543,8 @@ export default function CampaignHub() {
                             <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl border border-border/50"><MoreVertical className="w-4 h-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48 glass-card p-2 rounded-xl">
-                            <DropdownMenuItem onClick={() => handleOpenDialog(camp)} className="font-bold gap-3 rounded-lg"><Edit3 className="w-4 h-4" /> Edit Mission</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handlePurge(camp.id)} className="text-destructive font-bold gap-3 rounded-lg"><Trash2 className="w-4 h-4" /> Purge</DropdownMenuItem>
+                            {canCreate && <DropdownMenuItem onClick={() => handleOpenDialog(camp)} className="font-bold gap-3 rounded-lg"><Edit3 className="w-4 h-4" /> Edit Mission</DropdownMenuItem>}
+                            {canCreate && <DropdownMenuItem onClick={() => handlePurge(camp.id)} className="text-destructive font-bold gap-3 rounded-lg"><Trash2 className="w-4 h-4" /> Purge</DropdownMenuItem>}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -617,10 +639,12 @@ export default function CampaignHub() {
                           </td>
                           <td className="p-6 text-right">
                             <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
-                                  <BarChart3 className="w-3.5 h-3.5" /> Intelligence
-                                </Button>
-                                {camp.metrics?.failed > 0 && (
+                                {canViewAnalytics && (
+                                  <Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
+                                    <BarChart3 className="w-3.5 h-3.5" /> Intelligence
+                                  </Button>
+                                )}
+                                {camp.metrics?.failed > 0 && canSend && (
                                   <Button variant="ghost" size="icon" onClick={() => handleOpenPreview(camp)} className="rounded-xl h-9 w-9 border border-orange-500/20 text-orange-500 hover:bg-orange-500/5">
                                     <RotateCcw className="w-4 h-4" />
                                   </Button>
@@ -942,23 +966,25 @@ export default function CampaignHub() {
                         </p>
                       </div>
                    </div>
-                   <Button 
-                    onClick={handleLaunch} 
-                    disabled={!!isProcessing} 
-                    className="w-full h-16 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4 group"
-                   >
-                      {isProcessing === form.id ? (
-                        <div className="flex items-center gap-3">
-                           <Loader2 className="w-5 h-5 animate-spin" />
-                           <span>Propagating Mission...</span>
-                        </div>
-                      ) : (
-                        <>
-                          {useScheduling ? 'Stabilize Propagation Window' : 'Initialize Mission Propagation'}
-                          <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                        </>
-                      )}
-                   </Button>
+                   {canSend && (
+                     <Button 
+                      onClick={handleLaunch} 
+                      disabled={!!isProcessing} 
+                      className="w-full h-16 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4 group"
+                     >
+                        {isProcessing === form.id ? (
+                          <div className="flex items-center gap-3">
+                             <Loader2 className="w-5 h-5 animate-spin" />
+                             <span>Propagating Mission...</span>
+                          </div>
+                        ) : (
+                          <>
+                            {useScheduling ? 'Stabilize Propagation Window' : 'Initialize Mission Propagation'}
+                            <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                          </>
+                        )}
+                     </Button>
+                   )}
                 </div>
              </div>
           </div>

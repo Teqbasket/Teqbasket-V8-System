@@ -24,7 +24,7 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
   notes?: string;
 }) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CONTACTS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for audience management.');
 
     const cleanEmail = data.email.toLowerCase().trim();
@@ -135,7 +135,7 @@ export async function unsubscribeContact(email: string, reason: string = 'manual
 
 export async function purgeNewsletterContact(adminUid: string, email: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CONTACTS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     await adminDb.collection('newsletter_contacts').doc(email.toLowerCase()).update({

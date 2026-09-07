@@ -19,7 +19,7 @@ import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types
 
 export async function stabilizeCampaignNode(adminUid: string, data: any) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for campaign orchestration.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -149,7 +149,7 @@ export async function calculateRecipientCount(audience: AudienceConfig): Promise
  */
 export async function validateCampaignReadiness(adminUid: string, campaignId: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const campaignDoc = await adminDb.collection('newsletter_campaigns').doc(campaignId).get();
@@ -178,8 +178,8 @@ export async function validateCampaignReadiness(adminUid: string, campaignId: st
 
 export async function dispatchCampaignMission(adminUid: string, campaignId: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for mission execution.');
 
     const campaignRef = adminDb.collection('newsletter_campaigns').doc(campaignId);
     const campaignDoc = await campaignRef.get();
@@ -302,7 +302,7 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
 
 export async function processScheduledCampaigns(adminUid: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const now = admin.firestore.Timestamp.now();
@@ -329,7 +329,7 @@ export async function processScheduledCampaigns(adminUid: string) {
 
 export async function testCampaignMission(adminUid: string, campaignData: any, targetEmail: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const templateDoc = await adminDb.collection('newsletterTemplates').doc(campaignData.templateId).get();
@@ -374,7 +374,7 @@ export async function testCampaignMission(adminUid: string, campaignData: any, t
 
 export async function purgeCampaignNode(adminUid: string, id: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
     await adminDb.collection('newsletter_campaigns').doc(id).update({
       isDeleted: true,

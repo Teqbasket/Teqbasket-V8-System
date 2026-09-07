@@ -17,7 +17,7 @@ import * as admin from 'firebase-admin';
 
 export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for communication blueprints.');
 
     // --- COMPLIANCE INTEGRITY SENTINEL ---
@@ -75,7 +75,7 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
  */
 export async function duplicateNewsletterTemplate(adminUid: string, templateId: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const sourceDoc = await adminDb.collection('newsletterTemplates').doc(templateId).get();
@@ -119,7 +119,7 @@ export async function duplicateNewsletterTemplate(adminUid: string, templateId: 
 
 export async function testNewsletterDispatch(adminUid: string, templateId: string, targetEmail: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const templateDoc = await adminDb.collection('newsletterTemplates').doc(templateId).get();
@@ -151,7 +151,7 @@ export async function testNewsletterDispatch(adminUid: string, templateId: strin
 
 export async function purgeNewsletterTemplate(adminUid: string, id: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
     await adminDb.collection('newsletterTemplates').doc(id).update({

@@ -34,7 +34,8 @@ import {
   MousePointer2,
   ShieldCheck,
   Target,
-  RotateCcw
+  RotateCcw,
+  ShieldX
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs';
@@ -59,6 +60,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { 
   stabilizeNewsletterTemplate, 
   testNewsletterDispatch, 
@@ -69,6 +72,7 @@ import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { NewsletterTemplate } from '@/types/domain';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const MERGE_VARIABLES = [
   { key: 'name', label: 'Full Name' },
@@ -98,7 +102,7 @@ const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
     .content h2 { color: #082A52; font-size: 22px; margin-top: 0; }
     .content p { color: #475569; font-size: 16px; line-height: 1.6; }
     .btn-container { margin: 40px 0; text-align: center; }
-    .btn { background-color: #0dafbe; color: #ffffff; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; }
+    .btn { background-color: #0dafbe; color: #ffffff; padding: 166px 32px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; }
     .footer { padding: 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; }
     .footer p { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
     @media only screen and (max-width: 600px) {
@@ -138,7 +142,11 @@ export default function NewsletterTemplateHub() {
   
   const { user } = useUser();
   const { toast } = useToast();
-  const { data: templates, loading } = useQueryMesh<NewsletterTemplate>('newsletterTemplates');
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+
+  const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
+
+  const { data: templates, loading } = useQueryMesh<NewsletterTemplate>('newsletterTemplates', [], 100, canManage);
 
   const [form, setForm] = useState({
     id: '',
@@ -190,7 +198,7 @@ export default function NewsletterTemplateHub() {
   );
 
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || !canManage) return;
     setIsProcessing('save');
     try {
       const result = await stabilizeNewsletterTemplate(user.uid, form);
@@ -206,7 +214,7 @@ export default function NewsletterTemplateHub() {
   };
 
   const handleDuplicate = async (id: string) => {
-    if (!user) return;
+    if (!user || !canManage) return;
     setIsProcessing('duplicate');
     try {
       const result = await duplicateNewsletterTemplate(user.uid, id);
@@ -220,7 +228,7 @@ export default function NewsletterTemplateHub() {
   };
 
   const handleTestSend = async () => {
-    if (!user || !activeTemplateId || activeTemplateId === 'new') return;
+    if (!user || !activeTemplateId || activeTemplateId === 'new' || !canManage) return;
     setIsProcessing('test');
     try {
       const result = await testNewsletterDispatch(user.uid, activeTemplateId, user.email!);
@@ -233,6 +241,7 @@ export default function NewsletterTemplateHub() {
   };
 
   const handlePurge = async (id: string) => {
+    if (!canManage) return;
     if (!confirm('Execute clinical removal of this blueprint node?')) return;
     setIsProcessing(id);
     try {
@@ -247,6 +256,7 @@ export default function NewsletterTemplateHub() {
   };
 
   const insertSnippet = (snippet: string) => {
+    if (!canManage) return;
     setForm(prev => ({
       ...prev,
       htmlContent: prev.htmlContent + "\n" + snippet
@@ -260,6 +270,12 @@ export default function NewsletterTemplateHub() {
     { label: 'Content Paragraph', icon: Type, html: '<p style="color: #64748b; font-size: 15px; line-height: 1.6;">Enter technical narrative here...</p>' },
     { label: 'Registry ID Badge', icon: Target, html: '<span style="display: inline-block; background-color: #f1f5f9; color: #082A52; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase;">ID: 000412</span>' },
   ];
+
+  if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
+
+  if (!canManage) {
+    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
+  }
 
   return (
     <div className="h-[calc(100vh-12rem)] flex flex-col md:flex-row gap-4 md:gap-8 animate-fade-in-up">
