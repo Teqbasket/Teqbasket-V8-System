@@ -22,7 +22,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
-import { stabilizeBooking } from '@/app/actions/booking';
+import { saveBookingRequest } from '@/app/actions/booking';
 import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
 
@@ -102,7 +102,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
     setIsProcessing(true);
     try {
-      const result = await stabilizeBooking({
+      const result = await saveBookingRequest({
         ...form,
         selectedCurrency,
         status: 'SUBMITTED',
@@ -327,7 +327,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
             </Button>
           ) : (
             <Button onClick={handleFinalSubmit} disabled={isProcessing} className="w-full sm:w-auto gap-2 px-12 md:px-16 h-14 rounded-xl font-black uppercase text-xs tracking-widest shadow-2xl bg-primary">
-              {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Zap className="w-5 h-5 mr-2" />}
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-5 h-5 mr-2" />}
               Finalize Request
             </Button>
           )}

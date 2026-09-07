@@ -31,7 +31,7 @@ export default function SecurityCenter() {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  // Synchronize with the Session Mesh
+  // Synchronize with the Session List
   const { data: sessions, loading } = useQueryMesh<any>('sessions');
 
   const handleRevoke = async (sessionId: string) => {
@@ -40,26 +40,26 @@ export default function SecurityCenter() {
     try {
       const result = await revokeSession(sessionId, currentUser.uid);
       if (result.success) {
-        toast({ title: "Node Terminated", description: "The session has been clinically revoked." });
+        toast({ title: "User Signed Out", description: "The user session has been ended." });
       } else {
         toast({ variant: "destructive", title: "Action Failed", description: result.error });
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "System Error", description: "Security Kernel timeout." });
+      toast({ variant: "destructive", title: "System Error", description: "Connection timeout." });
     } finally {
       setIsProcessing(null);
     }
   };
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Security Hub
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Real-time identity telemetry and session mesh management.
+            Real-time user monitoring and session list management.
           </p>
         </div>
       </div>
@@ -71,9 +71,9 @@ export default function SecurityCenter() {
               <div>
                 <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
                   <ShieldCheck className="w-6 h-6 text-primary" />
-                  Active Session Mesh
+                  Active Session List
                 </CardTitle>
-                <CardDescription className="font-medium mt-2">Authenticated identity nodes currently accessing the ecosystem.</CardDescription>
+                <CardDescription className="font-medium mt-2">Active users currently signed in to the system.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
@@ -83,12 +83,12 @@ export default function SecurityCenter() {
                 </div>
               ) : sessions.length === 0 ? (
                 <div className="p-12 text-center text-muted-foreground font-bold uppercase tracking-widest text-xs border-2 border-dashed border-border/30 rounded-3xl">
-                  No active identity nodes detected.
+                  No active users detected.
                 </div>
               ) : (
                 sessions.map((session: any) => (
                   <div key={session.id} className={cn(
-                    "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-[2rem] transition-all border border-transparent hover:border-border/50",
+                    "group flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 rounded-[2rem] transition-all duration-300 border border-transparent hover:border-border/50",
                     session.status === 'revoked' ? "bg-destructive/5 opacity-60" : "bg-secondary/10 hover:bg-secondary/20"
                   )}>
                     <div className="flex items-center gap-6 mb-4 sm:mb-0">
@@ -127,8 +127,8 @@ export default function SecurityCenter() {
                           disabled={isProcessing === session.id}
                           className="w-full sm:w-auto text-[10px] font-black uppercase tracking-widest"
                         >
-                          {isProcessing === session.id ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : <Trash2 className="w-3 h-3 mr-2" />}
-                          Revoke Node
+                          {isProcessing === session.id ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <Trash2 className="w-3.5 h-3.5 mr-2" />}
+                          Sign Out User
                         </Button>
                       )}
                     </div>
@@ -144,21 +144,21 @@ export default function SecurityCenter() {
             <CardHeader className="p-8">
               <CardTitle className="text-xl font-black flex items-center gap-3">
                 <Lock className="w-6 h-6" />
-                Global Revocation
+                Emergency Log Out
               </CardTitle>
-              <CardDescription className="text-primary-foreground/70 font-medium">Emergency identity isolation protocols.</CardDescription>
+              <CardDescription className="text-primary-foreground/70 font-medium">Quickly sign out users for safety.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
               <p className="text-xs font-bold text-primary-foreground/60 leading-relaxed uppercase tracking-widest">
-                Initiating a global revocation will terminate every active session across all devices for the target identity.
+                Starting an emergency log out will end all active sessions on all devices for the selected user.
               </p>
               <Button 
                 variant="glass" 
                 className="w-full h-14 font-black uppercase tracking-[0.2em] text-xs shadow-2xl"
-                onClick={() => toast({ title: "Command Required", description: "Select a specific user node to trigger global reset." })}
+                onClick={() => toast({ title: "Action Required", description: "Select a specific user to sign them out." })}
               >
                 <UserX className="w-4 h-4 mr-2" />
-                Trigger Global Reset
+                Log Out All Devices
               </Button>
             </CardContent>
           </Card>
@@ -167,14 +167,14 @@ export default function SecurityCenter() {
             <CardHeader className="p-8 pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-orange-500" />
-                Access Anomalies
+                Security Alerts
               </CardTitle>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
               <div className="flex items-center gap-3 p-4 bg-orange-500/5 rounded-2xl border border-orange-500/10">
                 <AlertCircle className="w-5 h-5 text-orange-500 shrink-0" />
                 <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
-                  No critical identity anomalies detected in the last 24 hours.
+                  No unusual activity detected in the last 24 hours.
                 </p>
               </div>
             </CardContent>

@@ -61,7 +61,10 @@ import {
   HardDrive,
   Target,
   Settings2,
-  Palette
+  Palette,
+  SearchCode,
+  ShieldAlert,
+  Puzzle
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -86,11 +89,6 @@ import { CMS_REGISTRY } from '@/lib/cms-registry';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
-
-/**
- * APN Dashboard Shell
- * Simplified labels for better usability.
- */
 
 interface NavItem {
   icon: any;
@@ -135,14 +133,14 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: "Main Menu",
       items: [
         { icon: LayoutDashboard, label: 'Home', href: '/dashboard', permission: null },
-        { icon: ClipboardList, label: 'Get Started', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: ClipboardList, label: 'Getting Started', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: MessageSquare, label: 'Messages', href: '/dashboard/chat', permission: null },
-        { icon: Users, label: 'Clients & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
+        { icon: Users, label: 'Clients', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Projects', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
-        { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
+        { icon: Clock, label: 'Hours', href: '/dashboard/timesheets', permission: null },
         { icon: Bell, label: 'Reminders', href: '/dashboard/reminders', permission: null },
         { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: UserCheck, label: 'Team Members', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: UserCheck, label: 'Our Team', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Wallet, label: isClient ? 'Billing' : 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Paperclip, label: 'Documents', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
@@ -150,11 +148,11 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Content Manager",
+      label: "Edit Website",
       items: [
         { 
           icon: Code, 
-          label: 'Edit Content', 
+          label: 'Website Sections', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
@@ -164,41 +162,27 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         },
         {
           icon: Briefcase,
-          label: 'Business Info',
+          label: 'Business Details',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'BUSINESS').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: Shield,
-          label: 'Legal & Privacy',
+          label: 'Legal Pages',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
-        {
-          icon: CreditCard,
-          label: 'Payments',
-          href: '#',
-          permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: CMS_REGISTRY.filter(c => c.group === 'COMMERCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
-        },
-        {
-          icon: Wallet,
-          label: 'Budgeting',
-          href: '#',
-          permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: CMS_REGISTRY.filter(c => c.group === 'FINANCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
-        }
       ]
     },
     {
-      label: "Technical Settings",
+      label: "Platform Tools",
       items: [
-        { icon: ImageIcon, label: 'Files & Images', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: HardDrive, label: 'Cloud Storage', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: ImageIcon, label: 'Library', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: HardDrive, label: 'Storage', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
         { icon: Globe, label: 'Site Status', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Mailbox, label: 'Email Control', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Mailbox, label: 'Email', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 
           icon: Radio, 
           label: 'Newsletters', 
@@ -214,15 +198,18 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Analytics",
+      label: "Admin Controls",
       items: [
         { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
-        { icon: Activity, label: 'Activity Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: ShieldCheck, label: 'Security Hub', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Database, label: 'Backup Data', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Activity, label: 'Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: ShieldCheck, label: 'Security', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Puzzle, label: 'Connections', href: '/dashboard/settings/integrations', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { icon: Database, label: 'Backups', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Zap, label: 'Automations', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Palette, label: 'Branding', href: '/dashboard/settings/branding', permission: APN_PERMISSIONS.BRANDING_MANAGE },
-        { icon: Settings2, label: 'General Settings', href: '/dashboard/settings/general', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { icon: SearchCode, label: 'SEO Settings', href: '/dashboard/settings/seo', permission: APN_PERMISSIONS.SEO_MANAGE },
+        { icon: ShieldAlert, label: 'Security Rules', href: '/dashboard/settings/security', permission: APN_PERMISSIONS.SECURITY_POLICY_MANAGE },
+        { icon: Settings2, label: 'System Settings', href: '/dashboard/settings/general', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
       ]
     }
   ];
@@ -255,14 +242,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     setShowMobileSearch(false);
   }, [pathname]);
 
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-  }, [mobileOpen]);
-
   const toggleGroup = (e: React.MouseEvent, label: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -285,7 +264,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const NavContent = () => (
     <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-        <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="Home">
+        <Link href="/" className="flex items-center gap-3 group cursor-pointer">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
             {branding?.compactIcon ? (
               <Image src={branding.compactIcon} alt="" width={32} height={32} className="object-contain" unoptimized />
@@ -304,7 +283,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         </Link>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar" aria-label="Main Navigation">
+      <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
           if (visibleItems.length === 0) return null;
@@ -393,7 +372,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           type="button"
           onClick={() => setCollapsed(!collapsed)}
           className="w-full hidden lg:flex items-center justify-center p-3 rounded-2xl hover:bg-primary/5 transition-all group"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
             <ChevronRight className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
@@ -410,8 +388,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
   return (
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
-      <Link href="#main-content" className="sr-only">Skip to main content</Link>
-      
       <GlassPanel 
         className={cn(
           "hidden lg:flex transition-all duration-500 z-[60] rounded-none border-t-0 border-b-0 border-l-0 shrink-0",
@@ -423,7 +399,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
       {mobileOpen && (
         <div 
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden animate-in fade-in duration-300"
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[70] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -433,39 +409,36 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           "fixed inset-y-0 left-0 w-72 z-[80] lg:hidden transition-transform duration-300 flex flex-col rounded-none shadow-3xl bg-background",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
-        aria-label="Mobile Navigation"
       >
         <div className="absolute top-4 right-4 lg:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-xl p-2 h-10 w-10">
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} className="rounded-xl p-2 h-10 w-10">
             <X className="w-8 h-8 text-foreground" />
           </Button>
         </div>
         <NavContent />
       </GlassPanel>
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <div className="flex-1 flex flex-col min-0 overflow-hidden relative">
         <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
 
         <GlassNav className="h-20 flex items-center justify-between z-50 gap-4 border-t-0 border-x-0">
           <div className="flex items-center gap-4 flex-1">
-            <Button variant="ghost" size="icon" className="lg:hidden h-12 w-12 rounded-xl" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+            <Button variant="ghost" size="icon" className="lg:hidden h-12 w-12 rounded-xl" onClick={() => setMobileOpen(true)}>
               <Menu className="w-7 h-7" />
             </Button>
             <div className={cn(
               "flex-1 max-w-lg transition-all",
               showMobileSearch ? "fixed inset-0 bg-background z-[110] p-4 flex items-center gap-4 animate-in slide-in-from-top duration-300" : "hidden sm:block"
             )}>
-              <form onSubmit={handleSearch} className="relative w-full" role="search">
+              <form onSubmit={handleSearch} className="relative w-full">
                 {isSearching ? <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" /> : <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />}
                 <input 
                   type="text" 
-                  autoFocus={showMobileSearch}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search system..." 
+                  placeholder="Search projects, clients..." 
                   className={cn(
-                    "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold",
-                    isValidAPNId(searchQuery.toUpperCase()) && "border-primary/60 text-primary"
+                    "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold"
                   )}
                 />
               </form>
@@ -473,11 +446,11 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           </div>
 
           <div className="flex items-center gap-2 lg:gap-6">
-            <Button variant="ghost" size="icon" className="sm:hidden h-12 w-12 rounded-xl" onClick={() => setShowMobileSearch(true)} aria-label="Open search">
+            <Button variant="ghost" size="icon" className="sm:hidden h-12 w-12 rounded-xl" onClick={() => setShowMobileSearch(true)}>
               <Search className="w-6 h-6 text-primary" />
             </Button>
             <div className="hidden xs:flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="rounded-2xl hover:bg-primary/5 h-11 w-11" onClick={() => updatePreferences({ masterMute: !preferences.masterMute })} aria-label={preferences.masterMute ? "Unmute" : "Mute"}>
+              <Button variant="ghost" size="icon" className="rounded-2xl hover:bg-primary/5 h-11 w-11" onClick={() => updatePreferences({ masterMute: !preferences.masterMute })}>
                 {preferences.masterMute ? <VolumeX className="w-5 h-5 text-destructive" /> : <Volume2 className="w-5 h-5 text-primary" />}
               </Button>
               
@@ -493,7 +466,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 <DropdownMenuContent align="end" className="w-80 rounded-[2rem] p-2 glass-card">
                   <DropdownMenuLabel className="px-4 py-3">
                     <div className="flex justify-between items-center">
-                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Notifications</span>
+                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Recent Alerts</span>
                        {notifications.length > 0 && <Badge variant="default" className="text-[8px] h-4">{notifications.length} NEW</Badge>}
                     </div>
                   </DropdownMenuLabel>
@@ -502,7 +475,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     {notifications.length === 0 ? (
                       <div className="p-10 text-center space-y-3 opacity-40">
                          <ShieldCheck className="w-8 h-8 mx-auto text-primary" />
-                         <p className="text-[9px] font-black uppercase tracking-widest">No New Alerts</p>
+                         <p className="text-[9px] font-black uppercase tracking-widest">All caught up</p>
                       </div>
                     ) : (
                       notifications.map((notif: any) => (
@@ -515,7 +488,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                                <div className="min-w-0 space-y-1">
                                   <p className="font-bold text-xs leading-none truncate">{notif.title}</p>
                                   <p className="text-[10px] text-muted-foreground line-clamp-2 leading-snug">{notif.message}</p>
-                                  <p className="text-[8px] font-black uppercase opacity-40 pt-1">{format(notif.createdAt?.toDate() || new Date(), 'HH:mm')}</p>
                                </div>
                             </div>
                           </Link>
@@ -523,12 +495,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                       ))
                     )}
                   </div>
-                  <DropdownMenuSeparator className="bg-border/30" />
-                  <Link href="/dashboard/activity">
-                    <DropdownMenuItem className="rounded-xl px-4 py-3 justify-center text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
-                      View All Activity
-                    </DropdownMenuItem>
-                  </Link>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -539,7 +505,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 <button className="flex items-center gap-3 p-1 rounded-2xl hover:bg-primary/5 transition-all group">
                   <div className="text-right hidden sm:block mr-1">
                     <p className="text-sm font-black tracking-tight">{user?.displayName || 'User'}</p>
-                    <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Signed In</p>
+                    <p className="text-[9px] font-black text-primary uppercase tracking-[0.15em] mt-0.5">Online</p>
                   </div>
                   <Avatar className="h-10 w-10 border-2 border-primary/20 group-hover:border-primary/40 transition-all rounded-xl">
                     <AvatarImage src={user?.photoURL || ''} className="object-cover" />
@@ -548,28 +514,17 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card">
-                <DropdownMenuLabel className="px-4 py-3"><p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Account</p><p className="text-sm font-black truncate">{user?.email}</p></DropdownMenuLabel>
+                <DropdownMenuLabel className="px-4 py-3"><p className="text-sm font-black truncate">{user?.email}</p></DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border/30" />
                 <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><User className="w-4 h-4" /> My Profile</DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><Settings className="w-4 h-4" /> Settings</DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-border/30" />
                 <DropdownMenuItem onClick={() => logout()} className="rounded-xl px-4 py-3 text-destructive font-bold gap-3"><LogOut className="w-4 h-4" /> Sign Out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </GlassNav>
 
-        <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar">
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
-            <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:opacity-80">Dashboard</Link>
-              {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
-                <React.Fragment key={part}>
-                  <ChevronRight className="w-3 h-3 shrink-0" />
-                  <span className={cn(i === arr.length - 1 ? "font-black" : "opacity-60")}>{part.replace(/-/g, ' ').toUpperCase()}</span>
-                </React.Fragment>
-              ))}
-            </nav>
             {children}
           </div>
         </main>

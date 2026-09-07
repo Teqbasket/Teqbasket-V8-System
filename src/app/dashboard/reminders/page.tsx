@@ -418,7 +418,7 @@ export default function ReminderControlCenter() {
         </TabsContent>
       </Tabs>
 
-      {/* Initiation Dialog */}
+      {/* Save Reminder Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">

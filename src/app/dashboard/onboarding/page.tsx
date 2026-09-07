@@ -12,7 +12,7 @@ import {
   CheckCircle2, 
   Clock, 
   ChevronRight,
-  ArrowUpRight,
+  ArrowRight,
   Zap,
   Info,
   ShieldCheck,
@@ -55,18 +55,13 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { updateProjectOnboardingChecklist } from '@/app/actions/project-management';
 import { useToast } from '@/hooks/use-toast';
 
-/**
- * APN Getting Started / Project Setup Hub
- * Simplified language for better user understanding.
- */
-
-const ONBOARDING_NODES = [
+const SETUP_STEPS = [
   { id: 'business_info', label: 'Business Profile', icon: Building2 },
   { id: 'branding_assets', label: 'Brand Assets', icon: Layers },
-  { id: 'infrastructure', label: 'Infrastructure', icon: Globe },
+  { id: 'infrastructure', label: 'Site Status', icon: Globe },
   { id: 'required_access', label: 'Login Access', icon: Lock },
-  { id: 'content', label: 'Technical Content', icon: FileText },
-  { id: 'requirements', label: 'Requirements Check', icon: BadgeCheck },
+  { id: 'content', label: 'Site Content', icon: FileText },
+  { id: 'requirements', label: 'Project Check', icon: BadgeCheck },
 ];
 
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
@@ -190,7 +185,7 @@ export default function OnboardingHub() {
             Getting Started
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Set up your projects and gather everything we need to start.
+            Complete these steps to start your project.
           </p>
         </div>
       </div>
@@ -242,9 +237,9 @@ export default function OnboardingHub() {
             const clientNode = clients.find(c => c.id === project.clientId);
             const checklist = project.onboardingChecklist || {};
             const completedCount = Object.values(checklist).filter(v => v === 'COMPLETED').length;
-            const progressValue = Math.round((completedCount / ONBOARDING_NODES.length) * 100);
+            const progressValue = Math.round((completedCount / SETUP_STEPS.length) * 100);
             
-            const pendingNodes = ONBOARDING_NODES
+            const pendingNodes = SETUP_STEPS
               .filter(node => checklist[node.id] !== 'COMPLETED')
               .map(node => node.label.split(' ')[0]);
             const statusSummary = pendingNodes.length === 0 
@@ -336,10 +331,10 @@ export default function OnboardingHub() {
                                    <Activity className="w-4 h-4" /> Readiness Level
                                </h3>
                                <span className="text-2xl font-black tracking-tighter text-primary">
-                                   {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100)}%
+                                   {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / SETUP_STEPS.length) * 100)}%
                                </span>
                            </div>
-                           <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / ONBOARDING_NODES.length) * 100} className="h-2" />
+                           <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / SETUP_STEPS.length) * 100} className="h-2" />
                        </div>
                     </div>
 
@@ -348,7 +343,7 @@ export default function OnboardingHub() {
                           <ClipboardList className="w-4 h-4" /> Setup Tasks
                        </h3>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {ONBOARDING_NODES.map((node) => {
+                          {SETUP_STEPS.map((node) => {
                             const currentStatus = selectedProject.onboardingChecklist?.[node.id] || 'PENDING';
                             const isComplete = currentStatus === 'COMPLETED';
                             return (
@@ -380,7 +375,7 @@ export default function OnboardingHub() {
 
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <Zap className="w-4 h-4" /> Description
+                          <Zap className="w-4 h-4" /> Project Description
                        </h3>
                        <div className="bg-secondary/5 p-6 rounded-[2rem] border border-border/50 text-sm font-medium leading-relaxed text-muted-foreground italic">
                           {selectedProject.description || "No description provided."}
@@ -391,7 +386,7 @@ export default function OnboardingHub() {
                  <div className="w-full md:w-80 bg-secondary/5 flex flex-col shrink-0">
                     <header className="p-6 border-b border-border/30 flex items-center gap-3">
                        <History className="w-4 h-4 text-primary" />
-                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Recent Activity</h3>
+                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Updates</h3>
                     </header>
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                        <OnboardingActivityMesh 
@@ -402,7 +397,7 @@ export default function OnboardingHub() {
                     <footer className="p-6 border-t border-border/30">
                        <Link href={`/dashboard/projects/${selectedProject.id}`}>
                           <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                             Open Project Hub <ArrowRight className="w-4 h-4" />
+                             Open Project <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </footer>
@@ -424,7 +419,7 @@ export default function OnboardingHub() {
             <div className="h-[1px] w-24 bg-border" />
          </div>
          <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN BUSINESS OS • PROJECT SETUP HUB
+            APN BUSINESS OS • SETUP HUB
          </p>
       </div>
     </div>

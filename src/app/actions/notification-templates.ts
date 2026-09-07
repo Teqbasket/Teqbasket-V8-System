@@ -10,7 +10,8 @@ import * as admin from 'firebase-admin';
 import type { NotificationEvent } from '@/types/domain';
 
 /**
- * APN Notification Template Registry Actions
+ * APN Alert Blueprint Registry
+ * Manages the high-fidelity templates for system-wide communication.
  */
 
 export async function stabilizeNotificationTemplate(adminUid: string, data: any) {
@@ -19,11 +20,10 @@ export async function stabilizeNotificationTemplate(adminUid: string, data: any)
     if (!isAuthorized) throw new Error('Unauthorized');
 
     // --- COMPLIANCE INTEGRITY SENTINEL ---
-    // If the template is being marked as active, verify legal baseline is ready
     if (data.isActive) {
       const { ready, missing } = await verifyLegalReadiness();
       if (!ready) {
-        throw new Error(`Compliance Violation: Communication blueprints require published legal nodes [${missing.join(', ')}] for secure propagation.`);
+        throw new Error(`Compliance Violation: Required legal pages [${missing.join(', ')}] must be published first.`);
       }
     }
 
@@ -40,7 +40,7 @@ export async function stabilizeNotificationTemplate(adminUid: string, data: any)
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
-      action: 'NOTIFICATION_TEMPLATE_STABILIZE',
+      action: 'ALERT_TEMPLATE_STABILIZE',
       resource: 'notificationTemplates',
       resourceId: data.name,
       status: 'success',
@@ -49,7 +49,7 @@ export async function stabilizeNotificationTemplate(adminUid: string, data: any)
 
     return { success: true };
   } catch (error: any) {
-    console.error('[NOTIFICATION KERNEL] Stabilization Failure:', error.message);
+    console.error('[ALERT KERNEL] Stabilization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -59,7 +59,7 @@ export async function testTemplatePropagation(adminUid: string, event: Notificat
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    // Clinical test send to the admin identity itself
+    // Dispatch a test alert to the admin identity
     await dispatchNotification(event, adminUid, {
       ...payload,
       severity: 'info',

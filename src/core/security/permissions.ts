@@ -1,7 +1,7 @@
 /**
  * APN Business OS - Permissions Kernel
  * 
- * Definitive registry for Roles and Granular Permissions.
+ * Definitive record for Roles and Granular Permissions.
  * Roles are mapped to sets of permissions to establish baseline RBAC.
  */
 export const APN_PERMISSIONS = {
@@ -39,9 +39,10 @@ export const APN_PERMISSIONS = {
   CMS_ADVANCED_CODE: 'cms.advanced_code',
   REPORTS_READ: 'reports.read',
   SECURITY_AUDIT_READ: 'security.audit.read',
+  SECURITY_POLICY_MANAGE: 'security.policy.manage',
   IDENTITY_VERIFY_SUBMIT: 'identity.verify.submit',
   IDENTITY_VERIFY_REVIEW: 'identity.verify.review',
-  // --- NEWSLETTER MESH ---
+  // --- NEWSLETTER ---
   NEWSLETTER_CONTACTS_READ: 'newsletter.contacts.read',
   NEWSLETTER_CONTACTS_MANAGE: 'newsletter.contacts.manage',
   NEWSLETTER_TEMPLATES_MANAGE: 'newsletter.templates.manage',
@@ -49,9 +50,10 @@ export const APN_PERMISSIONS = {
   NEWSLETTER_CAMPAIGNS_SEND: 'newsletter.campaigns.send',
   NEWSLETTER_CAMPAIGNS_ANALYTICS: 'newsletter.campaigns.analytics',
   NEWSLETTER_AUTOMATION_MANAGE: 'newsletter.automation.manage',
-  // --- SYSTEM MESH ---
+  // --- SYSTEM ---
   SYSTEM_SETTINGS_MANAGE: 'system.settings.manage',
   BRANDING_MANAGE: 'system.branding.manage',
+  SEO_MANAGE: 'system.seo.manage',
 } as const;
 
 export type ApnPermission = typeof APN_PERMISSIONS[keyof typeof APN_PERMISSIONS];
@@ -74,6 +76,7 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.CMS_MANAGE,
     APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS,
     APN_PERMISSIONS.BRANDING_MANAGE,
+    APN_PERMISSIONS.SEO_MANAGE,
   ],
   CTO: [
     APN_PERMISSIONS.USERS_READ,
@@ -89,6 +92,7 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.CMS_ADVANCED_CODE,
     APN_PERMISSIONS.CMS_MANAGE,
     APN_PERMISSIONS.BRANDING_MANAGE,
+    APN_PERMISSIONS.SEO_MANAGE,
   ],
   CFO: [
     APN_PERMISSIONS.FINANCE_READ,
@@ -143,6 +147,7 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS,
     APN_PERMISSIONS.NEWSLETTER_AUTOMATION_MANAGE,
     APN_PERMISSIONS.BRANDING_MANAGE,
+    APN_PERMISSIONS.SEO_MANAGE,
   ],
   SUPPORT: [
     APN_PERMISSIONS.CLIENTS_READ,
@@ -163,6 +168,6 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
 };
 
 /**
- * Valid Role Keys for the Ecosystem
+ * Valid Role Keys for the System
  */
 export const ALL_APN_ROLES = Object.keys(ROLE_PERMISSIONS);

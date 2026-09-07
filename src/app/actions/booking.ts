@@ -13,27 +13,25 @@ import * as admin from 'firebase-admin';
 
 /**
  * APN Booking Management Kernel
- * Orchestrates the clinical stabilization and propagation of service requests.
- * Enforces server-side price validation for all package nodes.
+ * Handles the saving and processing of service requests.
  */
 
-export async function stabilizeBooking(data: any, actorUid?: string) {
+export async function saveBookingRequest(data: any, actorUid?: string) {
   try {
-    // 1. IP-Based Rate Limiting: 3 bookings per hour to prevent intake mesh spam
+    // 1. IP-Based Rate Limiting: 3 bookings per hour
     const rateLimit = await checkRateLimit('service_booking', 3, 3600);
     if (!rateLimit.allowed) {
-      throw new Error(`Security Protocol: Intake threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
+      throw new Error(`System Alert: Too many requests. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('BKG', serial);
 
-    // 2. AUTHORITATIVE PRICE VALIDATION (Zero-Trust)
-    // We do not trust the amount from the browser. We resolve it strictly on the server.
-    let depositAmount = 500; // Baseline priority deposit (Global fallback)
+    // 2. PRICE VALIDATION
+    let depositAmount = 500; 
     let confirmedCurrency = 'USD';
-    let packageName = 'Custom Discovery';
+    let packageName = 'Custom Plan';
 
     if (data.packageId) {
       const pkgDoc = await adminDb.collection('managed_content').doc(data.packageId).get();
@@ -41,15 +39,11 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
         const pkgData = pkgDoc.data() as any;
         packageName = pkgData.title;
         
-        // Resolve the authoritative price for the requested currency/region
         const resolved = await resolvePackagePriceServer(
           pkgData, 
           data.selectedCurrency || 'USD'
         );
 
-        // Standard Discovery Deposit Protocol:
-        // In this V8 Mesh, the deposit is fixed at 500 (or resolved equivalent)
-        // Future: Could be a % of resolved.amount
         depositAmount = resolved.amount > 500 ? 500 : resolved.amount;
         confirmedCurrency = resolved.currency;
       }
@@ -68,10 +62,10 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
       isDeleted: false,
     };
 
-    // 3. CORE STABILIZATION: Create Booking Registry Record
+    // 3. Save to Database
     const docRef = await adminDb.collection('bookings').add(bookingPayload);
 
-    // 4. SECONDARY PROPAGATION: These nodes are non-blocking to the core record
+    // 4. SECONDARY UPDATES
     let checkoutUrl = null;
     try {
       if (data.advancePayment) {
@@ -80,7 +74,7 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
           customerEmail: data.email,
           amount: depositAmount,
           currency: confirmedCurrency,
-          description: `Project Initiation [${packageName}]: ${data.company || data.name}`
+          description: `Project Start [${packageName}]: ${data.company || data.name}`
         });
         
         if (session) {
@@ -92,7 +86,7 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
         }
       }
 
-      // 5. Resolve Executive Mesh for Internal Alerts
+      // 5. Notify Admins
       const adminsSnap = await adminDb.collection('users')
         .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO'])
         .limit(10)
@@ -111,34 +105,34 @@ export async function stabilizeBooking(data: any, actorUid?: string) {
         })
       );
 
-      // 6. Client Handshake Confirmation Email
+      // 6. Send Confirmation Email
       const legalFooter = await getLegalFooterText();
       notificationPromises.push(sendEmail(
         data.email,
-        'APN WebWorks: Project Initiation Node Stabilized',
-        `Greetings ${data.name},\n\nYour service request (${displayId}) for ${data.company || 'your entity'} using the ${packageName} tier has been clinically stabilized in the APN Business OS registry.\n\nTechnical discovery will initiate within 12 operational hours.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED${legalFooter}`
-      ).catch(e => console.error('[BOOKING KERNEL] Client email failed:', e.message)));
+        'APN WebWorks: Project Request Received',
+        `Hello ${data.name},\n\nYour project request (${displayId}) for ${data.company || 'your business'} has been received.\n\nWe will review your details and get back to you within 12 hours.\n\nID: ${displayId}\nStatus: RECEIVED${legalFooter}`
+      ).catch(e => console.error('[BOOKING] Client email failed:', e.message)));
 
       await Promise.all(notificationPromises);
 
     } catch (propagationError: any) {
-      console.warn('[BOOKING KERNEL] Secondary Propagation Anomaly:', propagationError.message);
+      console.warn('[BOOKING] Update Anomaly:', propagationError.message);
     }
 
-    // 7. Forensic Logging
+    // 7. Audit Log
     await logAuditEvent({
-      actorUid: actorUid || 'anonymous-lead',
+      actorUid: actorUid || 'guest',
       actorEmail: data.email || 'guest',
       action: 'BOOKING_CREATE',
       resource: 'bookings',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, packageName, authoritativeCurrency: confirmedCurrency, amount: depositAmount }
+      metadata: { displayId, packageName, amount: depositAmount }
     });
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };
   } catch (error: any) {
-    console.error('[BOOKING KERNEL] Critical Stabilization Error:', error);
+    console.error('[BOOKING] Error:', error);
     return { success: false, error: error.message };
   }
 }

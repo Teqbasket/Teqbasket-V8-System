@@ -32,7 +32,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 /**
  * APN General System Settings
- * Super Admin only command node for global defaults.
+ * Command node for global business defaults.
  */
 export default function GeneralSettingsPage() {
   const { user } = useUser();
@@ -82,7 +82,7 @@ export default function GeneralSettingsPage() {
     try {
       const result = await updateSystemSettings(form);
       if (result.success) {
-        toast({ title: "Settings Saved", description: "Global system parameters have been updated." });
+        toast({ title: "Settings Saved", description: "Your business defaults have been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -95,7 +95,7 @@ export default function GeneralSettingsPage() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing Global Mesh...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Settings...</p>
       </div>
     );
   }
@@ -104,8 +104,8 @@ export default function GeneralSettingsPage() {
     return (
       <EmptyState 
         icon={Lock}
-        title="Access Restricted"
-        description="Your identity node does not have the required clearance to modify global system settings."
+        title="Access Denied"
+        description="Only Super Admins can change global business settings."
       />
     );
   }
@@ -117,7 +117,7 @@ export default function GeneralSettingsPage() {
           Global Settings
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Manage the core identity and regional defaults for the entire platform.
+          Set your business name and regional defaults for the entire platform.
         </p>
       </div>
 
@@ -126,7 +126,7 @@ export default function GeneralSettingsPage() {
           <Card className="border-none glass-card p-10 space-y-10">
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Building2 className="w-5 h-5" /> Business Profile
+                <Building2 className="w-5 h-5" /> Business Info
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -153,7 +153,7 @@ export default function GeneralSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Languages className="w-5 h-5" /> Language and Region
+                <Languages className="w-5 h-5" /> Language & Region
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -172,7 +172,7 @@ export default function GeneralSettingsPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Language Node</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Language</Label>
                   <Select value={form.language} onValueChange={v => setForm({...form, language: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -188,7 +188,7 @@ export default function GeneralSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Calendar className="w-5 h-5" /> Date and Time Style
+                <Calendar className="w-5 h-5" /> Date & Time
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -197,9 +197,9 @@ export default function GeneralSettingsPage() {
                   <Select value={form.dateFormat} onValueChange={v => setForm({...form, dateFormat: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="MMM dd, yyyy">MMM dd, yyyy (Jan 24, 2025)</SelectItem>
-                      <SelectItem value="yyyy-MM-dd">yyyy-MM-dd (2025-01-24)</SelectItem>
-                      <SelectItem value="dd/MM/yyyy">dd/MM/yyyy (24/01/2025)</SelectItem>
+                      <SelectItem value="MMM dd, yyyy">Jan 24, 2025</SelectItem>
+                      <SelectItem value="yyyy-MM-dd">2025-01-24</SelectItem>
+                      <SelectItem value="dd/MM/yyyy">24/01/2025</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -218,8 +218,8 @@ export default function GeneralSettingsPage() {
 
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
-                Save All Settings
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
+                Save Settings
               </Button>
             </div>
           </Card>
@@ -231,36 +231,23 @@ export default function GeneralSettingsPage() {
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
                  <Zap className="w-6 h-6 text-primary" />
               </div>
-              <h4 className="text-lg font-black tracking-tight uppercase">System Status</h4>
+              <h4 className="text-lg font-black tracking-tight uppercase">System Summary</h4>
             </div>
             <div className="space-y-4">
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Last Sync</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Last Synced</span>
                   <span className="font-black">Just now</span>
                </div>
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Registry Node</span>
-                  <span className="font-black text-primary uppercase">v8.5 Production</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">System Version</span>
+                  <span className="font-black text-primary uppercase">Production V8</span>
                </div>
             </div>
             <div className="h-[1px] w-full bg-border/40" />
             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               Modifications made here affect global defaults for dispatches, reports, and portal displays.
+               These settings act as the master baseline for names and dates across the entire system.
             </p>
           </div>
-
-          <Card className="border-none glass-card bg-secondary/10 border-border/40">
-             <CardHeader className="p-8 pb-4">
-                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                   <Info className="w-4 h-4 text-primary" /> Configuration Guide
-                </CardTitle>
-             </CardHeader>
-             <CardContent className="p-8 pt-0">
-                <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                   These settings initialize the corporate baseline. For technical infrastructure or database backups, please visit the specific command hubs in the sidebar.
-                </p>
-             </CardContent>
-          </Card>
         </div>
       </form>
     </div>

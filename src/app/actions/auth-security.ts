@@ -2,13 +2,14 @@
 
 import { adminAuth, adminDb } from '@/core/firebase/admin';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { getSecurityPolicy } from './security-policy';
 import * as admin from 'firebase-admin';
 
 const LOCKOUT_THRESHOLD = 5;
 const LOCKOUT_DURATION_MINUTES = 30;
 
 /**
- * APN Security Kernel - Auth Hardening
+ * APN Security System - Login Protection
  */
 
 export async function checkAccountLock(email: string) {
@@ -16,7 +17,7 @@ export async function checkAccountLock(email: string) {
     // 1. IP-Based Rate Limiting (10 attempts per 15 mins)
     const rateLimit = await checkRateLimit('login_check', 10, 900);
     if (!rateLimit.allowed) {
-      throw new Error(`Security Protocol: Too many attempts. Try again in ${rateLimit.waitSeconds}s.`);
+      throw new Error(`Too many attempts. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
     if (!adminDb) return { locked: false };
@@ -47,7 +48,7 @@ export async function checkAccountLock(email: string) {
 
     return { locked: false };
   } catch (error: any) {
-    console.error('[SECURITY KERNEL] Lock Check Error:', error);
+    console.error('[SECURITY] Lock Check Error:', error);
     return { locked: false, error: error.message };
   }
 }
@@ -59,12 +60,12 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) {
-      // PROACTIVE BRUTE FORCE DETECTION: Record failure for non-existent identity node
+      // Detection: Record failure for non-existent user account
       await adminDb.collection('securityEvents').add({
         type: 'AUTH_FAILURE_UNKNOWN_USER',
         email,
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        reason: 'Attempt to authenticate on non-existent identity node',
+        reason: 'Attempt to sign in on non-existent account',
         ...metadata
       });
       return;
@@ -84,7 +85,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       lockUntil.setMinutes(lockUntil.getMinutes() + LOCKOUT_DURATION_MINUTES);
       
       updateData.lockedUntil = admin.firestore.Timestamp.fromDate(lockUntil);
-      updateData.lockReason = 'Automated lockout: Brute force prevention';
+      updateData.lockReason = 'Automated lockout: Too many failed tries';
 
       // Log Security Event
       await adminDb.collection('securityEvents').add({
@@ -97,10 +98,9 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       });
     }
 
-    // Use set with merge to avoid 5 NOT_FOUND for documents that may not be fully initialized
     await userDoc.ref.set(updateData, { merge: true });
 
-    // Audit Log
+    // Log Activity
     await adminDb.collection('auditLogs').add({
       uid: userDoc.id,
       action: 'LOGIN_FAILED',
@@ -109,7 +109,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
     });
 
   } catch (error) {
-    console.error('[SECURITY KERNEL] Auth Failure Reporting Error:', error);
+    console.error('[SECURITY] Auth Failure Error:', error);
   }
 }
 
@@ -118,9 +118,12 @@ export async function reportAuthSuccess(uid: string) {
     if (!uid) return { success: false, mfaEnabled: false, roles: [] };
     
     if (!adminDb) {
-      console.warn('[SECURITY KERNEL] adminDb gateway offline. Skipping metadata sync.');
       return { success: true, mfaEnabled: false, roles: [] };
     }
+
+    // 1. Resolve Global Security Policy
+    const policyRes = await getSecurityPolicy();
+    const policy = policyRes.data;
 
     const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
@@ -129,19 +132,12 @@ export async function reportAuthSuccess(uid: string) {
     const userData = userDoc.exists ? userDoc.data() : null;
     const mfaEnabled = userData?.mfaEnabled || false;
     
-    // Default to EMPLOYEE role if no roles node exists yet (New User Stabilization)
     const roles = userData?.roles?.length ? userData.roles : ['EMPLOYEE'];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
 
-    /**
-     * ATOMIC STABILIZATION: Using set with merge is the only 100% safe way 
-     * to avoid 5 NOT_FOUND for new users created in Firebase Auth Console 
-     * that do not yet have corresponding Firestore profiles.
-     */
-
-    // 1. Update Identity Mesh (users)
+    // 2. Update User Record (users)
     batch.set(userRef, {
       uid,
       roles,
@@ -151,7 +147,7 @@ export async function reportAuthSuccess(uid: string) {
       isDeleted: false
     }, { merge: true });
 
-    // 2. Update Staff Registry (staff_members)
+    // 3. Update Staff Record (staff_members)
     batch.set(staffRef, {
       uid,
       roles,
@@ -165,7 +161,7 @@ export async function reportAuthSuccess(uid: string) {
     
     await batch.commit();
 
-    // 3. Audit Log
+    // 4. Log Activity
     await adminDb.collection('auditLogs').add({
       uid,
       action: 'LOGIN_SUCCESS',
@@ -175,9 +171,15 @@ export async function reportAuthSuccess(uid: string) {
       status: 'success'
     });
 
-    return { success: true, mfaEnabled, roles };
+    return { 
+      success: true, 
+      mfaEnabled, 
+      mfaEnforced: policy?.mfaEnforced || false,
+      requireVerification: policy?.requireIdentityVerification || false,
+      roles 
+    };
   } catch (error: any) {
-    console.error('[SECURITY KERNEL] Auth Success Reporting Error:', error.message);
+    console.error('[SECURITY] Auth Success Error:', error.message);
     return { success: false, mfaEnabled: false, roles: [] };
   }
 }
@@ -187,13 +189,13 @@ export async function requestPasswordResetLink(email: string) {
     // Rate limit: 3 requests per 1 hour per IP
     const rateLimit = await checkRateLimit('password_reset', 3, 3600);
     if (!rateLimit.allowed) {
-      throw new Error(`Security Protocol: Password reset attempts restricted. Try again in ${rateLimit.waitSeconds}s.`);
+      throw new Error(`Password reset restricted. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
-    if (!adminAuth) throw new Error('Auth gateway offline.');
+    if (!adminAuth) throw new Error('Auth system offline.');
 
     const link = await adminAuth.generatePasswordResetLink(email);
-    console.log(`[SECURITY KERNEL] Password Reset Link for ${email}: ${link}`);
+    console.log(`[SECURITY] Password Reset Link for ${email}: ${link}`);
     
     return { success: true };
   } catch (error: any) {

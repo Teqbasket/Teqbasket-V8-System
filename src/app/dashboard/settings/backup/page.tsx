@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -54,7 +53,7 @@ export default function BackupManagementHub() {
     try {
       const result = await triggerRegistrySnapshot(user.uid);
       if (result.success) {
-        toast({ title: "Snapshot Initialized", description: `Registry snapshot ${result.displayId} propagated to GCP mesh.` });
+        toast({ title: "Backup Started", description: `Database backup ${result.displayId} is being created.` });
         await loadStatus();
       }
     } finally {
@@ -67,32 +66,32 @@ export default function BackupManagementHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Disaster Recovery
+            Backups
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Orchestrate ecosystem stabilization and forensic registry snapshots.
+            Manage your database backups and system recovery points.
           </p>
         </div>
         <div className="flex gap-4">
            <Button variant="outline" onClick={loadStatus} className="rounded-2xl gap-2 h-12">
-             <RefreshCcw className="w-4 h-4" /> Sync Monitor
+             <RefreshCcw className="w-4 h-4" /> Check Status
            </Button>
            <Button onClick={handleManualBackup} disabled={isProcessing} className="rounded-2xl gap-2 h-12 shadow-2xl bg-primary text-primary-foreground">
              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
-             Trigger Manual Snapshot
+             Create New Backup
            </Button>
         </div>
       </div>
 
-      {/* Real-time Mesh Health */}
+      {/* Backup Health */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
          <Card className="border-none glass-card p-8 border-l-4 border-primary">
             <div className="flex justify-between items-start mb-6">
                <ShieldCheck className="w-8 h-8 text-primary" />
-               <Badge variant="outline" className="text-[8px] font-black tracking-widest uppercase">PITR ACTIVE</Badge>
+               <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest uppercase">7-Day Window</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter">7 Days</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Recovery Window Mesh</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Recovery Storage Time</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-green-500">
             <div className="flex justify-between items-start mb-6">
@@ -102,14 +101,14 @@ export default function BackupManagementHub() {
             <p className="text-4xl font-black tracking-tighter">
                {meshStatus.lastSync ? format(meshStatus.lastSync, 'HH:mm') : '---'}
             </p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Last Registry Export</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Last Database Export</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-accent">
             <div className="flex justify-between items-start mb-6">
                <Archive className="w-8 h-8 text-accent" />
             </div>
             <p className="text-4xl font-black tracking-tighter">Verified</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">GCS Object Versioning</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Secure File Protection</p>
          </Card>
       </div>
 
@@ -120,14 +119,14 @@ export default function BackupManagementHub() {
                <CardHeader className="p-8 pb-4">
                   <CardTitle className="text-2xl font-black flex items-center gap-3">
                      <History className="w-6 h-6 text-primary" />
-                     Snapshot Registry
+                     Backup History
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-8 pt-0">
                   {logsLoading ? (
                     <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
                   ) : logs.length === 0 ? (
-                    <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No snapshot nodes detected.</p>
+                    <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No backups found.</p>
                   ) : (
                     <div className="space-y-3">
                        {logs.map((log: any) => (
@@ -153,21 +152,21 @@ export default function BackupManagementHub() {
             </Card>
          </div>
 
-         {/* Configuration Summary */}
+         {/* Info Summary */}
          <div className="space-y-8">
             <Card className="border-none glass-card bg-primary text-primary-foreground">
                <CardHeader className="p-8">
                   <CardTitle className="text-xl font-black flex items-center gap-3">
                      <ShieldAlert className="w-6 h-6" />
-                     Restoration Protocol
+                     Recovery Rules
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-8 pt-0 space-y-6">
                   <p className="text-xs font-bold text-primary-foreground/70 leading-relaxed uppercase tracking-widest">
-                     The clinical restoration of ecosystem nodes requires administrative handshake tokens from the offline vault.
+                     Restoring the system to a previous state requires special admin permission.
                   </p>
                   <Button variant="glass" onClick={() => window.open('/docs/disaster-recovery-protocol.md', '_blank')} className="w-full h-12 gap-2 text-[10px] font-black uppercase tracking-widest shadow-2xl">
-                     <FileSearch className="w-4 h-4" /> Read Full Protocol
+                     <FileSearch className="w-4 h-4" /> Read Recovery Guide
                   </Button>
                </CardContent>
             </Card>
@@ -178,8 +177,8 @@ export default function BackupManagementHub() {
                      <Lock className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                     <p className="text-xs font-black uppercase tracking-widest">Secret Registry</p>
-                     <p className="text-[10px] font-medium text-muted-foreground">Encryption nodes versioned.</p>
+                     <p className="text-xs font-black uppercase tracking-widest">Secure Storage</p>
+                     <p className="text-[10px] font-medium text-muted-foreground">All data is encrypted.</p>
                   </div>
                </div>
                <div className="flex items-center gap-4">
@@ -187,8 +186,8 @@ export default function BackupManagementHub() {
                      <Server className="w-5 h-5 text-accent" />
                   </div>
                   <div>
-                     <p className="text-xs font-black uppercase tracking-widest">Cold Archive</p>
-                     <p className="text-[10px] font-medium text-muted-foreground">Multi-region redundancy.</p>
+                     <p className="text-xs font-black uppercase tracking-widest">Safe Archives</p>
+                     <p className="text-[10px] font-medium text-muted-foreground">Stored in multiple regions.</p>
                   </div>
                </div>
             </div>

@@ -6,13 +6,42 @@ import { Toaster } from '@/components/ui/toaster';
 import { AudioProvider } from '@/components/audio-provider';
 import { CurrencyProvider } from '@/components/currency-context';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 const inter = Inter({ subsets: ['latin'] });
 
-export const metadata: Metadata = {
-  title: 'APN Business OS | Operational Intelligence',
-  description: 'High-fidelity integrated ecosystem for global enterprise management.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const res = await getSEOConfiguration();
+  const seo = res.data;
+
+  return {
+    title: seo?.defaultTitle || 'APN Business OS | Operational Intelligence',
+    description: seo?.defaultDescription || 'High-fidelity integrated ecosystem for global enterprise management.',
+    metadataBase: new URL(seo?.canonicalBaseUrl || 'https://apnwebworks.ca'),
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title: seo?.defaultTitle,
+      description: seo?.defaultDescription,
+      images: seo?.ogImage ? [seo.ogImage] : [],
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      site: seo?.twitterHandle,
+      title: seo?.defaultTitle,
+      description: seo?.defaultDescription,
+    },
+    robots: {
+      index: seo?.robotsIndex ?? true,
+      follow: seo?.robotsIndex ?? true,
+    },
+    verification: {
+      google: seo?.googleVerification,
+    }
+  };
+}
 
 export default function RootLayout({
   children,

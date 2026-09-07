@@ -393,7 +393,7 @@ export default function ProjectDesk() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            My Projects
+            Projects
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
             {isClient ? 'Track your active projects and progress.' : 'Manage your current projects and task lists.'}
@@ -608,7 +608,7 @@ export default function ProjectDesk() {
                      <div className="space-y-6 pt-4 border-t border-border/10">
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
-                              <PlusCircle className="w-3 h-3" /> Estimate Costs
+                              <PlusCircle className="w-3.5 h-3.5" /> Estimate Costs
                            </Label>
                            <Select onValueChange={addStandardCostToBudget}>
                               <SelectTrigger className="rounded-2xl h-11 border-accent/20 bg-accent/5">
@@ -658,7 +658,7 @@ export default function ProjectDesk() {
             <DialogFooter className="pt-8 border-t border-border/20">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Save Project
               </Button>
             </DialogFooter>

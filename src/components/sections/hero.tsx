@@ -10,8 +10,7 @@ import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Hero Section
- * Simplified language for better user understanding.
+ * APN Hero Section - Simplified Language version
  */
 interface HeroSectionProps {
   data?: any;
@@ -32,7 +31,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
             
             <div className="inline-flex items-center self-center md:self-start gap-3 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-5 py-2 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl select-none">
               <ShieldCheck className="w-4 h-4 text-primary/60" aria-hidden="true" />
-              {data?.badge || 'TRUSTED IT & WEB SOLUTIONS IN CANADA'}
+              {data?.badge || 'TRUSTED WEB SOLUTIONS IN CANADA'}
             </div>
             
             <div className="space-y-4 md:space-y-5 relative">
@@ -47,14 +46,14 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                  )) || (
                    <>
                      <span className="text-foreground dark:text-white">We Build</span> <br className="hidden md:block" />
-                     <span className="text-apn-cyan">Powerful Digital Solutions</span><br className="hidden md:block" />
-                     <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime">Growing Businesses</span>
+                     <span className="text-apn-cyan">Better Websites</span><br className="hidden md:block" />
+                     <span className="text-foreground dark:text-white">For</span> <span className="text-apn-lime">Your Business</span>
                    </>
                  )}
               </h1>
               
               <p className="text-sm md:text-base text-muted-foreground font-medium max-w-xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
-                {data?.subtitle || 'APN WebWorks helps businesses grow with modern websites, custom software, e-commerce solutions, and reliable IT support.'}
+                {data?.subtitle || 'APN WebWorks helps businesses grow with modern websites, custom software, and reliable technical support.'}
               </p>
             </div>
 
@@ -63,12 +62,12 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
                   <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" aria-hidden="true" />
                   <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" aria-hidden="true" />
-                  <span className="relative z-10">{data?.primaryCtaText || 'Get Started'}</span>
+                  <span className="relative z-10">{data?.primaryCtaText || 'Get a Quote'}</span>
                 </button>
               </Link>
               <Link href={data?.secondaryCtaLink || "/#solutions"} className="w-full sm:w-auto">
                 <GlassButton className="w-full sm:w-auto px-8 md:px-12 h-14 bg-background/20 hover:bg-primary/10 text-foreground dark:text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full gap-4 group transition-all duration-500">
-                  {data?.secondaryCtaText || 'Our Services'}
+                  {data?.secondaryCtaText || 'Our Work'}
                 </GlassButton>
               </Link>
             </div>

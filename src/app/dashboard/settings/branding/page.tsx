@@ -40,7 +40,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 /**
  * APN Branding Hub
- * Manage primary visual assets and identity strings.
+ * Manage primary visual assets and business identity.
  */
 export default function BrandingSettingsPage() {
   const { user } = useUser();
@@ -114,7 +114,7 @@ export default function BrandingSettingsPage() {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({ ...prev, [field]: url }));
           setUploadState(null);
-          toast({ title: 'Asset Saved' });
+          toast({ title: 'Image Saved' });
           URL.revokeObjectURL(localUrl);
         }
       );
@@ -130,7 +130,7 @@ export default function BrandingSettingsPage() {
     try {
       const result = await updateBrandingConfiguration(form);
       if (result.success) {
-        toast({ title: "Branding Updated", description: "Your global identity has been synchronized." });
+        toast({ title: "Branding Updated", description: "Your global brand has been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -143,7 +143,7 @@ export default function BrandingSettingsPage() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing Identity Mesh...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Brand...</p>
       </div>
     );
   }
@@ -152,8 +152,8 @@ export default function BrandingSettingsPage() {
     return (
       <EmptyState 
         icon={Palette}
-        title="Access Restricted"
-        description="Your identity node does not have the required clearance to manage corporate branding."
+        title="Access Denied"
+        description="You don't have permission to change the branding settings."
       />
     );
   }
@@ -206,10 +206,10 @@ export default function BrandingSettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Branding
+          Logo & Colors
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Control your primary brand assets and how your identity appears across the platform.
+          Upload logos and set your business brand.
         </p>
       </div>
 
@@ -218,12 +218,12 @@ export default function BrandingSettingsPage() {
           <Card className="border-none glass-card p-10 space-y-10">
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <LayoutDashboard className="w-5 h-5" /> Brand Strings
+                <LayoutDashboard className="w-5 h-5" /> Brand Info
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
                   <Input 
                     placeholder="e.g. APN WebWorks" 
                     value={form.brandName} 
@@ -243,9 +243,9 @@ export default function BrandingSettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Corporate Tagline</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tagline</Label>
                 <Input 
-                  placeholder="e.g. High-Fidelity Integrated Ecosystem" 
+                  placeholder="e.g. Reliable Business Systems" 
                   value={form.tagline} 
                   onChange={e => setForm({...form, tagline: e.target.value})}
                   className="h-12 rounded-xl"
@@ -255,32 +255,32 @@ export default function BrandingSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <ImageIcon className="w-5 h-5" /> Visual Assets
+                <ImageIcon className="w-5 h-5" /> Logos
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <AssetBox 
-                  label="Primary Logo" 
+                  label="Main Logo" 
                   field="logoPrimary" 
-                  desc="Main logo for light surfaces. 400x400px recommended." 
+                  desc="Primary logo for light mode." 
                   icon={Rocket} 
                 />
                 <AssetBox 
                   label="Dark Mode Logo" 
                   field="logoDark" 
-                  desc="Alternative logo for dark surfaces. SVG or PNG with transparency." 
+                  desc="Logo for dark mode." 
                   icon={RotateCcw} 
                 />
                 <AssetBox 
-                  label="Compact Icon" 
+                  label="Sidebar Icon" 
                   field="compactIcon" 
-                  desc="Small square icon for sidebars and small contexts." 
+                  desc="Square icon for the sidebar." 
                   icon={LayoutTemplate} 
                 />
                 <AssetBox 
-                  label="Social Share Image" 
+                  label="Social Link Image" 
                   field="socialImage" 
-                  desc="OG Image for link previews. 1200x630px recommended." 
+                  desc="Image shown when sharing links." 
                   icon={Globe} 
                 />
               </div>
@@ -288,8 +288,8 @@ export default function BrandingSettingsPage() {
 
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving || !!uploadState} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
-                Save Branding Node
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                Save Brand
               </Button>
             </div>
           </Card>
@@ -298,12 +298,12 @@ export default function BrandingSettingsPage() {
         <div className="space-y-8">
           <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-6">
             <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3">
-              <Monitor className="w-6 h-6 text-primary" /> Live Preview
+              <Monitor className="w-6 h-6 text-primary" /> Visual Preview
             </h4>
             
             <div className="space-y-8">
                <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Dashboard Branding</p>
+                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Sidebar Preview</p>
                   <div className="p-4 bg-background border border-border/50 rounded-2xl flex items-center gap-3">
                      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center overflow-hidden">
                         {form.compactIcon ? (
@@ -318,7 +318,7 @@ export default function BrandingSettingsPage() {
                </div>
 
                <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Public Navigation</p>
+                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Main Header Preview</p>
                   <div className="p-6 bg-slate-900 rounded-[2rem] border border-white/10 flex items-center justify-center">
                      {form.logoDark || form.logoPrimary ? (
                        <Image src={form.logoDark || form.logoPrimary} alt="" width={150} height={40} className="object-contain max-h-8" unoptimized />
@@ -335,7 +335,7 @@ export default function BrandingSettingsPage() {
             <div className="p-6 bg-secondary/10 rounded-2xl flex gap-4">
                <Info className="w-5 h-5 text-primary shrink-0" />
                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                 Updating these assets will instantly propagate to all brand surfaces across the ecosystem.
+                 Updating these will update your logos across the whole platform.
                </p>
             </div>
           </div>
