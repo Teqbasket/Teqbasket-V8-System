@@ -19,18 +19,20 @@ import {
   ChevronRight,
   ShieldCheck,
   Globe,
-  Settings2
+  Settings2,
+  Loader2,
+  Mail
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN System Settings Hub
- * Central command node linking all administrative configuration viewports.
+ * APN Settings Hub
+ * Central command for all business and system settings.
  */
 export default function SettingsHub() {
   const { hasPermission, isLoaded } = usePermissions();
@@ -38,7 +40,7 @@ export default function SettingsHub() {
   const SETTINGS_GROUPS = [
     {
       title: "Business Identity",
-      desc: "Manage company info and visual branding.",
+      desc: "Manage your company info and visual branding.",
       items: [
         { label: 'Company Info', href: '/dashboard/settings/general', icon: Building2, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'Logo & Colors', href: '/dashboard/settings/branding', icon: Palette, permission: APN_PERMISSIONS.BRANDING_MANAGE },
@@ -46,30 +48,30 @@ export default function SettingsHub() {
       ]
     },
     {
-      title: "Security & Users",
-      desc: "Manage team access and system-wide safety rules.",
+      title: "Team & Security",
+      desc: "Manage staff access and system safety rules.",
       items: [
         { label: 'Team Members', href: '/dashboard/settings/team', icon: Users, permission: APN_PERMISSIONS.USERS_READ },
         { label: 'Security Rules', href: '/dashboard/settings/security', icon: ShieldAlert, permission: APN_PERMISSIONS.SECURITY_POLICY_MANAGE },
         { label: 'Active Users', href: '/dashboard/security', icon: Lock, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { label: 'Identity Review', href: '/dashboard/security/verifications', icon: UserCheck, permission: APN_PERMISSIONS.IDENTITY_VERIFY_REVIEW },
+        { label: 'Verify Identity', href: '/dashboard/security/verifications', icon: UserCheck, permission: APN_PERMISSIONS.IDENTITY_VERIFY_REVIEW },
       ]
     },
     {
-      title: "Automation & Workflow",
-      desc: "Configure event-driven actions and alerts.",
+      title: "Automations",
+      desc: "Set up automatic actions and system alerts.",
       items: [
         { label: 'Workflow Rules', href: '/dashboard/settings/automation', icon: Zap, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'Activity Log', href: '/dashboard/activity', icon: History, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { label: 'Email Designer', href: '/dashboard/settings/templates', icon: Layout, permission: APN_PERMISSIONS.CMS_MANAGE },
+        { label: 'System Emails', href: '/dashboard/settings/templates', icon: Mail, permission: APN_PERMISSIONS.CMS_MANAGE },
       ]
     },
     {
       title: "Infrastructure",
-      desc: "Monitor system health and remote servers.",
+      desc: "Monitor system health and connected tools.",
       items: [
         { label: 'System Health', href: '/dashboard/settings/health', icon: HeartPulse, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
-        { label: 'Service Connections', href: '/dashboard/settings/integrations', icon: Puzzle, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { label: 'Connections', href: '/dashboard/settings/integrations', icon: Puzzle, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'Storage Servers', href: '/dashboard/settings/storage', icon: Database, permission: APN_PERMISSIONS.DEVOPS_READ },
         { label: 'System Backups', href: '/dashboard/settings/backup', icon: ShieldCheck, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
       ]
@@ -85,7 +87,7 @@ export default function SettingsHub() {
           System Settings
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Central command for business identity, security, and infrastructure.
+          Control your business identity, team access, and technical connections.
         </p>
       </div>
 
@@ -127,7 +129,7 @@ export default function SettingsHub() {
           </div>
           <div className="space-y-1">
             <p className="text-lg font-black uppercase tracking-tight">Security Hardened</p>
-            <p className="text-sm font-medium text-muted-foreground">All configuration shifts are forensicially logged in the audit mesh.</p>
+            <p className="text-sm font-medium text-muted-foreground">Every setting change is logged for your protection.</p>
           </div>
         </div>
         <Link href="/dashboard/activity">

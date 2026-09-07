@@ -62,9 +62,6 @@ export function IndustriesShowcase() {
            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
               INDUSTRIES WE EMPOWER
            </div>
-           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto font-headline text-gradient">
-              POWERING GROWTH AND SUCCESS FOR BUSINESSES IN EVERY INDUSTRY.
-           </h2>
         </div>
 
         {/* Industry Grid Mesh */}

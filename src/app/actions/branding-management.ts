@@ -8,8 +8,8 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN Branding Orchestration Kernel
- * Handles management of global brand assets and identity strings.
+ * APN Branding Hub
+ * Manages global brand visual assets and business identity.
  */
 
 export async function getBrandingConfiguration() {
@@ -25,13 +25,28 @@ export async function getBrandingConfiguration() {
           logoDark: '',
           compactIcon: '',
           socialImage: '',
-          tagline: 'High-Fidelity Integrated Ecosystem'
+          tagline: 'High-Performance Business Systems'
         }
       };
     }
-    return { success: true, data: doc.data() };
+    
+    const rawData = doc.data()!;
+    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
+      if (value instanceof admin.firestore.Timestamp) {
+        acc[key] = value.toDate().toISOString();
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as any);
+
+    return { 
+      success: true, 
+      data: serializedData
+    };
   } catch (error: any) {
-    console.error('[BRANDING] Fetch Error:', error.message);
+    console.error('[BRANDING] Load Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -39,10 +54,10 @@ export async function getBrandingConfiguration() {
 export async function updateBrandingConfiguration(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BRANDING_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized access to branding controls.');
+    if (!isAuthorized) throw new Error('Access denied to brand settings.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('branding-configuration').set({
@@ -58,12 +73,12 @@ export async function updateBrandingConfiguration(data: any) {
       resource: 'managed_content',
       resourceId: 'branding-configuration',
       status: 'success',
-      metadata: { fields: Object.keys(data) }
+      metadata: { updatedFields: Object.keys(data) }
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[BRANDING] Update Error:', error.message);
+    console.error('[BRANDING] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }

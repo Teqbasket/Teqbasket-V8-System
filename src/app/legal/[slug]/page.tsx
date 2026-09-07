@@ -23,6 +23,7 @@ import { format } from 'date-fns';
  * 
  * Clinical public viewport for strategic instruments.
  * ENFORCEMENT: Rejects Draft nodes to ensure public compliance integrity.
+ * SECURITY: Arbitrary scripts are strictly prohibited via sandbox protocols.
  */
 export default function LegalPolicyPage() {
   const { slug } = useParams();
@@ -158,7 +159,7 @@ export default function LegalPolicyPage() {
               className="w-full h-full min-h-[1000px] border-none"
               title={`${policyNode.title} Propagation`}
               srcDoc={previewContent}
-              sandbox="allow-scripts"
+              sandbox="allow-same-origin"
             />
             
             {/* Security Handshake Overlay */}

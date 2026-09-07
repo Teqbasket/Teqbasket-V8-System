@@ -39,8 +39,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub
- * Manage primary visual assets and business identity.
+ * APN Branding Hub - FINAL QA STABILIZED
+ * Manage visual assets and business identity with simplified language.
  */
 export default function BrandingSettingsPage() {
   const { user } = useUser();
@@ -335,7 +335,7 @@ export default function BrandingSettingsPage() {
             <div className="p-6 bg-secondary/10 rounded-2xl flex gap-4">
                <Info className="w-5 h-5 text-primary shrink-0" />
                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                 Updating these will update your logos across the whole platform.
+                 Updating these images will change your logos across the whole platform.
                </p>
             </div>
           </div>

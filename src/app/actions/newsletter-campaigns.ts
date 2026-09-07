@@ -13,7 +13,7 @@ import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
 
 /**
- * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v24.0
+ * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v25.0
  * Orchestrates clinical dispatches with recipient-level idempotency and failure classification.
  */
 
@@ -83,6 +83,36 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
     return { success: true, id: docId };
   } catch (error: any) {
     console.error('[CAMPAIGN KERNEL] Stabilization Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Initializes a streamlined Legal Update campaign node.
+ */
+export async function initializeLegalUpdateCampaign(adminUid: string, legalNode: any) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const mailboxes = await adminDb.collection('mail_accounts').where('isDeleted', '==', false).limit(1).get();
+    const mailboxId = mailboxes.docs[0]?.id || '';
+
+    const rootUrl = `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'apnwebworks.ca'}`;
+    const policyUrl = `${rootUrl}/legal/${legalNode.slug}`;
+
+    const data = {
+      name: `Legal Update: ${legalNode.title} (v${legalNode.version || 1})`,
+      subject: `Important: Updates to our ${legalNode.title}`,
+      previewText: `We have updated our ${legalNode.title} to better protect your data and privacy.`,
+      mailboxId,
+      templateId: '', // User will select or we can auto-generate
+      audience: { type: 'ALL' },
+      status: 'DRAFTS'
+    };
+
+    return await stabilizeCampaignNode(adminUid, data);
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

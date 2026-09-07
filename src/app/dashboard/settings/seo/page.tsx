@@ -14,6 +14,7 @@ import {
   Eye, 
   Settings2 
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -241,7 +242,7 @@ export default function SEOSettingsPage() {
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Save Search Settings
+                Save Settings
               </Button>
             </div>
           </Card>

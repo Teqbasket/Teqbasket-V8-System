@@ -36,8 +36,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN System Health Hub
- * Monitor real-time status and manage maintenance mode.
+ * APN System Health Hub - FINAL QA STABILIZED
+ * Monitor real-time system status and manage maintenance mode with simplified language.
  */
 export default function SystemHealthSettings() {
   const { user } = useUser();
@@ -134,7 +134,7 @@ export default function SystemHealthSettings() {
             System Health
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Monitor real-time status and manage maintenance mode.
+            Monitor real-time system status and manage maintenance mode.
           </p>
         </div>
         <button onClick={() => fetchHealth(true)} disabled={isSyncing} className="inline-flex items-center px-6 h-12 bg-secondary/30 hover:bg-secondary/50 border border-border/50 rounded-2xl transition-all text-sm font-bold gap-2">
@@ -254,10 +254,10 @@ export default function SystemHealthSettings() {
                 <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
                    <Info className="w-6 h-6 text-primary" />
                 </div>
-                <h4 className="text-lg font-black tracking-tight uppercase">Real Checks</h4>
+                <h4 className="text-lg font-black tracking-tight uppercase">System Checks</h4>
              </div>
              <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These health checks are live. We perform real tests on the database and external apps to ensure the system is working.
+               These health checks are live. We perform real tests on the database and external apps to ensure the system is working correctly.
              </p>
           </div>
         </div>

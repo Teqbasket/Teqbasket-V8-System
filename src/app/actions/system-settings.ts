@@ -8,15 +8,14 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN System Settings Kernel - DEFAULTS RECALIBRATED v12.0
- * Orchestrates clinical stabilization of global ecosystem parameters.
+ * APN System Settings
+ * Central hub for global business settings and defaults.
  */
 
 export async function getSystemSettings() {
   try {
     const doc = await adminDb.collection('managed_content').doc('system-configuration').get();
     
-    // --- AUTHORITATIVE DEFAULTS REGISTRY ---
     const defaultRegistry = {
       companyName: 'APN WebWorks',
       shortName: 'APN',
@@ -24,12 +23,10 @@ export async function getSystemSettings() {
       language: 'en-CA',
       dateFormat: 'MMM dd, yyyy',
       timeFormat: 'HH:mm',
-      // Financial Defaults
       defaultCurrency: 'USD',
       defaultCountry: 'CA',
       defaultTaxRate: 13,
       defaultPaymentTerms: 'Net 30',
-      // Operational Defaults
       defaultPaginationLimit: 50,
       defaultProjectStatus: 'PLANNING',
       defaultTaskPriority: 'NORMAL'
@@ -42,12 +39,24 @@ export async function getSystemSettings() {
       };
     }
 
+    const rawData = doc.data()!;
+    
+    // SERIALIZATION FIX: Deeply convert all Firestore Timestamps to ISO strings
+    const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
+      if (value instanceof admin.firestore.Timestamp) {
+        acc[key] = value.toDate().toISOString();
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as any);
+
     return { 
       success: true, 
-      data: { ...defaultRegistry, ...doc.data() } 
+      data: { ...defaultRegistry, ...serializedData }
     };
   } catch (error: any) {
-    console.error('[SYSTEM SETTINGS] Fetch Error:', error.message);
+    console.error('[SETTINGS] Load Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -55,14 +64,13 @@ export async function getSystemSettings() {
 export async function updateSystemSettings(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    if (!isAuthorized) throw new Error('Access denied.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
-    // Sanitize numeric inputs for registry stabilization
     const sanitizedData = {
       ...data,
       defaultTaxRate: parseFloat(data.defaultTaxRate) || 0,
@@ -80,12 +88,12 @@ export async function updateSystemSettings(data: any) {
       resource: 'managed_content',
       resourceId: 'system-configuration',
       status: 'success',
-      metadata: { fields: Object.keys(data) }
+      metadata: { updatedFields: Object.keys(data) }
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[SYSTEM SETTINGS] Update Error:', error.message);
+    console.error('[SETTINGS] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }

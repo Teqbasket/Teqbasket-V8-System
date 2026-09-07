@@ -15,7 +15,8 @@ import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 
 /**
- * APN Home Page - Simplified Language recalibration
+ * APN Home Page - High-Fidelity Entry Node
+ * Orchestrates technical discovery sections in a unified production mesh.
  */
 export default function Home() {
   const leadershipConstraints = useMemo(() => [
@@ -47,38 +48,14 @@ export default function Home() {
           </div>
 
           {/* PHASE 4: SERVICES */}
-          <div className="text-center space-y-4 mb-12 animate-fade-in-up">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em]">
-              Our Solutions
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
-              What we do
-            </h2>
-          </div>
           <CoreCapabilities />
 
           {/* PHASE 5: INDUSTRIES */}
           <div className="pt-2">
-            <div className="text-center space-y-4 mb-12 animate-fade-in-up">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
-                Industries we help
-              </div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto font-headline text-gradient">
-                POWERING GROWTH FOR BUSINESSES.
-              </h2>
-            </div>
             <IndustriesShowcase />
           </div>
 
           {/* PHASE 6: PROJECT SETUP */}
-          <div className="text-center space-y-2 mb-10 animate-fade-in-up">
-            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
-              Getting Started
-            </h2>
-            <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground opacity-80">
-              COMPLETE THESE <span className="text-primary font-black">9 STEPS</span> TO START YOUR PROJECT.
-            </p>
-          </div>
           <RequirementsShowcase />
 
           {/* PHASE 7: PARTNERS */}

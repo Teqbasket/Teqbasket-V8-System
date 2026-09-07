@@ -35,8 +35,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Security Settings Hub
- * Control global account and sign-in safety.
+ * APN Security Settings Hub - FINAL QA STABILIZED
+ * Control global account and sign-in safety with simplified language.
  */
 export default function SecuritySettingsPage() {
   const { user } = useUser();

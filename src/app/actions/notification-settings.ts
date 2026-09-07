@@ -30,7 +30,20 @@ export async function getGlobalAlertConfig() {
         }
       };
     }
-    return { success: true, data: doc.data() };
+    
+    const rawData = doc.data()!;
+    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    const { updatedAt, ...otherData } = rawData;
+
+    const data = {
+      ...otherData,
+      updatedAt: (updatedAt as admin.firestore.Timestamp)?.toDate()?.toISOString() || null
+    };
+
+    return { 
+      success: true, 
+      data: JSON.parse(JSON.stringify(data))
+    };
   } catch (error: any) {
     console.error('[ALERT SETTINGS] Fetch Error:', error.message);
     return { success: false, error: error.message };
@@ -40,7 +53,7 @@ export async function getGlobalAlertConfig() {
 export async function updateGlobalAlertConfig(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized access to system alerts.');

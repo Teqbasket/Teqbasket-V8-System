@@ -8,10 +8,8 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN Maintenance Mode Management
- * 
- * Orchestrates global system state controls.
- * Simple language standard: "Maintenance Mode", "Message", "Save".
+ * APN Maintenance Control Hub
+ * Manages the global system state and maintenance mode.
  */
 
 export async function getMaintenanceConfig() {
@@ -22,15 +20,29 @@ export async function getMaintenanceConfig() {
         success: true,
         data: {
           isActive: false,
-          message: 'System is currently undergoing scheduled maintenance. Please check back soon.',
+          message: 'The system is currently undergoing an update. Please check back soon.',
           allowAdminBypass: true,
           scheduledEnd: null
         }
       };
     }
-    return { success: true, data: doc.data() };
+    
+    const rawData = doc.data()!;
+    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    const { updatedAt, createdAt, ...otherData } = rawData;
+
+    const data = { 
+      ...otherData,
+      updatedAt: (updatedAt as admin.firestore.Timestamp)?.toDate()?.toISOString() || null,
+      createdAt: (createdAt as admin.firestore.Timestamp)?.toDate()?.toISOString() || null
+    };
+
+    return { 
+      success: true, 
+      data: JSON.parse(JSON.stringify(data))
+    };
   } catch (error: any) {
-    console.error('[MAINTENANCE] Fetch Error:', error.message);
+    console.error('[MAINTENANCE] Load Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -38,10 +50,10 @@ export async function getMaintenanceConfig() {
 export async function updateMaintenanceConfig(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized access to system controls.');
+    if (!isAuthorized) throw new Error('Access denied to system controls.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('maintenance-configuration').set({
@@ -62,7 +74,7 @@ export async function updateMaintenanceConfig(data: any) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[MAINTENANCE] Update Error:', error.message);
+    console.error('[MAINTENANCE] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }

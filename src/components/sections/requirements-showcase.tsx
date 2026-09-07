@@ -45,9 +45,6 @@ export function RequirementsShowcase() {
            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
               WHAT WE NEED TO GET STARTED
            </h2>
-           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground opacity-80">
-              STABILIZE THESE <span className="text-primary font-black">9 TECHNICAL NODES</span> TO INITIALIZE DEPLOYMENT.
-           </p>
         </div>
 
         {/* 9-Node Horizontal Mesh: "One-by-One" Staggered Propagation */}

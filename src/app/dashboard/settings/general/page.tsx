@@ -2,27 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { 
-  Settings, 
+  Building2, 
   Save, 
   Loader2, 
-  Building2, 
   Globe, 
-  Clock, 
   Languages, 
   Calendar, 
-  ShieldCheck,
-  Zap,
-  Info,
-  BadgeCheck,
   Lock,
-  ArrowRight,
-  DollarSign,
-  Banknote,
-  ListOrdered,
+  Zap,
   Target,
-  Rocket
+  Banknote
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,12 +23,10 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { getSystemSettings, updateSystemSettings } from '@/app/actions/system-settings';
-import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN General System Settings - DEFAULTS INTEGRATED v12.0
- * Command node for global business defaults.
+ * APN Company Info Settings - Simplified Language
  */
 export default function GeneralSettingsPage() {
   const { user } = useUser();
@@ -101,7 +90,7 @@ export default function GeneralSettingsPage() {
     try {
       const result = await updateSystemSettings(form);
       if (result.success) {
-        toast({ title: "Settings Saved", description: "Your business defaults have been updated." });
+        toast({ title: "Settings Saved", description: "Your business settings have been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -124,7 +113,7 @@ export default function GeneralSettingsPage() {
       <EmptyState 
         icon={Lock}
         title="Access Denied"
-        description="Only Super Admins can change global business settings."
+        description="Only managers can change global business settings."
       />
     );
   }
@@ -133,25 +122,24 @@ export default function GeneralSettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          System Defaults
+          Company Info
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Set global defaults for names, dates, billing, and system operations.
+          Manage your business details and set default rules for the platform.
         </p>
       </div>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           <Card className="border-none glass-card p-10 space-y-10">
-            {/* 1. Business Info */}
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Building2 className="w-5 h-5" /> Business Identity
+                <Building2 className="w-5 h-5" /> Identity
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
                   <Input 
                     placeholder="e.g. APN WebWorks" 
                     value={form.companyName} 
@@ -160,7 +148,7 @@ export default function GeneralSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Abbreviation</Label>
                   <Input 
                     placeholder="e.g. APN" 
                     value={form.shortName} 
@@ -171,10 +159,9 @@ export default function GeneralSettingsPage() {
               </div>
             </div>
 
-            {/* 2. Billing & Regional Defaults */}
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Banknote className="w-5 h-5" /> Finance & Regional
+                <Banknote className="w-5 h-5" /> Payments & Region
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -183,15 +170,15 @@ export default function GeneralSettingsPage() {
                   <Select value={form.defaultCurrency} onValueChange={v => setForm({...form, defaultCurrency: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="USD">USD ($)</SelectItem>
-                      <SelectItem value="CAD">CAD ($)</SelectItem>
-                      <SelectItem value="EUR">EUR (€)</SelectItem>
-                      <SelectItem value="GBP">GBP (£)</SelectItem>
+                      <SelectItem value="USD">US Dollar ($)</SelectItem>
+                      <SelectItem value="CAD">CA Dollar ($)</SelectItem>
+                      <SelectItem value="EUR">Euro (€)</SelectItem>
+                      <SelectItem value="GBP">Pound Sterling (£)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Default Tax Rate (%)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Percentage (%)</Label>
                   <Input 
                     type="number"
                     value={form.defaultTaxRate} 
@@ -199,36 +186,12 @@ export default function GeneralSettingsPage() {
                     className="h-12 rounded-xl"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Payment Terms</Label>
-                  <Select value={form.defaultPaymentTerms} onValueChange={v => setForm({...form, defaultPaymentTerms: v})}>
-                    <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Immediate">Due on Receipt</SelectItem>
-                      <SelectItem value="Net 7">Net 7 Days</SelectItem>
-                      <SelectItem value="Net 14">Net 14 Days</SelectItem>
-                      <SelectItem value="Net 30">Net 30 Days</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Region</Label>
-                  <Select value={form.defaultCountry} onValueChange={v => setForm({...form, defaultCountry: v})}>
-                    <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="CA">Canada</SelectItem>
-                      <SelectItem value="US">United States</SelectItem>
-                      <SelectItem value="GB">United Kingdom</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
             </div>
 
-            {/* 3. Operational Defaults */}
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Target className="w-5 h-5" /> Operational Baseline
+                <Target className="w-5 h-5" /> Projects & Tasks
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -237,9 +200,9 @@ export default function GeneralSettingsPage() {
                   <Select value={form.defaultProjectStatus} onValueChange={v => setForm({...form, defaultProjectStatus: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="PLANNING">Planning Phase</SelectItem>
-                      <SelectItem value="APPROVED">Approved / Setup</SelectItem>
-                      <SelectItem value="ACTIVE">Live Development</SelectItem>
+                      <SelectItem value="PLANNING">Planning</SelectItem>
+                      <SelectItem value="APPROVED">Setup</SelectItem>
+                      <SelectItem value="ACTIVE">In Development</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -248,26 +211,15 @@ export default function GeneralSettingsPage() {
                   <Select value={form.defaultTaskPriority} onValueChange={v => setForm({...form, defaultTaskPriority: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="LOW">Low Priority</SelectItem>
-                      <SelectItem value="NORMAL">Normal Priority</SelectItem>
-                      <SelectItem value="HIGH">High Priority</SelectItem>
+                      <SelectItem value="LOW">Low</SelectItem>
+                      <SelectItem value="NORMAL">Normal</SelectItem>
+                      <SelectItem value="HIGH">High</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry List Limit</Label>
-                  <Input 
-                    type="number"
-                    value={form.defaultPaginationLimit} 
-                    onChange={e => setForm({...form, defaultPaginationLimit: parseInt(e.target.value) || 50})}
-                    className="h-12 rounded-xl"
-                  />
-                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Default items per page in tables.</p>
                 </div>
               </div>
             </div>
 
-            {/* 4. Language & Temporal */}
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
                 <Languages className="w-5 h-5" /> Language & Time
@@ -279,22 +231,9 @@ export default function GeneralSettingsPage() {
                   <Select value={form.timezone} onValueChange={v => setForm({...form, timezone: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="UTC">UTC (Universal)</SelectItem>
+                      <SelectItem value="UTC">Universal Time (UTC)</SelectItem>
                       <SelectItem value="America/Toronto">Eastern Time (Toronto)</SelectItem>
                       <SelectItem value="America/Vancouver">Pacific Time (Vancouver)</SelectItem>
-                      <SelectItem value="Europe/London">London (GMT)</SelectItem>
-                      <SelectItem value="Asia/Colombo">Sri Lanka (IST)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Language</Label>
-                  <Select value={form.language} onValueChange={v => setForm({...form, language: v})}>
-                    <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="en-US">English (US)</SelectItem>
-                      <SelectItem value="en-CA">English (Canada)</SelectItem>
-                      <SelectItem value="fr-CA">French (Canada)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -305,7 +244,6 @@ export default function GeneralSettingsPage() {
                     <SelectContent>
                       <SelectItem value="MMM dd, yyyy">Jan 24, 2025</SelectItem>
                       <SelectItem value="yyyy-MM-dd">2025-01-24</SelectItem>
-                      <SelectItem value="dd/MM/yyyy">24/01/2025</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -315,7 +253,7 @@ export default function GeneralSettingsPage() {
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Stabilize Defaults
+                Save All Changes
               </Button>
             </div>
           </Card>
@@ -327,22 +265,22 @@ export default function GeneralSettingsPage() {
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
                  <Zap className="w-6 h-6 text-primary" />
               </div>
-              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">Defaults Mesh</h4>
+              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">System Defaults</h4>
             </div>
-            <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These settings serve as the initial state for all new registry nodes. Changing them will affect new items only, ensuring historical data integrity.
-            </p>
-            <div className="h-[1px] w-full bg-border/40" />
             <div className="space-y-4">
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Tax Mesh</span>
-                  <span className="font-black text-primary">{form.defaultTaxRate}% {form.defaultCountry}</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Tax Rate</span>
+                  <span className="font-black text-primary">{form.defaultTaxRate}%</span>
                </div>
                <div className="flex justify-between items-center text-xs">
                   <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Currency</span>
                   <span className="font-black">{form.defaultCurrency}</span>
                </div>
             </div>
+            <div className="h-[1px] w-full bg-border/40" />
+            <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+               These settings act as the starting point for every new database item.
+            </p>
           </div>
         </div>
       </form>

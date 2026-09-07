@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,19 +8,20 @@ import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Backup & Restoration Control Actions
+ * APN Backup & Restore Control Actions
+ * Manages the creation and tracking of system copies for data protection.
  */
 
-export async function triggerRegistrySnapshot(adminUid: string, type: string = 'FULL_ECOSYSTEM') {
+export async function triggerRegistrySnapshot(adminUid: string, type: string = 'FULL_SYSTEM') {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.SECURITY_AUDIT_READ);
-    if (!isAuthorized) throw new Error('Unauthorized Access Attempt: Backup Trigger');
+    if (!isAuthorized) throw new Error('Access Denied: Backup Trigger');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
-    // 1. Initialize Snapshot Log
+    // 1. Initialize Backup Log
     const logRef = await adminDb.collection('backupLogs').add({
       displayId,
       type,
@@ -32,8 +32,8 @@ export async function triggerRegistrySnapshot(adminUid: string, type: string = '
       isDeleted: false
     });
 
-    // In a real GCP environment, we would trigger the Firestore export API here
-    // For this prototype, we simulate the stabilization handshake
+    // In a real environment, we would trigger the Firestore export cycle here.
+    // For this prototype, we record the intent in the database.
     
     await logAuditEvent({
       actorUid: adminUid,
@@ -53,8 +53,6 @@ export async function triggerRegistrySnapshot(adminUid: string, type: string = '
 
 export async function getBackupMeshStatus() {
   try {
-    // In production, we'd query the bucket directly for the last file timestamp
-    // For now, we query the registry
     const snap = await adminDb.collection('backupLogs')
       .orderBy('createdAt', 'desc')
       .limit(1)

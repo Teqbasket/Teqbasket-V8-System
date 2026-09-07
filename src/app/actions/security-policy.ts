@@ -8,8 +8,8 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN Security Policy Orchestration Kernel
- * Handles global security defaults and system-wide protection rules.
+ * APN Security Rules Hub
+ * Manages global safety rules and account protection.
  */
 
 export async function getSecurityPolicy() {
@@ -28,9 +28,24 @@ export async function getSecurityPolicy() {
         }
       };
     }
-    return { success: true, data: doc.data() };
+    
+    const rawData = doc.data()!;
+    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
+      if (value instanceof admin.firestore.Timestamp) {
+        acc[key] = value.toDate().toISOString();
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as any);
+
+    return { 
+      success: true, 
+      data: serializedData
+    };
   } catch (error: any) {
-    console.error('[SECURITY POLICY] Fetch Error:', error.message);
+    console.error('[SECURITY] Load Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -38,10 +53,10 @@ export async function getSecurityPolicy() {
 export async function updateSecurityPolicy(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SECURITY_POLICY_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized access to security controls.');
+    if (!isAuthorized) throw new Error('Access denied to security rules.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('security-configuration').set({
@@ -57,12 +72,12 @@ export async function updateSecurityPolicy(data: any) {
       resource: 'managed_content',
       resourceId: 'security-configuration',
       status: 'success',
-      metadata: { policyFields: Object.keys(data) }
+      metadata: { updatedFields: Object.keys(data) }
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[SECURITY POLICY] Update Error:', error.message);
+    console.error('[SECURITY] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }
