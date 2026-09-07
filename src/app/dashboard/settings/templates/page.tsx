@@ -35,6 +35,11 @@ import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
+/**
+ * APN Email Designer
+ * Simplified labels for managing automated messages.
+ */
+
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
   'PROJECT_INITIALIZED', 'PROJECT_STABILIZED', 'BOOKING_SUBMITTED', 
@@ -45,14 +50,14 @@ const EVENT_CHANNELS = [
 
 const VARIABLE_MANIFEST = [
   { key: 'name', label: 'Recipient Name' },
-  { key: 'client_name', label: 'Entity Hub Name' },
-  { key: 'project_name', label: 'Production Title' },
-  { key: 'project_id', label: 'Production Token' },
-  { key: 'task_name', label: 'Mission Item' },
-  { key: 'invoice_id', label: 'Capital Token' },
-  { key: 'amount', label: 'Currency Value' },
-  { key: 'due_date', label: 'Terminus Date' },
-  { key: 'secure_link', label: 'Secure Handshake Link' },
+  { key: 'client_name', label: 'Partner Name' },
+  { key: 'project_name', label: 'Project Name' },
+  { key: 'project_id', label: 'Project ID' },
+  { key: 'task_name', label: 'Task Name' },
+  { key: 'invoice_id', label: 'Invoice ID' },
+  { key: 'amount', label: 'Cost' },
+  { key: 'due_date', label: 'Date' },
+  { key: 'secure_link', label: 'Secure Link' },
 ];
 
 export default function TemplateManager() {
@@ -87,8 +92,8 @@ export default function TemplateManager() {
       });
     } else {
       setForm({
-        titleTemplate: 'Technical Dispatch: {{project_name}}',
-        messageTemplate: 'Greetings {{name}},\n\nThis is a clinical notification regarding project {{project_id}}.',
+        titleTemplate: 'Update: {{project_name}}',
+        messageTemplate: 'Hello {{name}},\n\nThis is an automated update about project {{project_id}}.',
         category: 'OPERATIONAL',
         isActive: false
       });
@@ -109,7 +114,7 @@ export default function TemplateManager() {
         id: selectedEvent
       });
       if (result.success) {
-        toast({ title: "Template Stabilized", description: `Dynamic blueprint for ${selectedEvent} propagated.` });
+        toast({ title: "Template Saved", description: `Message design for ${selectedEvent} updated.` });
       }
     } finally {
       setIsProcessing(false);
@@ -122,7 +127,7 @@ export default function TemplateManager() {
     try {
       const result = await testTemplatePropagation(user.uid, selectedEvent as any, previewContext);
       if (result.success) {
-        toast({ title: "Test Dispatched", description: "A simulated handshake has been sent to your identity node." });
+        toast({ title: "Test Sent", description: "A sample message has been sent to your email." });
       }
     } finally {
       setIsProcessing(false);
@@ -139,14 +144,14 @@ export default function TemplateManager() {
   const filteredEvents = EVENT_CHANNELS.filter(e => e.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Communication Blueprints
+            Email Designer
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Orchestrate clinical notification logic and dynamic variable propagation.
+            Edit the automated messages sent by the system.
           </p>
         </div>
       </div>
@@ -158,7 +163,7 @@ export default function TemplateManager() {
               <div className="relative">
                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                  <Input 
-                  placeholder="Filter Events..." 
+                  placeholder="Filter Messages..." 
                   className="pl-8 h-9 text-xs rounded-xl"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
@@ -188,20 +193,20 @@ export default function TemplateManager() {
            </CardContent>
         </Card>
 
-        {/* Main Editor Mesh */}
+        {/* Main Designer Mesh */}
         <div className="lg:col-span-3 space-y-8 animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
              <CardHeader className="p-10 border-b border-border/30 flex flex-row items-center justify-between">
                 <div className="space-y-1">
                    <div className="flex items-center gap-3">
                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedEvent}</Badge>
-                      <StatusIndicator status={form.isActive ? 'success' : 'pending'} label={form.isActive ? 'Custom Active' : 'System Default'} />
+                      <StatusIndicator status={form.isActive ? 'success' : 'pending'} label={form.isActive ? 'Custom design active' : 'System default'} />
                    </div>
-                   <CardTitle className="text-2xl font-black mt-2">Template Orchestrator</CardTitle>
+                   <CardTitle className="text-2xl font-black mt-2">Edit Message</CardTitle>
                 </div>
                 <div className="flex items-center gap-4">
                    <div className="flex items-center gap-2 mr-4">
-                      <Label htmlFor="active-toggle" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Override System Default</Label>
+                      <Label htmlFor="active-toggle" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Use custom message</Label>
                       <Switch 
                         id="active-toggle" 
                         checked={form.isActive} 
@@ -214,7 +219,7 @@ export default function TemplateManager() {
                     disabled={isProcessing}
                     className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11"
                    >
-                     <Send className="w-3.5 h-3.5" /> Test Handshake
+                     <Send className="w-3.5 h-3.5" /> Send Test
                    </Button>
                    <Button 
                     onClick={handleSave} 
@@ -222,38 +227,38 @@ export default function TemplateManager() {
                     className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 shadow-2xl"
                    >
                      {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                     Stabilize Blueprint
+                     Save Design
                    </Button>
                 </div>
              </CardHeader>
              
              <CardContent className="p-10">
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-                   {/* Editor Node */}
+                   {/* Designer Node */}
                    <div className="space-y-8">
                       <div className="space-y-3">
-                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Dynamic Title Node</label>
+                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Subject Line</label>
                          <Input 
                            value={form.titleTemplate} 
                            onChange={e => setForm({...form, titleTemplate: e.target.value})}
                            className="font-bold text-lg rounded-2xl h-14"
-                           placeholder="e.g. Mission Alert: {{project_name}}"
+                           placeholder="e.g. Update for: {{project_name}}"
                          />
                       </div>
 
                       <div className="space-y-3">
-                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Message Narrative Mesh</label>
+                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Body Text</label>
                          <Textarea 
                            value={form.messageTemplate}
                            onChange={e => setForm({...form, messageTemplate: e.target.value})}
                            className="min-h-[250px] font-medium leading-relaxed rounded-[2rem] p-6 text-sm"
-                           placeholder="Enter narrative with {{variables}}..."
+                           placeholder="Write your message here. Use {{variables}} for dynamic text."
                          />
                       </div>
 
                       <div className="space-y-4 pt-4 border-t border-border/20">
                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-                           <Code className="w-4 h-4" /> Variable Manifest
+                           <Code className="w-4 h-4" /> Available Tags (Variable Mesh)
                          </h4>
                          <div className="flex flex-wrap gap-2">
                             {VARIABLE_MANIFEST.map(v => (
@@ -273,7 +278,7 @@ export default function TemplateManager() {
                    {/* Preview Mesh */}
                    <div className="space-y-8">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                        <Eye className="w-4 h-4" /> Live Registry Preview
+                        <Eye className="w-4 h-4" /> Live Preview
                       </h4>
                       
                       <div className="space-y-6">
@@ -283,20 +288,20 @@ export default function TemplateManager() {
                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                                   <Monitor className="w-4 h-4 text-primary" />
                                 </div>
-                                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Corporate Handshake Dispatch</span>
+                                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Sample Preview</span>
                             </div>
                             <div className="p-10 space-y-6">
                                <div className="space-y-1">
-                                  <p className="text-[9px] font-black uppercase text-muted-foreground">Subject Line</p>
+                                  <p className="text-[9px] font-black uppercase text-muted-foreground">Subject</p>
                                   <p className="text-xl font-black tracking-tight">{previewTitle || '[No Title]'}</p>
                                </div>
                                <div className="h-[1px] w-full bg-border/30" />
                                <div className="text-sm font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                                  {previewMessage || '[No Content Propagated]'}
+                                  {previewMessage || '[No content]'}
                                </div>
                                <div className="pt-8 flex justify-center">
                                   <Button variant="outline" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 px-8 border-primary/20 text-primary">
-                                    Secure Action Node <ChevronRight className="w-3 h-3 ml-2" />
+                                    Take Action <ChevronRight className="w-3.5 h-3.5 ml-2" />
                                   </Button>
                                </div>
                             </div>
@@ -317,7 +322,7 @@ export default function TemplateManager() {
                       <div className="p-6 bg-secondary/10 rounded-2xl flex items-center gap-4">
                          <Info className="w-5 h-5 text-primary shrink-0" />
                          <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                           The preview utilizes clinical sample data. Real-time propagation will utilize specific project, client, or mission telemetry.
+                           This preview uses sample information. The real message will use details from the actual project or task node.
                          </p>
                       </div>
                    </div>

@@ -26,7 +26,8 @@ import {
   ArrowRight,
   History,
   Info,
-  X
+  X,
+  Save
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,23 +52,23 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const TRIGGER_OPTIONS = [
-  { value: 'PROJECT_CREATED', label: 'Mission Initialized' },
-  { value: 'PROJECT_ACTIVATED', label: 'Mission Activated' },
-  { value: 'PROJECT_COMPLETED', label: 'Mission Stabilized' },
-  { value: 'TASK_ASSIGNED', label: 'Task Assignment' },
-  { value: 'CLIENT_ACTIVATED', label: 'Client Identity Online' },
-  { value: 'PAYMENT_RECEIVED', label: 'Capital Node Verified' },
-  { value: 'REVIEW_RECEIVED', label: 'Reputation Node Captured' },
-  { value: 'DOMAIN_EXPIRING', label: 'Asset Terminus Adjacency' }
+  { value: 'PROJECT_CREATED', label: 'Project Created' },
+  { value: 'PROJECT_ACTIVATED', label: 'Project Started' },
+  { value: 'PROJECT_COMPLETED', label: 'Project Finished' },
+  { value: 'TASK_ASSIGNED', label: 'Task Assigned' },
+  { value: 'CLIENT_ACTIVATED', label: 'Client Joined' },
+  { value: 'PAYMENT_RECEIVED', label: 'Payment Received' },
+  { value: 'REVIEW_RECEIVED', label: 'Review Received' },
+  { value: 'DOMAIN_EXPIRING', label: 'Domain Expiring' }
 ];
 
 const ACTION_OPTIONS = [
-  { value: 'CREATE_NOTIFICATION', label: 'Propagate In-App Alert', icon: Bell },
-  { value: 'SEND_EMAIL', label: 'Dispatch Corporate Mail', icon: Mail },
-  { value: 'SEND_SMS', label: 'Trigger Mobile Handshake', icon: Smartphone },
-  { value: 'CREATE_TASK', label: 'Initialize Follow-up Task', icon: ClipboardCheck },
-  { value: 'UPDATE_STATUS', label: 'Synchronize Registry Status', icon: RefreshCcw },
-  { value: 'CREATE_DOCUMENT', label: 'Synthesize Registry Artifact', icon: FileText }
+  { value: 'CREATE_NOTIFICATION', label: 'Send App Alert', icon: Bell },
+  { value: 'SEND_EMAIL', label: 'Send Email', icon: Mail },
+  { value: 'SEND_SMS', label: 'Send Text Message', icon: Smartphone },
+  { value: 'CREATE_TASK', label: 'Create New Task', icon: ClipboardCheck },
+  { value: 'UPDATE_STATUS', label: 'Update Status', icon: RefreshCcw },
+  { value: 'CREATE_DOCUMENT', label: 'Create Document', icon: FileText }
 ];
 
 export default function AutomationLab() {
@@ -92,7 +93,7 @@ export default function AutomationLab() {
     try {
       const result = await stabilizeAutomationRule(user.uid, form);
       if (result.success) {
-        toast({ title: "Automation Stabilized", description: "Event-driven orchestration node synchronized." });
+        toast({ title: "Rule Saved", description: "Your new automation is now active." });
         setIsDialogOpen(false);
         setForm({ name: '', trigger: 'PROJECT_CREATED', actions: [{ type: 'CREATE_NOTIFICATION', params: {} }], isActive: true });
       }
@@ -106,24 +107,24 @@ export default function AutomationLab() {
   };
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Automation Lab
+            Workflow Rules
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Orchestrate event-driven logic nodes and ecosystem dispatches.
+            Set up automatic actions and alerts for your business.
           </p>
         </div>
         <div className="flex gap-4">
           <Link href="/dashboard/settings/automation/logs">
             <Button variant="outline" className="gap-2 h-14 rounded-2xl border-primary/20 text-primary">
-              <History className="w-5 h-5" /> View Ledger
+              <History className="w-5 h-5" /> View History
             </Button>
           </Link>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 rounded-2xl shadow-2xl shadow-primary/30">
-            <Zap className="w-5 h-5" /> Initialize Rule
+            <Zap className="w-5 h-5" /> Create Rule
           </Button>
         </div>
       </div>
@@ -132,17 +133,17 @@ export default function AutomationLab() {
          <Card className="border-none glass-card p-8 bg-primary/5 border border-primary/10">
             <Zap className="w-8 h-8 text-primary mb-6" />
             <p className="text-4xl font-black tracking-tighter">{rules.filter(r => r.isActive).length}</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Logic Nodes</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Rules</p>
          </Card>
          <Card className="border-none glass-card p-8">
             <Layers className="w-8 h-8 text-accent mb-6" />
             <p className="text-4xl font-black tracking-tighter">{rules.reduce((acc, curr) => acc + (curr.actions?.length || 0), 0)}</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Action Propagation Count</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Actions</p>
          </Card>
          <Card className="border-none glass-card p-8">
             <RefreshCcw className="w-8 h-8 text-green-500 mb-6" />
             <p className="text-4xl font-black tracking-tighter">Live</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Engine Synchronized</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">System Status</p>
          </Card>
       </div>
 
@@ -150,7 +151,7 @@ export default function AutomationLab() {
         {loading ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : rules.length === 0 ? (
-          <EmptyState icon={Zap} title="No Orchestrations" description="The ecosystem is currently running on manual baseline protocols." />
+          <EmptyState icon={Zap} title="No Rules Found" description="Start by creating your first automatic workflow rule." />
         ) : (
           rules.map((rule: any) => (
             <Card key={rule.id} className="border-none glass-card overflow-hidden group">
@@ -168,7 +169,7 @@ export default function AutomationLab() {
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{rule.displayId}</Badge>
                         </div>
                         <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                           <span className="flex items-center gap-1.5"><Code className="w-3.5 h-3.5" /> Trigger: {rule.trigger}</span>
+                           <span className="flex items-center gap-1.5"><Code className="w-3.5 h-3.5" /> When: {rule.trigger}</span>
                            <span className="flex items-center gap-1.5"><Layers className="w-3.5 h-3.5" /> {rule.actions?.length || 0} Actions</span>
                         </div>
                      </div>
@@ -176,7 +177,7 @@ export default function AutomationLab() {
 
                   <div className="flex items-center gap-6">
                      <div className="flex items-center gap-3 mr-4">
-                        <Label className="text-[9px] font-black uppercase opacity-60">Status</Label>
+                        <Label className="text-[9px] font-black uppercase opacity-60">On/Off</Label>
                         <Switch checked={rule.isActive} />
                      </div>
                      <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50 group-hover:bg-primary/5 transition-all"><Edit3 className="w-4 h-4" /></Button>
@@ -187,22 +188,21 @@ export default function AutomationLab() {
         )}
       </div>
 
-      {/* Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <DialogTitle className="text-3xl font-black tracking-tight">Automation Orchestrator</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Define event-driven logic nodes for ecosystem stabilization.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight">Create Automation</DialogTitle>
+            <DialogDescription className="text-lg font-medium">Set up automatic alerts and tasks based on system events.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Rule Designation (Name)</label>
-                <Input placeholder="e.g. Welcome Protocol: Activated Clients" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-12 text-lg font-bold" />
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Rule Name</label>
+                <Input placeholder="e.g. Welcome Email" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-12 text-lg font-bold" />
              </div>
 
              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Trigger Mesh</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Trigger (When this happens)</label>
                 <Select value={form.trigger} onValueChange={v => setForm({...form, trigger: v})}>
                    <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
                    <SelectContent className="rounded-xl">
@@ -213,9 +213,9 @@ export default function AutomationLab() {
 
              <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Action Propagation Mesh</h4>
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Actions (Do this)</h4>
                    <Button variant="ghost" size="sm" onClick={addAction} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                      <Plus className="w-3 h-3" /> Ingest Action
+                      <Plus className="w-3 h-3" /> Add Action
                    </Button>
                 </div>
                 <div className="space-y-4">
@@ -223,7 +223,7 @@ export default function AutomationLab() {
                      <Card key={idx} className="p-6 bg-secondary/5 border-border/50 relative overflow-visible">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                            <div className="space-y-2">
-                              <label className="text-[9px] font-black uppercase tracking-widest opacity-60">Action Logic</label>
+                              <label className="text-[9px] font-black uppercase tracking-widest opacity-60">Action Type</label>
                               <Select value={action.type} onValueChange={v => { const a = [...form.actions]; a[idx].type = v as any; setForm({...form, actions: a}); }}>
                                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                                  <SelectContent>
@@ -232,7 +232,7 @@ export default function AutomationLab() {
                               </Select>
                            </div>
                            <div className="flex items-end pb-1 text-[9px] font-bold text-muted-foreground italic">
-                              <Info className="w-3 h-3 mr-2" /> Context variables enabled for this action.
+                              <Info className="w-3 h-3 mr-2" /> Details are automatically included.
                            </div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => setForm({...form, actions: form.actions.filter((_, i) => i !== idx)})} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg">
@@ -246,19 +246,19 @@ export default function AutomationLab() {
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-4">
                 <div className="flex items-center gap-3">
                    <ShieldCheck className="w-5 h-5 text-primary" />
-                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Execution Protocol</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Safe Execution</p>
                 </div>
                 <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                   Automations are processed in zero-latency server cycles. Forensic logs are generated for every propagation.
+                   Rules are processed safely on our servers. Every action is logged for your review.
                 </p>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Abort Mission</Button>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing}>Cancel</Button>
              <Button onClick={handleSave} disabled={isProcessing || !form.name} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em]">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-                Stabilize Logic Node
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Save Rule
              </Button>
           </DialogFooter>
         </DialogContent>

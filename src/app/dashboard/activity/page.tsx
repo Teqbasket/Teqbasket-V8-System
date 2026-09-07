@@ -43,6 +43,11 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 
+/**
+ * APN Activity Log
+ * Simplified language for better readability.
+ */
+
 const RESOURCE_ICONS: Record<string, any> = {
   projects: Briefcase,
   clients: Users,
@@ -59,7 +64,7 @@ const RESOURCE_ICONS: Record<string, any> = {
   sessions: Lock
 };
 
-export default function ActivityLedger() {
+export default function ActivityLog() {
   const [searchQuery, setSearchQuery] = useState('');
   const [resourceFilter, setResourceFilter] = useState<string>('ALL');
   const [actionFilter, setActionFilter] = useState<string>('ALL');
@@ -84,17 +89,17 @@ export default function ActivityLedger() {
     const set = new Set<string>();
     logs.forEach(l => { if (l.resource) set.add(l.resource); });
     return Array.from(set);
-  }, [logs]);
+  }, [uniqueResources]);
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Activity Ledger
+            Activity Log
           </h1>
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
-            Forensic telemetry mesh tracking ecosystem operations.
+            History of system changes and user actions.
           </p>
         </div>
         <Button 
@@ -104,7 +109,7 @@ export default function ActivityLedger() {
           className="gap-2 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
-          Sync Registry
+          Update List
         </Button>
       </div>
 
@@ -113,7 +118,7 @@ export default function ActivityLedger() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Query Actor, Action, or Resource..." 
+              placeholder="Search user or change..." 
               className="pl-12 h-12 rounded-2xl"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
@@ -123,10 +128,10 @@ export default function ActivityLedger() {
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             <Select value={resourceFilter} onValueChange={setResourceFilter}>
               <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12">
-                <SelectValue placeholder="Resource" />
+                <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
-                <SelectItem value="ALL">ALL RESOURCES</SelectItem>
+                <SelectItem value="ALL">ALL CATEGORIES</SelectItem>
                 {uniqueResources.map(r => (
                   <SelectItem key={r} value={r}>{r.toUpperCase().replace(/_/g, ' ')}</SelectItem>
                 ))}
@@ -139,11 +144,11 @@ export default function ActivityLedger() {
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
                 <SelectItem value="ALL">ALL ACTIONS</SelectItem>
-                <SelectItem value="CREATE">CREATION</SelectItem>
-                <SelectItem value="UPDATE">MODIFICATION</SelectItem>
-                <SelectItem value="DELETE">PURGE</SelectItem>
+                <SelectItem value="CREATE">NEW ITEM</SelectItem>
+                <SelectItem value="UPDATE">UPDATE</SelectItem>
+                <SelectItem value="DELETE">REMOVE</SelectItem>
                 <SelectItem value="SUCCESS">SUCCESS</SelectItem>
-                <SelectItem value="FAILURE">FAILURE</SelectItem>
+                <SelectItem value="FAILURE">ERROR</SelectItem>
               </SelectContent>
             </Select>
 
@@ -158,13 +163,13 @@ export default function ActivityLedger() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Registry...</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Loading history...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
           <EmptyState 
             icon={History} 
-            title="Registry Quiescent" 
-            description="No matching activity nodes were resolved."
+            title="No history found" 
+            description="No actions have been recorded yet."
           />
         ) : (
           <>
@@ -202,7 +207,7 @@ export default function ActivityLedger() {
                               {log.actorEmail}
                             </p>
                             <p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">
-                               Resource: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
+                               Item: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
                                {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 6)}]</span>}
                             </p>
                           </div>
@@ -212,7 +217,7 @@ export default function ActivityLedger() {
                       <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
                         <StatusIndicator 
                           status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} 
-                          label={log.status?.toUpperCase() || 'PROCESSED'} 
+                          label={log.status?.toUpperCase() || 'SAVED'} 
                           showDot={false}
                         />
                         <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hidden md:flex opacity-0 group-hover:opacity-100 transition-opacity">
@@ -234,7 +239,7 @@ export default function ActivityLedger() {
                   className="rounded-[1.5rem] px-10 gap-3 font-black uppercase text-[10px] tracking-widest h-12"
                 >
                   {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDown className="w-4 h-4" />}
-                  Load More Activity
+                  Load more changes
                 </Button>
               </div>
             )}
@@ -244,7 +249,7 @@ export default function ActivityLedger() {
 
       <div className="pt-10 md:pt-20 text-center space-y-4 opacity-30">
         <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-          APN-AUDIT-PROTOCOL • IMMUTABLE REGISTRY • PROTECTED NODE
+          All system changes are protected and monitored for safety.
         </p>
         <div className="flex items-center justify-center gap-4 md:gap-6">
           <div className="h-[1px] w-12 md:w-24 bg-border" />

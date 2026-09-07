@@ -13,10 +13,10 @@ import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types
 
 /**
  * APN Project Management Kernel
- * Orchestrates clinical project lifecycles with authoritative partner linking.
+ * Orchestrates project lifecycles with authoritative partner linking.
  */
 
-export async function createProjectNode(data: any) {
+export async function saveProject(data: any) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -24,10 +24,9 @@ export async function createProjectNode(data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    // --- STRATEGIC PARTNER LINKING PROTOCOL ---
-    // Validate the partner link against the authoritative registry node
+    // --- PARTNER LINKING ---
     const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
-    if (!clientDoc.exists) throw new Error('Client node not resolved in registry.');
+    if (!clientDoc.exists) throw new Error('Client not found in database.');
     const clientData = clientDoc.data()!;
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -37,7 +36,7 @@ export async function createProjectNode(data: any) {
     const payload = {
       ...data,
       displayId,
-      clientName: clientData.company, // Denormalized for high-performance discovery
+      clientName: clientData.company, // Denormalized for performance
       status: 'PLANNING',
       progress: 0,
       cost: parseFloat(data.cost) || 0,
@@ -77,12 +76,12 @@ export async function createProjectNode(data: any) {
 
     return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
-    console.error('[PROJECT KERNEL] Creation Failure:', error.message);
+    console.error('[PROJECT] Creation Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
 
-export async function updateProjectNode(projectId: string, data: any) {
+export async function updateProject(projectId: string, data: any) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -92,14 +91,14 @@ export async function updateProjectNode(projectId: string, data: any) {
 
     // --- PARTNER LINK VALIDATION ---
     const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
-    if (!clientDoc.exists) throw new Error('Target client identity node not found.');
+    if (!clientDoc.exists) throw new Error('Target client not found.');
     const clientData = clientDoc.data()!;
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
     const payload = {
       ...data,
-      clientName: clientData.company, // Refresh denormalized identity
+      clientName: clientData.company, // Refresh denormalized name
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
       internalEstimatedCost: parseFloat(data.internalEstimatedCost) || 0,
@@ -123,7 +122,7 @@ export async function updateProjectNode(projectId: string, data: any) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[PROJECT KERNEL] Update Failure:', error.message);
+    console.error('[PROJECT] Update Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -154,11 +153,10 @@ export async function updateProjectOnboardingChecklist(projectId: string, nodeKe
         branding_assets: 'Brand Assets',
         infrastructure: 'Infrastructure',
         required_access: 'Security Access',
-        content: 'Technical Content',
+        content: 'Project Content',
         requirements: 'Requirements Sync'
       };
 
-      // 1. Dispatch High-Fidelity Alert
       await dispatchNotification('ONBOARDING_NODE_COMPLETED', projectData.clientId, {
         title: projectData.title,
         displayId: projectData.displayId,
@@ -168,8 +166,6 @@ export async function updateProjectOnboardingChecklist(projectId: string, nodeKe
         severity: 'success'
       });
 
-      // 2. Automated Lifecycle Sentinel
-      // Transition to READINESS if all technical nodes are forensicially stabilized
       const checklist = projectData.onboardingChecklist || {};
       const allCompleted = Object.values(checklist).every(v => v === 'COMPLETED');
       
@@ -235,7 +231,7 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
   }
 }
 
-export async function activateProjectNode(projectId: string) {
+export async function startProject(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -247,7 +243,7 @@ export async function activateProjectNode(projectId: string) {
     const projectRef = adminDb.collection('projects').doc(projectId);
     const projectDoc = await projectRef.get();
 
-    if (!projectDoc.exists) throw new Error('Project node not found.');
+    if (!projectDoc.exists) throw new Error('Project not found.');
     const projectData = projectDoc.data()!;
 
     await projectRef.update({
@@ -282,7 +278,7 @@ export async function activateProjectNode(projectId: string) {
   }
 }
 
-export async function completeProjectNode(projectId: string, productionUrl: string) {
+export async function finishProject(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -365,7 +361,7 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
   }
 }
 
-export async function publishProjectNode(projectId: string) {
+export async function publishProject(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');

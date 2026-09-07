@@ -64,7 +64,11 @@ import {
   Palette,
   SearchCode,
   ShieldAlert,
-  Puzzle
+  Puzzle,
+  HeartPulse,
+  History,
+  Lock,
+  Building2
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -72,7 +76,6 @@ import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { isValidAPNId } from '@/lib/id-generator';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -84,7 +87,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
-import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
+import { GlassPanel, GlassNav, GlassButton } from '@/components/shared/glass';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -130,46 +133,46 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
   const navGroups: NavGroup[] = [
     {
-      label: "Main Menu",
+      label: "Navigation",
       items: [
         { icon: LayoutDashboard, label: 'Home', href: '/dashboard', permission: null },
-        { icon: ClipboardList, label: 'Getting Started', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: ClipboardList, label: 'Start Project', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: MessageSquare, label: 'Messages', href: '/dashboard/chat', permission: null },
         { icon: Users, label: 'Clients', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Projects', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Hours', href: '/dashboard/timesheets', permission: null },
         { icon: Bell, label: 'Reminders', href: '/dashboard/reminders', permission: null },
         { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: UserCheck, label: 'Our Team', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: Wallet, label: isClient ? 'Billing' : 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: UserCheck, label: 'Our Team', href: '/dashboard/settings/team', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Wallet, label: isClient ? 'Invoices' : 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Paperclip, label: 'Documents', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
         { icon: Calendar, label: 'Calendar', href: '/dashboard/calendar', permission: null },
       ]
     },
     {
-      label: "Edit Website",
+      label: "Website",
       items: [
         { 
           icon: Code, 
-          label: 'Website Sections', 
+          label: 'Design', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Hero Image', href: '/dashboard/cms?cat=HERO', icon: Rocket },
+            { label: 'Hero', href: '/dashboard/cms?cat=HERO', icon: Rocket },
             ...CMS_REGISTRY.filter(c => c.group === 'CONTENT').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
           ]
         },
         {
           icon: Briefcase,
-          label: 'Business Details',
+          label: 'Business',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'BUSINESS').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: Shield,
-          label: 'Legal Pages',
+          label: 'Policies',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
@@ -177,39 +180,49 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Platform Tools",
+      label: "Tools",
       items: [
-        { icon: ImageIcon, label: 'Library', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: HardDrive, label: 'Storage', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Globe, label: 'Site Status', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: ImageIcon, label: 'Media', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
         { icon: Mailbox, label: 'Email', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 
           icon: Radio, 
-          label: 'Newsletters', 
+          label: 'Marketing', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Contacts', href: '/dashboard/mail/newsletter', icon: Users },
+            { label: 'Audience', href: '/dashboard/mail/newsletter', icon: Users },
             { label: 'Campaigns', href: '/dashboard/mail/newsletter/campaigns', icon: Target },
-            { label: 'Templates', href: '/dashboard/mail/newsletter/templates', icon: Layout },
-            { label: 'Automation', href: '/dashboard/mail/newsletter?tab=automations', icon: Zap },
+            { label: 'Blueprints', href: '/dashboard/mail/newsletter/templates', icon: Layout },
+            { label: 'Auto-Replies', href: '/dashboard/mail/newsletter?tab=automations', icon: Zap },
           ]
         },
       ]
     },
     {
-      label: "Admin Controls",
+      label: "Admin",
       items: [
         { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
-        { icon: Activity, label: 'Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: ShieldCheck, label: 'Security', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Puzzle, label: 'Connections', href: '/dashboard/settings/integrations', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
-        { icon: Database, label: 'Backups', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Zap, label: 'Automations', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: Palette, label: 'Branding', href: '/dashboard/settings/branding', permission: APN_PERMISSIONS.BRANDING_MANAGE },
-        { icon: SearchCode, label: 'SEO Settings', href: '/dashboard/settings/seo', permission: APN_PERMISSIONS.SEO_MANAGE },
-        { icon: ShieldAlert, label: 'Security Rules', href: '/dashboard/settings/security', permission: APN_PERMISSIONS.SECURITY_POLICY_MANAGE },
-        { icon: Settings2, label: 'System Settings', href: '/dashboard/settings/general', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { icon: Activity, label: 'Activity Log', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        {
+          icon: Settings2,
+          label: 'Settings',
+          href: '/dashboard/settings',
+          permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE,
+          subItems: [
+            { label: 'Company Info', href: '/dashboard/settings/general', icon: Building2 },
+            { label: 'Logo & Colors', href: '/dashboard/settings/branding', icon: Palette },
+            { label: 'Search & Social', href: '/dashboard/settings/seo', icon: SearchCode },
+            { label: 'Security Rules', href: '/dashboard/settings/security', icon: ShieldAlert },
+            { label: 'Active Users', href: '/dashboard/security', icon: Lock },
+            { label: 'Identity Review', href: '/dashboard/security/verifications', icon: UserCheck },
+            { label: 'Workflow Rules', href: '/dashboard/settings/automation', icon: Zap },
+            { label: 'History', href: '/dashboard/settings/automation/logs', icon: History },
+            { label: 'System Health', href: '/dashboard/settings/health', icon: HeartPulse },
+            { label: 'Service Connections', href: '/dashboard/settings/integrations', icon: Puzzle },
+            { label: 'Backups', href: '/dashboard/settings/backup', icon: Database },
+            { label: 'Email Designer', href: '/dashboard/settings/templates', icon: Layout },
+          ]
+        }
       ]
     }
   ];
@@ -378,7 +391,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           ) : (
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary group-hover:translate-x-[-4px] transition-transform">
               <ChevronLeft className="w-5 h-5" />
-              <span>Collapse Menu</span>
+              <span>Collapse</span>
             </div>
           )}
         </button>
@@ -436,7 +449,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                   type="text" 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search projects, clients..." 
+                  placeholder="Search database..." 
                   className={cn(
                     "w-full pl-12 pr-4 py-3 bg-primary/5 border-transparent border-2 focus:border-primary/40 rounded-2xl text-sm focus:outline-none transition-all font-bold"
                   )}

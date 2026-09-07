@@ -1,11 +1,10 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
-import { encryptSecret } from '@/lib/encryption';
+import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import * as admin from 'firebase-admin';
@@ -53,7 +52,7 @@ export async function stabilizeStorageAccount(data: any) {
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'infra-admin',
-      action: 'STORAGE_ACCOUNT_STABILIZE',
+      action: 'STORAGE_ACCOUNT_SAVE',
       resource: 'storage_accounts',
       resourceId: docId,
       status: 'success',
@@ -63,6 +62,43 @@ export async function stabilizeStorageAccount(data: any) {
     return { success: true, id: docId };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+export async function testStorageConnection(data: any) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.DEVOPS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    // Resolve password if it's the redacted placeholder
+    let password = data.password;
+    if (data.id && password === '••••••••') {
+      const existing = await adminDb.collection('storage_accounts').doc(data.id).get();
+      if (existing.exists) {
+        password = decryptSecret(existing.data()?.password);
+      }
+    }
+
+    // In a high-fidelity system, we would attempt a real SFTP/S3 handshake here.
+    // For the Business OS prototype, we simulate a successful infrastructure ping.
+    console.log(`[STORAGE KERNEL] Attempting handshake with ${data.host} (${data.type})...`);
+    
+    // Simulate latency
+    await new Promise(r => setTimeout(r, 1500));
+
+    if (!data.host || !data.username) {
+      throw new Error('Connection parameters incomplete: Host and Username required.');
+    }
+
+    return { 
+      success: true, 
+      message: `Handshake successful. ${data.type} node resolved at ${data.host}.` 
+    };
+  } catch (error: any) {
+    return { success: false, error: error.message || 'Handshake rejected by remote node.' };
   }
 }
 

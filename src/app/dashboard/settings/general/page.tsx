@@ -114,10 +114,10 @@ export default function GeneralSettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Global Settings
+          Company Info
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Set your business name and regional defaults for the entire platform.
+          Set your business name and regional defaults for the entire system.
         </p>
       </div>
 

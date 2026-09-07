@@ -2,25 +2,17 @@
 
 import React, { useState, useEffect } from 'react';
 import { 
-  Search, 
   Save, 
   Loader2, 
   Globe, 
   ShieldCheck, 
   Info,
-  CheckCircle2,
-  Lock,
-  SearchCode,
-  Share2,
-  Layout,
-  Eye,
-  AlertCircle,
-  Settings2,
-  FileCode,
-  Layers,
-  ArrowRight,
-  TrendingUp,
-  TriangleAlert
+  CheckCircle2, 
+  Lock, 
+  SearchCode, 
+  Share2, 
+  Eye, 
+  Settings2 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -36,6 +29,10 @@ import { getSEOConfiguration, updateSEOConfiguration } from '@/app/actions/seo-m
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
+/**
+ * APN Search & Social Settings Hub
+ * Manage how the business appears in search results and social media.
+ */
 export default function SEOSettingsPage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -98,7 +95,7 @@ export default function SEOSettingsPage() {
     try {
       const result = await updateSEOConfiguration(form);
       if (result.success) {
-        toast({ title: "Google Settings Saved", description: "Your search engine settings have been updated." });
+        toast({ title: "Settings Saved", description: "Your search and social media settings have been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -130,10 +127,10 @@ export default function SEOSettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Google Settings
+          Search & Social
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Control how your business appears on Google and social media.
+          Control how your business appears on Google and when sharing links.
         </p>
       </div>
 
@@ -142,23 +139,23 @@ export default function SEOSettingsPage() {
           <Card className="border-none glass-card p-10 space-y-10">
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <SearchCode className="w-5 h-5" /> Site Info
+                <SearchCode className="w-5 h-5" /> Google Listing
               </h3>
               
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Page Title Template</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Page Title Format</Label>
                   <Input 
                     placeholder="%s | APN WebWorks" 
                     value={form.titleTemplate} 
                     onChange={e => setForm({...form, titleTemplate: e.target.value})}
                     className="h-12 rounded-xl font-mono text-xs"
                   />
-                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Use %s where the page name should go.</p>
+                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Use %s where the specific page name should go.</p>
                 </div>
                 
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Site Title</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Website Name</Label>
                   <Input 
                     placeholder="APN WebWorks | Business Systems" 
                     value={form.defaultTitle} 
@@ -168,7 +165,7 @@ export default function SEOSettingsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Site Description</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Website Description</Label>
                   <Textarea 
                     placeholder="Describe your business for search results..." 
                     value={form.defaultDescription} 
@@ -181,12 +178,12 @@ export default function SEOSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Globe className="w-5 h-5" /> Discovery
+                <Globe className="w-5 h-5" /> Site Discovery
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Website Link</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Web Address (URL)</Label>
                   <Input 
                     placeholder="https://apnwebworks.ca" 
                     value={form.canonicalBaseUrl} 
@@ -195,7 +192,7 @@ export default function SEOSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Google Verification Code</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Google Search Console ID</Label>
                   <Input 
                     placeholder="Verification code" 
                     value={form.googleVerification} 
@@ -207,8 +204,8 @@ export default function SEOSettingsPage() {
 
               <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                  <div className="space-y-1">
-                    <p className="text-sm font-black uppercase tracking-widest">Appear in Google Search</p>
-                    <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow Google to find and list your pages.</p>
+                    <p className="text-sm font-black uppercase tracking-widest">Public Search Discovery</p>
+                    <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow Google to find and list your site pages.</p>
                  </div>
                  <Switch checked={form.robotsIndex} onCheckedChange={c => setForm({...form, robotsIndex: c})} />
               </div>
@@ -221,7 +218,7 @@ export default function SEOSettingsPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Twitter Username</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">X (Twitter) Handle</Label>
                   <Input 
                     placeholder="@apnwebworks" 
                     value={form.twitterHandle} 
@@ -230,7 +227,7 @@ export default function SEOSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Social Preview Image</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Social Preview Image (URL)</Label>
                   <Input 
                     placeholder="https://.../preview.jpg" 
                     value={form.ogImage} 
@@ -258,15 +255,15 @@ export default function SEOSettingsPage() {
              </div>
              <div className="space-y-4">
                 <div className="bg-white p-6 rounded-[1.5rem] space-y-1.5 shadow-xl">
-                   <p className="text-[10px] text-gray-500 truncate">{form.canonicalBaseUrl}</p>
+                   <p className="text-[10px] text-gray-500 truncate">{form.canonicalBaseUrl || 'apnwebworks.ca'}</p>
                    <p className="text-blue-600 font-bold text-lg leading-tight hover:underline cursor-pointer">
-                      {form.titleTemplate.replace('%s', 'Example Page') || form.defaultTitle}
+                      {form.titleTemplate.replace('%s', 'Example Page') || form.defaultTitle || 'Title Preview'}
                    </p>
                    <p className="text-gray-700 text-xs line-clamp-2 leading-relaxed">
-                      {form.defaultDescription || 'No description provided.'}
+                      {form.defaultDescription || 'Site description will appear here on Google...'}
                    </p>
                 </div>
-                <p className="text-[10px] font-black uppercase text-primary-foreground/60 tracking-widest text-center mt-4">Google Preview</p>
+                <p className="text-[10px] font-black uppercase text-primary-foreground/60 tracking-widest text-center mt-4">Google Search Sample</p>
              </div>
           </Card>
 
@@ -279,14 +276,14 @@ export default function SEOSettingsPage() {
              </div>
              <div className="space-y-4">
                 {[
-                  "Public pages can be found by search engines.",
+                  "Public pages are visible to search engines.",
                   "Dashboard and admin pages are always private.",
-                  "Settings are updated across the whole site.",
-                  "Site maps are updated automatically."
+                  "Social images help with shared link appearance.",
+                  "Changes can take time to update on Google."
                 ].map((rule, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">{rule}</span>
+                  <div key={i} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase leading-tight">{rule}</span>
                   </div>
                 ))}
              </div>

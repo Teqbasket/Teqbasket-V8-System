@@ -538,7 +538,7 @@ export default function ReminderControlCenter() {
                       }}
                       className={cn(
                         "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
-                        form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:bg-secondary/10"
+                        form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
                       )}
                      >
                         <Avatar className="h-8 w-8 border border-primary/10">

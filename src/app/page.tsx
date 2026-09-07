@@ -15,7 +15,7 @@ import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 
 /**
- * APN Home Page - Simple Language recalibration
+ * APN Home Page - Simplified Language recalibration
  */
 export default function Home() {
   const leadershipConstraints = useMemo(() => [
@@ -49,7 +49,7 @@ export default function Home() {
           {/* PHASE 4: SERVICES */}
           <div className="text-center space-y-4 mb-12 animate-fade-in-up">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em]">
-              Solutions Center
+              Our Solutions
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
               What we do
@@ -61,7 +61,7 @@ export default function Home() {
           <div className="pt-2">
             <div className="text-center space-y-4 mb-12 animate-fade-in-up">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
-                Industries we work with
+                Industries we help
               </div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-tight max-w-4xl mx-auto font-headline text-gradient">
                 POWERING GROWTH FOR BUSINESSES.

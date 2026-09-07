@@ -23,21 +23,21 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     subdomain: '', 
     targetRoute: '/', 
     label: 'APN WebWorks',
-    description: 'Corporate Origin Node'
+    description: 'Company Home'
   },
   ADMIN: { 
     key: 'ADMIN',
     subdomain: 'admin', 
     targetRoute: '/dashboard/settings', 
     label: 'Systems Control',
-    description: 'Administrative Registry & User Management',
+    description: 'Admin Settings & User Management',
     requiredPermission: APN_PERMISSIONS.USERS_READ
   },
   CEO: { 
     key: 'CEO',
     subdomain: 'ceo', 
     targetRoute: '/dashboard/reports', 
-    label: 'Intelligence Hub',
+    label: 'Reports',
     description: 'Executive Synthesis & Intelligence',
     requiredPermission: APN_PERMISSIONS.REPORTS_READ
   },
@@ -45,7 +45,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'CTO',
     subdomain: 'cto', 
     targetRoute: '/dashboard/monitor', 
-    label: 'DevOps Command',
+    label: 'Website Monitor',
     description: 'Infrastructure Monitoring & Technical Operations',
     requiredPermission: APN_PERMISSIONS.DEVOPS_READ
   },
@@ -53,7 +53,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'CFO',
     subdomain: 'cfo', 
     targetRoute: '/dashboard/finances', 
-    label: 'Finance Engine',
+    label: 'Money & Invoices',
     description: 'Capital Orchestration & Financial Mesh',
     requiredPermission: APN_PERMISSIONS.FINANCE_READ
   },
@@ -61,7 +61,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'COO',
     subdomain: 'coo', 
     targetRoute: '/dashboard/crm', 
-    label: 'Operational Registry',
+    label: 'Clients & Leads',
     description: 'CRM, Leads & Relationship Management',
     requiredPermission: APN_PERMISSIONS.CLIENTS_READ
   },
@@ -69,7 +69,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'CORETEAM',
     subdomain: 'coreteam', 
     targetRoute: '/dashboard/projects', 
-    label: 'Mission Hub',
+    label: 'Project Desk',
     description: 'Project Desk & Production Mesh',
     requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
@@ -77,7 +77,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'CLIENT',
     subdomain: 'client', 
     targetRoute: '/dashboard', 
-    label: 'Enterprise Portal',
+    label: 'Client Portal',
     description: 'Identity-bound Client Access Node',
     requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
@@ -86,7 +86,7 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     key: 'PERSONAL',
     subdomain: '*', // Wildcard indicator
     targetRoute: '/dashboard/hr/[id]', 
-    label: 'Identity Portal',
+    label: 'Personal Portal',
     description: 'Personal Professional Identity Node'
   }
 };
