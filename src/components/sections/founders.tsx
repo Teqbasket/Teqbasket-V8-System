@@ -7,12 +7,15 @@ import {
   Github,
   Facebook,
   Instagram,
+  Twitter,
+  Phone
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import type { SocialMesh } from '@/types/domain';
 
 interface Founder {
   id: string;
@@ -22,28 +25,13 @@ interface Founder {
   bio: string;
   photoURL?: string;
   status?: string;
-  socialLinks?: {
-    linkedin?: string;
-    twitter?: string;
-    github?: string;
-    facebook?: string;
-    instagram?: string;
-    whatsapp?: string;
-  };
+  socialMesh?: SocialMesh;
 }
 
 interface FoundersSectionProps {
   founders: Founder[];
   loading?: boolean;
 }
-
-/**
- * APN Personnel Pillars - REAL-TIME SYNCHRONIZED
- * 
- * Recalibrated to a high-density "Small Length / Cover" format.
- * Identity photos promoted to h-16 (64px) for enhanced presence within 72px card.
- * SOCIAL MESH: Relocated beneath designation node for optimized hierarchy.
- */
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg 
@@ -56,6 +44,15 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const SOCIAL_ICONS: Record<string, any> = {
+  linkedin: Linkedin,
+  github: Github,
+  facebook: Facebook,
+  instagram: Instagram,
+  whatsapp: WhatsAppIcon,
+  twitter: Twitter
+};
+
 const DEFAULT_FOUNDERS: Founder[] = [
   {
     id: 'f2',
@@ -64,7 +61,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     bio: 'Lead architect of V8 technical cycles.',
     photoURL: 'https://picsum.photos/seed/jeeva/200/200',
     status: 'offline',
-    socialLinks: { linkedin: '#', github: '#', facebook: '#', instagram: '#', whatsapp: '#' }
+    socialMesh: {}
   },
   {
     id: 'f3',
@@ -73,7 +70,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     bio: 'Zero-latency production delivery.',
     photoURL: 'https://picsum.photos/seed/nipun/200/200',
     status: 'offline',
-    socialLinks: { linkedin: '#', github: '#', facebook: '#', instagram: '#', whatsapp: '#' }
+    socialMesh: {}
   },
   {
     id: 'f1',
@@ -82,7 +79,7 @@ const DEFAULT_FOUNDERS: Founder[] = [
     bio: 'Strategic financial orchestrator.',
     photoURL: 'https://picsum.photos/seed/prince/200/200',
     status: 'offline',
-    socialLinks: { linkedin: '#', github: '#', facebook: '#', instagram: '#', whatsapp: '#' }
+    socialMesh: {}
   }
 ];
 
@@ -108,6 +105,26 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
     if (r.includes('COO')) return "bg-apn-lime/10 text-apn-lime border-apn-lime/20";
     if (r.includes('CFO')) return "bg-orange-500/10 text-orange-500 border-orange-500/20";
     return "bg-primary/10 text-primary border-primary/20";
+  };
+
+  const renderSocialMesh = (mesh: SocialMesh = {}) => {
+    return Object.entries(mesh)
+      .filter(([_, link]) => link.isVisible && link.url)
+      .map(([key, link]) => {
+        const Icon = SOCIAL_ICONS[key];
+        if (!Icon) return null;
+        return (
+          <Link 
+            key={key} 
+            href={link.url} 
+            target="_blank" 
+            className="text-muted-foreground hover:text-primary transition-colors"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Icon className="w-2.5 h-2.5" />
+          </Link>
+        );
+      });
   };
 
   return (
@@ -159,32 +176,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
 
               {/* 🌐 SOCIAL MESH RELOCATED UNDER DESIGNATION */}
               <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
-                {['linkedin', 'github', 'facebook', 'instagram', 'whatsapp'].map((social) => {
-                  const url = founder.socialLinks?.[social as keyof typeof founder.socialLinks];
-                  if (!url) return null;
-                  
-                  let Icon: any;
-                  switch(social) {
-                    case 'linkedin': Icon = Linkedin; break;
-                    case 'github': Icon = Github; break;
-                    case 'facebook': Icon = Facebook; break;
-                    case 'instagram': Icon = Instagram; break;
-                    case 'whatsapp': Icon = WhatsAppIcon; break;
-                    default: return null;
-                  }
-
-                  return (
-                    <Link 
-                      key={social} 
-                      href={url} 
-                      target="_blank" 
-                      className="text-muted-foreground hover:text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Icon className="w-2.5 h-2.5" />
-                    </Link>
-                  );
-                })}
+                {renderSocialMesh(founder.socialMesh)}
               </div>
             </div>
           </GlassCard>

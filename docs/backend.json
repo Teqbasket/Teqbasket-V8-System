@@ -56,97 +56,34 @@
     }
   },
   "entities": {
-    "NewsletterTemplateSchema": {
-      "title": "NewsletterTemplate",
-      "description": "A reusable HTML communication blueprint.",
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "A public/operational identity node for team members.",
       "type": "object",
       "properties": {
-        "name": { "type": "string", "description": "Identity label of the template." },
-        "subject": { "type": "string", "description": "Default subject line with variable support." },
-        "htmlContent": { "type": "string", "description": "Rich HTML technical payload." },
-        "textContent": { "type": "string", "description": "Plain text fallback and preview text node." },
-        "category": { "type": "string", "enum": ["MARKETING", "OPERATIONAL", "NEWSLETTER", "SECURITY"] },
-        "isActive": { "type": "boolean" }
-      },
-      "required": ["name", "subject", "htmlContent"]
-    },
-    "NewsletterCampaignSchema": {
-      "title": "NewsletterCampaign",
-      "description": "A high-fidelity dispatch mission.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "description": "Internal identifier for the campaign." },
-        "subject": { "type": "string" },
-        "previewText": { "type": "string" },
-        "mailboxId": { "type": "string" },
-        "templateId": { "type": "string" },
-        "audience": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "designation": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "socialMesh": {
           "type": "object",
           "properties": {
-            "type": { "type": "string", "enum": ["ALL", "SEGMENT", "TAGS", "INDIVIDUAL"] },
-            "segment": { "type": "string" },
-            "tags": { "type": "array", "items": { "type": "string" } },
-            "contactEmails": { "type": "array", "items": { "type": "string" } }
-          }
-        },
-        "status": { "type": "string", "enum": ["DRAFTS", "SCHEDULED", "SENDING", "COMPLETED", "CANCELLED"] },
-        "sentAt": { "type": "string", "format": "date-time" },
-        "metrics": {
-          "type": "object",
-          "properties": {
-            "sent": { "type": "number" },
-            "opened": { "type": "number" },
-            "clicked": { "type": "number" },
-            "failed": { "type": "number" }
+            "linkedin": { "$ref": "#/backend/entities/SocialLink" },
+            "github": { "$ref": "#/backend/entities/SocialLink" },
+            "facebook": { "$ref": "#/backend/entities/SocialLink" },
+            "instagram": { "$ref": "#/backend/entities/SocialLink" },
+            "whatsapp": { "$ref": "#/backend/entities/SocialLink" },
+            "twitter": { "$ref": "#/backend/entities/SocialLink" }
           }
         }
       }
     },
-    "NewsletterContactSchema": {
-      "title": "NewsletterContact",
-      "description": "An identity node in the audience mesh.",
+    "SocialLink": {
       "type": "object",
       "properties": {
-        "email": { "type": "string", "format": "email" },
-        "name": { "type": "string" },
-        "segment": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "unsubscribed", "bounced"] },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "notes": { "type": "string" },
-        "displayId": { "type": "string" },
-        "source": { "type": "string" }
-      },
-      "required": ["email", "segment"]
-    },
-    "StorageAccountSchema": {
-      "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string", "enum": ["SFTP", "S3", "FTP"] },
-        "host": { "type": "string" },
-        "port": { "type": "number" },
-        "username": { "type": "string" },
-        "password": { "type": "string", "description": "Encrypted node." },
-        "bucket": { "type": "string" },
-        "baseUrl": { "type": "string" },
-        "isActive": { "type": "boolean" }
-      }
-    },
-    "MediaSchema": {
-      "properties": {
-        "fileName": { "type": "string" },
         "url": { "type": "string" },
-        "ownerId": { "type": "string" },
-        "sharedWithUids": { "type": "array", "items": { "type": "string" } },
-        "sharedWithRoles": { "type": "array", "items": { "type": "string" } }
-      }
-    },
-    "MediaFolderSchema": {
-      "properties": {
-        "name": { "type": "string" },
-        "parentId": { "type": "string" },
-        "ownerId": { "type": "string" },
-        "sharedWithUids": { "type": "array", "items": { "type": "string" } },
-        "sharedWithRoles": { "type": "array", "items": { "type": "string" } }
+        "isVisible": { "type": "boolean" }
       }
     }
   }

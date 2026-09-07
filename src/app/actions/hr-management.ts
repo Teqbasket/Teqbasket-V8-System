@@ -7,7 +7,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
-import type { HREmployeeProfile } from '@/types/domain';
+import type { HREmployeeProfile, SocialMesh } from '@/types/domain';
 
 /**
  * APN HR Orchestration Kernel
@@ -59,7 +59,6 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       leavePolicyId: 'STANDARD_V1',
       workingHoursPerWeek: 40,
       onboardingStatus: 'IN_PROGRESS',
-      hrDocuments: [],
       skills: userData.skills || [],
       bio: userData.bio || '',
       compensation: {
@@ -105,6 +104,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 /**
  * Updates clinical HR parameters.
  * MASTER SYNC NODE: Updates HR, Staff, and User collections atomically.
+ * Synchronizes new Social Mesh with visibility logic.
  */
 export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
   try {
@@ -142,7 +142,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
 
     // B. MASTER SYNC: Propagate name, photo, and job title to other registries
     const meshUpdate: any = { updatedAt: timestamp };
-    if (data.photoURL) meshUpdate.photoURL = data.photoURL;
+    if (data.photoURL !== undefined) meshUpdate.photoURL = data.photoURL;
     if (data.name) {
       meshUpdate.name = data.name;
       meshUpdate.displayName = data.name;
@@ -150,20 +150,37 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (data.role) {
       meshUpdate.designation = data.role;
     }
+    if (data.bio !== undefined) {
+      meshUpdate.bio = data.bio;
+    }
+
+    // --- SOCIAL SYNC NODE ---
+    // If socialMesh is updated, we propagate only visible links to staff_members
+    if (data.socialMesh) {
+      const publicSocialMesh: any = {};
+      Object.entries(data.socialMesh).forEach(([key, link]: [string, any]) => {
+        if (link.isVisible) {
+          publicSocialMesh[key] = link;
+        }
+      });
+      meshUpdate.socialMesh = publicSocialMesh;
+    }
 
     if (Object.keys(meshUpdate).length > 1) {
       // Identity Mesh
       batch.set(adminDb.collection('users').doc(targetUid), {
         displayName: meshUpdate.displayName || existingData.name,
-        photoURL: meshUpdate.photoURL || existingData.photoURL,
+        photoURL: meshUpdate.photoURL !== undefined ? meshUpdate.photoURL : (existingData.photoURL || ''),
         updatedAt: timestamp
       }, { merge: true });
 
       // Staff Registry (Public Info)
       batch.set(adminDb.collection('staff_members').doc(targetUid), {
         name: meshUpdate.name || existingData.name,
-        photoURL: meshUpdate.photoURL || existingData.photoURL,
+        photoURL: meshUpdate.photoURL !== undefined ? meshUpdate.photoURL : (existingData.photoURL || ''),
         designation: meshUpdate.designation || existingData.role,
+        bio: meshUpdate.bio !== undefined ? meshUpdate.bio : (existingData.bio || ''),
+        socialMesh: meshUpdate.socialMesh || existingData.socialMesh || {},
         updatedAt: timestamp
       }, { merge: true });
     }

@@ -34,7 +34,13 @@ import {
   Fingerprint,
   ArrowLeft,
   Save,
-  Building2
+  Building2,
+  Linkedin,
+  Github,
+  Facebook,
+  Instagram,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -50,8 +56,7 @@ import {
   updateUserPermissions,
   updateUserRoles,
   inviteTeamMember,
-  approveStaffMember,
-  resendInvitation
+  approveStaffMember
 } from '@/app/actions/user-management';
 import { updateHRParameters } from '@/app/actions/hr-management';
 import { useToast } from '@/hooks/use-toast';
@@ -82,13 +87,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { storage } from '@/core/firebase/client';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import type { SocialMesh } from '@/types/domain';
 
 const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 
-/**
- * APN Team Management Hub
- * Forensic identification and role-based access orchestration.
- */
+const SOCIAL_TYPES = [
+  { id: 'linkedin', label: 'LinkedIn', icon: Linkedin },
+  { id: 'github', label: 'GitHub', icon: Github },
+  { id: 'facebook', label: 'Facebook', icon: Facebook },
+  { id: 'instagram', label: 'Instagram', icon: Instagram },
+  { id: 'whatsapp', label: 'WhatsApp', icon: Phone },
+];
+
 export default function TeamManagementPage() {
   const { hasPermission } = usePermissions();
   const { user: currentUser } = useUser();
@@ -111,8 +123,11 @@ export default function TeamManagementPage() {
     firstName: '',
     lastName: '',
     designation: '',
-    department: ''
+    department: '',
+    bio: ''
   });
+
+  const [socialMesh, setSocialMesh] = useState<SocialMesh>({});
 
   // Invitation Form State
   const [newInvite, setNewInvite] = useState({
@@ -143,21 +158,6 @@ export default function TeamManagementPage() {
     }
   };
 
-  const handleResendInvite = async (token: string) => {
-    if (!currentUser) return;
-    setIsProcessing(token);
-    try {
-      const result = await resendInvitation(currentUser.uid, token);
-      if (result.success) {
-        toast({ title: "Invite Sent Again" });
-      } else {
-        toast({ variant: "destructive", title: "Resend Failed", description: result.error });
-      }
-    } finally {
-      setIsProcessing(null);
-    }
-  };
-
   const handleApprove = async (member: any) => {
     if (!currentUser) return;
     setIsProcessing(member.id);
@@ -181,8 +181,10 @@ export default function TeamManagementPage() {
       firstName: hr?.firstName || '',
       lastName: hr?.lastName || '',
       designation: member.designation || '',
-      department: hr?.department || 'GENERAL_OPS'
+      department: hr?.department || 'GENERAL_OPS',
+      bio: hr?.bio || ''
     });
+    setSocialMesh(hr?.socialMesh || {});
     setUploadProgress(0);
     setIsManageDialogOpen(true);
   };
@@ -218,6 +220,23 @@ export default function TeamManagementPage() {
     );
   };
 
+  const updateSocialLink = (type: string, url: string) => {
+    setSocialMesh(prev => ({
+      ...prev,
+      [type]: { url, isVisible: prev[type as keyof SocialMesh]?.isVisible ?? true }
+    }));
+  };
+
+  const toggleSocialVisibility = (type: string) => {
+    setSocialMesh(prev => ({
+      ...prev,
+      [type]: { 
+        url: prev[type as keyof SocialMesh]?.url || '', 
+        isVisible: !(prev[type as keyof SocialMesh]?.isVisible ?? true) 
+      }
+    }));
+  };
+
   const handleUpdateUserRegistry = async () => {
     if (!currentUser || !selectedUser) return;
     setIsProcessing(selectedUser.id);
@@ -228,7 +247,9 @@ export default function TeamManagementPage() {
         firstName: profileForm.firstName,
         lastName: profileForm.lastName,
         department: profileForm.department,
-        role: profileForm.designation
+        role: profileForm.designation,
+        bio: profileForm.bio,
+        socialMesh
       } as any);
 
       await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
@@ -420,18 +441,6 @@ export default function TeamManagementPage() {
                        </div>
                      </div>
                      <div className="flex items-center gap-3">
-                        {(invite.status === 'pending' || invite.status === 'delivery_failed') && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => handleResendInvite(invite.token)}
-                            disabled={isProcessing === invite.token}
-                            className="text-[10px] font-black uppercase tracking-widest gap-2 rounded-xl border border-border/50 h-9"
-                          >
-                            {isProcessing === invite.token ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                            Resend
-                          </Button>
-                        )}
                         <Badge variant="outline" className="uppercase text-[8px] font-black">{invite.status.replace('_', ' ')}</Badge>
                      </div>
                    </div>
@@ -500,7 +509,7 @@ export default function TeamManagementPage() {
             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Sync Personnel Registry</DialogTitle>
           </DialogHeader>
           
-          <div className="py-8 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+          <div className="py-8 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                    <Target className="w-4 h-4" /> Personal Profile
@@ -521,6 +530,10 @@ export default function TeamManagementPage() {
                    <div className="space-y-2">
                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Department</Label>
                       <Input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                   <div className="space-y-2 md:col-span-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Short Bio</Label>
+                      <Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} className="min-h-[100px] rounded-2xl" placeholder="Describe the professional narrative..." />
                    </div>
                 </div>
              </div>
@@ -565,6 +578,40 @@ export default function TeamManagementPage() {
                         </Button>
                       )}
                    </div>
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                   <Globe className="w-4 h-4" /> Social Mesh
+                </h4>
+                <div className="space-y-4 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                  {SOCIAL_TYPES.map((type) => {
+                    const link = socialMesh[type.id as keyof SocialMesh] || { url: '', isVisible: true };
+                    return (
+                      <div key={type.id} className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-background/50 rounded-2xl border border-border/30">
+                        <div className="flex items-center gap-3 w-32 shrink-0">
+                           <type.icon className="w-4 h-4 text-primary" />
+                           <span className="text-[10px] font-black uppercase tracking-widest">{type.label}</span>
+                        </div>
+                        <Input 
+                          placeholder={`${type.label} URL...`}
+                          value={link.url}
+                          onChange={(e) => updateSocialLink(type.id, e.target.value)}
+                          className="h-10 text-xs"
+                        />
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/20 rounded-xl border border-border/50">
+                           <Label htmlFor={`visible-${type.id}`} className="sr-only">Visibility</Label>
+                           {link.isVisible ? <Eye className="w-3.5 h-3.5 text-primary" /> : <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />}
+                           <Switch 
+                            id={`visible-${type.id}`} 
+                            checked={link.isVisible} 
+                            onCheckedChange={() => toggleSocialVisibility(type.id)}
+                           />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
              </div>
 

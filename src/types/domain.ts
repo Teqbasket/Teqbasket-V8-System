@@ -39,6 +39,20 @@ export interface AudioPreferences {
   enableUrgent: boolean;
 }
 
+export interface SocialLink {
+  url: string;
+  isVisible: boolean;
+}
+
+export interface SocialMesh {
+  linkedin?: SocialLink;
+  github?: SocialLink;
+  facebook?: SocialLink;
+  instagram?: SocialLink;
+  whatsapp?: SocialLink;
+  twitter?: SocialLink;
+}
+
 export interface UserProfile extends BaseEntity {
   uid: string;
   email: string;
@@ -134,6 +148,7 @@ export interface HREmployeeProfile extends BaseEntity {
   bio: string;
   hrDocuments: { title: string; url: string; uploadedAt: any }[];
   compensation: CompensationData;
+  socialMesh?: SocialMesh;
   leaveBalances: {
     ANNUAL: number;
     SICK: number;
