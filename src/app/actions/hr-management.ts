@@ -16,7 +16,7 @@ import type { HREmployeeProfile } from '@/types/domain';
 
 export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   try {
-    if (!uid) return { success: false, error: 'UID is required for HR stabilization.' };
+    if (!uid) return { success: false, error: 'ID is required to save HR info.' };
     
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     
@@ -25,7 +25,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     const existingData = existing.data();
     
     if (existing.exists && existingData?.onboardingStatus === 'COMPLETED') {
-      return { success: true, message: 'HR Profile already stabilized.' };
+      return { success: true, message: 'HR Profile already saved.' };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -35,9 +35,9 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     const employeeId = existingData?.employeeId || generateAPNId('EMP', serial);
 
     // Split name into first/last for the master registry
-    const nameParts = (userData.name || userData.displayName || 'Unnamed Officer').split(' ');
+    const nameParts = (userData.name || userData.displayName || 'Unnamed User').split(' ');
     const firstName = nameParts[0] || 'Unnamed';
-    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Officer';
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'User';
 
     const payload: Partial<HREmployeeProfile> = {
       id: uid,
@@ -46,8 +46,8 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       employeeId,
       firstName,
       lastName,
-      name: userData.name || userData.displayName || 'Unnamed Officer',
-      displayName: userData.displayName || userData.name || 'Unnamed Officer',
+      name: userData.name || userData.displayName || 'Unnamed User',
+      displayName: userData.displayName || userData.name || 'Unnamed User',
       officialEmail: userData.email,
       department: userData.department || 'GENERAL_OPS',
       role: userData.designation || 'AGENT',
@@ -80,8 +80,8 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     };
 
     /**
-     * ATOMIC STABILIZATION: Using set with merge prevents 5 NOT_FOUND errors 
-     * when initializing a new HR node during bootstrap.
+     * ATOMIC STABILIZATION: Using set with merge prevents errors 
+     * when initializing a new HR node.
      */
     await hrRef.set(payload, { merge: true });
 
@@ -97,27 +97,31 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     return { success: true, id: uid };
   } catch (error: any) {
-    console.error('[HR KERNEL] Stabilization Failure:', error.message);
-    return { success: false, error: `HR Registry Error: ${error.message}` };
+    console.error('[HR KERNEL] Save Failure:', error.message);
+    return { success: false, error: `Database Error: ${error.message}` };
   }
 }
 
 /**
  * Updates clinical HR parameters.
- * STRICT PROTOCOL: Only authorized officers can modify sensitive identity fields.
+ * MASTER SYNC NODE: Updates HR, Staff, and User collections atomically.
  */
 export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated identity node.');
+    if (!actorUid) throw new Error('You must be signed in.');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized HR access attempt.');
+    if (!isAuthorized) throw new Error('You do not have permission to edit team members.');
 
-    // Logic node: Resolve current state to maintain name synchronization
+    const batch = adminDb.batch();
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // 1. Resolve current state for name synchronization
+    const current = await adminDb.collection('hr_employees').doc(targetUid).get();
+    const existingData = current.data() as HREmployeeProfile;
+    
     if (data.firstName || data.lastName) {
-      const current = await adminDb.collection('hr_employees').doc(targetUid).get();
-      const existingData = current.data() as HREmployeeProfile;
       data.name = `${data.firstName || existingData.firstName} ${data.lastName || existingData.lastName}`.trim();
     }
 
@@ -125,30 +129,43 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     // Clinically scrub compensation data if actor lacks FINANCE_READ rights
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
     if (data.compensation && !hasFinancePerm) {
-      console.warn(`[HR KERNEL] Sensitive block: Compensation data scrubbed from update by unauthorized actor ${actorUid}`);
       delete data.compensation;
     }
-
-    const batch = adminDb.batch();
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const updatePayload = {
       ...data,
       updatedAt: timestamp
     };
 
-    // 1. Update HR Profile
+    // A. Update HR Profile
     batch.set(adminDb.collection('hr_employees').doc(targetUid), updatePayload, { merge: true });
 
-    // 2. If photoURL or Name is changing, propagate to Identity Mesh (users) and Staff Registry (staff_members)
+    // B. MASTER SYNC: Propagate name, photo, and job title to other registries
     const meshUpdate: any = { updatedAt: timestamp };
     if (data.photoURL) meshUpdate.photoURL = data.photoURL;
-    if (data.name) meshUpdate.name = data.name;
-    if (data.role) meshUpdate.designation = data.role;
+    if (data.name) {
+      meshUpdate.name = data.name;
+      meshUpdate.displayName = data.name;
+    }
+    if (data.role) {
+      meshUpdate.designation = data.role;
+    }
 
     if (Object.keys(meshUpdate).length > 1) {
-      batch.set(adminDb.collection('users').doc(targetUid), meshUpdate, { merge: true });
-      batch.set(adminDb.collection('staff_members').doc(targetUid), meshUpdate, { merge: true });
+      // Identity Mesh
+      batch.set(adminDb.collection('users').doc(targetUid), {
+        displayName: meshUpdate.displayName || existingData.name,
+        photoURL: meshUpdate.photoURL || existingData.photoURL,
+        updatedAt: timestamp
+      }, { merge: true });
+
+      // Staff Registry (Public Info)
+      batch.set(adminDb.collection('staff_members').doc(targetUid), {
+        name: meshUpdate.name || existingData.name,
+        photoURL: meshUpdate.photoURL || existingData.photoURL,
+        designation: meshUpdate.designation || existingData.role,
+        updatedAt: timestamp
+      }, { merge: true });
     }
 
     await batch.commit();
@@ -156,7 +173,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     await logAuditEvent({
       actorUid: actorUid,
       actorEmail: 'hr-admin',
-      action: 'HR_PROFILE_UPDATE',
+      action: 'TEAM_PROFILE_UPDATE',
       resource: 'hr_employees',
       resourceId: targetUid,
       status: 'success',

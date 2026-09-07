@@ -32,7 +32,9 @@ import {
   Trophy,
   Contact,
   Fingerprint,
-  ArrowLeft
+  ArrowLeft,
+  Save,
+  Building2
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -78,7 +80,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { storage } from '@/core/firebase/client';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
@@ -131,11 +132,11 @@ export default function TeamManagementPage() {
     try {
       const result = await inviteTeamMember(currentUser.uid, newInvite);
       if (result.success) {
-        toast({ title: "Invitation Dispatched", description: `Access token sent to ${newInvite.email}.` });
+        toast({ title: "Invitation Sent", description: `An invite has been sent to ${newInvite.email}.` });
         setIsInviteDialogOpen(false);
         setNewInvite({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
       } else {
-        toast({ variant: "destructive", title: "Dispatch Failed", description: result.error });
+        toast({ variant: "destructive", title: "Invite Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -148,7 +149,7 @@ export default function TeamManagementPage() {
     try {
       const result = await resendInvitation(currentUser.uid, token);
       if (result.success) {
-        toast({ title: "Invitation Resent", description: "Invitation refreshed and sent again." });
+        toast({ title: "Invite Sent Again" });
       } else {
         toast({ variant: "destructive", title: "Resend Failed", description: result.error });
       }
@@ -163,7 +164,7 @@ export default function TeamManagementPage() {
     try {
       const result = await approveStaffMember(currentUser.uid, member.id);
       if (result.success) {
-        toast({ title: "Member Approved", description: "Team member is now active." });
+        toast({ title: "User Approved", description: "The team member is now active." });
       }
     } finally {
       setIsProcessing(null);
@@ -191,7 +192,7 @@ export default function TeamManagementPage() {
     if (!file || !selectedUser) return;
 
     if (file.size > MAX_PHOTO_SIZE) {
-      toast({ variant: "destructive", title: "File too large", description: "Photo exceeds 2MB limit." });
+      toast({ variant: "destructive", title: "File too large", description: "Max size is 2MB." });
       return;
     }
 
@@ -212,7 +213,7 @@ export default function TeamManagementPage() {
         const url = await getDownloadURL(uploadTask.snapshot.ref);
         setPhotoURL(url);
         setUploadProgress(0);
-        toast({ title: "Photo Saved", description: "Save changes to finalize." });
+        toast({ title: "Photo Uploaded", description: "Save changes to apply." });
       }
     );
   };
@@ -221,21 +222,23 @@ export default function TeamManagementPage() {
     if (!currentUser || !selectedUser) return;
     setIsProcessing(selectedUser.id);
     try {
-      const p1 = updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
-      const p2 = updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
-      const p3 = updateHRParameters(selectedUser.id, { 
+      // MASTER SYNC: Trigger the HR update action which handles the 3-way sync
+      const res = await updateHRParameters(selectedUser.id, { 
         photoURL,
         firstName: profileForm.firstName,
         lastName: profileForm.lastName,
         department: profileForm.department,
         role: profileForm.designation
       } as any);
+
+      await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
+      await updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
       
-      const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
-      
-      if (r1.success && r2.success && r3.success) {
-        toast({ title: "User Updated", description: "Team member settings saved." });
+      if (res.success) {
+        toast({ title: "Profile Updated", description: "All registries have been synchronized." });
         setIsManageDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: res.error });
       }
     } finally {
       setIsProcessing(null);
@@ -248,10 +251,10 @@ export default function TeamManagementPage() {
     try {
       if (member.lockedUntil) {
         await unlockUserAccount(member.id, currentUser.uid);
-        toast({ title: "Account Unlocked", description: "User access restored." });
+        toast({ title: "Account Unlocked" });
       } else {
-        await lockUserAccount(member.id, currentUser.uid, 'Administrative Intervention');
-        toast({ title: "Account Locked", description: "User access restricted." });
+        await lockUserAccount(member.id, currentUser.uid, 'Admin Intervention');
+        toast({ title: "Account Locked" });
       }
     } finally {
       setIsProcessing(null);
@@ -264,10 +267,10 @@ export default function TeamManagementPage() {
     try {
       if (member.status === 'suspended') {
         await reactivateUserNode(currentUser.uid, member.id);
-        toast({ title: "User Reactivated" });
+        toast({ title: "Account Reactivated" });
       } else {
         await deactivateUserNode(currentUser.uid, member.id);
-        toast({ title: "User Deactivated" });
+        toast({ title: "Account Deactivated" });
       }
     } finally {
       setIsProcessing(null);
@@ -282,13 +285,13 @@ export default function TeamManagementPage() {
             onClick={() => router.push('/dashboard/settings')}
             className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors group mb-2"
           >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Settings
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back
           </button>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Our Team
+            Team Members
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Manage your team, roles, and account access.
+            Manage staff, roles, and access permissions.
           </p>
         </div>
         <div className="flex gap-4">
@@ -302,11 +305,11 @@ export default function TeamManagementPage() {
 
       <Tabs defaultValue="personnel" className="space-y-8">
         <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
-          <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
-            Team Members
+          <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold">
+            All Staff
           </TabsTrigger>
-          <TabsTrigger value="invitations" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg font-bold transition-all">
-            Active Invites
+          <TabsTrigger value="invitations" className="px-8 py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold">
+            Pending Invites
           </TabsTrigger>
         </TabsList>
 
@@ -332,7 +335,7 @@ export default function TeamManagementPage() {
                             <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
                             <div className="flex flex-wrap gap-1">
                               {member.roles?.map((role: string) => (
-                                <Badge key={role} variant="outline" className="text-[8px] border-primary/20 text-primary">{role}</Badge>
+                                <Badge key={role} variant="outline" className="text-[8px] border-primary/20 text-primary uppercase">{role.replace('_', ' ')}</Badge>
                               ))}
                             </div>
                             {member.status === 'pending_approval' && <Badge variant="warning" className="animate-pulse">Pending Approval</Badge>}
@@ -355,15 +358,11 @@ export default function TeamManagementPage() {
                           </Button>
                         )}
                         
-                        <div className="flex gap-2">
-                           <Link href={`/dashboard/hr/${member.id}`}>
-                              <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 border border-border/30 hover:bg-primary/5 hover:text-primary transition-all">
-                                 <Contact className="w-3.5 h-3.5" /> ID Card
-                              </Button>
-                           </Link>
-                        </div>
-
-                        <div className="h-6 w-[1px] bg-border/50 mx-1" />
+                        <Link href={`/dashboard/hr/${member.id}`}>
+                           <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 border border-border/30 hover:bg-primary/5 hover:text-primary transition-all">
+                              <Contact className="w-3.5 h-3.5" /> ID Card
+                           </Button>
+                        </Link>
                         
                         <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/50">
                           <Settings2 className="w-3.5 h-3.5" /> Manage
@@ -374,18 +373,18 @@ export default function TeamManagementPage() {
                             <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10"><MoreVertical className="w-4 h-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-64 glass-card rounded-2xl p-2">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Account Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Account Rules</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleToggleLock(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-3">
                               {member.lockedUntil ? <Unlock className="w-4 h-4 text-primary" /> : <Lock className="w-4 h-4 text-destructive" />}
                               {member.lockedUntil ? 'Unlock Account' : 'Lock Account'}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(member)} className="rounded-xl px-4 py-2 text-xs font-bold gap-3">
                                {member.status === 'suspended' ? <Fingerprint className="w-4 h-4 text-primary" /> : <UserMinus className="w-4 h-4 text-destructive" />}
-                               {member.status === 'suspended' ? 'Reactivate User' : 'Deactivate User'}
+                               {member.status === 'suspended' ? 'Reactivate' : 'Deactivate'}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator className="bg-border/30" />
-                            <DropdownMenuItem className="rounded-xl px-4 py-2 text-xs font-bold gap-3 text-destructive focus:text-destructive">
-                               <Trash2 className="w-4 h-4" /> Delete User
+                            <DropdownMenuItem className="rounded-xl px-4 py-2 text-xs font-bold gap-3 text-destructive">
+                               <Trash2 className="w-4 h-4" /> Purge User
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -433,22 +432,13 @@ export default function TeamManagementPage() {
                             Resend
                           </Button>
                         )}
-                        <Badge 
-                           variant={
-                             invite.status === 'pending' ? 'warning' : 
-                             invite.status === 'delivery_failed' ? 'destructive' : 
-                             'success'
-                           }
-                           className="uppercase"
-                         >
-                           {invite.status.replace('_', ' ')}
-                         </Badge>
+                        <Badge variant="outline" className="uppercase text-[8px] font-black">{invite.status.replace('_', ' ')}</Badge>
                      </div>
                    </div>
                  ))}
                  {(!invitations || invitations.length === 0) && (
-                   <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-3xl">
-                     <p className="text-xs font-black uppercase tracking-widest text-muted-foreground opacity-40">No invites sent</p>
+                   <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
+                     <p className="text-xs font-black uppercase tracking-widest">No pending invites</p>
                    </div>
                  )}
                </div>
@@ -464,25 +454,24 @@ export default function TeamManagementPage() {
             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                <Send className="w-8 h-8 text-primary" />
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight text-center">Invite Team Member</DialogTitle>
-            <DialogDescription className="text-center font-medium">Send an email invite to join your business system.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Invite Personnel</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6 py-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Name</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</label>
               <Input placeholder="John Doe" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Address</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Node</label>
               <Input type="email" placeholder="john@company.com" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} />
             </div>
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Job Title</label>
-              <Input placeholder="Designer, Developer, etc." value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} />
+              <Input placeholder="Lead Developer" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} />
             </div>
             <div className="space-y-2">
-               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Role</label>
+               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Role</label>
                <Select value={newInvite.roles[0]} onValueChange={v => setNewInvite({...newInvite, roles: [v]})}>
                   <SelectTrigger className="rounded-2xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl">
@@ -495,7 +484,7 @@ export default function TeamManagementPage() {
           <DialogFooter className="pt-6 border-t border-border/20">
             <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email} className="px-10 shadow-2xl">
-              {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Send Invite'}
+              {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Dispatch Invite'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -508,14 +497,13 @@ export default function TeamManagementPage() {
             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                <Shield className="w-8 h-8 text-primary" />
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight text-center">User Settings</DialogTitle>
-            <DialogDescription className="text-center font-medium">Updating settings for {selectedUser?.name || selectedUser?.email}</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Sync Personnel Registry</DialogTitle>
           </DialogHeader>
           
           <div className="py-8 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <Target className="w-4 h-4" /> Personal Details
+                   <Target className="w-4 h-4" /> Personal Profile
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="space-y-2">
@@ -539,7 +527,7 @@ export default function TeamManagementPage() {
 
              <div className="space-y-6">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                   <Camera className="w-4 h-4" /> Profile Photo
+                   <Camera className="w-4 h-4" /> Master Photo Node
                 </h4>
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group">
@@ -567,9 +555,9 @@ export default function TeamManagementPage() {
                       />
                    </div>
                    <div className="flex-1 space-y-3">
-                      <p className="text-sm font-black">Identity Photo</p>
-                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Upload a business photo. This is shown on the Team Card.
+                      <p className="text-sm font-black uppercase">Technical Identity Asset</p>
+                      <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-widest">
+                         Upload a standard business photo. This node will propagate to the Homepage Executive Cards and Team Page.
                       </p>
                       {photoURL && (
                         <Button variant="ghost" onClick={() => setPhotoURL('')} className="h-8 px-4 rounded-xl text-destructive hover:bg-destructive/10 text-[9px] font-black uppercase tracking-widest gap-2">
@@ -582,7 +570,7 @@ export default function TeamManagementPage() {
 
             <div className="space-y-4 pt-10 border-t border-border/20">
                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                 <Users className="w-4 h-4" /> Roles
+                 <Users className="w-4 h-4" /> System Roles
                </h4>
                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                  {ALL_APN_ROLES.map(role => (
@@ -596,7 +584,7 @@ export default function TeamManagementPage() {
                         }}
                       />
                       <label htmlFor={`role-${role}`} className="text-[9px] font-black uppercase tracking-widest cursor-pointer leading-tight flex-1">
-                        {role.replace(/_/g, ' ')}
+                        {role.replace('_', ' ')}
                       </label>
                    </div>
                  ))}
@@ -605,9 +593,9 @@ export default function TeamManagementPage() {
 
             <div className="space-y-4 pt-10 border-t border-border/20">
               <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                <Lock className="w-4 h-4" /> Permissions
+                <Lock className="w-4 h-4" /> Permission Overrides
               </h4>
-              <p className="text-[10px] font-medium text-muted-foreground italic mb-4">Grant specific access rights to this user.</p>
+              <p className="text-[10px] font-medium text-muted-foreground italic mb-4">Grant specific rights to this identity node.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {Object.values(APN_PERMISSIONS).map(perm => (
                   <div key={perm} className="flex items-center space-x-3 p-3 bg-secondary/10 rounded-2xl hover:bg-secondary/20 transition-all">
@@ -629,10 +617,10 @@ export default function TeamManagementPage() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={handleUpdateUserRegistry} disabled={isProcessing === selectedUser?.id} className="px-12 shadow-2xl">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-              Save Changes
+            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)} className="rounded-xl">Abort</Button>
+            <Button onClick={handleUpdateUserRegistry} disabled={isProcessing === selectedUser?.id} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Save All Registries
             </Button>
           </DialogFooter>
         </DialogContent>

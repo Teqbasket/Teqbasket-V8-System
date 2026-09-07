@@ -89,10 +89,12 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 4. Save User Data
+    // 4. MASTER SYNC: Initialize all core profile registries
+    // Identity Mesh
     batch.set(adminDb.collection('users').doc(uid), {
       uid,
       email: data.email,
+      displayName: data.name,
       roles: ['SUPER_ADMIN'],
       status: 'active',
       createdAt: timestamp,
@@ -100,11 +102,15 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       isDeleted: false,
     }, { merge: true });
 
+    // Staff Registry (Public Info)
     batch.set(adminDb.collection('staff_members').doc(uid), {
       uid,
       email: data.email,
       name: data.name,
-      designation: 'Admin',
+      designation: 'System Administrator',
+      category: 'leadership',
+      isPublic: true,
+      displayOrder: 0,
       roles: ['SUPER_ADMIN'],
       status: 'active',
       createdAt: timestamp,
@@ -114,11 +120,11 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
     await batch.commit();
 
-    // 5. Initialize Profile
+    // 5. Initialize HR Profile
     await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
-      designation: 'Admin'
+      designation: 'System Administrator'
     });
 
     // 6. Audit Log
@@ -134,44 +140,6 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
     return { success: true };
   } catch (error: any) {
     console.error('[BOOTSTRAP] Error:', error.message);
-    return { success: false, error: error.message };
-  }
-}
-
-export async function promoteExistingUserToAdmin(adminUid: string, targetUid: string) {
-  try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
-
-    const actorEmail = await getActorEmail(adminUid);
-
-    await adminAuth.setCustomUserClaims(targetUid, { admin: true, superadmin: true });
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const batch = adminDb.batch();
-
-    batch.set(adminDb.collection('users').doc(targetUid), { 
-      roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
-      updatedAt: timestamp 
-    }, { merge: true });
-
-    batch.set(adminDb.collection('staff_members').doc(targetUid), { 
-      roles: admin.firestore.FieldValue.arrayUnion('SUPER_ADMIN'),
-      updatedAt: timestamp 
-    }, { merge: true });
-
-    await batch.commit();
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_PROMOTE_ADMIN',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success'
-    });
-
-    return { success: true };
-  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
@@ -263,79 +231,6 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
   }
 }
 
-export async function resendInvitation(adminUid: string, token: string) {
-  const verifiedAdminUid = await getVerifiedUid();
-  if (!verifiedAdminUid) throw new Error('Not signed in.');
-  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
-  if (!isAuthorized) throw new Error('Access denied.');
-
-  const actorEmail = await getActorEmail(verifiedAdminUid);
-
-  try {
-    const inviteDoc = await adminDb.collection('invitations').doc(token).get();
-    if (!inviteDoc.exists) throw new Error('Invitation not found.');
-    
-    const data = inviteDoc.data()!;
-    if (data.status === 'active') throw new Error('Account already active.');
-
-    const inviteLink = getInviteLink(token);
-    const legalFooter = await getLegalFooterHtml();
-
-    const emailHtml = `
-      <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
-        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
-          <div style="background-color: #082A52; padding: 32px; text-align: center;">
-            <h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>
-          </div>
-          <div style="padding: 40px;">
-            <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Invitation Refreshed</p>
-            <h2 style="color: #082A52; font-size: 20px; font-weight: 800; margin: 0 0 24px 0;">Hello, ${data.name}</h2>
-            <p style="color: #64748B; line-height: 1.6; margin-bottom: 24px;">Your invite link has been refreshed.</p>
-            <a href="${inviteLink}" style="display: inline-block; background-color: #082A52; color: #FFFFFF; padding: 16px 32px; border-radius: 16px; font-weight: 800; text-decoration: none; text-transform: uppercase; font-size: 12px; letter-spacing: 0.1em;">Set Up My Account</a>
-          </div>
-          <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
-             ${legalFooter}
-          </div>
-        </div>
-      </div>
-    `;
-
-    try {
-      await sendEmail(
-        data.email,
-        'Your invitation to APN WebWorks',
-        `Hello ${data.name},\n\nYour invite link has been refreshed.\n\nLink: ${inviteLink}`,
-        emailHtml
-      );
-
-      await inviteDoc.ref.update({
-        status: 'pending',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-
-      await logAuditEvent({
-        actorUid: verifiedAdminUid,
-        actorEmail,
-        action: 'TEAM_INVITE_RESENT',
-        resource: 'invitations',
-        resourceId: token,
-        status: 'success',
-        metadata: { email: data.email }
-      });
-
-      return { success: true };
-    } catch (emailError: any) {
-      await inviteDoc.ref.update({
-        status: 'delivery_failed',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-      return { success: false, error: `Email failed to send: ${emailError.message}` };
-    }
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
 export async function verifyInviteToken(token: string) {
   try {
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
@@ -359,24 +254,55 @@ export async function finalizeOnboarding(token: string, password: string) {
       displayName: inviteData.name,
       password: password,
     });
+    
+    const uid = authUser.uid;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    await adminDb.collection('users').doc(authUser.uid).set({
-      uid: authUser.uid,
+    const batch = adminDb.batch();
+
+    // Identity Mesh
+    batch.set(adminDb.collection('users').doc(uid), {
+      uid,
       email: inviteData.email,
+      displayName: inviteData.name,
       roles: inviteData.roles,
       status: 'active',
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
+    }, { merge: true });
+
+    // Staff Registry (Public Info)
+    batch.set(adminDb.collection('staff_members').doc(uid), {
+      uid,
+      email: inviteData.email,
+      name: inviteData.name,
+      designation: inviteData.designation || 'Team Member',
+      category: 'core-team',
+      isPublic: true,
+      roles: inviteData.roles,
+      status: 'active',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+    }, { merge: true });
+
+    batch.update(adminDb.collection('invitations').doc(token), { status: 'active' });
+    
+    await batch.commit();
+
+    // HR Registry Node
+    await stabilizeHREmployeeProfile(uid, {
+      email: inviteData.email,
+      name: inviteData.name,
+      designation: inviteData.designation
     });
-    await adminDb.collection('invitations').doc(token).update({ status: 'active' });
     
     await logAuditEvent({
-      actorUid: authUser.uid,
+      actorUid: uid,
       actorEmail: inviteData.email,
       action: 'USER_ONBOARDING_COMPLETE',
       resource: 'users',
-      resourceId: authUser.uid,
+      resourceId: uid,
       status: 'success'
     });
 
