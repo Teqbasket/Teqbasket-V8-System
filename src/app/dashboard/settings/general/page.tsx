@@ -26,8 +26,8 @@ import { getSystemSettings, updateSystemSettings } from '@/app/actions/system-se
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Business Info Settings
- * Manage the core business profile and system defaults.
+ * APN Company Info Hub
+ * Manage core business profile and system defaults.
  */
 export default function GeneralSettingsPage() {
   const { user } = useUser();
@@ -91,7 +91,7 @@ export default function GeneralSettingsPage() {
     try {
       const result = await updateSystemSettings(form);
       if (result.success) {
-        toast({ title: "Settings Saved", description: "Business profile updated successfully." });
+        toast({ title: "Settings Saved", description: "Company info updated successfully." });
       } else {
         toast({ variant: "destructive", title: "Save Failed", description: result.error });
       }
@@ -104,7 +104,7 @@ export default function GeneralSettingsPage() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Updating Settings...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Syncing Database Item...</p>
       </div>
     );
   }
@@ -114,7 +114,7 @@ export default function GeneralSettingsPage() {
       <EmptyState 
         icon={Lock}
         title="Access Denied"
-        description="You do not have permission to manage business settings."
+        description="You do not have permission to manage company settings."
       />
     );
   }
@@ -266,7 +266,7 @@ export default function GeneralSettingsPage() {
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
                  <Zap className="w-6 h-6 text-primary" />
               </div>
-              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">Configuration Status</h4>
+              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">Setup Status</h4>
             </div>
             <div className="space-y-4">
                <div className="flex justify-between items-center text-xs">
@@ -280,7 +280,7 @@ export default function GeneralSettingsPage() {
             </div>
             <div className="h-[1px] w-full bg-border/40" />
             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These settings serve as the foundation for all new project and financial records created in the database.
+               These rules serve as the foundation for all new project and financial items created in the database.
             </p>
           </div>
         </div>

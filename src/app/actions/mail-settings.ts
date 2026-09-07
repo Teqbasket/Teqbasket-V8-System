@@ -1,8 +1,3 @@
-'use client';
-/**
- * Error: This file was incorrectly marked 'use client' but contains server-side admin logic.
- * Correcting to 'use server' and hardening serialization.
- */
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
