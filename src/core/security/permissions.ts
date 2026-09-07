@@ -49,6 +49,8 @@ export const APN_PERMISSIONS = {
   NEWSLETTER_CAMPAIGNS_SEND: 'newsletter.campaigns.send',
   NEWSLETTER_CAMPAIGNS_ANALYTICS: 'newsletter.campaigns.analytics',
   NEWSLETTER_AUTOMATION_MANAGE: 'newsletter.automation.manage',
+  // --- SYSTEM MESH ---
+  SYSTEM_SETTINGS_MANAGE: 'system.settings.manage',
 } as const;
 
 export type ApnPermission = typeof APN_PERMISSIONS[keyof typeof APN_PERMISSIONS];

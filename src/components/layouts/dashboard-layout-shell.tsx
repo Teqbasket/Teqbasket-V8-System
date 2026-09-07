@@ -59,7 +59,8 @@ import {
   Code,
   Rocket,
   HardDrive,
-  Target
+  Target,
+  Settings2
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -216,6 +217,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         { icon: ShieldCheck, label: 'Security Hub', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Database, label: 'Backup Data', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Settings2, label: 'General Settings', href: '/dashboard/settings/general', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
       ]
     }
   ];
