@@ -173,7 +173,7 @@ export function ProjectsShowcase() {
 
         {/* View All Gateway */}
         <div className="flex justify-center pt-2">
-          <Link href="/dashboard">
+          <Link href="/portfolio">
              <button className="inline-flex items-center gap-3 px-8 py-3.5 bg-primary text-primary-foreground rounded-full text-[9px] font-black uppercase tracking-[0.3em] shadow-xl hover:scale-105 active:scale-95 transition-all group">
                 <LayoutGrid className="w-3.5 h-3.5" />
                 Full Portfolio

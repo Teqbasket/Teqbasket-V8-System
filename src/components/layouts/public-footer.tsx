@@ -30,7 +30,7 @@ export function PublicFooter() {
       { label: 'Industries', href: '/industries' },
       { label: 'Systems', href: '/systems' },
       { label: 'Pricing', href: '/pricing' },
-      { label: 'Showcase', href: '/#projects-mesh' },
+      { label: 'Portfolio', href: '/portfolio' },
     ],
     intelligence: [
       { label: 'Onboarding', href: '/#onboarding-mesh' },
