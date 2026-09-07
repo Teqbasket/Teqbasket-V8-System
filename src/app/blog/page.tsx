@@ -68,7 +68,7 @@ export default function BlogListingPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search articles..." 
-              className="pl-12 h-14 rounded-2xl shadow-xl bg-background/50 backdrop-blur-md border-border/50 focus:border-primary/40"
+              className="pl-12 h-12 rounded-2xl shadow-xl bg-background/50 backdrop-blur-md border-border/50 focus:border-primary/40"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -130,6 +130,6 @@ export default function BlogListingPage() {
            </p>
         </div>
       </main>
-    </PublicFooter>
+    </PublicLayoutShell>
   );
 }
