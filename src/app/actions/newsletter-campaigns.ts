@@ -13,7 +13,7 @@ import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
 
 /**
- * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v23.0
+ * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v24.0
  * Orchestrates clinical dispatches with recipient-level idempotency and failure classification.
  */
 

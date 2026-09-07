@@ -13,7 +13,7 @@ import { differenceInHours } from 'date-fns';
 import type { NewsletterAutomation, NewsletterAutomationTrigger, NewsletterAutomationLog } from '@/types/domain';
 
 /**
- * APN Newsletter Automation Kernel - RESILIENCE HARDENED v1.1
+ * APN Newsletter Automation Kernel - RESILIENCE HARDENED v1.2
  * Orchestrates event-driven dispatch missions with detailed failure tracking and retry cooldowns.
  */
 
@@ -49,6 +49,7 @@ export async function processNewsletterAutomation(
       if (!shouldExecute) continue;
 
       // 3. Idempotency & Cooldown Handshake
+      // We use a hex-encoded email to ensure a safe document ID node
       const logId = `${doc.id}_${Buffer.from(cleanEmail).toString('hex')}`;
       const logRef = adminDb.collection('newsletter_automation_ledger').doc(logId);
       const logDoc = await logRef.get();
@@ -56,8 +57,9 @@ export async function processNewsletterAutomation(
       if (logDoc.exists) {
         const logData = logDoc.data() as NewsletterAutomationLog;
         
-        // Permanent Failure Check: Do not retry if the identity was clinically rejected
-        if (logData.lastError?.includes('Permanent') || logData.lastError?.includes('550')) {
+        // Permanent Failure Check: Do not retry if the identity was clinically rejected in a previous cycle
+        const lastErr = (logData.lastError || '').toLowerCase();
+        if (lastErr.includes('permanent') || lastErr.includes('550') || lastErr.includes('invalid')) {
            console.log(`[AUTO] Skipping permanent failure node for ${cleanEmail} on rule ${rule.displayId}`);
            continue;
         }

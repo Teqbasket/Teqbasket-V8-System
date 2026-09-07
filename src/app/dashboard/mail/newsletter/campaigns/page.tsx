@@ -446,22 +446,22 @@ export default function CampaignHub() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="border-none glass-card p-8 bg-primary text-primary-foreground shadow-2xl">
            <TrendingUp className="w-8 h-8 mb-6 opacity-80" />
-           <p className="text-4xl font-black tracking-tighter leading-none">{stats.totalSent.toLocaleString()}</p>
+           <p className="text-4xl font-black tracking-tighter">{stats.totalSent.toLocaleString()}</p>
            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Dispatched Nodes</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <PieChart className="w-8 h-8 mb-6 text-primary" />
-           <p className="text-4xl font-black tracking-tighter leading-none">{stats.avgOpenRate.toFixed(1)}%</p>
+           <p className="text-4xl font-black tracking-tighter">{stats.avgOpenRate.toFixed(1)}%</p>
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Avg Open Rate</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <MousePointer2 className="w-8 h-8 mb-6 text-accent" />
-           <p className="text-4xl font-black tracking-tighter leading-none">{stats.avgClickRate.toFixed(1)}%</p>
+           <p className="text-4xl font-black tracking-tighter">{stats.avgClickRate.toFixed(1)}%</p>
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Avg Click Engagement</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <UserMinus className="w-8 h-8 mb-6 text-orange-500" />
-           <p className="text-4xl font-black tracking-tighter leading-none">{stats.totalUnsubs.toLocaleString()}</p>
+           <p className="text-4xl font-black tracking-tighter">{stats.totalUnsubs.toLocaleString()}</p>
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Unsubscribes</p>
         </Card>
       </div>
@@ -575,10 +575,10 @@ export default function CampaignHub() {
                   <tbody className="divide-y divide-border/20">
                     {filteredCampaigns.map((camp: NewsletterCampaign) => {
                       const mailbox = mailboxes.find((m: any) => m.id === camp.mailboxId);
-                      const totalPotential = camp.metrics?.sent + (camp.metrics?.failed || 0);
+                      const totalPotential = (camp.metrics?.sent || 0) + (camp.metrics?.failed || 0);
                       const successRate = totalPotential > 0 
                         ? ((camp.metrics.sent / totalPotential) * 100).toFixed(1)
-                        : 0;
+                        : "0.0";
 
                       return (
                         <tr key={camp.id} className="group hover:bg-secondary/5 transition-all">
@@ -629,11 +629,11 @@ export default function CampaignHub() {
                                   <span>{successRate}%</span>
                                 </div>
                                 <div className="w-24 h-1 bg-secondary/20 rounded-full overflow-hidden">
-                                  <div className={cn("h-full", parseFloat(successRate.toString()) > 90 ? "bg-green-500" : "bg-orange-500")} style={{ width: `${successRate}%` }} />
+                                  <div className={cn("h-full", parseFloat(successRate) > 90 ? "bg-green-500" : "bg-orange-500")} style={{ width: `${successRate}%` }} />
                                 </div>
                                 <div className="flex gap-2 text-[7px] font-black uppercase mt-1">
-                                  <span className="text-primary">{camp.metrics.opened} OPENS</span>
-                                  <span className="text-accent">{camp.metrics.clicked} CLICKS</span>
+                                  <span className="text-primary">{camp.metrics?.opened || 0} OPENS</span>
+                                  <span className="text-accent">{camp.metrics?.clicked || 0} CLICKS</span>
                                 </div>
                             </div>
                           </td>
@@ -1009,25 +1009,25 @@ export default function CampaignHub() {
                   <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50 space-y-2">
                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Delivery Precision</p>
                      <p className="text-4xl font-black tracking-tighter">
-                        { (selectedAnalyticsCampaign.metrics.sent + (selectedAnalyticsCampaign.metrics.failed || 0)) > 0 
+                        { ((selectedAnalyticsCampaign.metrics?.sent || 0) + (selectedAnalyticsCampaign.metrics?.failed || 0)) > 0 
                           ? ((selectedAnalyticsCampaign.metrics.sent / (selectedAnalyticsCampaign.metrics.sent + (selectedAnalyticsCampaign.metrics.failed || 0))) * 100).toFixed(1)
-                          : 0}%
+                          : "0.0"}%
                      </p>
                   </div>
                   <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-2">
                      <p className="text-[10px] font-black uppercase tracking-widest text-primary">Open Rate</p>
                      <p className="text-4xl font-black tracking-tighter text-primary">
-                        {selectedAnalyticsCampaign.metrics.sent > 0 
+                        {selectedAnalyticsCampaign.metrics?.sent > 0 
                           ? ((selectedAnalyticsCampaign.metrics.opened / selectedAnalyticsCampaign.metrics.sent) * 100).toFixed(1)
-                          : 0}%
+                          : "0.0"}%
                      </p>
                   </div>
                   <div className="p-8 bg-accent/5 rounded-[2rem] border border-accent/20 space-y-2">
                      <p className="text-[10px] font-black uppercase tracking-widest text-accent">CTR (Engagement)</p>
                      <p className="text-4xl font-black tracking-tighter text-accent">
-                        {selectedAnalyticsCampaign.metrics.opened > 0 
+                        {selectedAnalyticsCampaign.metrics?.opened > 0 
                           ? ((selectedAnalyticsCampaign.metrics.clicked / selectedAnalyticsCampaign.metrics.opened) * 100).toFixed(1)
-                          : 0}%
+                          : "0.0"}%
                      </p>
                   </div>
                </div>
@@ -1037,13 +1037,13 @@ export default function CampaignHub() {
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Database className="w-4 h-4" /> Technical Node Breakdown</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                      {[
-                        { label: 'SENT (STABILIZED)', value: selectedAnalyticsCampaign.metrics.sent, icon: Send },
-                        { label: 'PERMANENT FAILURE', value: selectedAnalyticsCampaign.metrics.permanentFailures || 0, icon: ShieldAlert, color: 'text-destructive' },
-                        { label: 'TRANSIENT FAILURE', value: selectedAnalyticsCampaign.metrics.transientFailures || 0, icon: RotateCcw, color: 'text-orange-500' },
-                        { label: 'OPENS', value: selectedAnalyticsCampaign.metrics.opened, icon: Eye },
-                        { label: 'CLICKS', value: selectedAnalyticsCampaign.metrics.clicked, icon: MousePointer2 },
-                        { label: 'UNSUBSCRIBED', value: selectedAnalyticsCampaign.metrics.unsubscribed || 0, icon: UserMinus, color: 'text-orange-500' },
-                        { label: 'SPAM COMPLAINTS', value: selectedAnalyticsCampaign.metrics.complaints || 0, icon: Frown, color: 'text-destructive' },
+                        { label: 'SENT (STABILIZED)', value: selectedAnalyticsCampaign.metrics?.sent || 0, icon: Send },
+                        { label: 'PERMANENT FAILURE', value: selectedAnalyticsCampaign.metrics?.permanentFailures || 0, icon: ShieldAlert, color: 'text-destructive' },
+                        { label: 'TRANSIENT FAILURE', value: selectedAnalyticsCampaign.metrics?.transientFailures || 0, icon: RotateCcw, color: 'text-orange-500' },
+                        { label: 'OPENS', value: selectedAnalyticsCampaign.metrics?.opened || 0, icon: Eye },
+                        { label: 'CLICKS', value: selectedAnalyticsCampaign.metrics?.clicked || 0, icon: MousePointer2 },
+                        { label: 'UNSUBSCRIBED', value: selectedAnalyticsCampaign.metrics?.unsubscribed || 0, icon: UserMinus, color: 'text-orange-500' },
+                        { label: 'SPAM COMPLAINTS', value: selectedAnalyticsCampaign.metrics?.complaints || 0, icon: Frown, color: 'text-destructive' },
                      ].map((m, i) => (
                         <div key={i} className="p-5 bg-background border border-border/50 rounded-2xl flex flex-col justify-between group hover:border-primary/40 transition-all">
                            <m.icon className={cn("w-4 h-4 mb-4", m.color || "text-primary/60")} />
@@ -1106,3 +1106,4 @@ export default function CampaignHub() {
     </div>
   );
 }
+

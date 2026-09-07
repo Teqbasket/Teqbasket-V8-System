@@ -10,7 +10,7 @@ import * as admin from 'firebase-admin';
 import type { NewsletterSegment, NewsletterStatus } from '@/types/domain';
 
 /**
- * APN Newsletter Orchestration Kernel - REAL-TIME SYNC v4.2
+ * APN Newsletter Orchestration Kernel - REAL-TIME SYNC v5.0
  * Handles compliant subscriber management and suppression meshes with real Firestore persistence.
  */
 
@@ -27,6 +27,7 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CONTACTS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for audience management.');
 
+    // --- IDENTITY NORMALIZATION MESH ---
     const cleanEmail = data.email.toLowerCase().trim();
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const contactRef = adminDb.collection('newsletter_contacts').doc(cleanEmail);

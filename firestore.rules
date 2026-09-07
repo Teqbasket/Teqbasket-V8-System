@@ -210,6 +210,9 @@ service cloud.firestore {
 
     match /newsletter_campaigns/{id=**} {
       allow read, write: if isStaff();
+      match /dispatches/{dispatchId} {
+        allow read, write: if isStaff();
+      }
     }
 
     match /newsletter_automations/{id=**} {
@@ -267,6 +270,10 @@ service cloud.firestore {
     match /securityEvents/{id=**} {
       allow read: if isStaff();
       allow write: if false;
+    }
+
+    match /mail_accounts/{id=**} {
+      allow read, write: if isStaff();
     }
   }
 }
