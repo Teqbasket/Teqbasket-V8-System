@@ -104,7 +104,7 @@ export default function AutomationLab() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Automations
+            Workflow Rules
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
             Set up automatic tasks and alerts for your business.
