@@ -1,30 +1,19 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { 
-  Zap, 
   Mail, 
   CreditCard, 
   HardDrive, 
-  BarChart3, 
   Smartphone, 
-  Settings2, 
   Loader2, 
-  CheckCircle2, 
-  XCircle, 
-  ShieldCheck, 
   RefreshCcw, 
   ArrowRight,
-  Info,
-  Server,
-  Globe,
-  Database,
   Lock,
-  ExternalLink,
   SearchCode
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useUser } from '@/hooks/use-user';
@@ -35,19 +24,10 @@ import { testIntegrationConnection, type IntegrationType } from '@/app/actions/i
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuLabel, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
-import { MoreVertical } from 'lucide-react';
 
 /**
- * Service Connections Hub
- * Manage apps and tools linked to your business.
+ * Connections Hub
+ * Manage the external tools and services linked to your business.
  */
 export default function IntegrationsHub() {
   const { user } = useUser();

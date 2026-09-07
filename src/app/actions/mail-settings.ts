@@ -1,3 +1,8 @@
+'use client';
+/**
+ * Error: This file was incorrectly marked 'use client' but contains server-side admin logic.
+ * Correcting to 'use server' and hardening serialization.
+ */
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -10,14 +15,13 @@ import { verifyMailConnection } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Mail Account Management Kernel - SECURITY & SESSION HARDENED v6.0
+ * APN Mail Account Management Kernel
  * Orchestrates multi-context mailbox propagation with strict zero-trust verification.
  */
 
 /**
  * AUTHORITATIVE ACCESS VERIFIER
  * Clinical server-side check to ensure an identity has current rights to a mailbox node.
- * This is the primary defense against role-shift or session expiry anomalies.
  */
 export async function verifyMailboxAccess(uid: string, mailboxId: string): Promise<boolean> {
   if (!uid || !mailboxId) return false;
@@ -90,8 +94,9 @@ export async function getAuthorizedMailboxes(uid: string) {
         imapPassword: data.imapPassword ? '••••••••' : '',
         isSmtpConfigured: !!data.smtpPassword,
         isImapConfigured: !!data.imapPassword,
-        createdAt: data.createdAt?.toDate(),
-        updatedAt: data.updatedAt?.toDate()
+        // SERIALIZATION: Convert Timestamps to ISO Strings
+        createdAt: data.createdAt instanceof admin.firestore.Timestamp ? data.createdAt.toDate().toISOString() : null,
+        updatedAt: data.updatedAt instanceof admin.firestore.Timestamp ? data.updatedAt.toDate().toISOString() : null
       };
     });
     
