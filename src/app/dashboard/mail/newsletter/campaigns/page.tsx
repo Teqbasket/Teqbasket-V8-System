@@ -48,7 +48,9 @@ import {
   UserMinus,
   Frown,
   User,
-  Activity
+  Activity,
+  RotateCcw,
+  TriangleAlert
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -504,14 +506,14 @@ export default function CampaignHub() {
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        {(camp.status === 'DRAFTS' || camp.status === 'SCHEDULED') && (
+                        {(camp.status === 'DRAFTS' || camp.status === 'SCHEDULED' || (camp.metrics?.failed > 0)) && (
                           <Button 
                             onClick={() => handleOpenPreview(camp)} 
                             disabled={isProcessing === camp.id}
                             className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest shadow-xl bg-primary text-white"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            Preview & Launch
+                            {camp.metrics?.failed > 0 ? <RotateCcw className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            {camp.metrics?.failed > 0 ? 'Retry Mission' : 'Preview & Launch'}
                           </Button>
                         )}
                         <DropdownMenu>
@@ -551,16 +553,20 @@ export default function CampaignHub() {
                   <tbody className="divide-y divide-border/20">
                     {filteredCampaigns.map((camp: NewsletterCampaign) => {
                       const mailbox = mailboxes.find((m: any) => m.id === camp.mailboxId);
-                      const successRate = camp.metrics?.sent > 0 
-                        ? (((camp.metrics.sent - (camp.metrics.failed + camp.metrics.bounced)) / camp.metrics.sent) * 100).toFixed(1)
+                      const totalPotential = camp.metrics?.sent + (camp.metrics?.failed || 0);
+                      const successRate = totalPotential > 0 
+                        ? ((camp.metrics.sent / totalPotential) * 100).toFixed(1)
                         : 0;
 
                       return (
                         <tr key={camp.id} className="group hover:bg-secondary/5 transition-all">
                           <td className="p-6">
                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/20 text-green-500 group-hover:scale-110 transition-transform">
-                                  <CheckCircle2 className="w-5 h-5" />
+                                <div className={cn(
+                                  "w-10 h-10 rounded-xl flex items-center justify-center border transition-transform",
+                                  camp.metrics?.failed > 0 ? "bg-orange-500/10 border-orange-500/20 text-orange-500" : "bg-green-500/10 border-green-500/20 text-green-500"
+                                )}>
+                                  {camp.metrics?.failed > 0 ? <TriangleAlert className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
                                 </div>
                                 <div className="min-w-0">
                                   <p className="font-bold text-sm group-hover:text-primary transition-colors truncate max-w-[200px]">{camp.name || camp.subject}</p>
@@ -601,7 +607,7 @@ export default function CampaignHub() {
                                   <span>{successRate}%</span>
                                 </div>
                                 <div className="w-24 h-1 bg-secondary/20 rounded-full overflow-hidden">
-                                  <div className="h-full bg-green-500" style={{ width: `${successRate}%` }} />
+                                  <div className={cn("h-full", parseFloat(successRate.toString()) > 90 ? "bg-green-500" : "bg-orange-500")} style={{ width: `${successRate}%` }} />
                                 </div>
                                 <div className="flex gap-2 text-[7px] font-black uppercase mt-1">
                                   <span className="text-primary">{camp.metrics.opened} OPENS</span>
@@ -614,7 +620,11 @@ export default function CampaignHub() {
                                 <Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
                                   <BarChart3 className="w-3.5 h-3.5" /> Intelligence
                                 </Button>
-                                <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 border border-border/50"><ArrowUpRight className="w-4 h-4" /></Button>
+                                {camp.metrics?.failed > 0 && (
+                                  <Button variant="ghost" size="icon" onClick={() => handleOpenPreview(camp)} className="rounded-xl h-9 w-9 border border-orange-500/20 text-orange-500 hover:bg-orange-500/5">
+                                    <RotateCcw className="w-4 h-4" />
+                                  </Button>
+                                )}
                             </div>
                           </td>
                         </tr>
@@ -886,6 +896,14 @@ export default function CampaignHub() {
                               <p className="text-xs font-bold">{form.scheduledAt ? format(new Date(form.scheduledAt), 'PPPPp') : 'UNSET'}</p>
                            </div>
                          )}
+                         {(activeTab === 'completed' || (form.id && campaigns.find(c => c.id === form.id)?.metrics?.failed > 0)) && (
+                            <div className="p-5 bg-orange-500/5 rounded-2xl border border-orange-500/20">
+                               <p className="text-[8px] font-black uppercase text-orange-600 mb-1">Retry Intelligence</p>
+                               <p className="text-[10px] font-bold text-muted-foreground leading-tight">
+                                  This launch cycle will only target identity nodes that were not successfully stabilized in the previous dispatch.
+                               </p>
+                            </div>
+                         )}
                       </div>
                    </div>
 
@@ -965,8 +983,8 @@ export default function CampaignHub() {
                   <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50 space-y-2">
                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Delivery Precision</p>
                      <p className="text-4xl font-black tracking-tighter">
-                        {selectedAnalyticsCampaign.metrics.sent > 0 
-                          ? (( (selectedAnalyticsCampaign.metrics.sent - (selectedAnalyticsCampaign.metrics.failed + selectedAnalyticsCampaign.metrics.bounced)) / selectedAnalyticsCampaign.metrics.sent) * 100).toFixed(1)
+                        { (selectedAnalyticsCampaign.metrics.sent + (selectedAnalyticsCampaign.metrics.failed || 0)) > 0 
+                          ? ((selectedAnalyticsCampaign.metrics.sent / (selectedAnalyticsCampaign.metrics.sent + (selectedAnalyticsCampaign.metrics.failed || 0))) * 100).toFixed(1)
                           : 0}%
                      </p>
                   </div>
@@ -990,13 +1008,12 @@ export default function CampaignHub() {
 
                {/* Detailed Propagation Registry */}
                <div className="space-y-6">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                     <Database className="w-4 h-4" /> Technical Node Breakdown
-                  </h4>
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Database className="w-4 h-4" /> Technical Node Breakdown</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                      {[
-                        { label: 'SENT', value: selectedAnalyticsCampaign.metrics.sent, icon: Send },
-                        { label: 'FAILED / BOUNCED', value: (selectedAnalyticsCampaign.metrics.failed || 0) + (selectedAnalyticsCampaign.metrics.bounced || 0), icon: ShieldAlert, color: 'text-destructive' },
+                        { label: 'SENT (STABILIZED)', value: selectedAnalyticsCampaign.metrics.sent, icon: Send },
+                        { label: 'PERMANENT FAILURE', value: selectedAnalyticsCampaign.metrics.permanentFailures || 0, icon: ShieldAlert, color: 'text-destructive' },
+                        { label: 'TRANSIENT FAILURE', value: selectedAnalyticsCampaign.metrics.transientFailures || 0, icon: RotateCcw, color: 'text-orange-500' },
                         { label: 'OPENS', value: selectedAnalyticsCampaign.metrics.opened, icon: Eye },
                         { label: 'CLICKS', value: selectedAnalyticsCampaign.metrics.clicked, icon: MousePointer2 },
                         { label: 'UNSUBSCRIBED', value: selectedAnalyticsCampaign.metrics.unsubscribed || 0, icon: UserMinus, color: 'text-orange-500' },

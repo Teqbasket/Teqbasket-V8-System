@@ -832,6 +832,8 @@ export interface NewsletterCampaign extends BaseEntity {
     failed: number;
     unsubscribed: number;
     complaints: number;
+    permanentFailures: number;
+    transientFailures: number;
   };
 }
 
@@ -864,4 +866,5 @@ export interface NewsletterAutomationLog extends BaseEntity {
   email: string;
   lastSentAt: any;
   sendCount: number;
+  lastError?: string | null;
 }

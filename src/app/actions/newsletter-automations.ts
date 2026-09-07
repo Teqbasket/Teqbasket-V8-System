@@ -13,8 +13,8 @@ import { differenceInHours } from 'date-fns';
 import type { NewsletterAutomation, NewsletterAutomationTrigger, NewsletterAutomationLog } from '@/types/domain';
 
 /**
- * APN Newsletter Automation Kernel - FORENSICALLY HARDENED v1.0
- * Orchestrates event-driven dispatch missions with idempotency and cooldown meshes.
+ * APN Newsletter Automation Kernel - RESILIENCE HARDENED v1.1
+ * Orchestrates event-driven dispatch missions with detailed failure tracking and retry cooldowns.
  */
 
 export async function processNewsletterAutomation(
@@ -56,6 +56,12 @@ export async function processNewsletterAutomation(
       if (logDoc.exists) {
         const logData = logDoc.data() as NewsletterAutomationLog;
         
+        // Permanent Failure Check: Do not retry if the identity was clinically rejected
+        if (logData.lastError?.includes('Permanent') || logData.lastError?.includes('550')) {
+           console.log(`[AUTO] Skipping permanent failure node for ${cleanEmail} on rule ${rule.displayId}`);
+           continue;
+        }
+
         // Max Send Threshold
         if (rule.maxSendsPerContact > 0 && logData.sendCount >= rule.maxSendsPerContact) {
           console.log(`[AUTO] Send threshold reached for ${cleanEmail} on rule ${rule.displayId}`);
@@ -105,14 +111,15 @@ async function executeAutomationDispatch(rule: NewsletterAutomation, contact: an
     html: html
   });
 
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
   if (result.success) {
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    
-    // 5. Atomic Ledger Synchronization
+    // 5. Atomic Ledger Synchronization (Success)
     if (existingLog) {
       await logRef.update({
         lastSentAt: timestamp,
         sendCount: admin.firestore.FieldValue.increment(1),
+        lastError: null,
         updatedAt: timestamp
       });
     } else {
@@ -121,6 +128,7 @@ async function executeAutomationDispatch(rule: NewsletterAutomation, contact: an
         email: contact.email.toLowerCase(),
         lastSentAt: timestamp,
         sendCount: 1,
+        lastError: null,
         createdAt: timestamp,
         updatedAt: timestamp,
         isDeleted: false
@@ -135,6 +143,35 @@ async function executeAutomationDispatch(rule: NewsletterAutomation, contact: an
       resourceId: rule.id,
       status: 'success',
       metadata: { target: contact.email, trigger: rule.trigger }
+    });
+  } else {
+    // 6. Forensic Error Recording (Failure)
+    if (existingLog) {
+      await logRef.update({
+        lastError: result.error,
+        updatedAt: timestamp
+      });
+    } else {
+      await logRef.set({
+        automationId: rule.id,
+        email: contact.email.toLowerCase(),
+        lastSentAt: timestamp,
+        sendCount: 0,
+        lastError: result.error,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+    }
+
+    await logAuditEvent({
+      actorUid: 'system-automation',
+      actorEmail: 'campaign-officer',
+      action: 'NEWSLETTER_AUTO_DISPATCH_FAILED',
+      resource: 'newsletter_automations',
+      resourceId: rule.id,
+      status: 'failure',
+      metadata: { target: contact.email, error: result.error }
     });
   }
 }
