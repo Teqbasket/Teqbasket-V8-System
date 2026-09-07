@@ -102,7 +102,7 @@ const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
     .content h2 { color: #082A52; font-size: 22px; margin-top: 0; }
     .content p { color: #475569; font-size: 16px; line-height: 1.6; }
     .btn-container { margin: 40px 0; text-align: center; }
-    .btn { background-color: #0dafbe; color: #ffffff; padding: 166px 32px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; }
+    .btn { background-color: #0dafbe; color: #ffffff; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; }
     .footer { padding: 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; }
     .footer p { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
     @media only screen and (max-width: 600px) {
@@ -122,7 +122,7 @@ const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
       <p>This is a high-fidelity communication node from the APN Business OS mesh. We are currently synchronizing project intelligence for {{project_name}}.</p>
       
       <div class="btn-container">
-        <a href="https://apnwebworks.ca/dashboard" class="btn">Initialize Hub Access</a>
+        <a href="https://www.apnwebworks.ca/dashboard" class="btn">Initialize Hub Access</a>
       </div>
 
       <p>Our orchestrators are standing by for your next technical discovery cycle.</p>
@@ -180,7 +180,7 @@ export default function NewsletterTemplateHub() {
         name: 'New Newsletter Blueprint',
         subject: 'Corporate Intelligence: {{project_name}}',
         htmlContent: DEFAULT_HTML_BLUEPRINT,
-        textContent: 'Greetings {{name}},\n\nThis is a high-fidelity communication from the APN Business OS.\n\nInitialize Action Node: https://apnwebworks.ca/dashboard\n\nUnsubscribe: {{unsubscribe_url}}',
+        textContent: 'Greetings {{name}},\n\nThis is a high-fidelity communication from the APN Business OS.\n\nInitialize Action Node: https://www.apnwebworks.ca/dashboard\n\nUnsubscribe: {{unsubscribe_url}}',
         category: 'MARKETING',
         isActive: true
       });
@@ -189,7 +189,7 @@ export default function NewsletterTemplateHub() {
 
   const previewContext = useMemo(() => ({
     ...getSampleTemplateContext(),
-    unsubscribe_url: 'https://apnwebworks.ca/unsubscribe/node'
+    unsubscribe_url: 'https://www.apnwebworks.ca/unsubscribe/node'
   }), []);
 
   const renderedHtml = useMemo(() => 
@@ -339,7 +339,7 @@ export default function NewsletterTemplateHub() {
                     <p className={cn("text-[9px] font-black uppercase tracking-widest opacity-60", activeTemplateId === t.id ? "text-white" : "text-muted-foreground")}>{t.category}</p>
                   </div>
                </div>
-               <ChevronRight className={cn("w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all", activeTemplateId === t.id && "text-white opacity-100")} />
+               <ChevronRight className={cn("w-4 h-4 opacity-0 group-hover:opacity-100 transition-all", activeTemplateId === t.id && "opacity-100 text-white")} />
              </button>
            ))}
         </CardContent>

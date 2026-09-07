@@ -1,4 +1,3 @@
-
 /**
  * APN Technical Template Parser
  * Handles clinical variable injection into communication nodes.
@@ -45,6 +44,6 @@ export function getSampleTemplateContext(): TemplateVariables {
     invoice_id: 'APN-INV-2025-001088',
     amount: '$12,400.00',
     due_date: 'March 24, 2025',
-    secure_link: 'https://apn.com/secure/handshake/xyz'
+    secure_link: 'https://www.apnwebworks.ca/secure/handshake/xyz'
   };
 }

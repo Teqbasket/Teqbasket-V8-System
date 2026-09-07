@@ -407,7 +407,7 @@ export default function CampaignHub() {
     if (!activeTemplate) return '';
     return parseTemplate(activeTemplate.htmlContent, {
       ...getSampleTemplateContext(),
-      unsubscribe_url: 'https://apnwebworks.ca/unsubscribe/node'
+      unsubscribe_url: 'https://www.apnwebworks.ca/unsubscribe/node'
     });
   }, [activeTemplate]);
 
@@ -1106,4 +1106,3 @@ export default function CampaignHub() {
     </div>
   );
 }
-

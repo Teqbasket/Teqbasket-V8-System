@@ -130,7 +130,7 @@ export async function testNewsletterDispatch(adminUid: string, templateId: strin
     
     const fullContext = {
       ...context,
-      unsubscribe_url: 'https://apnwebworks.ca/unsubscribe/test-node'
+      unsubscribe_url: 'https://www.apnwebworks.ca/unsubscribe/test-node'
     };
 
     const finalHtml = parseTemplate(template.htmlContent, fullContext);
