@@ -53,6 +53,27 @@ export interface SocialMesh {
   twitter?: SocialLink;
 }
 
+/**
+ * PUBLIC PROFILE NODE (staff_members collection)
+ * Sanitized subset for global discovery and public pages.
+ */
+export interface StaffProfile extends BaseEntity {
+  uid: string;
+  name: string; // Public Display Name
+  designation: string; // Public Role
+  photoURL?: string;
+  bio: string; // Short Public Bio
+  category: 'leadership' | 'core-team' | 'advisory';
+  socialMesh: SocialMesh; // Only contains links where isVisible: true
+  isPublic: boolean;
+  status: 'active' | 'away' | 'offline';
+  displayOrder: number;
+}
+
+/**
+ * CORE IDENTITY NODE (users collection)
+ * Auth linkage and permission mesh.
+ */
 export interface UserProfile extends BaseEntity {
   uid: string;
   email: string;
@@ -61,9 +82,6 @@ export interface UserProfile extends BaseEntity {
   roles: ApnRole[];
   permissions: ApnPermission[];
   status: 'active' | 'away' | 'offline' | 'suspended' | 'pending_approval' | 'pending_onboarding';
-  designation?: string;
-  phone?: string;
-  phoneVerified?: boolean;
   mfaEnabled?: boolean;
   identityVerified?: boolean;
   notificationPreferences: NotificationPreferences;
@@ -106,7 +124,7 @@ export interface Client extends BaseEntity {
 }
 
 // =========================================================================
-// HUMAN RESOURCES MESH
+// HUMAN RESOURCES MESH (PRIVATE)
 // =========================================================================
 
 export type OnboardingStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
@@ -122,33 +140,32 @@ export interface CompensationData {
   bankDetails?: string; // Encrypted node
 }
 
+/**
+ * PRIVATE MASTER PROFILE (hr_employees collection)
+ * Authoritative master containing PII and internal data.
+ */
 export interface HREmployeeProfile extends BaseEntity {
   linkedUserId: string;
   employeeId: string;
   firstName: string;
   lastName: string;
-  name: string; // Full Name
-  displayName: string;
+  name: string; // Full Legal Name
   photoURL?: string;
-  officialEmail: string;
-  phone?: string;
+  officialEmail: string; // Private contact
+  phone?: string; // Private contact
   department: string;
-  role: string; // Job Title
-  rank?: string; // Grade or Rank
+  role: string; // Internal Job Title
+  rank?: string;
   employmentType: EmploymentType;
-  startDate: any; // Join Date
-  probationEndDate?: any;
-  managerId?: string; // Reporting To
+  startDate: any;
+  managerId?: string;
   contractStatus: ContractStatus;
   isActive: boolean;
-  leavePolicyId: string;
-  workingHoursPerWeek: number;
   onboardingStatus: OnboardingStatus;
   skills: string[];
-  bio: string;
-  hrDocuments: { title: string; url: string; uploadedAt: any }[];
-  compensation: CompensationData;
-  socialMesh?: SocialMesh;
+  bio: string; // Full professional bio
+  compensation: CompensationData; // STRICKLY PRIVATE
+  socialMesh?: SocialMesh; // Master list with visibility flags
   leaveBalances: {
     ANNUAL: number;
     SICK: number;

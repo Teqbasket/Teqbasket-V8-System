@@ -7,11 +7,15 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
-import type { HREmployeeProfile, SocialMesh } from '@/types/domain';
+import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain';
 
 /**
- * APN HR Orchestration Kernel
- * Orchestrates clinical stabilization of human capital records.
+ * APN HR Orchestration Kernel - PRIVACY HARDENED v15.0
+ * 
+ * Orchestrates clinical synchronization across three database layers:
+ * 1. hr_employees: Authoritative Private Ledger (Master).
+ * 2. staff_members: Sanitized Public Profile (Subset).
+ * 3. users: Identity & Permission Mesh.
  */
 
 export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
@@ -19,22 +23,17 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
     if (!uid) return { success: false, error: 'ID is required to save HR info.' };
     
     const hrRef = adminDb.collection('hr_employees').doc(uid);
-    
-    // Check for existing profile only to avoid overwriting completed status
     const existing = await hrRef.get();
     const existingData = existing.data();
     
     if (existing.exists && existingData?.onboardingStatus === 'COMPLETED') {
-      return { success: true, message: 'HR Profile already saved.' };
+      return { success: true, message: 'HR Profile already stabilized.' };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
-    
-    // Maintain the employeeId if it was already generated in a previous node
     const employeeId = existingData?.employeeId || generateAPNId('EMP', serial);
 
-    // Split name into first/last for the master registry
     const nameParts = (userData.name || userData.displayName || 'Unnamed User').split(' ');
     const firstName = nameParts[0] || 'Unnamed';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'User';
@@ -47,7 +46,6 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       firstName,
       lastName,
       name: userData.name || userData.displayName || 'Unnamed User',
-      displayName: userData.displayName || userData.name || 'Unnamed User',
       officialEmail: userData.email,
       department: userData.department || 'GENERAL_OPS',
       role: userData.designation || 'AGENT',
@@ -56,8 +54,6 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       startDate: timestamp,
       contractStatus: 'ACTIVE',
       isActive: true,
-      leavePolicyId: 'STANDARD_V1',
-      workingHoursPerWeek: 40,
       onboardingStatus: 'IN_PROGRESS',
       skills: userData.skills || [],
       bio: userData.bio || '',
@@ -68,25 +64,17 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
         bonuses: [],
         equityNodes: []
       },
-      leaveBalances: {
-        ANNUAL: 20,
-        SICK: 10,
-        PERSONAL: 5
-      },
+      leaveBalances: { ANNUAL: 20, SICK: 10, PERSONAL: 5 },
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false
     };
 
-    /**
-     * ATOMIC STABILIZATION: Using set with merge prevents errors 
-     * when initializing a new HR node.
-     */
     await hrRef.set(payload, { merge: true });
 
     await logAuditEvent({
       actorUid: 'system-hr',
-      actorEmail: 'hr-kernel@apn.com',
+      actorEmail: 'hr-kernel@apnwebworks.ca',
       action: 'HR_PROFILE_INITIALIZED',
       resource: 'hr_employees',
       resourceId: uid,
@@ -96,110 +84,100 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     return { success: true, id: uid };
   } catch (error: any) {
-    console.error('[HR KERNEL] Save Failure:', error.message);
-    return { success: false, error: `Database Error: ${error.message}` };
+    console.error('[HR KERNEL] Initiation Failure:', error.message);
+    return { success: false, error: error.message };
   }
 }
 
 /**
- * Updates clinical HR parameters.
- * MASTER SYNC NODE: Updates HR, Staff, and User collections atomically.
- * Synchronizes new Social Mesh with visibility logic.
+ * MASTER SYNCHRONIZATION NODE
+ * Updates HR, Staff, and User collections atomically.
+ * ENFORCEMENT: Strictly isolates private contact/capital data from the staff_members collection.
  */
 export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('You must be signed in.');
+    if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('You do not have permission to edit team members.');
+    if (!isAuthorized) throw new Error('Unauthorized Access: Registry Modification Restricted.');
 
     const batch = adminDb.batch();
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // 1. Resolve current state for name synchronization
+    // 1. Resolve Authoritative Master Record
     const current = await adminDb.collection('hr_employees').doc(targetUid).get();
-    const existingData = current.data() as HREmployeeProfile;
-    
+    if (!current.exists) throw new Error('Registry Anomaly: Target node not found.');
+    const masterData = current.data() as HREmployeeProfile;
+
+    // --- LOGIC: Name Synthesis ---
     if (data.firstName || data.lastName) {
-      data.name = `${data.firstName || existingData.firstName} ${data.lastName || existingData.lastName}`.trim();
+      data.name = `${data.firstName || masterData.firstName} ${data.lastName || masterData.lastName}`.trim();
     }
 
-    // --- COMPENSATION GUARD ---
-    // Clinically scrub compensation data if actor lacks FINANCE_READ rights
+    // --- LOGIC: Private Data Scrubbing ---
+    // Ensure compensation remains isolated in the HR ledger
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
-    if (data.compensation && !hasFinancePerm) {
+    if (data.compensation && !hasPermission(actorUid, APN_PERMISSIONS.FINANCE_READ)) {
       delete data.compensation;
     }
 
-    const updatePayload = {
+    // A. Update Private Master (hr_employees)
+    batch.set(adminDb.collection('hr_employees').doc(targetUid), {
       ...data,
       updatedAt: timestamp
+    }, { merge: true });
+
+    // B. Synchronize Public Operational Node (staff_members)
+    // ONLY allowed public attributes are projected here.
+    const publicUpdate: Partial<StaffProfile> = {
+      updatedAt: timestamp as any
     };
 
-    // A. Update HR Profile
-    batch.set(adminDb.collection('hr_employees').doc(targetUid), updatePayload, { merge: true });
+    if (data.name) publicUpdate.name = data.name;
+    if (data.role) publicUpdate.designation = data.role;
+    if (data.photoURL !== undefined) publicUpdate.photoURL = data.photoURL;
+    if (data.bio !== undefined) publicUpdate.bio = data.bio;
+    if (data.isActive !== undefined) publicUpdate.status = data.isActive ? 'active' : 'offline';
 
-    // B. MASTER SYNC: Propagate name, photo, and job title to other registries
-    const meshUpdate: any = { updatedAt: timestamp };
-    if (data.photoURL !== undefined) meshUpdate.photoURL = data.photoURL;
-    if (data.name) {
-      meshUpdate.name = data.name;
-      meshUpdate.displayName = data.name;
-    }
-    if (data.role) {
-      meshUpdate.designation = data.role;
-    }
-    if (data.bio !== undefined) {
-      meshUpdate.bio = data.bio;
-    }
-
-    // --- SOCIAL SYNC NODE ---
-    // If socialMesh is updated, we propagate only visible links to staff_members
+    // --- SOCIAL MESH PRIVACY FILTER ---
+    // We only project social links to the public registry if isVisible is TRUE
     if (data.socialMesh) {
-      const publicSocialMesh: any = {};
+      const publicSocialMesh: SocialMesh = {};
       Object.entries(data.socialMesh).forEach(([key, link]: [string, any]) => {
-        if (link.isVisible) {
-          publicSocialMesh[key] = link;
+        if (link?.isVisible && link?.url) {
+          publicSocialMesh[key as keyof SocialMesh] = link;
         }
       });
-      meshUpdate.socialMesh = publicSocialMesh;
+      publicUpdate.socialMesh = publicSocialMesh;
     }
 
-    if (Object.keys(meshUpdate).length > 1) {
-      // Identity Mesh
-      batch.set(adminDb.collection('users').doc(targetUid), {
-        displayName: meshUpdate.displayName || existingData.name,
-        photoURL: meshUpdate.photoURL !== undefined ? meshUpdate.photoURL : (existingData.photoURL || ''),
-        updatedAt: timestamp
-      }, { merge: true });
-
-      // Staff Registry (Public Info)
-      batch.set(adminDb.collection('staff_members').doc(targetUid), {
-        name: meshUpdate.name || existingData.name,
-        photoURL: meshUpdate.photoURL !== undefined ? meshUpdate.photoURL : (existingData.photoURL || ''),
-        designation: meshUpdate.designation || existingData.role,
-        bio: meshUpdate.bio !== undefined ? meshUpdate.bio : (existingData.bio || ''),
-        socialMesh: meshUpdate.socialMesh || existingData.socialMesh || {},
-        updatedAt: timestamp
-      }, { merge: true });
+    if (Object.keys(publicUpdate).length > 1) {
+      batch.set(adminDb.collection('staff_members').doc(targetUid), publicUpdate, { merge: true });
     }
+
+    // C. Synchronize Core Identity Node (users)
+    const userUpdate: any = { updatedAt: timestamp };
+    if (data.name) userUpdate.displayName = data.name;
+    if (data.photoURL !== undefined) userUpdate.photoURL = data.photoURL;
+
+    batch.set(adminDb.collection('users').doc(targetUid), userUpdate, { merge: true });
 
     await batch.commit();
 
     await logAuditEvent({
       actorUid: actorUid,
       actorEmail: 'hr-admin',
-      action: 'TEAM_PROFILE_UPDATE',
+      action: 'MASTER_PROFILE_SYNC',
       resource: 'hr_employees',
       resourceId: targetUid,
       status: 'success',
-      metadata: { updatedFields: Object.keys(data) }
+      metadata: { fields: Object.keys(data) }
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[HR KERNEL] Update Failure:', error.message);
+    console.error('[HR KERNEL] Sync Failure:', error.message);
     return { success: false, error: error.message };
   }
 }

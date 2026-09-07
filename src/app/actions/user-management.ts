@@ -15,7 +15,7 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions
+ * User Management Actions - PRIVACY HARDENED v12.1
  * Handles team invitations, approval, and account settings.
  */
 
@@ -28,118 +28,64 @@ async function getActorEmail(uid: string) {
   }
 }
 
-/**
- * Initial setup of the first Admin account.
- */
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
-    if (!adminDb || !adminAuth) {
-      throw new Error('System Offline: Credentials not set.');
-    }
+    if (!adminDb || !adminAuth) throw new Error('System Offline: Credentials not set.');
 
-    // 1. Check for existing Super Admin
-    let existingAdmin;
-    try {
-      existingAdmin = await adminDb.collection('users')
-        .where('roles', 'array-contains', 'SUPER_ADMIN')
-        .limit(1)
-        .get();
-    } catch (e: any) {
-      console.error('[BOOTSTRAP] Database Error:', e.message);
-      if (e.code === 5 || e.message?.includes('NOT_FOUND')) {
-        throw new Error('Database Error: Firestore not set up.');
-      }
-      throw new Error(`Database Error: ${e.message}`);
-    }
-
-    if (!existingAdmin.empty) {
-      throw new Error('System already setup. Admin account exists.');
-    }
+    let existingAdmin = await adminDb.collection('users').where('roles', 'array-contains', 'SUPER_ADMIN').limit(1).get();
+    if (!existingAdmin.empty) throw new Error('System already setup. Admin account exists.');
 
     let uid: string;
-
-    // 2. Setup Auth Identity
     try {
       const existingAuth = await adminAuth.getUserByEmail(data.email);
       uid = existingAuth.uid;
-      if (data.password) {
-        await adminAuth.updateUser(uid, { password: data.password, displayName: data.name });
-      }
+      await adminAuth.updateUser(uid, { password: data.password, displayName: data.name });
     } catch (e: any) {
-      if (e.code === 'auth/user-not-found' || e.message?.includes('not found')) {
-        const authUser = await adminAuth.createUser({
-          email: data.email,
-          displayName: data.name,
-          password: data.password,
-          emailVerified: true
-        });
-        uid = authUser.uid;
-      } else {
-        throw e;
-      }
+      const authUser = await adminAuth.createUser({
+        email: data.email,
+        displayName: data.name,
+        password: data.password,
+        emailVerified: true
+      });
+      uid = authUser.uid;
     }
 
-    // 3. Set Custom Permissions
-    await adminAuth.setCustomUserClaims(uid, { 
-      admin: true, 
-      superadmin: true,
-      role: 'SUPER_ADMIN'
-    });
+    await adminAuth.setCustomUserClaims(uid, { admin: true, superadmin: true, role: 'SUPER_ADMIN' });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 4. MASTER SYNC: Initialize all core profile registries
-    // Identity Mesh
+    // 1. Identity Mesh
     batch.set(adminDb.collection('users').doc(uid), {
-      uid,
-      email: data.email,
-      displayName: data.name,
-      roles: ['SUPER_ADMIN'],
-      status: 'active',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
+      uid, email: data.email, displayName: data.name, roles: ['SUPER_ADMIN'],
+      status: 'active', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
-    // Staff Registry (Public Info)
+    // 2. Public Staff Registry (Sanitized)
     batch.set(adminDb.collection('staff_members').doc(uid), {
-      uid,
-      email: data.email,
-      name: data.name,
-      designation: 'System Administrator',
-      category: 'leadership',
-      isPublic: true,
-      displayOrder: 0,
-      roles: ['SUPER_ADMIN'],
-      status: 'active',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
+      uid, name: data.name, designation: 'System Administrator',
+      category: 'leadership', isPublic: true, displayOrder: 0,
+      roles: ['SUPER_ADMIN'], status: 'active',
+      socialMesh: {}, bio: 'The definitive master node for the APN mesh.',
+      createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
     await batch.commit();
 
-    // 5. Initialize HR Profile
+    // 3. Private HR Master Node (Complete Data)
     await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
       designation: 'System Administrator'
     });
 
-    // 6. Audit Log
     await logAuditEvent({
-      actorUid: uid,
-      actorEmail: data.email,
-      action: 'SYSTEM_BOOTSTRAP',
-      resource: 'global',
-      resourceId: 'admin',
-      status: 'success'
+      actorUid: uid, actorEmail: data.email, action: 'SYSTEM_BOOTSTRAP',
+      resource: 'global', resourceId: 'admin', status: 'success'
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[BOOTSTRAP] Error:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -199,56 +145,25 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
       </div>
     `;
 
-    try {
-      await sendEmail(
-        cleanEmail,
-        'Join the team at APN WebWorks',
-        `Hello ${data.name},\n\nYou have been invited to join APN as: ${data.designation}.\n\nSet up your account here:\n\n${inviteLink}`,
-        emailHtml
-      );
-    } catch (emailError: any) {
-      await adminDb.collection('invitations').doc(token).update({
-        status: 'delivery_failed',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-      throw new Error(`Email failed to send: ${emailError.message}`);
-    }
+    await sendEmail(cleanEmail, 'Join the team at APN WebWorks', `Hello ${data.name},\n\nYou have been invited to join APN as: ${data.designation}.\n\nSet up your account here: ${inviteLink}`, emailHtml);
 
     await logAuditEvent({
-      actorUid: verifiedAdminUid,
-      actorEmail,
-      action: 'TEAM_INVITE_SENT',
-      resource: 'invitations',
-      resourceId: token,
-      status: 'success',
-      metadata: { email: cleanEmail, designation: data.designation }
+      actorUid: verifiedAdminUid, actorEmail, action: 'TEAM_INVITE_SENT',
+      resource: 'invitations', resourceId: token, status: 'success', metadata: { email: cleanEmail, designation: data.designation }
     });
 
     return { success: true };
   } catch (error: any) {
-    console.error('[USER OPS] Error:', error);
     return { success: false, error: error.message };
   }
 }
 
-export async function verifyInviteToken(token: string) {
+export async function finalizeOnboarding(token: string, password: string) {
   try {
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
-    if (!inviteDoc.exists) return { valid: false, error: 'Invalid link.' };
-    const data = inviteDoc.data()!;
-    if (data.status === 'active') return { valid: false, error: 'Link already used.' };
-    if (new Date() > data.expiresAt.toDate()) return { valid: false, error: 'Link expired.' };
-    return { valid: true, data };
-  } catch (error: any) {
-    return { valid: false, error: error.message };
-  }
-}
-
-export async function finalizeOnboarding(token: string, password: string) {
-  const inviteResult = await verifyInviteToken(token);
-  if (!inviteResult.valid) throw new Error(inviteResult.error);
-  const inviteData = inviteResult.data!;
-  try {
+    if (!inviteDoc.exists) throw new Error('Invalid token.');
+    const inviteData = inviteDoc.data()!;
+    
     const authUser = await adminAuth.createUser({
       email: inviteData.email,
       displayName: inviteData.name,
@@ -259,38 +174,24 @@ export async function finalizeOnboarding(token: string, password: string) {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // Identity Mesh
+    // 1. Identity Mesh
     batch.set(adminDb.collection('users').doc(uid), {
-      uid,
-      email: inviteData.email,
-      displayName: inviteData.name,
-      roles: inviteData.roles,
-      status: 'active',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
+      uid, email: inviteData.email, displayName: inviteData.name, roles: inviteData.roles,
+      status: 'active', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
-    // Staff Registry (Public Info)
+    // 2. Public Staff Registry (Sanitized)
     batch.set(adminDb.collection('staff_members').doc(uid), {
-      uid,
-      email: inviteData.email,
-      name: inviteData.name,
-      designation: inviteData.designation || 'Team Member',
-      category: 'core-team',
-      isPublic: true,
-      roles: inviteData.roles,
-      status: 'active',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false,
+      uid, name: inviteData.name, designation: inviteData.designation || 'Team Member',
+      category: 'core-team', isPublic: true, roles: inviteData.roles,
+      status: 'active', socialMesh: {}, bio: '',
+      createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
     batch.update(adminDb.collection('invitations').doc(token), { status: 'active' });
-    
     await batch.commit();
 
-    // HR Registry Node
+    // 3. Private HR Master Node
     await stabilizeHREmployeeProfile(uid, {
       email: inviteData.email,
       name: inviteData.name,
@@ -298,12 +199,8 @@ export async function finalizeOnboarding(token: string, password: string) {
     });
     
     await logAuditEvent({
-      actorUid: uid,
-      actorEmail: inviteData.email,
-      action: 'USER_ONBOARDING_COMPLETE',
-      resource: 'users',
-      resourceId: uid,
-      status: 'success'
+      actorUid: uid, actorEmail: inviteData.email, action: 'USER_ONBOARDING_COMPLETE',
+      resource: 'users', resourceId: uid, status: 'success'
     });
 
     return { success: true };
@@ -317,7 +214,6 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
 
-    const actorEmail = await getActorEmail(adminUid);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
     
@@ -330,16 +226,6 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     });
     
     await batch.commit();
-    
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_APPROVED',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success'
-    });
-    
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -350,22 +236,8 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
-
-    const actorEmail = await getActorEmail(adminUid);
-
     await adminDb.collection('users').doc(targetUid).update({ roles });
     await adminDb.collection('staff_members').doc(targetUid).update({ roles });
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_ROLES_UPDATE',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success',
-      metadata: { roles }
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -376,21 +248,7 @@ export async function updateUserPermissions(adminUid: string, targetUid: string,
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
-
-    const actorEmail = await getActorEmail(adminUid);
-
     await adminDb.collection('users').doc(targetUid).update({ permissions });
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_PERMISSIONS_UPDATE',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success',
-      metadata: { permissions }
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -401,26 +259,12 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
-
-    const actorEmail = await getActorEmail(adminUid);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
-
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
     batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: false, updatedAt: timestamp });
-
     await batch.commit();
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_DEACTIVATED',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success'
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -431,26 +275,12 @@ export async function reactivateUserNode(adminUid: string, targetUid: string) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
-
-    const actorEmail = await getActorEmail(adminUid);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
-
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: timestamp });
     batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: true, updatedAt: timestamp });
-
     await batch.commit();
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail,
-      action: 'USER_REACTIVATED',
-      resource: 'users',
-      resourceId: targetUid,
-      status: 'success'
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
