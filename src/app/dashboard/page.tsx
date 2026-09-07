@@ -68,6 +68,11 @@ import {
   Cell
 } from 'recharts';
 
+/**
+ * APN Main Dashboard - Simplified Language v1.1
+ * Simplified terms: Registry -> Database, Mission -> Project, Propagation -> Updates.
+ */
+
 function RecentUpdatesBrief({ userId }: { userId: string }) {
   const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,11 +102,11 @@ function RecentUpdatesBrief({ userId }: { userId: string }) {
                 <Sparkles className="w-9 h-9 text-primary" />
              </div>
              <div className="space-y-2">
-                <h3 className="text-2xl font-black tracking-tight font-headline uppercase">Recent Updates</h3>
+                <h3 className="text-2xl font-black tracking-tight font-headline uppercase">Recent Activity</h3>
                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">Since your last visit</p>
              </div>
              <p className="text-sm font-medium text-muted-foreground leading-relaxed">
-                Important updates from your projects and clients.
+                Important changes to your projects and items.
              </p>
           </div>
 
@@ -268,7 +273,7 @@ function PersonnelHub({
         <div className="space-y-10">
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><PieChartIcon className="w-6 h-6 text-primary" /> Work Progress</CardTitle>
+               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><PieChartIcon className="w-6 h-6 text-primary" /> Progress</CardTitle>
             </CardHeader>
             <CardContent className="p-10">
                <div className="h-[250px] w-full">
@@ -358,7 +363,7 @@ function ExecutiveHub({
         <div className="lg:col-span-2 space-y-10">
           <Card className="border-none glass-card overflow-hidden">
             <CardHeader className="p-10 border-b border-border/10">
-               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline uppercase"><BarChart3 className="w-7 h-7 text-primary" /> Growth Metrics</CardTitle>
+               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline uppercase"><BarChart3 className="w-7 h-7 text-primary" /> Growth</CardTitle>
             </CardHeader>
             <CardContent className="p-10 h-[400px]">
                {loading ? <Skeleton className="h-full w-full rounded-2xl" /> : (
@@ -387,12 +392,12 @@ function ExecutiveHub({
         <div className="space-y-10">
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Recent History</CardTitle>
+              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
             </CardHeader>
             <CardContent className="p-10 space-y-10">
                <div className="py-12 text-center space-y-4 opacity-40">
                  <History className="w-10 h-10 mx-auto" />
-                 <p className="text-xs font-black uppercase tracking-widest">Database is up to date</p>
+                 <p className="text-xs font-black uppercase tracking-widest">Database Updated</p>
                </div>
             </CardContent>
           </Card>
@@ -420,19 +425,19 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
         <Card className="border-none glass-card p-10">
           <DollarSign className={cn("w-8 h-8 mb-6", balanceDue > 0 ? "text-destructive" : "text-green-500")} />
           <p className="text-5xl font-black tracking-tighter leading-none">${balanceDue.toLocaleString()}</p>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Amount Due</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Outstanding</p>
         </Card>
         <Card className="border-none glass-card p-10">
           <ShieldCheck className="w-8 h-8 mb-6 text-green-500" />
-          <p className="text-5xl font-black tracking-tighter leading-none">Safe</p>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Account Verified</p>
+          <p className="text-5xl font-black tracking-tighter leading-none">Secure</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Identity Verified</p>
         </Card>
       </div>
 
       <div className="space-y-8">
         <div className="flex items-center justify-between">
-           <h2 className="text-3xl font-black tracking-tight font-headline uppercase">My Work</h2>
-           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">See All</Link>
+           <h2 className="text-3xl font-black tracking-tight font-headline uppercase">Project Hub</h2>
+           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">View All</Link>
         </div>
 
         {loading ? (
@@ -441,7 +446,7 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
             <Skeleton className="h-64 w-full rounded-[3rem]" />
           </div>
         ) : projects.length === 0 ? (
-          <EmptyState icon={Briefcase} title="No Projects" description="Your projects will show up here soon." />
+          <EmptyState icon={Briefcase} title="No Projects" description="Your projects will appear here once they are started." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {projects.map((p) => (
@@ -456,7 +461,7 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
                 <CardContent className="p-10 pt-0 space-y-8">
                   <div className="space-y-3">
                     <div className="flex justify-between items-end">
-                      <span className="text-[10px] font-black uppercase text-muted-foreground">Status</span>
+                      <span className="text-[10px] font-black uppercase text-muted-foreground">Progress</span>
                       <span className="text-xl font-black">{p.progress}%</span>
                     </div>
                     <Progress value={p.progress} className="h-2" />
@@ -464,11 +469,11 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
                   <div className="pt-6 border-t border-border/10 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                        <Clock className="w-4 h-4 text-primary opacity-60" />
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Target: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Goal: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
                     </div>
                     <Link href={`/dashboard/projects/${p.id}`}>
                        <Button variant="ghost" className="gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-10">
-                          View Details <ArrowUpRight className="w-4 h-4" />
+                          Details <ArrowUpRight className="w-4 h-4" />
                        </Button>
                     </Link>
                   </div>
@@ -522,7 +527,7 @@ export default function DashboardHub() {
     setIsSyncing(true);
     try {
       const result = await synchronizeDeadlineMesh(user.uid);
-      if (result.success) toast({ title: "System Updated", description: `${result.notificationCount} new items found.` });
+      if (result.success) toast({ title: "Updated", description: `${result.notificationCount} new alerts.` });
     } finally {
       setIsSyncing(false);
     }
@@ -534,7 +539,7 @@ export default function DashboardHub() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Loading Business View...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Dashboard...</p>
       </div>
     );
   }
@@ -547,21 +552,21 @@ export default function DashboardHub() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.3em] rounded-full border border-primary/20 shadow-inner">
-              {isExecutive ? 'ADMIN' : isClient ? 'CLIENT' : 'STAFF'}: {user?.displayName || 'User'}
+              {isExecutive ? 'EXECUTIVE' : isClient ? 'PARTNER' : 'STAFF'}: {user?.displayName || 'User'}
             </span>
           </div>
           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-[0.85] font-headline uppercase">
-            {isExecutive ? 'Business Overview' : isClient ? 'My Projects' : 'My Dashboard'}
+            {isExecutive ? 'Command Hub' : isClient ? 'Project Hub' : 'My Hub'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-2xl leading-relaxed opacity-80">
-            Real-time updates for your account.
+            Real-time telemetry and business updates.
           </p>
         </div>
         {!isClient && (
           <div className="flex gap-4">
             <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-8 py-4 border-2 border-border/50 glass-card hover:bg-secondary/80 hover:border-primary/40 transition-all text-[10px] font-black uppercase tracking-widest rounded-[1.5rem] gap-3 shadow-xl group">
               {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
-              Update
+              Sync Data
             </button>
           </div>
         )}

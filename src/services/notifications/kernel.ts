@@ -12,10 +12,8 @@ import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 
 /**
- * APN Business OS - Event-Driven Alert Kernel
- * 
- * Orchestrates clinical propagation of system alerts across multiple channels.
- * Respects global quiet hours and administrative escalation policies.
+ * APN Alert Kernel - Simplified Language v1.1
+ * Orchestrates delivery of system alerts and messages.
  */
 
 export interface NotificationPayload extends Record<string, any> {
@@ -30,14 +28,14 @@ export async function dispatchNotification(
   payload: NotificationPayload
 ) {
   try {
-    // 1. Unified Dispatch Rate Limiting
+    // 1. Rate Limiting Check
     const kernelLimit = await checkRateLimit('notification_kernel', 100, 3600, recipientUid);
     if (!kernelLimit.allowed) {
-      console.warn(`[ALERT KERNEL] Throttling active for user ${recipientUid}.`);
+      console.warn(`[ALERTS] Throttling active for user ${recipientUid}.`);
       return;
     }
 
-    // 2. Resolve User Profile & Preferences
+    // 2. Resolve User Profile
     const userDoc = await adminDb.collection('users').doc(recipientUid).get();
     if (!userDoc.exists) return;
 
@@ -46,12 +44,11 @@ export async function dispatchNotification(
     const roles = (profile.roles || []) as string[];
     const isClient = roles.includes('CLIENT');
 
-    // 3. Resolve Global System Configuration
+    // 3. Resolve System Settings
     const globalConfigSnap = await adminDb.collection('managed_content').doc('notification-configuration').get();
     const globalConfig = globalConfigSnap.exists ? globalConfigSnap.data() : { quietHoursEnabled: false };
 
-    // 4. Quiet Hours Protocol
-    // Non-critical alerts are suppressed if quiet hours are enabled.
+    // 4. Quiet Hours Check
     if (globalConfig?.quietHoursEnabled && payload.severity !== 'critical') {
       const now = new Date();
       const currentTime = format(now, 'HH:mm');
@@ -62,12 +59,12 @@ export async function dispatchNotification(
         : (currentTime >= quietHoursStart || currentTime <= quietHoursEnd);
 
       if (isQuiet) {
-        console.log(`[ALERT KERNEL] Quiet hours active. Suppressing non-critical dispatch for ${recipientUid}.`);
+        console.log(`[ALERTS] Quiet hours active. Skipping alert for ${recipientUid}.`);
         return;
       }
     }
 
-    // 5. Synthesize Secure Deep-Link
+    // 5. Create Secure Link
     if (!payload.secure_link && payload.resource && payload.resourceId) {
       let portalType: PortalType = 'ROOT';
       if (isClient) {
@@ -108,7 +105,7 @@ export async function dispatchNotification(
       payload.secure_link = getAbsolutePortalUrl(portalType, path);
     }
 
-    // 6. Resolve Narrative Template
+    // 6. Resolve Message Template
     let title = '';
     let message = '';
 
@@ -128,7 +125,7 @@ export async function dispatchNotification(
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const dispatchMesh: Promise<any>[] = [];
 
-    // A. System App Alert
+    // 7. Send Notifications
     if (prefs.inApp) {
       dispatchMesh.push(adminDb.collection('notifications').add({
         type: event,
@@ -146,23 +143,21 @@ export async function dispatchNotification(
       }));
     }
 
-    // B. Email Dispatch
     if (prefs.email && profile.email) {
       const emailLimit = await checkRateLimit('email_dispatch', 20, 3600, recipientUid);
       if (emailLimit.allowed) {
         const emailBody = payload.secure_link 
-          ? `${message}\n\nSecure Access: ${payload.secure_link}`
+          ? `${message}\n\nLink: ${payload.secure_link}`
           : message;
 
         dispatchMesh.push(sendEmail(
           profile.email, 
           `${globalConfig?.emailSenderName || 'APN OS'}: ${title}`, 
           emailBody
-        ).catch(e => console.warn(`[ALERT KERNEL] Email failed for ${profile.email}`, e.message)));
+        ).catch(e => console.warn(`[ALERTS] Email failed for ${profile.email}`, e.message)));
       }
     }
 
-    // C. Mobile Text (SMS)
     if (prefs.sms && profile.phone && globalConfig?.smsEnabled) {
       const smsLimit = await checkRateLimit('sms_dispatch', 10, 3600, recipientUid);
       if (smsLimit.allowed) {
@@ -173,13 +168,13 @@ export async function dispatchNotification(
         dispatchMesh.push(dispatchSms(recipientUid, smsEvent, {
           ...payload,
           title
-        }).catch(e => console.warn(`[ALERT KERNEL] SMS failed for ${recipientUid}`, e.message)));
+        }).catch(e => console.warn(`[ALERTS] SMS failed for ${recipientUid}`, e.message)));
       }
     }
 
     await Promise.all(dispatchMesh);
 
   } catch (error: any) {
-    console.error('[ALERT KERNEL] Critical Propagation Failure:', error.message);
+    console.error('[ALERTS] Critical Error:', error.message);
   }
 }
