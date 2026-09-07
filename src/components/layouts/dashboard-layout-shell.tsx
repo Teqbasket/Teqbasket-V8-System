@@ -85,9 +85,8 @@ import { where, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
 
 /**
- * APN Dashboard Root Shell - RECALIBRATED SIDEBAR v8.7
- * 
- * Orchestrates technical discovery interfaces for verified identity nodes.
+ * APN Dashboard Shell
+ * Simplified labels for better usability.
  */
 
 interface NavItem {
@@ -118,7 +117,6 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const { user, logout } = useUser();
   const { preferences, updatePreferences } = useAudio();
 
-  // --- NOTIFICATION MESH SYNC ---
   const { data: notifications } = useQueryMesh<any>('notifications', [
     where('recipientUid', '==', user?.uid || ''),
     where('status', '==', 'unread'),
@@ -127,20 +125,19 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
   const isClient = profile?.roles?.includes('CLIENT');
 
-  // --- REGISTRY DEFINITION ---
   const navGroups: NavGroup[] = [
     {
-      label: "Operations",
+      label: "Main Menu",
       items: [
-        { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard', permission: null },
-        { icon: ClipboardList, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: LayoutDashboard, label: 'Home', href: '/dashboard', permission: null },
+        { icon: ClipboardList, label: 'Get Started', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: MessageSquare, label: 'Messages', href: '/dashboard/chat', permission: null },
         { icon: Users, label: 'Clients & Leads', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Briefcase, label: 'Projects', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Clock, label: 'Timesheets', href: '/dashboard/timesheets', permission: null },
         { icon: Bell, label: 'Reminders', href: '/dashboard/reminders', permission: null },
         { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: UserCheck, label: 'Team', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: UserCheck, label: 'Team Members', href: '/dashboard/settings', permission: APN_PERMISSIONS.USERS_READ },
         { icon: Wallet, label: isClient ? 'Billing' : 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
         { icon: Paperclip, label: 'Documents', href: '/dashboard/documents', permission: APN_PERMISSIONS.DOCUMENTS_READ },
         { icon: FileSignature, label: 'Agreements', href: '/dashboard/agreements', permission: APN_PERMISSIONS.AGREEMENTS_CREATE },
@@ -148,42 +145,42 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "CMS Architect",
+      label: "Content Manager",
       items: [
         { 
           icon: Code, 
-          label: 'Content Management', 
+          label: 'Edit Content', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Hero Configuration', href: '/dashboard/cms?cat=HERO', icon: Rocket },
+            { label: 'Hero Image', href: '/dashboard/cms?cat=HERO', icon: Rocket },
             ...CMS_REGISTRY.filter(c => c.group === 'CONTENT').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
           ]
         },
         {
           icon: Briefcase,
-          label: 'Business Content',
+          label: 'Business Info',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'BUSINESS').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: Shield,
-          label: 'Publishing & Legal',
+          label: 'Legal & Privacy',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: CreditCard,
-          label: 'Commerce',
+          label: 'Payments',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'COMMERCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
         {
           icon: Wallet,
-          label: 'Financial Mastery',
+          label: 'Budgeting',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'FINANCE').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
@@ -191,39 +188,38 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Infrastructure",
+      label: "Technical Settings",
       items: [
-        { icon: ImageIcon, label: 'Media Hub', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
-        { icon: HardDrive, label: 'Storage Mesh', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Globe, label: 'Monitoring', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Mailbox, label: 'Mail Control', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: ImageIcon, label: 'Files & Images', href: '/dashboard/media', permission: APN_PERMISSIONS.CMS_MANAGE },
+        { icon: HardDrive, label: 'Cloud Storage', href: '/dashboard/settings/storage', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: Globe, label: 'Site Status', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: Mailbox, label: 'Email Control', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 
           icon: Radio, 
-          label: 'Newsletter', 
+          label: 'Newsletters', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Audience Mesh', href: '/dashboard/mail/newsletter', icon: Users },
-            { label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns', icon: Target },
-            { label: 'Blueprints', href: '/dashboard/mail/newsletter/templates', icon: Layout },
-            { label: 'Automations', href: '/dashboard/mail/newsletter?tab=automations', icon: Zap },
+            { label: 'Contacts', href: '/dashboard/mail/newsletter', icon: Users },
+            { label: 'Campaigns', href: '/dashboard/mail/newsletter/campaigns', icon: Target },
+            { label: 'Templates', href: '/dashboard/mail/newsletter/templates', icon: Layout },
+            { label: 'Automation', href: '/dashboard/mail/newsletter?tab=automations', icon: Zap },
           ]
         },
       ]
     },
     {
-      label: "Intelligence",
+      label: "Analytics",
       items: [
         { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
         { icon: Activity, label: 'Activity Logs', href: '/dashboard/activity', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: ShieldCheck, label: 'Security Hub', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Database, label: 'Backup & Recovery', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
-        { icon: Zap, label: 'Automations', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Database, label: 'Backup Data', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
       ]
     }
   ];
 
-  // Auto-expand group containing active sub-item
   useEffect(() => {
     const currentUrl = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '');
     const groupsToExpand: string[] = [];
@@ -282,7 +278,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const NavContent = () => (
     <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
-        <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="APN OS Home">
+        <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="Home">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
             <Cpu className="text-primary-foreground w-6 h-6" />
           </div>
@@ -484,7 +480,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 <DropdownMenuContent align="end" className="w-80 rounded-[2rem] p-2 glass-card">
                   <DropdownMenuLabel className="px-4 py-3">
                     <div className="flex justify-between items-center">
-                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Intelligence Ledger</span>
+                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Notifications</span>
                        {notifications.length > 0 && <Badge variant="default" className="text-[8px] h-4">{notifications.length} NEW</Badge>}
                     </div>
                   </DropdownMenuLabel>
@@ -493,7 +489,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     {notifications.length === 0 ? (
                       <div className="p-10 text-center space-y-3 opacity-40">
                          <ShieldCheck className="w-8 h-8 mx-auto text-primary" />
-                         <p className="text-[9px] font-black uppercase tracking-widest">Registry Status: Nominal</p>
+                         <p className="text-[9px] font-black uppercase tracking-widest">No New Alerts</p>
                       </div>
                     ) : (
                       notifications.map((notif: any) => (
@@ -517,7 +513,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                   <DropdownMenuSeparator className="bg-border/30" />
                   <Link href="/dashboard/activity">
                     <DropdownMenuItem className="rounded-xl px-4 py-3 justify-center text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
-                      View Full Activity Ledger
+                      View All Activity
                     </DropdownMenuItem>
                   </Link>
                 </DropdownMenuContent>
@@ -539,7 +535,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 glass-card">
-                <DropdownMenuLabel className="px-4 py-3"><p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Identity</p><p className="text-sm font-black truncate">{user?.email}</p></DropdownMenuLabel>
+                <DropdownMenuLabel className="px-4 py-3"><p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Account</p><p className="text-sm font-black truncate">{user?.email}</p></DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border/30" />
                 <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><User className="w-4 h-4" /> My Profile</DropdownMenuItem>
                 <DropdownMenuItem className="rounded-xl px-4 py-3 font-bold gap-3"><Settings className="w-4 h-4" /> Settings</DropdownMenuItem>
@@ -553,7 +549,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <main id="main-content" className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 custom-scrollbar">
           <div className="space-y-8 md:space-y-12 animate-fade-in-up">
             <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary overflow-x-auto whitespace-nowrap custom-scrollbar pb-2" aria-label="Breadcrumb">
-              <Link href="/dashboard" className="hover:opacity-80">Home</Link>
+              <Link href="/dashboard" className="hover:opacity-80">Dashboard</Link>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => (
                 <React.Fragment key={part}>
                   <ChevronRight className="w-3 h-3 shrink-0" />

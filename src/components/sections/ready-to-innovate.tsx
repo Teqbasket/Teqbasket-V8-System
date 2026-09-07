@@ -11,23 +11,19 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * APN Pre-Footer CTA Section - 3D COMMAND BAR v13.0
- * 
- * Orchestrates the "Ready to Innovate?" bar with absolute vertical density.
- * Enhanced with physical depth nodes for a "3D slab" appearance.
+ * APN Pre-Footer CTA Section
+ * Simplified language for better user understanding.
  */
 export function ReadyToInnovate() {
   return (
     <section className="py-2 md:py-4 relative overflow-visible flex flex-col items-center">
       <div className="max-w-7xl mx-auto px-6 w-full flex flex-col items-center">
         
-        {/* THE 3D COMMAND CAPSULE */}
         <div className="max-w-6xl w-full bg-[#050b16] rounded-[2rem] md:rounded-[3rem] p-5 md:p-8 flex flex-col items-center justify-center group relative overflow-visible border-b-4 border-r-4 border-black/40 shadow-2xl transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:border-b-2 hover:border-r-2 active:scale-[0.99]">
           
           <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6 md:gap-12 relative z-10">
             
             <div className="flex items-center gap-6 md:gap-10 flex-1 justify-center md:justify-start">
-              {/* 🛫 ICON NODE */}
               <div className="relative shrink-0 hidden sm:block">
                  <div className="w-14 h-14 rounded-full border border-green-500/20 bg-[#0a1526] flex items-center justify-center shadow-[0_0_30px_rgba(34,197,94,0.15)] group-hover:scale-110 transition-transform duration-500">
                     <div className="w-10 h-10 rounded-full border border-green-500/30 flex items-center justify-center">
@@ -36,36 +32,33 @@ export function ReadyToInnovate() {
                  </div>
               </div>
 
-              {/* 📝 NARRATIVE MESH */}
               <div className="text-center md:text-left space-y-0.5">
                  <h2 className="text-2xl md:text-4xl font-black tracking-tight text-white leading-none uppercase font-headline">
-                    Ready to Innovate?
+                    Ready to Start?
                  </h2>
                  <p className="text-[10px] md:text-[11px] font-black text-muted-foreground uppercase tracking-[0.4em] opacity-40">
-                    Architect your next technical solution.
+                    Let's build your next project together.
                  </p>
               </div>
             </div>
 
-            {/* 🔘 INTERACTION NODES */}
             <div className="flex items-center gap-3 relative z-10 w-full md:w-auto">
                <Link href="/auth/login" className="flex-1 md:flex-none">
                   <button className="w-full inline-flex items-center justify-center gap-2 px-6 h-12 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all">
                      <User className="w-4 h-4 opacity-40" />
-                     Portal
+                     Login
                   </button>
                </Link>
                
                <Link href="/bookings/new" className="flex-1 md:flex-none">
                   <button className="w-full inline-flex items-center justify-center gap-4 px-12 h-12 bg-[#76ff03] hover:bg-[#64dd17] text-black text-[10px] font-black uppercase tracking-[0.1em] rounded-xl shadow-xl shadow-[#76ff03]/20 group/btn transition-all">
-                    Initialize Discovery
+                    Get a Quote
                     <ArrowRight className="w-4 h-4 group/btn-arrow group-hover/btn:translate-x-1.5 transition-transform" />
                   </button>
                </Link>
             </div>
           </div>
 
-          {/* Subtle Reflective Top Highlight */}
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-50" />
         </div>
       </div>

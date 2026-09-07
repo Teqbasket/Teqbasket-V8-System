@@ -104,7 +104,6 @@ export default function ProjectDesk() {
 
   const isClient = profile?.roles?.includes('CLIENT');
 
-  // Registry Synchronization with Client Isolation Mesh
   const projectConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', false)];
     const base = [where('isDeleted', '==', false)];
@@ -121,10 +120,8 @@ export default function ProjectDesk() {
   const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && !isClient);
 
-  // Dynamic Budget Categories Handshake
   const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
-  // Standard Costs for Internal Estimation
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && !isClient);
 
   const BUDGET_CATEGORIES = useMemo(() => {
@@ -132,7 +129,6 @@ export default function ProjectDesk() {
     return FALLBACK_BUDGET_CATEGORIES;
   }, [catNodes]);
 
-  // Form State
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -156,16 +152,16 @@ export default function ProjectDesk() {
 
   const performUpload = async (file: File) => {
     setUploadError(null);
-    setUploadProgress(1); // Start immediately
+    setUploadProgress(1);
     
-    // Immediate local preview
     const localUrl = URL.createObjectURL(file);
     setForm(prev => ({ ...prev, image: localUrl }));
 
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
-      const storagePath = `projects/visuals/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const baseName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const storagePath = `projects/visuals/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -185,14 +181,14 @@ export default function ProjectDesk() {
           setForm(prev => ({ ...prev, image: url }));
           setUploadProgress(0);
           setUploadError(null);
-          toast({ title: "Visual Synchronized", description: "Project identity visual updated." });
+          toast({ title: "Image Uploaded", description: "Project image updated." });
           URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
       setUploadError(err.message);
       setUploadProgress(0);
-      toast({ variant: "destructive", title: "Optimization Failed", description: err.message });
+      toast({ variant: "destructive", title: "Failed to optimize image", description: err.message });
     }
   };
 
@@ -201,7 +197,7 @@ export default function ProjectDesk() {
     if (!file || !user) return;
 
     if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
+      toast({ variant: "destructive", title: "File too large", description: "Image exceeds 2MB limit." });
       return;
     }
 
@@ -228,7 +224,7 @@ export default function ProjectDesk() {
         internalBudgetItems: updatedItems,
         internalEstimatedCost: total.toString()
       }));
-      toast({ title: "Item Added to Budget", description: `${item.title} added to internal estimate.` });
+      toast({ title: "Item Added", description: `${item.title} added to internal estimate.` });
     }
   };
 
@@ -246,7 +242,7 @@ export default function ProjectDesk() {
     if (!user) return;
     
     if (uploadProgress > 0) {
-       toast({ variant: 'warning', title: 'Upload Active', description: 'Please wait for technical visuals to stabilize.' });
+       toast({ variant: 'warning', title: 'Upload in Progress', description: 'Please wait for the image upload to finish.' });
        return;
     }
 
@@ -268,7 +264,7 @@ export default function ProjectDesk() {
 
       const result = await createProjectNode(payload);
       if (result.success) {
-        toast({ title: "Project Added", description: `Project ${result.displayId} created and linked to partner successfully.` });
+        toast({ title: "Project Created", description: `Project ${result.displayId} has been added.` });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', clientId: '', serviceId: '', image: '', cost: '', budget: '', internalEstimatedCost: '',
@@ -312,7 +308,7 @@ export default function ProjectDesk() {
     if (!user || !selectedProject) return;
     
     if (uploadProgress > 0) {
-      toast({ variant: 'warning', title: 'Upload Active', description: 'Please wait for technical visuals to stabilize.' });
+      toast({ variant: 'warning', title: 'Upload in Progress', description: 'Please wait for the image upload to finish.' });
       return;
     }
 
@@ -329,7 +325,7 @@ export default function ProjectDesk() {
       });
 
       if (result.success) {
-        toast({ title: "Project Synchronized", description: "Registry node parameters and partner link updated." });
+        toast({ title: "Project Saved", description: "Project details updated." });
         setIsEditProjectDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Update Failed", description: result.error });
@@ -345,7 +341,7 @@ export default function ProjectDesk() {
     try {
       const result = await updateProjectTeam(selectedProject.id, editTeam);
       if (result.success) {
-        toast({ title: "Team Updated", description: "Project team members updated." });
+        toast({ title: "Team Updated", description: "Team members assigned to project." });
         setIsTeamDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
@@ -361,7 +357,7 @@ export default function ProjectDesk() {
     try {
       const result = await activateProjectNode(selectedProject.id);
       if (result.success) {
-        toast({ title: "Project Activated" });
+        toast({ title: "Project Started" });
         setIsActivationDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
@@ -382,10 +378,10 @@ export default function ProjectDesk() {
     if (!project) return [];
     const clientNode = clients.find((c: any) => c.id === project.clientId);
     return [
-      { id: 'client_active', label: 'Partner Identity Link', status: !!clientNode, detail: clientNode?.company || 'Unlinked' },
-      { id: 'payment', label: 'Finances Confirmed', status: project.cost > 0, detail: project.cost > 0 ? 'Project Cost Set' : 'Missing cost details' },
-      { id: 'team', label: 'Team Assigned', status: project.team?.length > 0, detail: `${project.team?.length || 0} Members` },
-      { id: 'timeline', label: 'Target Date Set', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
+      { id: 'client_active', label: 'Client Connection', status: !!clientNode, detail: clientNode?.company || 'Unlinked' },
+      { id: 'payment', label: 'Payment Details', status: project.cost > 0, detail: project.cost > 0 ? 'Price Set' : 'Price missing' },
+      { id: 'team', label: 'Team Members', status: project.team?.length > 0, detail: `${project.team?.length || 0} Members` },
+      { id: 'timeline', label: 'Deadline Set', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
     ];
   };
 
@@ -397,10 +393,10 @@ export default function ProjectDesk() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Projects
+            My Projects
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {isClient ? 'Track your active projects and progress.' : 'Manage your current projects and production pipelines.'}
+            {isClient ? 'Track your active projects and progress.' : 'Manage your current projects and task lists.'}
           </p>
         </div>
         <div className="flex gap-4">
@@ -410,7 +406,7 @@ export default function ProjectDesk() {
           </div>
           {!isClient && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
             <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl">
-              <Plus className="w-5 h-5" /> Add Project
+              <Plus className="w-5 h-5" /> New Project
             </Button>
           )}
         </div>
@@ -418,9 +414,9 @@ export default function ProjectDesk() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Total Projects', value: projects.length.toString(), icon: Layers, color: 'text-primary' },
-          { label: 'In Progress', value: projects.filter((p: any) => p.status === 'ACTIVE').length.toString(), icon: Zap, color: 'text-accent' },
-          { label: 'Completed', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
+          { label: 'Total', value: projects.length.toString(), icon: Layers, color: 'text-primary' },
+          { label: 'Active', value: projects.filter((p: any) => p.status === 'ACTIVE').length.toString(), icon: Zap, color: 'text-accent' },
+          { label: 'Finished', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
           { label: 'Delayed', value: projects.filter((p: any) => {
             const days = p.targetDate ? differenceInDays(p.targetDate.toDate(), new Date()) : 100;
             return days < 0 && p.status !== 'COMPLETED';
@@ -443,17 +439,17 @@ export default function ProjectDesk() {
       {loadingProjects ? (
         <div className="flex flex-col items-center justify-center p-24 gap-4">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Loading Projects...</p>
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing Database...</p>
         </div>
       ) : projectError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-          <p className="text-sm font-black uppercase tracking-widest text-destructive">Connection Error</p>
-          <p className="text-xs font-medium text-muted-foreground mt-2">Unable to load project data from the database.</p>
-          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Retry Connection</Button>
+          <p className="text-sm font-black uppercase tracking-widest text-destructive">Database Error</p>
+          <p className="text-xs font-medium text-muted-foreground mt-2">Unable to load project data.</p>
+          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Try Again</Button>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No Projects Found" description={isClient ? "No active projects were found for your account." : "No projects have been added yet."} />
+        <EmptyState icon={Briefcase} title="No Projects Found" description={isClient ? "You have no active projects yet." : "No projects in the system."} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {filteredProjects.map((project: any) => (
@@ -472,22 +468,22 @@ export default function ProjectDesk() {
                 <div className="flex flex-wrap gap-6 mt-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Briefcase className="w-4 h-4 text-primary" />
-                    {project.clientName || clients.find((c: any) => c.id === project.clientId)?.company || 'Resolving Partner...'}
+                    {project.clientName || clients.find((c: any) => c.id === project.clientId)?.company || 'Loading...'}
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Users className="w-4 h-4 text-accent" />
-                    {project.team?.length || 0} Team Members
+                    {project.team?.length || 0} Members
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                     <Calendar className="w-4 h-4 text-orange-500" />
-                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Target Date'}
+                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'No Deadline'}
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="p-10 pt-6">
                 <div className="space-y-4">
                   <div className="flex justify-between items-end">
-                    <p className="text-[11px] font-black uppercase tracking-widest text-primary">Progress</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-primary">Task Progress</p>
                     <p className="text-xl font-black tracking-tighter">{project.progress}%</p>
                   </div>
                   <Progress value={project.progress} className="h-2" />
@@ -520,7 +516,7 @@ export default function ProjectDesk() {
                       </Button>
                     )}
                     <Link href={`/dashboard/projects/${project.id}`} className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all">
-                      View Details <ArrowUpRight className="w-4 h-4" />
+                      Open Project <ArrowUpRight className="w-4 h-4" />
                     </Link>
                   </div>
                 </div>
@@ -535,20 +531,20 @@ export default function ProjectDesk() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
-              <DialogTitle className="text-3xl font-black tracking-tight">New Project</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Add a new project to the system to begin tracking.</DialogDescription>
+              <DialogTitle className="text-3xl font-black tracking-tight">Add New Project</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Create a new project to start tracking work.</DialogDescription>
             </DialogHeader>
             <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Project Information</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Basic Info</h3>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Title</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Name</Label>
                       <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
                     </div>
 
                     <div className="space-y-4">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Identity Visual</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Image</Label>
                        <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
                           <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center overflow-hidden border border-border/50 group/img shadow-inner">
                              {form.image ? (
@@ -559,35 +555,23 @@ export default function ProjectDesk() {
                              {uploadProgress > 0 && (
                                 <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                                   <span className="text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</span>
-                                </div>
-                             )}
-                             {uploadError && (
-                                <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                                   <ShieldAlert className="w-6 h-6 text-destructive" />
+                                   <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
                                 </div>
                              )}
                           </div>
                           <div className="space-y-2">
-                             {uploadError ? (
-                               <Button variant="outline" size="sm" onClick={() => lastFile && performUpload(lastFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
-                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
-                               </Button>
-                             ) : (
-                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
-                                  <Upload className="w-3.5 h-3.5 mr-2" /> Upload Visual
-                               </Button>
-                             )}
+                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest">
+                                <Upload className="w-3.5 h-3.5 mr-2" /> Upload Image
+                             </Button>
                           </div>
                           <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
                        </div>
-                       {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest text-center">{uploadError}</p>}
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Partner / Client Entity</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client / Company</Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Partner" /></SelectTrigger>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                          <SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
@@ -601,35 +585,34 @@ export default function ProjectDesk() {
                            <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="h-11 rounded-xl" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target End Date</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deadline Date</Label>
                            <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} className="h-11 rounded-xl" />
                         </div>
                      </div>
                   </div>
 
                   <div className="space-y-8">
-                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-4 h-4" /> Budget & Costs</h3>
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-4 h-4" /> Pricing & Budget</h3>
                      
                      <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Fee (Client Price)</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Price</Label>
                            <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Total Production Budget</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Budget</Label>
                            <Input type="number" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background font-black" />
                         </div>
                      </div>
 
-                     {/* Internal Budget Architect Mesh */}
                      <div className="space-y-6 pt-4 border-t border-border/10">
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
-                              <PlusCircle className="w-3 h-3" /> Budget Architect (Internal Costs)
+                              <PlusCircle className="w-3 h-3" /> Estimate Costs
                            </Label>
                            <Select onValueChange={addStandardCostToBudget}>
                               <SelectTrigger className="rounded-2xl h-11 border-accent/20 bg-accent/5">
-                                 <SelectValue placeholder="Add Item from Standard Cost Registry" />
+                                 <SelectValue placeholder="Add cost from list" />
                               </SelectTrigger>
                               <SelectContent className="rounded-xl">
                                  {standardCosts.map((item: any) => (
@@ -649,7 +632,7 @@ export default function ProjectDesk() {
                                 </div>
                                 <div className="flex items-center gap-4">
                                   <span className="text-xs font-black text-accent">${item.cost.toLocaleString()}</span>
-                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 hover:text-destructive transition-colors"><Trash2 className="w-3 h-3" /></button>
+                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                                 </div>
                               </div>
                             ))}
@@ -657,7 +640,7 @@ export default function ProjectDesk() {
                         )}
 
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Calculated Internal Cost (Summation)</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Estimated Total Cost</Label>
                            <div className="relative">
                               <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent" />
                               <Input 
@@ -667,44 +650,6 @@ export default function ProjectDesk() {
                                 className="h-12 pl-12 rounded-xl border-accent/20 bg-accent/5 font-black text-accent cursor-not-allowed" 
                               />
                            </div>
-                           <p className="text-[8px] font-bold text-muted-foreground uppercase leading-tight ml-1 italic">
-                              This value represents the estimated mission production spend (Isolated from Client).
-                           </p>
-                        </div>
-                     </div>
-
-                     <div className="space-y-6 pt-4 border-t border-border/10">
-                        <div className="flex justify-between items-center px-1">
-                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Allocation Distribution</h4>
-                           <div className="flex items-center gap-3">
-                              <Label className="text-[9px] font-black uppercase opacity-60">Alert Node</Label>
-                              <Select value={form.budgetWarningThreshold} onValueChange={v => setForm({...form, budgetWarningThreshold: v})}>
-                                 <SelectTrigger className="h-8 w-20 rounded-lg text-[10px] font-black"><SelectValue /></SelectTrigger>
-                                 <SelectContent className="rounded-xl">
-                                    <SelectItem value="0.7">70%</SelectItem>
-                                    <SelectItem value="0.8">80%</SelectItem>
-                                    <SelectItem value="0.9">90%</SelectItem>
-                                    <SelectItem value="1.0">100%</SelectItem>
-                                 </SelectContent>
-                              </Select>
-                           </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-                           {BUDGET_CATEGORIES.map(cat => (
-                             <div key={cat} className="space-y-1.5">
-                                <Label className="text-[9px] font-black uppercase opacity-40 ml-1">{cat}</Label>
-                                <Input 
-                                  type="number" 
-                                  placeholder="0.00" 
-                                  value={form.categoryBudgets[cat] || ''} 
-                                  onChange={e => setForm({
-                                    ...form, 
-                                    categoryBudgets: { ...form.categoryBudgets, [cat]: e.target.value }
-                                  })}
-                                  className="h-10 rounded-xl bg-secondary/5 text-xs"
-                                />
-                             </div>
-                           ))}
                         </div>
                      </div>
                   </div>
@@ -714,195 +659,7 @@ export default function ProjectDesk() {
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Layers className="w-4 h-4 mr-2" />}
-                Add Project
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Edit Project Dialog */}
-      {!isClient && (
-        <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
-          <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
-            <DialogHeader className="space-y-4">
-              <DialogTitle className="text-3xl font-black tracking-tight">Modify Project Registry</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Calibrate operational and financial parameters for {selectedProject?.displayId}.</DialogDescription>
-            </DialogHeader>
-            <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                  <div className="space-y-6">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Settings className="w-4 h-4" /> Operational Mesh</h3>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Title</Label>
-                      <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
-                    </div>
-
-                    <div className="space-y-4">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Identity Visual</Label>
-                       <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                          <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center overflow-hidden border border-border/50 group/img shadow-inner">
-                             {form.image ? (
-                               <Image src={form.image} alt="" fill className="object-cover" />
-                             ) : (
-                               <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
-                             )}
-                             {uploadProgress > 0 && (
-                                <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                                   <span className="text-[10px] font-black text-primary">{Math.round(uploadProgress)}%</span>
-                                </div>
-                             )}
-                             {uploadError && (
-                                <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                                   <ShieldAlert className="w-6 h-6 text-destructive" />
-                                </div>
-                             )}
-                          </div>
-                          <div className="space-y-2">
-                             {uploadError ? (
-                               <Button variant="outline" size="sm" onClick={() => lastFile && performUpload(lastFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
-                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
-                               </Button>
-                             ) : (
-                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest">
-                                  <Upload className="w-3.5 h-3.5 mr-2" /> Replace Visual
-                               </Button>
-                             )}
-                          </div>
-                          <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
-                       </div>
-                       {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest text-center">{uploadError}</p>}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Partner / Client Entity</Label>
-                      <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Partner" /></SelectTrigger>
-                         <SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Description</Label>
-                      <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Start Date</Label>
-                           <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="h-11 rounded-xl" />
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target End Date</Label>
-                           <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} className="h-11 rounded-xl" />
-                        </div>
-                     </div>
-                  </div>
-
-                  <div className="space-y-8">
-                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-4 h-4" /> Capital Parameters</h3>
-                     
-                     <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Fee (Client Price)</Label>
-                           <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Stabilization Budget</Label>
-                           <Input type="number" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background font-black" />
-                        </div>
-                     </div>
-
-                     {/* Internal Budget Architect Mesh (Edit Mode) */}
-                     <div className="space-y-6 pt-4 border-t border-border/10">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
-                              <PlusCircle className="w-3 h-3" /> Budget Architect
-                           </Label>
-                           <Select onValueChange={addStandardCostToBudget}>
-                              <SelectTrigger className="rounded-2xl h-11 border-accent/20 bg-accent/5">
-                                 <SelectValue placeholder="Add Item from Registry" />
-                              </SelectTrigger>
-                              <SelectContent className="rounded-xl">
-                                 {standardCosts.map((item: any) => (
-                                   <SelectItem key={item.id} value={item.id}>{item.title} (${item.metadata?.basePrice})</SelectItem>
-                                 ))}
-                              </SelectContent>
-                           </Select>
-                        </div>
-
-                        {form.internalBudgetItems.length > 0 && (
-                          <div className="space-y-3 p-4 bg-secondary/5 rounded-2xl border border-border/30">
-                            {form.internalBudgetItems.map((item, idx) => (
-                              <div key={idx} className="flex items-center justify-between p-3 bg-background rounded-xl border border-border/50 animate-fade-in-up">
-                                <div>
-                                  <p className="text-[10px] font-black leading-none">{item.title}</p>
-                                  <p className="text-[8px] font-black uppercase text-accent tracking-widest mt-1">{item.category}</p>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                  <span className="text-xs font-black text-accent">${item.cost.toLocaleString()}</span>
-                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 hover:text-destructive transition-colors"><Trash2 className="w-3 h-3" /></button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1">Internal Estimated Cost</Label>
-                           <div className="relative">
-                              <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent" />
-                              <Input 
-                                type="number" 
-                                readOnly
-                                value={form.internalEstimatedCost} 
-                                className="h-12 pl-12 rounded-xl border-accent/20 bg-accent/5 font-black text-accent" 
-                              />
-                           </div>
-                        </div>
-                     </div>
-
-                     <div className="space-y-6 pt-4 border-t border-border/10">
-                        <div className="flex justify-between items-center px-1">
-                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Category Budget Overrides</h4>
-                           <div className="flex items-center gap-3">
-                              <Label className="text-[9px] font-black uppercase opacity-60">Alert Node</Label>
-                              <Select value={form.budgetWarningThreshold} onValueChange={v => setForm({...form, budgetWarningThreshold: v})}>
-                                 <SelectTrigger className="h-8 w-20 rounded-lg text-[10px] font-black"><SelectValue /></SelectTrigger>
-                                 <SelectContent className="rounded-xl">
-                                    <SelectItem value="0.7">70%</SelectItem>
-                                    <SelectItem value="0.8">80%</SelectItem>
-                                    <SelectItem value="0.9">90%</SelectItem>
-                                    <SelectItem value="1.0">100%</SelectItem>
-                                 </SelectContent>
-                              </Select>
-                           </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-                           {BUDGET_CATEGORIES.map(cat => (
-                             <div key={cat} className="space-y-1.5">
-                                <Label className="text-[9px] font-black uppercase opacity-40 ml-1">{cat}</Label>
-                                <Input 
-                                  type="number" 
-                                  placeholder="0.00" 
-                                  value={form.categoryBudgets[cat] || ''} 
-                                  onChange={e => setForm({
-                                    ...form, 
-                                    categoryBudgets: { ...form.categoryBudgets, [cat]: e.target.value }
-                                  })}
-                                  className="h-10 rounded-xl bg-secondary/5 text-xs"
-                                />
-                             </div>
-                           ))}
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            </div>
-            <DialogFooter className="pt-8 border-t border-border/20">
-              <Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)}>Abort</Button>
-              <Button onClick={handleUpdateProject} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
-                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Registry Node
+                Save Project
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -915,7 +672,7 @@ export default function ProjectDesk() {
           <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
               <DialogTitle className="text-3xl font-black tracking-tight text-center">Ready to Start?</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Please verify the following details before activating the project.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Check these items before starting the project.</DialogDescription>
             </DialogHeader>
             <div className="py-8 space-y-4">
               {activationChecklist.map((check) => (
@@ -933,7 +690,7 @@ export default function ProjectDesk() {
               <Button variant="ghost" onClick={() => setIsActivationDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleActivate} disabled={isProcessing || !isReadyForActivation} className="px-12 shadow-2xl bg-primary">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
-                Activate Project
+                Start Project Now
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -944,8 +701,8 @@ export default function ProjectDesk() {
       <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <DialogTitle className="text-3xl font-black tracking-tight text-center">Assign Team Members</DialogTitle>
-            <DialogDescription className="text-lg font-medium text-center">Select staff members for this project.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Assign Team</DialogTitle>
+            <DialogDescription className="text-lg font-medium text-center">Choose staff members for this project.</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-4 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
             {staff.map((member: any) => (
@@ -973,7 +730,7 @@ export default function ProjectDesk() {
             <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={handleUpdateTeam} disabled={isProcessing} className="px-12 shadow-2xl">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-              Save Changes
+              Update Team
             </Button>
           </DialogFooter>
         </DialogContent>

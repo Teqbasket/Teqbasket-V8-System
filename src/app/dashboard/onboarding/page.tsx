@@ -56,24 +56,19 @@ import { updateProjectOnboardingChecklist } from '@/app/actions/project-manageme
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Onboarding Command Center - ACTIVITY INTEGRATED v3.0
- * Orchestrates technical discovery and mission initialization cycles.
- * Features real-time progress telemetry and linked activity summaries.
+ * APN Getting Started / Project Setup Hub
+ * Simplified language for better user understanding.
  */
 
 const ONBOARDING_NODES = [
   { id: 'business_info', label: 'Business Profile', icon: Building2 },
   { id: 'branding_assets', label: 'Brand Assets', icon: Layers },
   { id: 'infrastructure', label: 'Infrastructure', icon: Globe },
-  { id: 'required_access', label: 'Security Access', icon: Lock },
+  { id: 'required_access', label: 'Login Access', icon: Lock },
   { id: 'content', label: 'Technical Content', icon: FileText },
-  { id: 'requirements', label: 'Requirements Sync', icon: BadgeCheck },
+  { id: 'requirements', label: 'Requirements Check', icon: BadgeCheck },
 ];
 
-/**
- * Compact Activity Mesh Sub-component
- * Forensicially resolves recent activities for the project/client context.
- */
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
   const constraints = useMemo(() => [
     where('resourceId', 'in', [projectId, clientId]),
@@ -83,7 +78,7 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
   const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 5);
 
   if (loading) return <div className="flex justify-center p-6"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>;
-  if (logs.length === 0) return <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity recorded for this node.</p>;
+  if (logs.length === 0) return <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity found.</p>;
 
   return (
     <div className="space-y-3">
@@ -116,7 +111,6 @@ export default function OnboardingHub() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  // Registry Constraints: Focus on early-lifecycle projects
   const onboardingConstraints = useMemo(() => [
     where('status', 'in', ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS']),
     where('isDeleted', '==', false)
@@ -169,7 +163,7 @@ export default function OnboardingHub() {
           }
         }));
       } else {
-        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
+        toast({ variant: "destructive", title: "Error", description: result.error });
       }
     } finally {
       setIsProcessingNode(null);
@@ -183,7 +177,7 @@ export default function OnboardingHub() {
           <Loader2 className="w-16 h-16 text-primary animate-spin" />
           <ClipboardList className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
         </div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing Onboarding Mesh...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
       </div>
     );
   }
@@ -193,10 +187,10 @@ export default function OnboardingHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Onboarding Hub
+            Getting Started
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Orchestrating technical discovery and mission initialization cycles.
+            Set up your projects and gather everything we need to start.
           </p>
         </div>
       </div>
@@ -205,22 +199,22 @@ export default function OnboardingHub() {
         <Card className="border-none glass-card p-8 border-l-4 border-primary bg-primary/5 shadow-2xl shadow-primary/5">
            <Layers className="w-8 h-8 text-primary mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.total}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Onboarding Nodes</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Projects in Setup</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <Target className="w-8 h-8 text-accent mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.planning}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Initial Planning</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Planning Stage</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <Users className="w-8 h-8 text-orange-500 mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.teamPending}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Staff Assignment Required</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Awaiting Team</p>
         </Card>
         <Card className="border-none glass-card p-8">
            <Zap className="w-8 h-8 text-green-500 mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.ready}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Technical Readiness</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Ready to Start</p>
         </Card>
       </div>
 
@@ -228,7 +222,7 @@ export default function OnboardingHub() {
         <div className="relative w-full lg:max-w-lg">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Query Onboarding Registry..." 
+            placeholder="Search setup list..." 
             className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -240,8 +234,8 @@ export default function OnboardingHub() {
         {filteredNodes.length === 0 ? (
           <EmptyState 
             icon={ClipboardList} 
-            title="Registry Quiescent" 
-            description="No clients or projects are currently in the onboarding mesh." 
+            title="Empty List" 
+            description="No projects currently in the setup phase." 
           />
         ) : (
           filteredNodes.map((project) => {
@@ -254,7 +248,7 @@ export default function OnboardingHub() {
               .filter(node => checklist[node.id] !== 'COMPLETED')
               .map(node => node.label.split(' ')[0]);
             const statusSummary = pendingNodes.length === 0 
-              ? 'Mission Readiness Verified' 
+              ? 'Ready to Start' 
               : `Awaiting: ${pendingNodes.join(', ')}`;
             
             return (
@@ -271,15 +265,15 @@ export default function OnboardingHub() {
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Resolving Entity...'}</span>
-                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
+                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Loading...'}</span>
+                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="w-full lg:w-72 space-y-3 shrink-0 px-8 border-x border-border/10 hidden xl:block">
                         <div className="flex justify-between items-end mb-1">
-                            <span className="text-[10px] font-black uppercase text-primary tracking-widest">Discovery Progress</span>
+                            <span className="text-[10px] font-black uppercase text-primary tracking-widest">Setup Progress</span>
                             <span className="text-xl font-black tracking-tighter text-foreground">{progressValue}%</span>
                         </div>
                         <Progress value={progressValue} className="h-1.5 bg-primary/10" />
@@ -298,11 +292,11 @@ export default function OnboardingHub() {
                         variant="ghost" 
                         className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
                        >
-                          Quick Discovery <Info className="w-4 h-4" />
+                          Details <Info className="w-4 h-4" />
                        </Button>
                        <Link href={`/dashboard/projects/${project.id}`}>
                           <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                             Launch Project <ArrowRight className="w-4 h-4" />
+                             Go to Project <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </div>
@@ -314,7 +308,6 @@ export default function OnboardingHub() {
         )}
       </div>
 
-      {/* Discovery Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           {selectedProject && (
@@ -336,7 +329,6 @@ export default function OnboardingHub() {
 
               <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                  <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/20">
-                    {/* Detail Progress HUD */}
                     <div className="p-8 bg-background border border-border/50 rounded-[2.5rem] shadow-2xl flex items-center justify-between gap-12">
                        <div className="flex-1 space-y-4">
                            <div className="flex justify-between items-center">
@@ -351,10 +343,9 @@ export default function OnboardingHub() {
                        </div>
                     </div>
 
-                    {/* Checklist Mesh */}
                     <div className="space-y-8">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <ClipboardList className="w-4 h-4" /> Technical Discovery Mesh
+                          <ClipboardList className="w-4 h-4" /> Setup Tasks
                        </h3>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {ONBOARDING_NODES.map((node) => {
@@ -389,19 +380,18 @@ export default function OnboardingHub() {
 
                     <div className="space-y-6">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <Zap className="w-4 h-4" /> Mission Objective
+                          <Zap className="w-4 h-4" /> Description
                        </h3>
                        <div className="bg-secondary/5 p-6 rounded-[2rem] border border-border/50 text-sm font-medium leading-relaxed text-muted-foreground italic">
-                          {selectedProject.description || "Mission narrative pending synchronization."}
+                          {selectedProject.description || "No description provided."}
                        </div>
                     </div>
                  </div>
 
-                 {/* Sidebar Activity Mesh */}
                  <div className="w-full md:w-80 bg-secondary/5 flex flex-col shrink-0">
                     <header className="p-6 border-b border-border/30 flex items-center gap-3">
                        <History className="w-4 h-4 text-primary" />
-                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Linked Activity</h3>
+                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Recent Activity</h3>
                     </header>
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                        <OnboardingActivityMesh 
@@ -412,7 +402,7 @@ export default function OnboardingHub() {
                     <footer className="p-6 border-t border-border/30">
                        <Link href={`/dashboard/projects/${selectedProject.id}`}>
                           <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                             Open Production Hub <ArrowRight className="w-4 h-4" />
+                             Open Project Hub <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </footer>
@@ -420,7 +410,7 @@ export default function OnboardingHub() {
               </div>
 
               <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close Discovery</Button>
+                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close</Button>
               </DialogFooter>
             </>
           )}
@@ -434,7 +424,7 @@ export default function OnboardingHub() {
             <div className="h-[1px] w-24 bg-border" />
          </div>
          <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN-ONBOARDING-MESH • PERSISTENT ACTIVITY SYNC • REGISTRY STABILIZED
+            APN BUSINESS OS • PROJECT SETUP HUB
          </p>
       </div>
     </div>

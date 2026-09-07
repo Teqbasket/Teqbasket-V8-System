@@ -10,11 +10,8 @@ import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Neural Hero Origin - ITEM FOCUS RECALIBRATION
- * 
- * Orchestrates a high-fidelity visual experience driven by the CMS configuration.
- * Recalibrated for absolute visual isolation by removing ambient "overview" backgrounds.
- * Focuses strictly on the core "item" (technical animation node).
+ * APN Hero Section
+ * Simplified language for better user understanding.
  */
 interface HeroSectionProps {
   data?: any;
@@ -26,23 +23,13 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
   return (
     <section 
       className="relative md:h-[750px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden"
-      aria-label="APN WebWorks Hero Origin"
+      aria-label="APN WebWorks Hero"
     >
-      
-      {/* --- PHASE 1: BACKGROUND OVERVIEW PURGED --- */}
-      {/* 
-          Ambient blurred blobs and gradients have been forensicially removed 
-          to implement the requested "Item-Only" focus.
-      */}
-
-      {/* --- PHASE 2: CONTENT ORCHESTRATION --- */}
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
-          {/* Left Column: Mission Narrative */}
           <div className="md:col-span-7 space-y-6 md:space-y-6 animate-fade-in-up text-center md:text-left flex flex-col justify-center py-8 md:py-0 relative z-20">
             
-            {/* Pulsing Identity Badge */}
             <div className="inline-flex items-center self-center md:self-start gap-3 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-5 py-2 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl select-none">
               <ShieldCheck className="w-4 h-4 text-primary/60" aria-hidden="true" />
               {data?.badge || 'TRUSTED IT & WEB SOLUTIONS IN CANADA'}
@@ -76,18 +63,17 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
                   <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none" aria-hidden="true" />
                   <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" aria-hidden="true" />
-                  <span className="relative z-10">{data?.primaryCtaText || 'Get a Quote'}</span>
+                  <span className="relative z-10">{data?.primaryCtaText || 'Get Started'}</span>
                 </button>
               </Link>
               <Link href={data?.secondaryCtaLink || "/#solutions"} className="w-full sm:w-auto">
                 <GlassButton className="w-full sm:w-auto px-8 md:px-12 h-14 bg-background/20 hover:bg-primary/10 text-foreground dark:text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full gap-4 group transition-all duration-500">
-                  {data?.secondaryCtaText || 'Services'}
+                  {data?.secondaryCtaText || 'Our Services'}
                 </GlassButton>
               </Link>
             </div>
           </div>
 
-          {/* Right Column: Dynamic Visual Mesh (ITEM FOCUS) */}
           <div className="md:col-span-5 flex items-center justify-center md:justify-end min-h-[400px] md:min-h-[500px] relative mt-12 md:mt-0">
              <div className="absolute inset-0 flex items-center justify-center md:justify-end pointer-events-none">
                 <div className="w-[140%] h-[140%] md:w-[160%] md:h-[160%] flex items-center justify-center transition-all duration-700 will-change-transform">
@@ -102,7 +88,6 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* Personnel Registry Terminus - Fixed to bottom */}
         <div className="w-full pt-6 mt-16 md:mt-0 border-t border-border/10">
            <FoundersSection founders={founders} loading={loading} />
         </div>
