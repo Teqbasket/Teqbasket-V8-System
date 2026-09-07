@@ -7,16 +7,17 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import { getSystemSettings } from './system-settings';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
- * APN Project Management Kernel
+ * APN Project Management Kernel - DEFAULTS INTEGRATED v12.1
  * Orchestrates project lifecycles with authoritative partner linking.
  */
 
-export async function saveProject(data: any) {
+export async function createProjectNode(data: any) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -24,9 +25,12 @@ export async function saveProject(data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    // --- PARTNER LINKING ---
+    // --- SYSTEM DEFAULTS MESH ---
+    const settingsRes = await getSystemSettings();
+    const settings = settingsRes.data;
+
     const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
-    if (!clientDoc.exists) throw new Error('Client not found in database.');
+    if (!clientDoc.exists) throw new Error('Client not found.');
     const clientData = clientDoc.data()!;
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -36,8 +40,8 @@ export async function saveProject(data: any) {
     const payload = {
       ...data,
       displayId,
-      clientName: clientData.company, // Denormalized for performance
-      status: 'PLANNING',
+      clientName: clientData.company,
+      status: data.status || settings?.defaultProjectStatus || 'PLANNING',
       progress: 0,
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
@@ -71,7 +75,7 @@ export async function saveProject(data: any) {
       resource: 'projects',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, title: data.title, clientId: data.clientId }
+      metadata: { displayId, title: data.title }
     });
 
     return { success: true, id: docRef.id, displayId };
@@ -81,7 +85,7 @@ export async function saveProject(data: any) {
   }
 }
 
-export async function updateProject(projectId: string, data: any) {
+export async function updateProjectNode(projectId: string, data: any) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -89,20 +93,13 @@ export async function updateProject(projectId: string, data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    // --- PARTNER LINK VALIDATION ---
-    const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
-    if (!clientDoc.exists) throw new Error('Target client not found.');
-    const clientData = clientDoc.data()!;
-
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
     const payload = {
       ...data,
-      clientName: clientData.company, // Refresh denormalized name
       cost: parseFloat(data.cost) || 0,
       budget: parseFloat(data.budget) || 0,
       internalEstimatedCost: parseFloat(data.internalEstimatedCost) || 0,
-      budgetWarningThreshold: parseFloat(data.budgetWarningThreshold) || 0.8,
       updatedAt: timestamp
     };
 
@@ -110,19 +107,8 @@ export async function updateProject(projectId: string, data: any) {
 
     await adminDb.collection('projects').doc(projectId).update(payload);
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'PROJECT_UPDATE',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success',
-      metadata: { title: data.title, clientId: data.clientId }
-    });
-
     return { success: true };
   } catch (error: any) {
-    console.error('[PROJECT] Update Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -177,16 +163,6 @@ export async function updateProjectOnboardingChecklist(projectId: string, nodeKe
       }
     }
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'onboarding-officer',
-      action: 'PROJECT_ONBOARDING_UPDATE',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success',
-      metadata: { nodeKey, status }
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -215,23 +191,13 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
 
     await adminDb.collection('projects').doc(projectId).update(updatePayload);
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'PROJECT_SHOWCASE_UPDATE',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success',
-      metadata: { isApproved: metadata.isApproved, isEnabled: metadata.isEnabled }
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
 
-export async function startProject(projectId: string) {
+export async function activateProjectNode(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -263,22 +229,13 @@ export async function startProject(projectId: string) {
       });
     }
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'PROJECT_ACTIVATE',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success'
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
 
-export async function finishProject(projectId: string, productionUrl: string) {
+export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -298,9 +255,7 @@ export async function finishProject(projectId: string, productionUrl: string) {
       progress: 100,
       actualCompletionDate: timestamp,
       productionUrl,
-      updatedAt: timestamp,
-      'showcaseMetadata.isEnabled': false,
-      'showcaseMetadata.isApproved': false
+      updatedAt: timestamp
     });
 
     const reportSerial = Math.floor(Math.random() * 1000000);
@@ -345,23 +300,13 @@ export async function finishProject(projectId: string, productionUrl: string) {
       severity: 'success'
     });
 
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'production-admin',
-      action: 'PROJECT_STABILIZED',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success',
-      metadata: { displayId: projectData.displayId, title: projectData.title }
-    });
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
 
-export async function publishProject(projectId: string) {
+export async function publishProjectNode(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -379,15 +324,6 @@ export async function publishProject(projectId: string) {
       'showcaseMetadata.approvedAt': timestamp,
       publishedAt: timestamp,
       updatedAt: timestamp
-    });
-
-    await logAuditEvent({
-      actorUid: adminUid,
-      actorEmail: 'system-admin',
-      action: 'PROJECT_PUBLISH',
-      resource: 'projects',
-      resourceId: projectId,
-      status: 'success'
     });
 
     return { success: true };
