@@ -10,9 +10,9 @@ import * as admin from 'firebase-admin';
 import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain';
 
 /**
- * APN HR Orchestration Kernel - PRIVACY HARDENED v15.0
+ * APN HR Orchestration Kernel - PRIVACY HARDENED v15.2
  * 
- * Orchestrates clinical synchronization across three database layers:
+ * Orchestrates clinical synchronization across database layers:
  * 1. hr_employees: Authoritative Private Ledger (Master).
  * 2. staff_members: Sanitized Public Profile (Subset).
  * 3. users: Identity & Permission Mesh.
@@ -20,14 +20,14 @@ import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain
 
 export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   try {
-    if (!uid) return { success: false, error: 'ID is required to save HR info.' };
+    if (!uid) return { success: false, error: 'User ID required.' };
     
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const existing = await hrRef.get();
     const existingData = existing.data();
     
     if (existing.exists && existingData?.onboardingStatus === 'COMPLETED') {
-      return { success: true, message: 'HR Profile already stabilized.' };
+      return { success: true, message: 'Profile already established.' };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -84,7 +84,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
 
     return { success: true, id: uid };
   } catch (error: any) {
-    console.error('[HR KERNEL] Initiation Failure:', error.message);
+    console.error('[HR KERNEL] Initialization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -100,14 +100,14 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized Access: Registry Modification Restricted.');
+    if (!isAuthorized) throw new Error('Access denied to update user profiles.');
 
     const batch = adminDb.batch();
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     // 1. Resolve Authoritative Master Record
     const current = await adminDb.collection('hr_employees').doc(targetUid).get();
-    if (!current.exists) throw new Error('Registry Anomaly: Target node not found.');
+    if (!current.exists) throw new Error('User record not found.');
     const masterData = current.data() as HREmployeeProfile;
 
     // --- LOGIC: Name Synthesis ---
@@ -116,9 +116,8 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     }
 
     // --- LOGIC: Private Data Scrubbing ---
-    // Ensure compensation remains isolated in the HR ledger
     const hasFinancePerm = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_READ);
-    if (data.compensation && !hasPermission(actorUid, APN_PERMISSIONS.FINANCE_READ)) {
+    if (data.compensation && !hasFinancePerm) {
       delete data.compensation;
     }
 
@@ -129,7 +128,6 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     }, { merge: true });
 
     // B. Synchronize Public Operational Node (staff_members)
-    // ONLY allowed public attributes are projected here.
     const publicUpdate: Partial<StaffProfile> = {
       updatedAt: timestamp as any
     };
@@ -141,7 +139,6 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (data.isActive !== undefined) publicUpdate.status = data.isActive ? 'active' : 'offline';
 
     // --- SOCIAL MESH PRIVACY FILTER ---
-    // We only project social links to the public registry if isVisible is TRUE
     if (data.socialMesh) {
       const publicSocialMesh: SocialMesh = {};
       Object.entries(data.socialMesh).forEach(([key, link]: [string, any]) => {
@@ -152,7 +149,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
       publicUpdate.socialMesh = publicSocialMesh;
     }
 
-    if (Object.keys(publicUpdate).length > 1) {
+    if (Object.keys(publicUpdate).length > 1 || data.photoURL !== undefined) {
       batch.set(adminDb.collection('staff_members').doc(targetUid), publicUpdate, { merge: true });
     }
 
@@ -167,7 +164,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
 
     await logAuditEvent({
       actorUid: actorUid,
-      actorEmail: 'hr-admin',
+      actorEmail: 'admin-agent',
       action: 'MASTER_PROFILE_SYNC',
       resource: 'hr_employees',
       resourceId: targetUid,

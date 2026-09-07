@@ -80,12 +80,12 @@ function TrendIndicator({ metric, inverted = false }: { metric: ExecutiveSynthes
   );
 }
 
-export default function IntelligenceHub() {
+export default function ReportsHub() {
   const [period, setPeriod] = useState<Period>('month');
   const [activeTab, setActiveTab] = useState('intelligence');
   const [customRange, setCustomRange] = useState({ start: '', end: '' });
-  const [synthesis, setSynthesis] = useState<ExecutiveSynthesis | null>(null);
-  const [loadingSynthesis, setLoadingSynthesis] = useState(false);
+  const [summary, setSummary] = useState<ExecutiveSynthesis | null>(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
   const [isDispatching, setIsDispatching] = useState(false);
 
   const { user } = useUser();
@@ -101,16 +101,16 @@ export default function IntelligenceHub() {
 
   const isLoading = loadingIncome || loadingExpenses || loadingInvoices;
 
-  const loadSynthesis = async () => {
+  const loadSummary = async () => {
     if (!user) return;
-    setLoadingSynthesis(true);
+    setLoadingSummary(true);
     try {
       const result = await getExecutiveSynthesis(user.uid);
       if (result.success && result.data) {
-        setSynthesis(result.data);
+        setSummary(result.data);
       }
     } finally {
-      setLoadingSynthesis(false);
+      setLoadingSummary(false);
     }
   };
 
@@ -130,8 +130,8 @@ export default function IntelligenceHub() {
   };
 
   useEffect(() => {
-    if (activeTab === 'synthesis') {
-      loadSynthesis();
+    if (activeTab === 'summary') {
+      loadSummary();
     }
   }, [activeTab, user]);
 
@@ -195,14 +195,14 @@ export default function IntelligenceHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Business Reports</h1>
-          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Track your business growth and performance metrics.</p>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Track your business growth and performance stats.</p>
         </div>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-secondary/30 p-1 rounded-2xl md:rounded-[2rem] border border-border/50 h-auto">
              <TabsList className="bg-transparent h-auto p-0">
                 <TabsTrigger value="intelligence" className="px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2 text-xs">
-                   <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4" /> Live Data
+                   <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4" /> Live Stats
                 </TabsTrigger>
-                <TabsTrigger value="synthesis" className="px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2 text-xs">
+                <TabsTrigger value="summary" className="px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-[1.5rem] data-[state=active]:bg-background font-bold gap-2 text-xs">
                    <Zap className="w-3.5 h-3.5 md:w-4 md:h-4" /> Monthly Summary
                 </TabsTrigger>
              </TabsList>
@@ -289,12 +289,12 @@ export default function IntelligenceHub() {
           )}
         </TabsContent>
 
-        <TabsContent value="synthesis" className="animate-fade-in-up space-y-12">
+        <TabsContent value="summary" className="animate-fade-in-up space-y-12">
           <div className="flex justify-between items-center bg-primary/5 p-6 rounded-[2rem] border border-primary/20">
              <div className="flex items-center gap-4">
                 <Sparkles className="w-8 h-8 text-primary" />
                 <div>
-                   <h3 className="text-xl font-black">Monthly Performance Summary</h3>
+                   <h3 className="text-xl font-black">Monthly Summary</h3>
                    <p className="text-sm font-medium text-muted-foreground">Detailed check of the system status compared to last month.</p>
                 </div>
              </div>
@@ -304,22 +304,21 @@ export default function IntelligenceHub() {
              </Button>
           </div>
 
-          {loadingSynthesis ? <div className="flex justify-center py-32"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div> : synthesis && (
+          {loadingSummary ? <div className="flex justify-center py-32"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div> : summary && (
             <div className="space-y-12">
-               {/* 1. Revenue & Profit Dashboard */}
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <Card className="border-none glass-card p-10 space-y-10">
-                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Performance Delta</h3>
+                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Performance Changes</h3>
                      <div className="space-y-8">
                         <div className="space-y-2">
-                           <div className="flex justify-between font-black uppercase text-[10px]"><p>Work Progress</p><p>{synthesis.operations.taskCompletionRate.current.toFixed(1)}%</p></div>
-                           <Progress value={synthesis.operations.taskCompletionRate.current} className="h-2" />
-                           <TrendIndicator metric={synthesis.operations.taskCompletionRate} />
+                           <div className="flex justify-between font-black uppercase text-[10px]"><p>Work Progress</p><p>{summary.operations.taskCompletionRate.current.toFixed(1)}%</p></div>
+                           <Progress value={summary.operations.taskCompletionRate.current} className="h-2" />
+                           <TrendIndicator metric={summary.operations.taskCompletionRate} />
                         </div>
                         <div className="space-y-2">
-                           <div className="flex justify-between font-black uppercase text-[10px]"><p>Profit</p><p>${synthesis.capital.profit.current.toLocaleString()}</p></div>
-                           <Progress value={Math.min(100, synthesis.capital.profit.current / 1000)} className="h-2" />
-                           <TrendIndicator metric={synthesis.capital.profit} />
+                           <div className="flex justify-between font-black uppercase text-[10px]"><p>Profit</p><p>${summary.capital.profit.current.toLocaleString()}</p></div>
+                           <Progress value={Math.min(100, summary.capital.profit.current / 1000)} className="h-2" />
+                           <TrendIndicator metric={summary.capital.profit} />
                         </div>
                      </div>
                   </Card>
@@ -327,7 +326,7 @@ export default function IntelligenceHub() {
                   <Card className="border-none glass-card p-10">
                      <h3 className="text-2xl font-black tracking-tight mb-8">Business Insights</h3>
                      <div className="space-y-4">
-                        {synthesis.insights.map((insight, i) => (
+                        {summary.insights.map((insight, i) => (
                            <div key={i} className="flex items-start gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
                               <div className={cn(
                                  "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0",
@@ -347,13 +346,12 @@ export default function IntelligenceHub() {
                   </Card>
                </div>
 
-               {/* 2. Stats Grid */}
                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                   {[
-                    { label: 'Revenue', metric: synthesis.capital.revenue, prefix: '$' },
-                    { label: 'Spending', metric: synthesis.capital.expenses, prefix: '$', inverted: true },
-                    { label: 'Total Hours', metric: synthesis.operations.totalHours, suffix: 'h' },
-                    { label: 'Unpaid Invoices', metric: synthesis.capital.outstandingReceivables, prefix: '$', inverted: true }
+                    { label: 'Revenue', metric: summary.capital.revenue, prefix: '$' },
+                    { label: 'Spending', metric: summary.capital.expenses, prefix: '$', inverted: true },
+                    { label: 'Total Hours', metric: summary.operations.totalHours, suffix: 'h' },
+                    { label: 'Unpaid Invoices', metric: summary.capital.outstandingReceivables, prefix: '$', inverted: true }
                   ].map((m, i) => (
                     <Card key={i} className="border-none glass-card p-8">
                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{m.label}</p>

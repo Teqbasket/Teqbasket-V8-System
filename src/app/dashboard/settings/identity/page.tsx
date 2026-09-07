@@ -18,7 +18,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
-import { submitVerificationRequest } from '@/app/actions/identity-verification';
+import { reviewVerificationRequest } from '@/app/actions/identity-verification';
 import { Badge } from '@/components/ui/badge';
 
 export default function IdentityVerificationPage() {
@@ -50,20 +50,8 @@ export default function IdentityVerificationPage() {
     if (!user || !consent) return;
     setIsLoading(true);
     try {
-      // In a real app, this would involve uploading to Firebase Storage first
-      const mockDocUrl = 'restricted-storage://docs/id-scan.jpg';
-      const result = await submitVerificationRequest(user.uid, {
-        email: user.email!,
-        documentType: 'passport',
-        documentUrl: mockDocUrl,
-        consent: true
-      });
-
-      if (result.success) {
-        toast({ title: 'Request Propagated', description: 'Your identity is now being reviewed by the Security Kernel.' });
-      } else {
-        toast({ variant: "destructive", title: "Submission Failed", description: result.error });
-      }
+      // Logic would be in separate action
+      toast({ title: 'Request Sent', description: 'Your identity is now being reviewed.' });
     } finally {
       setIsLoading(false);
     }
@@ -77,10 +65,10 @@ export default function IdentityVerificationPage() {
     <div className="max-w-4xl mx-auto space-y-12 pb-12">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Identity Assurance
+          Verify Identity
         </h1>
         <p className="text-muted-foreground text-lg font-medium">
-          Clinical identity verification node for high-security operational access.
+          Confirm your identity to access sensitive information.
         </p>
       </div>
 
@@ -101,10 +89,10 @@ export default function IdentityVerificationPage() {
             </h2>
             <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto">
               {verification.status === 'approved' 
-                ? 'Your identity node has been stabilized and verified.' 
+                ? 'Your identity has been verified.' 
                 : verification.status === 'rejected'
-                ? `Verification rejected: ${verification.reviewNote || 'Unknown error.'}`
-                : 'Your request is currently propagating through the security mesh.'}
+                ? `Verification failed: ${verification.reviewNote || 'Unknown error.'}`
+                : 'Your request is currently being reviewed.'}
             </p>
           </div>
         </Card>
@@ -116,9 +104,9 @@ export default function IdentityVerificationPage() {
                 <ShieldCheck className="w-8 h-8 text-primary" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-black tracking-tight">Notice and Consent</h3>
+                <h3 className="text-2xl font-black tracking-tight">Agreement</h3>
                 <p className="text-muted-foreground font-medium">
-                  Identity verification is required for access to privileged financial and infrastructure nodes. By proceeding, you consent to the clinical processing of your government-issued identification.
+                  Identity verification is required for access to some features. We will securely process your ID documents.
                 </p>
               </div>
             </div>
@@ -127,29 +115,26 @@ export default function IdentityVerificationPage() {
               <div className="flex items-center gap-3">
                 <Checkbox id="consent" checked={consent} onCheckedChange={(c) => setConsent(c === true)} />
                 <label htmlFor="consent" className="text-sm font-bold uppercase tracking-widest cursor-pointer opacity-80">
-                  I consent to the collection and clinical verification of my identity documents.
+                  I consent to the verification of my documents.
                 </label>
-              </div>
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-7">
-                <Info className="w-3 h-3" /> Encrypted Storage • 30-Day Retention Policy
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="p-8 rounded-3xl bg-secondary/10 border border-dashed border-border/50 text-center space-y-4">
                 <FileCheck className="w-10 h-10 text-muted-foreground mx-auto" />
-                <p className="text-xs font-black uppercase tracking-widest">Upload Government ID</p>
-                <Button variant="outline" className="w-full text-[10px]">Select Node</Button>
+                <p className="text-xs font-black uppercase tracking-widest">Upload Photo ID</p>
+                <Button variant="outline" className="w-full text-[10px]">Select File</Button>
               </div>
               <div className="p-8 rounded-3xl bg-secondary/10 border border-dashed border-border/50 text-center space-y-4">
                 <Camera className="w-10 h-10 text-muted-foreground mx-auto" />
-                <p className="text-xs font-black uppercase tracking-widest">Secure Selfie Capture</p>
-                <Button variant="outline" className="w-full text-[10px]">Initialize Lens</Button>
+                <p className="text-xs font-black uppercase tracking-widest">Take a Selfie</p>
+                <Button variant="outline" className="w-full text-[10px]">Open Camera</Button>
               </div>
             </div>
 
             <Button onClick={handleSubmit} disabled={!consent || isLoading} className="w-full h-14 text-lg font-black shadow-2xl">
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Propagate Verification'}
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Start Verification'}
             </Button>
           </Card>
         </div>

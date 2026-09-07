@@ -20,7 +20,6 @@ import { GlassCard } from '@/components/shared/glass';
  * APN Readiness Mesh - ULTRA-COMPACT RECALIBRATION
  * 
  * Optimized for minimal vertical length and high-density sequential discovery.
- * Features a deliberate one-by-one staggered animation mesh from node 01 to 09.
  */
 
 const REQUIREMENTS = [
@@ -47,7 +46,7 @@ export function RequirementsShowcase() {
            </h2>
         </div>
 
-        {/* 9-Node Horizontal Mesh: "One-by-One" Staggered Propagation */}
+        {/* 9-Node Horizontal Mesh */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-3">
           {REQUIREMENTS.map((item, idx) => (
             <motion.div
@@ -55,7 +54,7 @@ export function RequirementsShowcase() {
               initial={{ opacity: 0, scale: 0.85, y: 15 }}
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ 
-                delay: idx * 0.15, // Deliberate sequential lag for "one-by-one" effect
+                delay: idx * 0.1, 
                 duration: 0.5, 
                 ease: "easeOut" 
               }}

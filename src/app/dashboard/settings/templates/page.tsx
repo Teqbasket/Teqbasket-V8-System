@@ -1,44 +1,49 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   FileText, 
-  Settings2, 
-  Loader2, 
+  Plus, 
+  Search, 
+  Code, 
+  Eye, 
   Send, 
   Save, 
-  Eye, 
-  Code,
-  Zap,
+  Loader2, 
+  CheckCircle2, 
   Info,
-  CheckCircle2,
-  X,
-  Plus,
-  MessageSquare,
-  Search,
   ChevronRight,
-  Monitor,
-  Switch as SwitchIcon
+  ChevronLeft,
+  Clock,
+  Terminal,
+  Settings2,
+  Sparkles
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { stabilizeNotificationTemplate, testTemplatePropagation } from '@/app/actions/notification-templates';
-import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
+import { getSampleTemplateContext, parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-
-/**
- * APN Email Designer
- * Simplified labels for managing automated messages.
- */
+import { EmptyState } from '@/components/shared/empty-state';
+import { format } from 'date-fns';
 
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
@@ -67,10 +72,8 @@ export default function TemplateManager() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   
-  // Real-time Mesh Sync
   const { data: dbTemplates, loading } = useQueryMesh<any>('notificationTemplates');
 
-  // Working state
   const [form, setForm] = useState({
     titleTemplate: '',
     messageTemplate: '',
@@ -78,11 +81,9 @@ export default function TemplateManager() {
     isActive: true
   });
 
-  // Derived current template from DB or local default
   const activeTemplate = dbTemplates.find((t: any) => t.id === selectedEvent);
 
-  // Sync working state when selection changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (activeTemplate) {
       setForm({
         titleTemplate: activeTemplate.titleTemplate,
@@ -114,7 +115,7 @@ export default function TemplateManager() {
         id: selectedEvent
       });
       if (result.success) {
-        toast({ title: "Template Saved", description: `Message design for ${selectedEvent} updated.` });
+        toast({ title: "Design Saved", description: `Message template for ${selectedEvent.replace(/_/g, ' ')} updated.` });
       }
     } finally {
       setIsProcessing(false);
@@ -157,13 +158,12 @@ export default function TemplateManager() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Sidebar: Event Mesh */}
         <Card className="border-none glass-card h-fit lg:sticky lg:top-24">
            <CardHeader className="p-6 border-b border-border/30">
               <div className="relative">
                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                  <Input 
-                  placeholder="Filter Messages..." 
+                  placeholder="Search Messages..." 
                   className="pl-8 h-9 text-xs rounded-xl"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
@@ -193,7 +193,6 @@ export default function TemplateManager() {
            </CardContent>
         </Card>
 
-        {/* Main Designer Mesh */}
         <div className="lg:col-span-3 space-y-8 animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
              <CardHeader className="p-10 border-b border-border/30 flex flex-row items-center justify-between">
@@ -201,12 +200,12 @@ export default function TemplateManager() {
                    <div className="flex items-center gap-3">
                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedEvent}</Badge>
                       <StatusIndicator status={form.isActive ? 'success' : 'pending'} label={form.isActive ? 'Custom design active' : 'System default'} />
-                   </div>
-                   <CardTitle className="text-2xl font-black mt-2">Edit Message</CardTitle>
+                </div>
+                   <CardTitle className="text-2xl font-black mt-2">Edit Template</CardTitle>
                 </div>
                 <div className="flex items-center gap-4">
                    <div className="flex items-center gap-2 mr-4">
-                      <Label htmlFor="active-toggle" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Use custom message</Label>
+                      <Label htmlFor="active-toggle" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Use custom design</Label>
                       <Switch 
                         id="active-toggle" 
                         checked={form.isActive} 
@@ -219,7 +218,7 @@ export default function TemplateManager() {
                     disabled={isProcessing}
                     className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11"
                    >
-                     <Send className="w-3.5 h-3.5" /> Send Test
+                     <Send className="w-3.5 h-3.5" /> Test
                    </Button>
                    <Button 
                     onClick={handleSave} 
@@ -234,7 +233,6 @@ export default function TemplateManager() {
              
              <CardContent className="p-10">
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-                   {/* Designer Node */}
                    <div className="space-y-8">
                       <div className="space-y-3">
                          <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Subject Line</label>
@@ -242,23 +240,23 @@ export default function TemplateManager() {
                            value={form.titleTemplate} 
                            onChange={e => setForm({...form, titleTemplate: e.target.value})}
                            className="font-bold text-lg rounded-2xl h-14"
-                           placeholder="e.g. Update for: {{project_name}}"
+                           placeholder="e.g. Update: {{project_name}}"
                          />
                       </div>
 
                       <div className="space-y-3">
-                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Body Text</label>
+                         <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Message Body</label>
                          <Textarea 
                            value={form.messageTemplate}
                            onChange={e => setForm({...form, messageTemplate: e.target.value})}
                            className="min-h-[250px] font-medium leading-relaxed rounded-[2rem] p-6 text-sm"
-                           placeholder="Write your message here. Use {{variables}} for dynamic text."
+                           placeholder="Enter your message. Use {{tags}} for dynamic info."
                          />
                       </div>
 
                       <div className="space-y-4 pt-4 border-t border-border/20">
                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-                           <Code className="w-4 h-4" /> Available Tags (Variable Mesh)
+                           <Code className="w-4 h-4" /> Available Tags
                          </h4>
                          <div className="flex flex-wrap gap-2">
                             {VARIABLE_MANIFEST.map(v => (
@@ -275,46 +273,33 @@ export default function TemplateManager() {
                       </div>
                    </div>
 
-                   {/* Preview Mesh */}
                    <div className="space-y-8">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                         <Eye className="w-4 h-4" /> Live Preview
                       </h4>
                       
                       <div className="space-y-6">
-                         {/* Email Preview Mock */}
                          <div className="bg-secondary/10 rounded-[2.5rem] border border-border/50 overflow-hidden">
                             <div className="bg-background/80 p-4 border-b border-border/50 flex items-center gap-3">
                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                                   <Monitor className="w-4 h-4 text-primary" />
                                 </div>
-                                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Sample Preview</span>
+                                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Email View</span>
                             </div>
                             <div className="p-10 space-y-6">
                                <div className="space-y-1">
                                   <p className="text-[9px] font-black uppercase text-muted-foreground">Subject</p>
-                                  <p className="text-xl font-black tracking-tight">{previewTitle || '[No Title]'}</p>
+                                  <p className="text-xl font-black tracking-tight">{previewTitle || '[No Subject]'}</p>
                                </div>
                                <div className="h-[1px] w-full bg-border/30" />
                                <div className="text-sm font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                                  {previewMessage || '[No content]'}
+                                  {previewMessage || '[No message content]'}
                                </div>
                                <div className="pt-8 flex justify-center">
                                   <Button variant="outline" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 px-8 border-primary/20 text-primary">
-                                    Take Action <ChevronRight className="w-3.5 h-3.5 ml-2" />
+                                    Open Link <ChevronRight className="w-3.5 h-3.5 ml-2" />
                                   </Button>
                                </div>
-                            </div>
-                         </div>
-
-                         {/* In-App Preview Mock */}
-                         <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
-                               <Zap className="w-5 h-5 text-white" />
-                            </div>
-                            <div className="space-y-1.5">
-                               <p className="text-sm font-black">{previewTitle}</p>
-                               <p className="text-[11px] text-muted-foreground font-medium line-clamp-2">{previewMessage}</p>
                             </div>
                          </div>
                       </div>
@@ -322,7 +307,7 @@ export default function TemplateManager() {
                       <div className="p-6 bg-secondary/10 rounded-2xl flex items-center gap-4">
                          <Info className="w-5 h-5 text-primary shrink-0" />
                          <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
-                           This preview uses sample information. The real message will use details from the actual project or task node.
+                           This is a sample preview. Real emails will include actual project data.
                          </p>
                       </div>
                    </div>

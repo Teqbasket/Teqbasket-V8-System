@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "imapflow": "^1.0.170",
+    "mailparser": "^3.7.1",
     "nodemailer": "^6.10.0"
   }
 }

@@ -1,5 +1,6 @@
-
 import 'server-only';
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
 import { adminDb } from '@/core/firebase/admin';
 import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
@@ -9,23 +10,21 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 
 /**
- * APN Mail Synchronization Service - AUDIT ENABLED v2.1
+ * APN Mail Synchronization Service - AUDIT ENABLED v2.2
  * Orchestrates technical ingestion missions and forensic state stabilization.
+ * Uses static imports to ensure build-time resolution.
  */
 
 export async function synchronizeMailbox(mailboxId: string, limitCount: number = 20) {
-  const { ImapFlow } = await import('imapflow');
-  const { simpleParser } = await import('mailparser');
-
   const mailboxDoc = await adminDb.collection('mail_accounts').doc(mailboxId).get();
   
   if (!mailboxDoc.exists) {
-    throw new Error('Target mailbox node not resolved in registry.');
+    throw new Error('Target mailbox not found in database.');
   }
 
   const mailbox = mailboxDoc.data()!;
   if (!mailbox.imapHost || !mailbox.imapPassword) {
-    throw new Error('IMAP parameters not fully stabilized for this node.');
+    throw new Error('Connection settings not complete for this mailbox.');
   }
 
   const decryptedPassword = decryptSecret(mailbox.imapPassword);
@@ -134,10 +133,9 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
         }
       }
 
-      // Background Execution Audit
       await logAuditEvent({
         actorUid: 'system-mail-sync',
-        actorEmail: 'kernel@apn.com',
+        actorEmail: 'kernel@apnwebworks.ca',
         action: 'MAIL_SYNC_BACKGROUND',
         resource: 'mail_accounts',
         resourceId: mailboxId,
@@ -151,7 +149,7 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
       lock.release();
     }
   } catch (error: any) {
-    console.error(`[MAIL SYNC] Synchronization Anomaly (${mailboxId}):`, error.message);
+    console.error(`[MAIL SYNC] Connection error (${mailboxId}):`, error.message);
     throw error;
   } finally {
     await client.logout();
@@ -159,8 +157,6 @@ export async function synchronizeMailbox(mailboxId: string, limitCount: number =
 }
 
 export async function moveEmailToServerFolder(mailboxId: string, messageUid: number, targetFolder: EmailFolder) {
-  const { ImapFlow } = await import('imapflow');
-  
   const mailboxDoc = await adminDb.collection('mail_accounts').doc(mailboxId).get();
   if (!mailboxDoc.exists) throw new Error('Mailbox not found');
   const mailbox = mailboxDoc.data()!;

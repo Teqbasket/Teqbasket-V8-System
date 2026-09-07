@@ -29,17 +29,18 @@ export async function getMaintenanceConfig() {
     
     const rawData = doc.data()!;
     // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
-    const { updatedAt, createdAt, ...otherData } = rawData;
-
-    const data = { 
-      ...otherData,
-      updatedAt: (updatedAt as admin.firestore.Timestamp)?.toDate()?.toISOString() || null,
-      createdAt: (createdAt as admin.firestore.Timestamp)?.toDate()?.toISOString() || null
-    };
+    const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
+      if (value instanceof admin.firestore.Timestamp) {
+        acc[key] = value.toDate().toISOString();
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as any);
 
     return { 
       success: true, 
-      data: JSON.parse(JSON.stringify(data))
+      data: serializedData
     };
   } catch (error: any) {
     console.error('[MAINTENANCE] Load Error:', error.message);

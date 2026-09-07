@@ -6,28 +6,21 @@ import {
   Zap, 
   Plus, 
   Search, 
-  MoreVertical, 
   Loader2, 
-  CheckCircle2, 
-  AlertCircle,
-  Play,
-  Settings2,
-  Trash2,
-  Edit3,
-  ShieldCheck,
-  Code,
-  Bell,
-  Mail,
-  Smartphone,
-  ClipboardCheck,
-  FileText,
-  RefreshCcw,
-  Layers,
-  ArrowRight,
-  History,
-  Info,
-  X,
-  Save
+  Play, 
+  Edit3, 
+  ShieldCheck, 
+  Code, 
+  Bell, 
+  Mail, 
+  Smartphone, 
+  ClipboardCheck, 
+  FileText, 
+  RefreshCcw, 
+  Layers, 
+  History, 
+  X, 
+  Save 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -93,7 +86,7 @@ export default function AutomationLab() {
     try {
       const result = await stabilizeAutomationRule(user.uid, form);
       if (result.success) {
-        toast({ title: "Rule Saved", description: "Your new automation is now active." });
+        toast({ title: "Rule Saved", description: "Your automation rule is now active." });
         setIsDialogOpen(false);
         setForm({ name: '', trigger: 'PROJECT_CREATED', actions: [{ type: 'CREATE_NOTIFICATION', params: {} }], isActive: true });
       }
@@ -111,10 +104,10 @@ export default function AutomationLab() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Workflow Rules
+            Automations
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Set up automatic actions and alerts for your business.
+            Set up automatic tasks and alerts for your business.
           </p>
         </div>
         <div className="flex gap-4">
@@ -124,7 +117,7 @@ export default function AutomationLab() {
             </Button>
           </Link>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 rounded-2xl shadow-2xl shadow-primary/30">
-            <Zap className="w-5 h-5" /> Create Rule
+            <Plus className="w-5 h-5" /> Create Rule
           </Button>
         </div>
       </div>
@@ -142,8 +135,8 @@ export default function AutomationLab() {
          </Card>
          <Card className="border-none glass-card p-8">
             <RefreshCcw className="w-8 h-8 text-green-500 mb-6" />
-            <p className="text-4xl font-black tracking-tighter">Live</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">System Status</p>
+            <p className="text-4xl font-black tracking-tighter">Online</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Status</p>
          </Card>
       </div>
 
@@ -151,7 +144,7 @@ export default function AutomationLab() {
         {loading ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : rules.length === 0 ? (
-          <EmptyState icon={Zap} title="No Rules Found" description="Start by creating your first automatic workflow rule." />
+          <EmptyState icon={Zap} title="No Rules Found" description="Start by creating your first automatic rule." />
         ) : (
           rules.map((rule: any) => (
             <Card key={rule.id} className="border-none glass-card overflow-hidden group">
@@ -177,7 +170,7 @@ export default function AutomationLab() {
 
                   <div className="flex items-center gap-6">
                      <div className="flex items-center gap-3 mr-4">
-                        <Label className="text-[9px] font-black uppercase opacity-60">On/Off</Label>
+                        <Label className="text-[9px] font-black uppercase opacity-60">Status</Label>
                         <Switch checked={rule.isActive} />
                      </div>
                      <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50 group-hover:bg-primary/5 transition-all"><Edit3 className="w-4 h-4" /></Button>
@@ -232,7 +225,7 @@ export default function AutomationLab() {
                               </Select>
                            </div>
                            <div className="flex items-end pb-1 text-[9px] font-bold text-muted-foreground italic">
-                              <Info className="w-3 h-3 mr-2" /> Details are automatically included.
+                              <Info className="w-3 h-3 mr-2" /> All details are automatically included.
                            </div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => setForm({...form, actions: form.actions.filter((_, i) => i !== idx)})} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg">

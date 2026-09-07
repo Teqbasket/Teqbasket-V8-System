@@ -7,34 +7,29 @@ import {
   Layers, 
   Plus, 
   Search, 
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Calendar,
-  Users,
-  Loader2,
-  DollarSign,
-  UserPlus,
-  Edit3,
-  Zap,
-  ArrowUpRight,
-  TrendingUp,
-  TriangleAlert,
-  ChevronRight,
-  ImageIcon,
-  Upload,
-  X,
-  Save,
-  Banknote,
-  Tags,
-  PlusCircle,
-  Trash2,
-  History,
-  ShieldCheck,
-  Package as PackageIcon,
-  Settings,
-  RotateCcw,
-  ShieldAlert
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  Calendar, 
+  Users, 
+  Loader2, 
+  DollarSign, 
+  UserPlus, 
+  Edit3, 
+  Zap, 
+  ArrowUpRight, 
+  TriangleAlert, 
+  ChevronRight, 
+  ImageIcon, 
+  Upload, 
+  X, 
+  Save, 
+  Banknote, 
+  PlusCircle, 
+  Trash2, 
+  ShieldCheck, 
+  Package as PackageIcon, 
+  RotateCcw
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,7 +50,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { generateAPNId } from '@/lib/id-generator';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -160,7 +154,7 @@ export default function ProjectDesk() {
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
-      const baseName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       const storagePath = `projects/visuals/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       
@@ -660,6 +654,79 @@ export default function ProjectDesk() {
               <Button onClick={handleInitiate} disabled={isProcessing || !form.title || !form.clientId || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Save Project
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Edit Project Dialog */}
+      {!isClient && (
+        <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
+          <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
+            <DialogHeader className="space-y-4">
+              <DialogTitle className="text-3xl font-black tracking-tight">Modify Project</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Update the operational parameters for this project.</DialogDescription>
+            </DialogHeader>
+            <div className="py-6 space-y-8 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                  <div className="space-y-6">
+                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Attributes</h3>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Title</Label>
+                      <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Description</Label>
+                      <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-[1.5rem]" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Start Date</Label>
+                           <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="h-11 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deadline Date</Label>
+                           <Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} className="h-11 rounded-xl" />
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="space-y-8">
+                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-4 h-4" /> Capital Control</h3>
+                     <div className="grid grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2rem] border border-primary/10">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Price</Label>
+                           <Input type="number" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Budget</Label>
+                           <Input type="number" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background font-black" />
+                        </div>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
+                        <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              <SelectItem value="PLANNING">PLANNING</SelectItem>
+                              <SelectItem value="APPROVED">APPROVED</SelectItem>
+                              <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                              <SelectItem value="DEVELOPMENT">DEVELOPMENT</SelectItem>
+                              <SelectItem value="TESTING">TESTING</SelectItem>
+                              <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                              <SelectItem value="ARCHIVED">ARCHIVED</SelectItem>
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  </div>
+               </div>
+            </div>
+            <DialogFooter className="pt-8 border-t border-border/20">
+              <Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleUpdateProject} disabled={isProcessing || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Save Changes
               </Button>
             </DialogFooter>
           </DialogContent>

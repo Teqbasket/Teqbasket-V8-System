@@ -96,7 +96,7 @@ export default function SEOSettingsPage() {
     try {
       const result = await updateSEOConfiguration(form);
       if (result.success) {
-        toast({ title: "Settings Saved", description: "Your search and social media settings have been updated." });
+        toast({ title: "Settings Saved", description: "Search and social media settings updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -131,7 +131,7 @@ export default function SEOSettingsPage() {
           Search & Social
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Control how your business appears on Google and when sharing links.
+          Manage how your site looks in search results and on social media.
         </p>
       </div>
 
@@ -145,20 +145,20 @@ export default function SEOSettingsPage() {
               
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Page Title Format</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title Format</Label>
                   <Input 
                     placeholder="%s | APN WebWorks" 
                     value={form.titleTemplate} 
                     onChange={e => setForm({...form, titleTemplate: e.target.value})}
                     className="h-12 rounded-xl font-mono text-xs"
                   />
-                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Use %s where the specific page name should go.</p>
+                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Use %s where the page name should go.</p>
                 </div>
                 
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Website Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Site Title</Label>
                   <Input 
-                    placeholder="APN WebWorks | Business Systems" 
+                    placeholder="APN WebWorks" 
                     value={form.defaultTitle} 
                     onChange={e => setForm({...form, defaultTitle: e.target.value})}
                     className="h-12 rounded-xl font-bold"
@@ -166,9 +166,9 @@ export default function SEOSettingsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Website Description</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Site Description</Label>
                   <Textarea 
-                    placeholder="Describe your business for search results..." 
+                    placeholder="Describe your site for Google..." 
                     value={form.defaultDescription} 
                     onChange={e => setForm({...form, defaultDescription: e.target.value})}
                     className="min-h-[100px] rounded-2xl"
@@ -179,12 +179,12 @@ export default function SEOSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Globe className="w-5 h-5" /> Site Discovery
+                <Globe className="w-5 h-5" /> Discovery
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Web Address (URL)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Website URL</Label>
                   <Input 
                     placeholder="https://apnwebworks.ca" 
                     value={form.canonicalBaseUrl} 
@@ -193,7 +193,7 @@ export default function SEOSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Google Search Console ID</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Google Key</Label>
                   <Input 
                     placeholder="Verification code" 
                     value={form.googleVerification} 
@@ -205,8 +205,8 @@ export default function SEOSettingsPage() {
 
               <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                  <div className="space-y-1">
-                    <p className="text-sm font-black uppercase tracking-widest">Public Search Discovery</p>
-                    <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow Google to find and list your site pages.</p>
+                    <p className="text-sm font-black uppercase tracking-widest">Public Search</p>
+                    <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow Google to list your site.</p>
                  </div>
                  <Switch checked={form.robotsIndex} onCheckedChange={c => setForm({...form, robotsIndex: c})} />
               </div>
@@ -219,7 +219,7 @@ export default function SEOSettingsPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">X (Twitter) Handle</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Twitter Username</Label>
                   <Input 
                     placeholder="@apnwebworks" 
                     value={form.twitterHandle} 
@@ -228,9 +228,9 @@ export default function SEOSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Social Preview Image (URL)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Preview Image Link</Label>
                   <Input 
-                    placeholder="https://.../preview.jpg" 
+                    placeholder="https://.../image.jpg" 
                     value={form.ogImage} 
                     onChange={e => setForm({...form, ogImage: e.target.value})}
                     className="h-12 rounded-xl text-xs"
@@ -242,7 +242,7 @@ export default function SEOSettingsPage() {
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Save Settings
+                Save Changes
               </Button>
             </div>
           </Card>
@@ -252,43 +252,21 @@ export default function SEOSettingsPage() {
           <Card className="border-none glass-card bg-primary text-primary-foreground p-8 shadow-2xl">
              <div className="flex justify-between items-start mb-6">
                 <Eye className="w-8 h-8 opacity-80" />
-                <Badge variant="outline" className="text-white border-white/30 font-black text-[9px]">PREVIEW</Badge>
+                <Badge variant="outline" className="text-white border-white/30 font-black text-[9px]">SAMPLE</Badge>
              </div>
              <div className="space-y-4">
-                <div className="bg-white p-6 rounded-[1.5rem] space-y-1.5 shadow-xl">
+                <div className="bg-white p-6 rounded-[1.5rem] space-y-1.5 shadow-xl text-left">
                    <p className="text-[10px] text-gray-500 truncate">{form.canonicalBaseUrl || 'apnwebworks.ca'}</p>
                    <p className="text-blue-600 font-bold text-lg leading-tight hover:underline cursor-pointer">
-                      {form.titleTemplate.replace('%s', 'Example Page') || form.defaultTitle || 'Title Preview'}
+                      {form.titleTemplate.replace('%s', 'Example Page') || form.defaultTitle || 'Page Title'}
                    </p>
                    <p className="text-gray-700 text-xs line-clamp-2 leading-relaxed">
-                      {form.defaultDescription || 'Site description will appear here on Google...'}
+                      {form.defaultDescription || 'Website description will show up here on Google...'}
                    </p>
                 </div>
-                <p className="text-[10px] font-black uppercase text-primary-foreground/60 tracking-widest text-center mt-4">Google Search Sample</p>
+                <p className="text-[10px] font-black uppercase text-primary-foreground/60 tracking-widest text-center mt-4">Search Result Preview</p>
              </div>
           </Card>
-
-          <div className="p-8 bg-secondary/10 rounded-[3rem] border border-border/50 space-y-6">
-             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center">
-                   <Info className="w-6 h-6 text-primary" />
-                </div>
-                <h4 className="text-lg font-black tracking-tight uppercase">Search Rules</h4>
-             </div>
-             <div className="space-y-4">
-                {[
-                  "Public pages are visible to search engines.",
-                  "Dashboard and admin pages are always private.",
-                  "Social images help with shared link appearance.",
-                  "Changes can take time to update on Google."
-                ].map((rule, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase leading-tight">{rule}</span>
-                  </div>
-                ))}
-             </div>
-          </div>
         </div>
       </form>
     </div>

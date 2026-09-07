@@ -62,10 +62,10 @@ export default function VerificationReviewHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Verification Registry
+            Identity Verification
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Privileged command center for identity review and forensic stabilization.
+            Review and approve identity verification requests.
           </p>
         </div>
       </div>
@@ -76,7 +76,7 @@ export default function VerificationReviewHub() {
             <div className="flex items-center justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : verifications.length === 0 ? (
             <div className="p-24 text-center border-2 border-dashed border-border/30 rounded-[2.5rem]">
-              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">No verification nodes pending review.</p>
+              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">No verification requests pending review.</p>
             </div>
           ) : (
             <div className="space-y-6">
@@ -100,11 +100,11 @@ export default function VerificationReviewHub() {
                       <div className="grid grid-cols-2 gap-4">
                         <Button variant="outline" className="h-20 rounded-2xl flex flex-col gap-1">
                           <ExternalLink className="w-4 h-4 text-primary" />
-                          <span className="text-[10px] uppercase font-black tracking-widest">View ID Node</span>
+                          <span className="text-[10px] uppercase font-black tracking-widest">View ID Document</span>
                         </Button>
                         <Button variant="outline" className="h-20 rounded-2xl flex flex-col gap-1">
                           <Clock className="w-4 h-4 text-accent" />
-                          <span className="text-[10px] uppercase font-black tracking-widest">Audit History</span>
+                          <span className="text-[10px] uppercase font-black tracking-widest">View History</span>
                         </Button>
                       </div>
 
@@ -146,7 +146,7 @@ export default function VerificationReviewHub() {
                           variant="ghost" 
                           className="w-full text-[10px] font-black uppercase tracking-widest gap-2 border border-border/50"
                         >
-                          <Trash2 className="w-4 h-4" /> Purge Sensitive
+                          <Trash2 className="w-4 h-4" /> Purge Sensitive Data
                         </Button>
                       )}
                     </div>

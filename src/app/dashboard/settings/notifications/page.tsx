@@ -8,24 +8,24 @@ import {
   ShieldCheck, 
   Smartphone, 
   Save, 
-  Loader2,
-  CheckCircle2,
-  AlertTriangle,
-  Volume2,
-  VolumeX,
-  Volume1,
-  Settings2,
-  Info,
-  Zap,
-  Globe,
-  Radio,
-  SendHorizontal,
-  Lock,
-  Moon,
-  Sun,
-  ShieldAlert,
-  Terminal,
-  Server
+  Loader2, 
+  CheckCircle2, 
+  AlertTriangle, 
+  Volume2, 
+  VolumeX, 
+  Volume1, 
+  Settings2, 
+  Info, 
+  Zap, 
+  Globe, 
+  Radio, 
+  SendHorizontal, 
+  Lock, 
+  Moon, 
+  Sun, 
+  ShieldAlert, 
+  Terminal, 
+  Server 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 /**
  * APN Alerts Hub
- * Simple labels for notifications and system-wide rules.
+ * Manage notifications and system-wide rules.
  */
 export default function NotificationSettingsPage() {
   const { user } = useUser();
@@ -61,14 +61,12 @@ export default function NotificationSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingGlobal, setIsProcessingGlobal] = useState(false);
 
-  // Personal Prefs
   const [prefs, setPrefs] = useState({
     email: true,
     inApp: true,
     deadlineThresholds: [14, 7, 3, 1, 0]
   });
 
-  // Global Config (Admin)
   const [globalConfig, setGlobalConfig] = useState<any>(null);
 
   const isAdmin = hasPermission(APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
@@ -104,7 +102,7 @@ export default function NotificationSettingsPage() {
         notificationPreferences: prefs,
         updatedAt: new Date()
       });
-      toast({ title: "Settings Saved", description: "Your notification settings have been updated." });
+      toast({ title: "Settings Saved", description: "Your notifications have been updated." });
     } finally {
       setIsSaving(false);
     }
@@ -116,7 +114,7 @@ export default function NotificationSettingsPage() {
     try {
       const result = await updateGlobalAlertConfig(globalConfig);
       if (result.success) {
-        toast({ title: "Rules Saved", description: "Global notification settings updated." });
+        toast({ title: "Rules Saved", description: "System alerts updated." });
       }
     } finally {
       setIsProcessingGlobal(false);
@@ -128,7 +126,7 @@ export default function NotificationSettingsPage() {
       ...prev,
       deadlineThresholds: prev.deadlineThresholds.includes(val)
         ? prev.deadlineThresholds.filter(v => v !== val)
-        : [...prev.deadlineThresholds, val]
+        : [...prev.deadlineThresholds, v]
     }));
   };
 
@@ -138,37 +136,34 @@ export default function NotificationSettingsPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-12 pb-32 animate-fade-in-up">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Notifications
-          </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Choose how you want to be notified and set system rules.
-          </p>
-        </div>
+      <div className="space-y-2">
+        <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+          Alerts
+        </h1>
+        <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          Choose how you want to be notified and set system rules.
+        </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-10">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
           <TabsTrigger value="personal" className="px-8 py-3 rounded-[1.5rem] font-bold gap-2 text-sm">
-            <Bell className="w-4 h-4" /> My Notifications
+            <Bell className="w-4 h-4" /> My Alerts
           </TabsTrigger>
           {isAdmin && (
             <TabsTrigger value="global" className="px-8 py-3 rounded-[1.5rem] font-bold gap-2 text-sm">
-              <ShieldAlert className="w-4 h-4" /> Global Settings
+              <ShieldAlert className="w-4 h-4" /> Global Rules
             </TabsTrigger>
           )}
         </TabsList>
 
         <TabsContent value="personal" className="space-y-12 animate-fade-in-up">
           <div className="grid grid-cols-1 gap-12">
-            {/* Audio Settings */}
             <Card className="border-none glass-card p-10 space-y-10">
               <div className="space-y-8">
                 <div className="flex justify-between items-center">
                   <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                    <Volume2 className="w-5 h-5" /> Sound Effects
+                    <Volume2 className="w-5 h-5" /> Sounds
                   </h3>
                   <div className="flex items-center gap-3 px-4 py-2 bg-secondary/10 rounded-2xl border border-border/50">
                     <Label htmlFor="master-mute" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Mute All</Label>
@@ -213,7 +208,7 @@ export default function NotificationSettingsPage() {
                             onClick={() => triggerSound(item.node as any)}
                             className="text-[9px] font-bold text-primary hover:underline uppercase tracking-tighter"
                           >
-                            Play Sample
+                            Play Test
                           </button>
                         </div>
                         <Switch 
@@ -227,11 +222,10 @@ export default function NotificationSettingsPage() {
               </div>
             </Card>
 
-            {/* Notification Channels */}
             <Card className="border-none glass-card p-10 space-y-10">
               <div className="space-y-8">
                 <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                  <Smartphone className="w-5 h-5" /> How to notify me
+                  <Smartphone className="w-5 h-5" /> Delivery
                 </h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -241,7 +235,7 @@ export default function NotificationSettingsPage() {
                         <Bell className="w-5 h-5 text-primary" />
                       </div>
                       <div>
-                        <Label className="text-sm font-black uppercase tracking-widest">In-App</Label>
+                        <Label className="text-sm font-black uppercase tracking-widest">On Site</Label>
                         <p className="text-[10px] text-muted-foreground font-medium">Alerts inside this site.</p>
                       </div>
                     </div>
@@ -257,7 +251,7 @@ export default function NotificationSettingsPage() {
                         <Mail className="w-5 h-5 text-primary" />
                       </div>
                       <div>
-                        <Label className="text-sm font-black uppercase tracking-widest">Email</Label>
+                        <Label className="text-sm font-black uppercase tracking-widest">By Email</Label>
                         <p className="text-[10px] text-muted-foreground font-medium">To {user?.email}.</p>
                       </div>
                     </div>
@@ -271,7 +265,7 @@ export default function NotificationSettingsPage() {
 
               <div className="space-y-8 pt-10 border-t border-border/20">
                 <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                  <Clock className="w-5 h-5" /> Deadline Reminders
+                  <Clock className="w-5 h-5" /> Deadlines
                 </h3>
                 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -294,7 +288,7 @@ export default function NotificationSettingsPage() {
               </div>
 
               <Button onClick={handleSavePersonal} disabled={isSaving} className="w-full h-14 text-lg font-black shadow-2xl">
-                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
                 Save My Settings
               </Button>
             </Card>
@@ -311,11 +305,11 @@ export default function NotificationSettingsPage() {
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Sender Name</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Support Name</Label>
                             <Input value={globalConfig.emailSenderName} onChange={e => setGlobalConfig({...globalConfig, emailSenderName: e.target.value})} className="h-12 rounded-xl" />
                          </div>
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Support Email</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">From Email</Label>
                             <Input value={globalConfig.emailSenderAddress} onChange={e => setGlobalConfig({...globalConfig, emailSenderAddress: e.target.value})} className="h-12 rounded-xl" />
                          </div>
                       </div>
@@ -328,7 +322,7 @@ export default function NotificationSettingsPage() {
                         </h3>
                         <Switch checked={globalConfig.quietHoursEnabled} onCheckedChange={c => setGlobalConfig({...globalConfig, quietHoursEnabled: c})} />
                       </div>
-                      <p className="text-sm font-medium text-muted-foreground">Pause non-urgent alerts during these times.</p>
+                      <p className="text-sm font-medium text-muted-foreground">Stop non-urgent alerts during these times.</p>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                          <div className="space-y-2">
@@ -342,28 +336,6 @@ export default function NotificationSettingsPage() {
                       </div>
                    </div>
 
-                   <div className="space-y-8 pt-10 border-t border-border/20">
-                      <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                         <Terminal className="w-5 h-5" /> Delivery Rules
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Delivery Priority</Label>
-                            <Select value={globalConfig.escalationPolicy} onValueChange={v => setGlobalConfig({...globalConfig, escalationPolicy: v})}>
-                               <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                               <SelectContent>
-                                  <SelectItem value="IMMEDIATE">Send Immediately</SelectItem>
-                                  <SelectItem value="BATCHED">Group Notifications</SelectItem>
-                               </SelectContent>
-                            </Select>
-                         </div>
-                         <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/50 mt-6">
-                            <Label className="text-[10px] font-black uppercase tracking-widest">Mobile Text (SMS)</Label>
-                            <Switch checked={globalConfig.smsEnabled} onCheckedChange={c => setGlobalConfig({...globalConfig, smsEnabled: c})} />
-                         </div>
-                      </div>
-                   </div>
-
                    <div className="pt-8 flex justify-end">
                       <Button onClick={handleSaveGlobal} disabled={isProcessingGlobal} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                          {isProcessingGlobal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
@@ -371,18 +343,6 @@ export default function NotificationSettingsPage() {
                       </Button>
                    </div>
                 </Card>
-
-                <div className="p-8 bg-secondary/10 rounded-[3rem] border border-border/50 flex gap-6">
-                   <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0 border border-primary/20">
-                      <Info className="w-6 h-6 text-primary" />
-                   </div>
-                   <div className="space-y-2">
-                      <p className="text-sm font-black uppercase tracking-widest">System Rules</p>
-                      <p className="text-xs text-muted-foreground leading-relaxed font-medium">
-                        These settings are applied globally. Critical security alerts always ignore quiet hours to keep everyone safe.
-                      </p>
-                   </div>
-                </div>
              </div>
            )}
         </TabsContent>

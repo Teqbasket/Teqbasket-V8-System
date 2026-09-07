@@ -26,7 +26,8 @@ import { getSystemSettings, updateSystemSettings } from '@/app/actions/system-se
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Company Info Settings - Simplified Language
+ * APN Business Information Settings
+ * Simplified labels for regular user understanding.
  */
 export default function GeneralSettingsPage() {
   const { user } = useUser();
@@ -90,7 +91,7 @@ export default function GeneralSettingsPage() {
     try {
       const result = await updateSystemSettings(form);
       if (result.success) {
-        toast({ title: "Settings Saved", description: "Your business settings have been updated." });
+        toast({ title: "Settings Saved", description: "Your business info has been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -103,7 +104,7 @@ export default function GeneralSettingsPage() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Settings...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Info...</p>
       </div>
     );
   }
@@ -113,7 +114,7 @@ export default function GeneralSettingsPage() {
       <EmptyState 
         icon={Lock}
         title="Access Denied"
-        description="Only managers can change global business settings."
+        description="Only administrators can change global business settings."
       />
     );
   }
@@ -125,7 +126,7 @@ export default function GeneralSettingsPage() {
           Company Info
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Manage your business details and set default rules for the platform.
+          Manage your business profile and set standard rules for projects and billing.
         </p>
       </div>
 
@@ -134,12 +135,12 @@ export default function GeneralSettingsPage() {
           <Card className="border-none glass-card p-10 space-y-10">
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Building2 className="w-5 h-5" /> Identity
+                <Building2 className="w-5 h-5" /> Business Info
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</Label>
                   <Input 
                     placeholder="e.g. APN WebWorks" 
                     value={form.companyName} 
@@ -148,7 +149,7 @@ export default function GeneralSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Abbreviation</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
                   <Input 
                     placeholder="e.g. APN" 
                     value={form.shortName} 
@@ -161,12 +162,12 @@ export default function GeneralSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Banknote className="w-5 h-5" /> Payments & Region
+                <Banknote className="w-5 h-5" /> Money Settings
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Default Currency</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Currency</Label>
                   <Select value={form.defaultCurrency} onValueChange={v => setForm({...form, defaultCurrency: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -178,7 +179,7 @@ export default function GeneralSettingsPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Percentage (%)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tax Rate (%)</Label>
                   <Input 
                     type="number"
                     value={form.defaultTaxRate} 
@@ -191,12 +192,12 @@ export default function GeneralSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Target className="w-5 h-5" /> Projects & Tasks
+                <Target className="w-5 h-5" /> Rules
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Default Project Status</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Starting Status</Label>
                   <Select value={form.defaultProjectStatus} onValueChange={v => setForm({...form, defaultProjectStatus: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -207,7 +208,7 @@ export default function GeneralSettingsPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Default Task Priority</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Starting Priority</Label>
                   <Select value={form.defaultTaskPriority} onValueChange={v => setForm({...form, defaultTaskPriority: v})}>
                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -222,7 +223,7 @@ export default function GeneralSettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Languages className="w-5 h-5" /> Language & Time
+                <Languages className="w-5 h-5" /> Regional Settings
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -253,7 +254,7 @@ export default function GeneralSettingsPage() {
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Save All Changes
+                Save Changes
               </Button>
             </div>
           </Card>
@@ -265,11 +266,11 @@ export default function GeneralSettingsPage() {
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
                  <Zap className="w-6 h-6 text-primary" />
               </div>
-              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">System Defaults</h4>
+              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">Default Settings</h4>
             </div>
             <div className="space-y-4">
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Tax Rate</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Tax Setup</span>
                   <span className="font-black text-primary">{form.defaultTaxRate}%</span>
                </div>
                <div className="flex justify-between items-center text-xs">
@@ -279,7 +280,7 @@ export default function GeneralSettingsPage() {
             </div>
             <div className="h-[1px] w-full bg-border/40" />
             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These settings act as the starting point for every new database item.
+               These settings serve as the foundation for all new project and financial records created in the database.
             </p>
           </div>
         </div>

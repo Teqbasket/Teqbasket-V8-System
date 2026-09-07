@@ -3,22 +3,18 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Activity, 
-  Settings, 
   ShieldCheck, 
   Loader2, 
   Database, 
   Mail, 
-  CreditCard, 
   Zap, 
   ShieldAlert, 
   RefreshCcw,
   Clock,
   Info,
   Save,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
-  Monitor
+  Monitor,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,8 +32,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN System Health Hub - FINAL QA STABILIZED
- * Monitor real-time system status and manage maintenance mode with simplified language.
+ * APN System Health Hub
+ * Monitor system status and manage maintenance mode.
  */
 export default function SystemHealthSettings() {
   const { user } = useUser();
@@ -100,7 +96,7 @@ export default function SystemHealthSettings() {
     try {
       const result = await updateMaintenanceConfig(maintenance);
       if (result.success) {
-        toast({ title: "Update Saved", description: maintenance.isActive ? "Maintenance Mode is now ON." : "Maintenance Mode is now OFF." });
+        toast({ title: "Settings Saved", description: maintenance.isActive ? "Maintenance is ON." : "Maintenance is OFF." });
       }
     } finally {
       setIsSaving(false);
@@ -111,7 +107,7 @@ export default function SystemHealthSettings() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Checking Status...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Checking status...</p>
       </div>
     );
   }
@@ -121,7 +117,7 @@ export default function SystemHealthSettings() {
       <EmptyState 
         icon={Lock}
         title="Access Denied"
-        description="Only Super Admins can manage system health and maintenance states."
+        description="Only admins can manage system health and maintenance states."
       />
     );
   }
@@ -131,20 +127,19 @@ export default function SystemHealthSettings() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            System Health
+            System Status
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Monitor real-time system status and manage maintenance mode.
+            Check if the system is online and manage maintenance settings.
           </p>
         </div>
         <button onClick={() => fetchHealth(true)} disabled={isSyncing} className="inline-flex items-center px-6 h-12 bg-secondary/30 hover:bg-secondary/50 border border-border/50 rounded-2xl transition-all text-sm font-bold gap-2">
            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
-           Check Status
+           Refresh Status
         </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-        {/* Status Hub */}
         <div className="lg:col-span-2 space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Card className="border-none glass-card p-8">
@@ -153,15 +148,15 @@ export default function SystemHealthSettings() {
                   <StatusIndicator status={healthData?.status === 'healthy' ? 'success' : 'error'} label={healthData?.status?.toUpperCase() || 'OFFLINE'} />
                </div>
                <p className="text-4xl font-black tracking-tighter">{healthData?.telemetry?.latency || '---'}</p>
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Connection Speed</p>
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Server Speed</p>
             </Card>
             <Card className="border-none glass-card p-8">
                <div className="flex justify-between items-start mb-6">
                   <Clock className="w-8 h-8 text-primary" />
-                  <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">Live</Badge>
+                  <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">Uptime</Badge>
                </div>
                <p className="text-4xl font-black tracking-tighter">{healthData?.uptime || '99.9%'}</p>
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Overall Uptime</p>
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Overall Health</p>
             </Card>
           </div>
 
@@ -169,7 +164,7 @@ export default function SystemHealthSettings() {
             <CardHeader className="p-8 pb-4">
               <CardTitle className="text-2xl font-black flex items-center gap-3">
                 <Monitor className="w-6 h-6 text-primary" />
-                Connection Status
+                App Connections
               </CardTitle>
               <CardDescription className="font-medium">Live status for core system components.</CardDescription>
             </CardHeader>
@@ -185,7 +180,7 @@ export default function SystemHealthSettings() {
                       </div>
                       <div>
                         <p className="font-bold text-lg leading-none group-hover:text-primary transition-colors">{node.name}</p>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Delay: {node.latency}</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Response: {node.latency}</p>
                       </div>
                    </div>
                    <StatusIndicator status={node.status} label={node.status} />
@@ -195,7 +190,6 @@ export default function SystemHealthSettings() {
           </Card>
         </div>
 
-        {/* Maintenance Controls */}
         <div className="space-y-8">
           <Card className={cn(
             "border-none glass-card transition-all duration-700",
@@ -205,7 +199,7 @@ export default function SystemHealthSettings() {
               <div className="flex justify-between items-start mb-4">
                 <CardTitle className="text-2xl font-black flex items-center gap-3">
                   <ShieldAlert className="w-6 h-6 text-primary" />
-                  Maintenance Mode
+                  Maintenance
                 </CardTitle>
                 <Switch 
                   checked={maintenance.isActive} 
@@ -213,14 +207,14 @@ export default function SystemHealthSettings() {
                 />
               </div>
               <CardDescription className="font-medium">
-                When ON, only Super Admins can access the system.
+                When ON, only admins can access the site.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
               <div className="space-y-3">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Update Message</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Message for Users</Label>
                 <Textarea 
-                  placeholder="Enter message for users..." 
+                  placeholder="Enter message..." 
                   value={maintenance.message}
                   onChange={e => setMaintenance({...maintenance, message: e.target.value})}
                   className="min-h-[120px] rounded-2xl text-xs font-medium"
@@ -243,23 +237,11 @@ export default function SystemHealthSettings() {
                   className="w-full h-14 rounded-2xl gap-3 shadow-2xl font-black uppercase text-xs tracking-widest"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Maintenance Settings
+                  Save Maintenance
                 </Button>
               </div>
             </CardContent>
           </Card>
-
-          <div className="p-8 bg-secondary/10 rounded-[3rem] border border-border/50 space-y-6">
-             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
-                   <Info className="w-6 h-6 text-primary" />
-                </div>
-                <h4 className="text-lg font-black tracking-tight uppercase">System Checks</h4>
-             </div>
-             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These health checks are live. We perform real tests on the database and external apps to ensure the system is working correctly.
-             </p>
-          </div>
         </div>
       </div>
     </div>

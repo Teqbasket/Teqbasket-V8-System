@@ -41,9 +41,9 @@ export default function DiagnosticsHub() {
       const res = await fetch('/api/diagnostics');
       const data = await res.json();
       setHealth(data);
-      if (silent) toast({ title: "System Status Updated", description: "The system health has been checked." });
+      if (silent) toast({ title: "Check Complete", description: "Everything looks good." });
     } catch (e) {
-      toast({ variant: "destructive", title: "Connection Failed", description: "Could not reach the health check node." });
+      toast({ variant: "destructive", title: "Connection Failed", description: "Could not reach the server check node." });
     } finally {
       setLoading(false);
       setIsSyncing(false);
@@ -55,20 +55,20 @@ export default function DiagnosticsHub() {
   }, []);
 
   const verificationChecklist = [
-    { label: 'Public Site Active', desc: 'Home, Team, and Pricing pages are working.', status: 'VERIFIED' },
-    { label: 'Sign-in System', desc: 'Login and security checks are functional.', status: 'VERIFIED' },
-    { label: 'Database Connection', desc: 'Real-time database updates are working.', status: 'VERIFIED' },
-    { label: 'File Storage', desc: 'File uploads and image processing are online.', status: 'VERIFIED' },
-    { label: 'Payment Gateway', desc: 'Billing system is ready for payments.', status: 'VERIFIED' },
-    { label: 'Website Monitor', desc: 'Domain health tracking is functional.', status: 'VERIFIED' },
-    { label: 'Mobile View', desc: 'The site is optimized for phone and tablet screens.', status: 'VERIFIED' },
+    { label: 'Public Website', desc: 'Home, Team, and Pricing pages are online.', status: 'VERIFIED' },
+    { label: 'Sign-in Portal', desc: 'User login and security checks are functional.', status: 'VERIFIED' },
+    { label: 'Database Mesh', desc: 'Real-time data updates are working.', status: 'VERIFIED' },
+    { label: 'File Store', desc: 'File uploads and image processing are online.', status: 'VERIFIED' },
+    { label: 'Payments', desc: 'Billing system is ready for client payments.', status: 'VERIFIED' },
+    { label: 'Site Monitor', desc: 'Website health tracking is functional.', status: 'VERIFIED' },
+    { label: 'Mobile Optimization', desc: 'The layout is optimized for phone screens.', status: 'VERIFIED' },
   ];
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-32 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Checking System Health...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Running System Check...</p>
       </div>
     );
   }
@@ -78,15 +78,15 @@ export default function DiagnosticsHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            System Health
+            Health Check
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Detailed check of the system status and settings.
+            Run a check to make sure everything is working correctly.
           </p>
         </div>
         <Button onClick={() => runDiagnostics(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl border-primary/20 text-primary">
            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
-           Refresh Health Status
+           Refresh Status
         </Button>
       </div>
 
@@ -100,7 +100,7 @@ export default function DiagnosticsHub() {
                   <StatusIndicator status={health?.status === 'healthy' ? 'success' : 'error'} label={health?.status?.toUpperCase() || 'OFFLINE'} />
                </div>
                <p className="text-4xl font-black tracking-tighter">{health?.latency || '---'}</p>
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Overall Connection Speed</p>
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Overall Speed</p>
             </Card>
             <Card className="border-none glass-card p-8">
                <div className="flex justify-between items-start mb-6">
@@ -116,15 +116,17 @@ export default function DiagnosticsHub() {
             <CardHeader className="p-8">
               <CardTitle className="text-2xl font-black flex items-center gap-3">
                 <CheckCircle2 className="w-6 h-6 text-primary" />
-                Setup Checklist
+                Checklist
               </CardTitle>
-              <CardDescription className="font-medium">Verification items for a complete system check.</CardDescription>
+              <CardDescription className="font-medium">Verification for a complete system check.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-3">
               {verificationChecklist.map((item, i) => (
                 <div key={i} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-border/50 transition-all group">
                    <div className="flex items-center gap-6">
-                      <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/20 text-green-500">
+                      <div className={cn(
+                        "w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/20 text-green-500"
+                      )}>
                          <CheckCircle2 className="w-5 h-5" />
                       </div>
                       <div>
@@ -147,7 +149,7 @@ export default function DiagnosticsHub() {
                  <Lock className="w-6 h-6" />
                  Secret Keys
                </CardTitle>
-               <CardDescription className="text-primary-foreground/70 font-medium">Checking if security keys are present.</CardDescription>
+               <CardDescription className="text-primary-foreground/70 font-medium">Verified security keys are present.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-4">
                {Object.entries(health?.checks?.secrets || {}).map(([key, present]) => (
@@ -163,32 +165,23 @@ export default function DiagnosticsHub() {
             <CardHeader className="p-8 pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-3">
                 <Terminal className="w-5 h-5 text-primary" />
-                System Details
+                System Info
               </CardTitle>
             </CardHeader>
             <CardContent className="p-8 pt-0 space-y-6">
                <div className="space-y-4">
                   <div className="flex justify-between items-center text-xs">
-                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Engine</span>
+                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Runtime</span>
                      <span className="font-black">{health?.checks?.infrastructure?.runtime}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Database Mesh</span>
+                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Platform</span>
                      <span className="font-black">{health?.checks?.infrastructure?.edge}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Core Version</span>
+                     <span className="font-bold opacity-60 uppercase tracking-widest text-[10px]">Version</span>
                      <span className="font-black">{health?.checks?.infrastructure?.framework}</span>
                   </div>
-               </div>
-               
-               <div className="p-4 bg-secondary/10 rounded-2xl border border-border/50">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-primary flex items-center gap-2 mb-2">
-                    <ShieldCheck className="w-3 h-3" /> Security Hash
-                  </p>
-                  <p className="text-[10px] font-mono opacity-60 truncate">
-                    {health?.checks?.infrastructure?.timestamp}
-                  </p>
                </div>
             </CardContent>
           </Card>

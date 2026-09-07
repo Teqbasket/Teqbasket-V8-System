@@ -39,8 +39,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - FINAL QA STABILIZED
- * Manage visual assets and business identity with simplified language.
+ * APN Branding Hub
+ * Manage visual assets and business identity.
  */
 export default function BrandingSettingsPage() {
   const { user } = useUser();
@@ -114,7 +114,7 @@ export default function BrandingSettingsPage() {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({ ...prev, [field]: url }));
           setUploadState(null);
-          toast({ title: 'Image Saved' });
+          toast({ title: 'Logo Saved' });
           URL.revokeObjectURL(localUrl);
         }
       );
@@ -130,7 +130,7 @@ export default function BrandingSettingsPage() {
     try {
       const result = await updateBrandingConfiguration(form);
       if (result.success) {
-        toast({ title: "Branding Updated", description: "Your global brand has been updated." });
+        toast({ title: "Branding Saved", description: "Your global brand has been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -245,7 +245,7 @@ export default function BrandingSettingsPage() {
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tagline</Label>
                 <Input 
-                  placeholder="e.g. Reliable Business Systems" 
+                  placeholder="e.g. Better Websites for Your Business" 
                   value={form.tagline} 
                   onChange={e => setForm({...form, tagline: e.target.value})}
                   className="h-12 rounded-xl"
@@ -260,27 +260,27 @@ export default function BrandingSettingsPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <AssetBox 
-                  label="Main Logo" 
+                  label="Light Logo" 
                   field="logoPrimary" 
-                  desc="Primary logo for light mode." 
+                  desc="Primary logo for light themes." 
                   icon={Rocket} 
                 />
                 <AssetBox 
-                  label="Dark Mode Logo" 
+                  label="Dark Logo" 
                   field="logoDark" 
-                  desc="Logo for dark mode." 
+                  desc="Logo variant for dark themes." 
                   icon={RotateCcw} 
                 />
                 <AssetBox 
                   label="Sidebar Icon" 
                   field="compactIcon" 
-                  desc="Square icon for the sidebar." 
+                  desc="Small square icon for sidebars." 
                   icon={LayoutTemplate} 
                 />
                 <AssetBox 
-                  label="Social Link Image" 
+                  label="Sharing Image" 
                   field="socialImage" 
-                  desc="Image shown when sharing links." 
+                  desc="Image shown when links are shared." 
                   icon={Globe} 
                 />
               </div>
@@ -288,8 +288,8 @@ export default function BrandingSettingsPage() {
 
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving || !!uploadState} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                Save Brand
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
+                Save Branding
               </Button>
             </div>
           </Card>
@@ -298,12 +298,12 @@ export default function BrandingSettingsPage() {
         <div className="space-y-8">
           <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-6">
             <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3">
-              <Monitor className="w-6 h-6 text-primary" /> Visual Preview
+              <Monitor className="w-6 h-6 text-primary" /> Live Preview
             </h4>
             
             <div className="space-y-8">
                <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Sidebar Preview</p>
+                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Sidebar</p>
                   <div className="p-4 bg-background border border-border/50 rounded-2xl flex items-center gap-3">
                      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center overflow-hidden">
                         {form.compactIcon ? (
@@ -312,13 +312,13 @@ export default function BrandingSettingsPage() {
                      </div>
                      <div className="flex flex-col">
                         <span className="font-black text-sm leading-none">{form.shortName || 'APN'}</span>
-                        <span className="text-[8px] font-black text-primary uppercase mt-0.5">{form.brandName.split(' ')[1] || 'WebWorks'}</span>
+                        <span className="text-[8px] font-black text-primary uppercase mt-0.5">OS V8</span>
                      </div>
                   </div>
                </div>
 
                <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Main Header Preview</p>
+                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Site Header</p>
                   <div className="p-6 bg-slate-900 rounded-[2rem] border border-white/10 flex items-center justify-center">
                      {form.logoDark || form.logoPrimary ? (
                        <Image src={form.logoDark || form.logoPrimary} alt="" width={150} height={40} className="object-contain max-h-8" unoptimized />
@@ -335,7 +335,7 @@ export default function BrandingSettingsPage() {
             <div className="p-6 bg-secondary/10 rounded-2xl flex gap-4">
                <Info className="w-5 h-5 text-primary shrink-0" />
                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                 Updating these images will change your logos across the whole platform.
+                 Changing these logos will update them across all client and staff portals.
                </p>
             </div>
           </div>

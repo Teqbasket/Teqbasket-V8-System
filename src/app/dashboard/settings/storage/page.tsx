@@ -29,7 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Storage Management Hub
+ * APN File Storage Settings
  * Manage the remote servers used to host project files and site assets.
  */
 export default function StorageSettingsPage() {
@@ -129,10 +129,10 @@ export default function StorageSettingsPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Storage Servers
+            File Storage
           </h1>
           <p className="text-muted-foreground text-lg font-medium">
-            Manage the remote servers used to host project files and site assets.
+            Set up servers to store your files and images.
           </p>
         </div>
         <Button onClick={handleNewNode} variant="outline" className="gap-2 h-12 rounded-2xl border-border/50">
@@ -187,19 +187,19 @@ export default function StorageSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                  <div className="space-y-8">
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Connection Type</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Type</Label>
                        <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v, port: v === 'SFTP' ? 22 : 21})}>
                           <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                           <SelectContent className="rounded-xl">
-                             <SelectItem value="SFTP">SFTP (Secure File Transfer)</SelectItem>
-                             <SelectItem value="S3">Amazon S3 / DigitalOcean Spaces</SelectItem>
+                             <SelectItem value="SFTP">SFTP (Secure)</SelectItem>
+                             <SelectItem value="S3">Amazon S3 / Spaces</SelectItem>
                              <SelectItem value="FTP">FTP (Unsecured)</SelectItem>
                           </SelectContent>
                        </Select>
                     </div>
 
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Server Host (URL)</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Server Address (Host)</Label>
                        <Input placeholder="storage.domain.com" value={form.host} onChange={e => setForm({...form, host: e.target.value})} className="h-12 rounded-xl font-bold" />
                     </div>
 
@@ -209,9 +209,9 @@ export default function StorageSettingsPage() {
                           <Input type="number" value={form.port} onChange={e => setForm({...form, port: parseInt(e.target.value) || 22})} className="h-11 rounded-xl" />
                        </div>
                        <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Server Status</Label>
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
                           <div className="flex items-center gap-3 h-11 px-4 bg-secondary/10 rounded-xl border border-border/50">
-                             <span className="text-[10px] font-black">ON</span>
+                             <span className="text-[10px] font-black">ACTIVE</span>
                              <Switch checked={form.isActive} onCheckedChange={c => setForm({...form, isActive: c})} />
                           </div>
                        </div>
@@ -225,15 +225,13 @@ export default function StorageSettingsPage() {
                     </div>
 
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Password / Secret Key</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Password</Label>
                        <Input type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} className="h-12 rounded-xl bg-primary/[0.02]" />
-                       <p className="text-[8px] font-black text-muted-foreground uppercase mt-2 ml-1 italic">Passwords are encrypted and never shown back to you.</p>
                     </div>
 
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public File Link (Base URL)</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Web Link (Base URL)</Label>
                        <Input placeholder="https://cdn.example.com" value={form.baseUrl} onChange={e => setForm({...form, baseUrl: e.target.value})} className="h-12 rounded-xl" />
-                       <p className="text-[8px] font-black text-muted-foreground uppercase mt-2 ml-1 opacity-60">Needed to show images on your website.</p>
                     </div>
                  </div>
               </div>
@@ -247,7 +245,7 @@ export default function StorageSettingsPage() {
                   className="h-14 px-10 rounded-[2rem] text-xs font-black uppercase tracking-widest gap-3"
                  >
                     {isProcessing === 'test' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5 text-primary" />}
-                    Test Connection
+                    Check Connection
                  </Button>
                  
                  <Button 
@@ -256,7 +254,7 @@ export default function StorageSettingsPage() {
                   className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl"
                  >
                     {isProcessing === 'save' ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
-                    Save Server Settings
+                    Save Server
                  </Button>
               </div>
            </Card>

@@ -47,7 +47,7 @@ import { MoreVertical } from 'lucide-react';
 
 /**
  * Service Connections Hub
- * Central command center for external tool connections.
+ * Manage apps and tools linked to your business.
  */
 export default function IntegrationsHub() {
   const { user } = useUser();
@@ -63,39 +63,39 @@ export default function IntegrationsHub() {
     { 
       id: 'EMAIL', 
       label: 'Email Servers', 
-      desc: 'SMTP and IMAP connections for system and team mail.', 
+      desc: 'Connect your business email for sending and receiving messages.', 
       icon: Mail, 
       color: 'text-primary',
       settingsUrl: '/dashboard/mail/settings'
     },
     { 
       id: 'STORAGE', 
-      label: 'Remote Storage', 
-      desc: 'External servers for hosting project files and media.', 
+      label: 'File Storage', 
+      desc: 'External servers to store and host your project files.', 
       icon: HardDrive, 
       color: 'text-accent',
       settingsUrl: '/dashboard/settings/storage'
     },
     { 
       id: 'PAYMENTS', 
-      label: 'Stripe Payments', 
-      desc: 'Banking connection for client billing and revenue.', 
+      label: 'Payments (Stripe)', 
+      desc: 'Link your bank to accept client payments easily.', 
       icon: CreditCard, 
       color: 'text-green-500',
       settingsUrl: '/dashboard/settings/general' 
     },
     { 
       id: 'ANALYTICS', 
-      label: 'Google Analytics', 
-      desc: 'Tracking site visitors and business growth metrics.', 
+      label: 'Analytics', 
+      desc: 'Track how many people visit your website.', 
       icon: SearchCode, 
       color: 'text-orange-500',
       settingsUrl: '/dashboard/settings/seo'
     },
     { 
       id: 'SMS', 
-      label: 'Mobile Text', 
-      desc: 'SMS gateway for high-priority user alerts.', 
+      label: 'Text Alerts', 
+      desc: 'Send urgent notifications directly to phones.', 
       icon: Smartphone, 
       color: 'text-purple-500',
       settingsUrl: '/dashboard/settings/notifications'
@@ -109,7 +109,7 @@ export default function IntegrationsHub() {
       setHealthStates(prev => ({ ...prev, [id]: result }));
       
       if (result.success) {
-        toast({ title: 'Connection Working', description: result.message });
+        toast({ title: 'Connection Ready', description: result.message });
       } else {
         toast({ variant: 'destructive', title: 'Connection Failed', description: result.error });
       }
@@ -132,7 +132,7 @@ export default function IntegrationsHub() {
       <EmptyState 
         icon={Lock}
         title="Access Denied"
-        description="Only Super Admins can manage system connections."
+        description="Only admins can manage system connections."
       />
     );
   }
@@ -141,10 +141,10 @@ export default function IntegrationsHub() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Service Connections
+          Connections
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Monitor and set up the external tools connected to your system.
+          Manage the apps and tools linked to your business.
         </p>
       </div>
 
@@ -170,41 +170,21 @@ export default function IntegrationsHub() {
                         {health ? (
                           <StatusIndicator 
                             status={isConnected ? 'success' : 'error'} 
-                            label={isConnected ? 'CONNECTED' : 'DISCONNECTED'} 
+                            label={isConnected ? 'READY' : 'OFFLINE'} 
                             showDot={true}
                           />
                         ) : (
-                          <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">Checking...</Badge>
+                          <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">No Check Run</Badge>
                         )}
                       </div>
                     </div>
                   </div>
-                  <DropdownMenu>
-                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
-                     </DropdownMenuTrigger>
-                     <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                        <DropdownMenuItem asChild className="rounded-xl p-3 font-bold gap-3">
-                           <Link href={integration.settingsUrl}><Settings2 className="w-4 h-4" /> Edit Settings</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="rounded-xl p-3 font-bold gap-3" onClick={() => handleTest(integration.id)}>
-                           <RefreshCcw className="w-4 h-4" /> Run Connection Test
-                        </DropdownMenuItem>
-                     </DropdownMenuContent>
-                  </DropdownMenu>
                </CardHeader>
 
                <CardContent className="p-8 md:p-10 pt-0 space-y-8">
                   <p className="text-sm font-medium text-muted-foreground leading-relaxed">
                     {integration.desc}
                   </p>
-
-                  {isError && (
-                    <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-2xl flex items-center gap-3 animate-fade-in-up">
-                       <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
-                       <p className="text-[10px] font-bold text-destructive uppercase tracking-widest leading-tight">{health.error}</p>
-                    </div>
-                  )}
 
                   <div className="flex items-center justify-between pt-6 border-t border-border/10">
                      <Button 
@@ -214,40 +194,17 @@ export default function IntegrationsHub() {
                       disabled={isTesting === integration.id}
                       className="rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest h-10 border-border/50"
                      >
-                        {isTesting === integration.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                        {isTesting === integration.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCcw className="w-3.5 h-3.5" />}
                         Test Connection
                      </Button>
                      <Link href={integration.settingsUrl} className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all">
-                        Update Settings <ArrowRight className="w-3.5 h-3.5" />
+                        Edit Settings <ArrowRight className="w-3.5 h-3.5" />
                      </Link>
                   </div>
                </CardContent>
             </Card>
           );
         })}
-      </div>
-
-      <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 flex gap-8 items-center">
-         <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0 border border-primary/20">
-            <ShieldCheck className="w-8 h-8 text-primary" />
-         </div>
-         <div className="space-y-2">
-            <p className="text-sm font-black uppercase tracking-widest">Security Disclosure</p>
-            <p className="text-xs text-muted-foreground leading-relaxed font-medium">
-              We never show your passwords or API keys here. Connection tests are done safely on the server to keep your system secure.
-            </p>
-         </div>
-      </div>
-
-      <div className="pt-20 text-center space-y-4 opacity-30">
-        <p className="text-[8px] font-black uppercase tracking-[0.6em]">
-          APN-INTEGRATION-MESH • SYSTEM SYNC • SECURE NODE
-        </p>
-        <div className="flex items-center justify-center gap-6">
-          <div className="h-[1px] w-24 bg-border" />
-          <Settings2 className="w-4 h-4" />
-          <div className="h-[1px] w-24 bg-border" />
-        </div>
       </div>
     </div>
   );

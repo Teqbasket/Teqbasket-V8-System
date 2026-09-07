@@ -39,7 +39,7 @@ export default function SettingsHub() {
 
   const SETTINGS_GROUPS = [
     {
-      title: "Business Identity",
+      title: "Business Info",
       desc: "Manage your company info and visual branding.",
       items: [
         { label: 'Company Info', href: '/dashboard/settings/general', icon: Building2, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
@@ -70,10 +70,10 @@ export default function SettingsHub() {
       title: "Infrastructure",
       desc: "Monitor system health and connected tools.",
       items: [
-        { label: 'System Health', href: '/dashboard/settings/health', icon: HeartPulse, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
-        { label: 'Connections', href: '/dashboard/settings/integrations', icon: Puzzle, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { label: 'System Status', href: '/dashboard/settings/health', icon: HeartPulse, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { label: 'App Connections', href: '/dashboard/settings/integrations', icon: Puzzle, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'Storage Servers', href: '/dashboard/settings/storage', icon: Database, permission: APN_PERMISSIONS.DEVOPS_READ },
-        { label: 'System Backups', href: '/dashboard/settings/backup', icon: ShieldCheck, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
+        { label: 'Data Backups', href: '/dashboard/settings/backup', icon: ShieldCheck, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
       ]
     }
   ];
@@ -84,7 +84,7 @@ export default function SettingsHub() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          System Settings
+          Settings
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
           Control your business identity, team access, and technical connections.

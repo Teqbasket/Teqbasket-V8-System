@@ -35,8 +35,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Security Settings Hub - FINAL QA STABILIZED
- * Control global account and sign-in safety with simplified language.
+ * APN Security Rules Hub
+ * Control global account and sign-in safety.
  */
 export default function SecuritySettingsPage() {
   const { user } = useUser();
@@ -84,7 +84,7 @@ export default function SecuritySettingsPage() {
     try {
       const result = await updateSecurityPolicy(form);
       if (result.success) {
-        toast({ title: "Rules Updated", description: "Global security settings saved successfully." });
+        toast({ title: "Rules Saved", description: "Security settings saved successfully." });
       } else {
         toast({ variant: "destructive", title: "Update Failed", description: result.error });
       }
@@ -97,7 +97,7 @@ export default function SecuritySettingsPage() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Security Rules...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Loading Security Settings...</p>
       </div>
     );
   }
@@ -116,10 +116,10 @@ export default function SecuritySettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Security Settings
+          Security Rules
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Set global rules for sign-ins, sessions, and account protection.
+          Set global rules for sign-ins, user sessions, and account protection.
         </p>
       </div>
 
@@ -128,7 +128,7 @@ export default function SecuritySettingsPage() {
           <Card className="border-none glass-card p-10 space-y-10">
             <div className="space-y-8">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Lock className="w-5 h-5" /> Sign-in Rules
+                <Lock className="w-5 h-5" /> Sign-in
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -158,9 +158,9 @@ export default function SecuritySettingsPage() {
                     <div className="space-y-1">
                        <div className="flex items-center gap-3">
                           <Smartphone className="w-4 h-4 text-primary" />
-                          <p className="text-sm font-black uppercase tracking-widest">Enforce 2-Step Sign-in</p>
+                          <p className="text-sm font-black uppercase tracking-widest">Enforce MFA</p>
                        </div>
-                       <p className="text-[9px] font-medium text-muted-foreground uppercase">Require a code for every sign-in across the system.</p>
+                       <p className="text-[9px] font-medium text-muted-foreground uppercase">Require a verification code for every sign-in attempt.</p>
                     </div>
                     <Switch checked={form.mfaEnforced} onCheckedChange={c => setForm({...form, mfaEnforced: c})} />
                  </div>
@@ -169,9 +169,9 @@ export default function SecuritySettingsPage() {
                     <div className="space-y-1">
                        <div className="flex items-center gap-3">
                           <UserCheck className="w-4 h-4 text-primary" />
-                          <p className="text-sm font-black uppercase tracking-widest">Account Verification</p>
+                          <p className="text-sm font-black uppercase tracking-widest">Identity Verification</p>
                        </div>
-                       <p className="text-[9px] font-medium text-muted-foreground uppercase">Require ID checks for important account actions.</p>
+                       <p className="text-[9px] font-medium text-muted-foreground uppercase">Require a government ID check for important account actions.</p>
                     </div>
                     <Switch checked={form.requireIdentityVerification} onCheckedChange={c => setForm({...form, requireIdentityVerification: c})} />
                  </div>
@@ -180,7 +180,7 @@ export default function SecuritySettingsPage() {
 
             <div className="space-y-8 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <Clock className="w-6 h-6 text-primary" /> Session Duration
+                <Clock className="w-6 h-6 text-primary" /> Session
               </h3>
               
               <div className="space-y-2">
@@ -191,14 +191,14 @@ export default function SecuritySettingsPage() {
                   onChange={e => setForm({...form, sessionExpiryDays: parseInt(e.target.value) || 5})}
                   className="h-12 rounded-xl font-bold w-full md:w-1/2"
                 />
-                <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Maximum days a user session stays active.</p>
+                <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Maximum days a user remains signed in before re-authentication.</p>
               </div>
             </div>
 
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Save Security Settings
+                Save Rules
               </Button>
             </div>
           </Card>
@@ -218,17 +218,17 @@ export default function SecuritySettingsPage() {
                   <Badge variant="success">High</Badge>
                </div>
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Sign-in Guard</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Sign-in Shield</span>
                   <Badge variant="success">Active</Badge>
                </div>
                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">History Log</span>
+                  <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Audit Log</span>
                   <Badge variant="success">Active</Badge>
                </div>
             </div>
             <div className="h-[1px] w-full bg-border/40" />
             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-               These settings ensure that every user connection is secure and monitored.
+               These settings ensure that every user connection is secure, verified, and logged.
             </p>
           </div>
         </div>

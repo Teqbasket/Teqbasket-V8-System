@@ -29,10 +29,6 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 
-/**
- * APN Automation Logs
- * Simplified labels for better usability.
- */
 export default function AutomationExecutionLedger() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -60,7 +56,7 @@ export default function AutomationExecutionLedger() {
             Automation Logs
           </h1>
           <p className="text-muted-foreground text-lg font-medium">
-            Recent history for every system automation task.
+            See the history of all automated actions.
           </p>
         </div>
       </div>
@@ -69,7 +65,7 @@ export default function AutomationExecutionLedger() {
         <div className="relative w-full max-w-lg">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Search by name, trigger, or ID..." 
+            placeholder="Search by name or trigger..." 
             className="pl-12 h-12 rounded-2xl"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
@@ -95,7 +91,7 @@ export default function AutomationExecutionLedger() {
               <table className="w-full text-left">
                 <thead className="bg-secondary/5 border-b border-border/30">
                   <tr>
-                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Task / ID</th>
+                    <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Task Name</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Trigger</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Time</th>
                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Speed (ms)</th>
@@ -173,7 +169,7 @@ export default function AutomationExecutionLedger() {
 
       <div className="pt-20 text-center space-y-4 opacity-30">
         <p className="text-[8px] font-black uppercase tracking-[0.6em]">
-          APN-AUTO-LOGS • SYSTEM SYNC • SECURE NODE
+          AUTO-LOGS • SYSTEM SYNC • SECURE NODE
         </p>
         <div className="flex items-center justify-center gap-6">
           <div className="h-[1px] w-24 bg-border" />

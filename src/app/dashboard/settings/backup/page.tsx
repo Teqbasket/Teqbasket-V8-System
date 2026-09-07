@@ -28,8 +28,8 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Backup & Restore Hub - FINAL QA STABILIZED
- * Manage data safety and historical system copies with simplified language.
+ * APN Data Safety Hub
+ * Manage data safety and system backups.
  */
 export default function BackupManagementHub() {
   const { user } = useUser();
@@ -54,7 +54,7 @@ export default function BackupManagementHub() {
     try {
       const result = await triggerRegistrySnapshot(user.uid);
       if (result.success) {
-        toast({ title: "Backup Started", description: "A new database copy is being created." });
+        toast({ title: "Backup Started", description: "Creating a new database copy." });
         await loadStatus();
       }
     } finally {
@@ -67,19 +67,19 @@ export default function BackupManagementHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            System Backups
+            Data Safety
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Protect your information by creating and managing regular database copies.
+            Create and manage copies of your business data.
           </p>
         </div>
         <div className="flex gap-4">
            <button onClick={loadStatus} className="inline-flex items-center px-6 h-12 bg-secondary/30 hover:bg-secondary/50 border border-border/50 rounded-2xl transition-all text-sm font-bold gap-2">
-             <RefreshCcw className="w-4 h-4 text-primary" /> Update Status
+             <RefreshCcw className="w-4 h-4 text-primary" /> Check Status
            </button>
            <Button onClick={handleManualBackup} disabled={isProcessing} className="rounded-2xl gap-2 h-12 shadow-2xl bg-primary text-primary-foreground">
              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
-             Create New Backup
+             Start New Backup
            </Button>
         </div>
       </div>
@@ -88,7 +88,7 @@ export default function BackupManagementHub() {
          <Card className="border-none glass-card p-8 border-l-4 border-primary">
             <div className="flex justify-between items-start mb-6">
                <ShieldCheck className="w-8 h-8 text-primary" />
-               <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">7-Day History</Badge>
+               <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">7 Days</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter">7 Days</p>
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Safety Window</p>
@@ -101,14 +101,14 @@ export default function BackupManagementHub() {
             <p className="text-4xl font-black tracking-tighter">
                {meshStatus.lastSync ? format(new Date(meshStatus.lastSync), 'HH:mm') : '---'}
             </p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Last Successful Save</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Last Success</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-accent">
             <div className="flex justify-between items-start mb-6">
                <Archive className="w-8 h-8 text-accent" />
             </div>
             <p className="text-4xl font-black tracking-tighter">Protected</p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Storage Status</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Status</p>
          </Card>
       </div>
 
@@ -118,14 +118,14 @@ export default function BackupManagementHub() {
                <CardHeader className="p-8 pb-4">
                   <CardTitle className="text-2xl font-black flex items-center gap-3">
                      <History className="w-6 h-6 text-primary" />
-                     Backup History
+                     History
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-8 pt-0">
                   {logsLoading ? (
                     <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
                   ) : logs.length === 0 ? (
-                    <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No previous backups found.</p>
+                    <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-3xl">No backups found.</p>
                   ) : (
                     <div className="space-y-3">
                        {logs.map((log: any) => (
@@ -136,13 +136,13 @@ export default function BackupManagementHub() {
                                </div>
                                <div>
                                   <div className="flex items-center gap-3">
-                                     <p className="font-bold text-sm">Database Backup</p>
+                                     <p className="font-bold text-sm">System Backup</p>
                                      <Badge variant="outline" className="text-[7px] font-mono opacity-60 uppercase">{log.displayId}</Badge>
                                   </div>
                                   <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">{log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, yyyy HH:mm') : 'Recently'}</p>
                                </div>
                             </div>
-                            <StatusIndicator status={log.status === 'SUCCESS' ? 'success' : log.status === 'FAILED' ? 'error' : 'pending'} label={log.status === 'SUCCESS' ? 'Success' : 'Error'} />
+                            <StatusIndicator status={log.status === 'SUCCESS' ? 'success' : log.status === 'FAILED' ? 'error' : 'pending'} label={log.status === 'SUCCESS' ? 'Done' : 'Error'} />
                          </div>
                        ))}
                     </div>
@@ -156,30 +156,19 @@ export default function BackupManagementHub() {
                <CardHeader className="p-8">
                   <CardTitle className="text-xl font-black flex items-center gap-3">
                      <ShieldAlert className="w-6 h-6" />
-                     Data Recovery
+                     Recovery
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-8 pt-0 space-y-6">
                   <p className="text-xs font-bold text-primary-foreground/70 leading-relaxed uppercase tracking-widest">
-                     Restoring a previous backup requires manager permission to ensure data safety.
+                     Restoring data requires extra permission to keep everything safe.
                   </p>
                   <Button variant="outline" className="w-full h-12 gap-2 text-[10px] font-black uppercase tracking-widest shadow-2xl border-white/20 hover:bg-white/10 text-white">
-                     <FileSearch className="w-4 h-4" /> View Documentation
+                     <FileSearch className="w-4 h-4" /> Get Help
                   </Button>
                </CardContent>
             </Card>
          </div>
-      </div>
-      
-      <div className="pt-20 text-center space-y-4 opacity-30">
-        <p className="text-[8px] font-black uppercase tracking-[0.5em]">
-          APN-BACKUP-HUB • SYSTEM VERIFIED
-        </p>
-        <div className="flex items-center justify-center gap-6">
-          <div className="h-[1px] w-24 bg-border" />
-          <Cpu className="w-4 h-4" />
-          <div className="h-[1px] w-24 bg-border" />
-        </div>
       </div>
     </div>
   );

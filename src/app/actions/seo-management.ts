@@ -22,7 +22,7 @@ export async function getSEOConfiguration() {
           titleTemplate: '%s | APN WebWorks',
           defaultTitle: 'APN WebWorks | High-Performance Business Systems',
           defaultDescription: 'Reliable IT solutions and professional web systems in Canada.',
-          canonicalBaseUrl: 'https://apnwebworks.ca',
+          canonicalBaseUrl: 'https://www.apnwebworks.ca',
           ogImage: '',
           twitterHandle: '@apnwebworks',
           robotsIndex: true,
