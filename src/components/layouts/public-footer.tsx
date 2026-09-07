@@ -31,6 +31,7 @@ export function PublicFooter() {
       { label: 'Systems', href: '/systems' },
       { label: 'Pricing', href: '/pricing' },
       { label: 'Portfolio', href: '/portfolio' },
+      { label: 'Blog', href: '/blog' },
     ],
     intelligence: [
       { label: 'Onboarding', href: '/#onboarding-mesh' },
