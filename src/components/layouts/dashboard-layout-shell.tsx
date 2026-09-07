@@ -60,8 +60,10 @@ import {
   Rocket,
   HardDrive,
   Target,
-  Settings2
+  Settings2,
+  Palette
 } from 'lucide-react';
+import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -81,7 +83,7 @@ import { useUser } from '@/hooks/use-user';
 import { useAudio } from '@/hooks/use-audio';
 import { GlassPanel, GlassNav, GlassButton, GlassSurface } from '@/components/shared/glass';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
 
@@ -123,6 +125,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     where('status', '==', 'unread'),
     orderBy('createdAt', 'desc')
   ], 10, !!user);
+
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
   const isClient = profile?.roles?.includes('CLIENT');
 
@@ -217,6 +221,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         { icon: ShieldCheck, label: 'Security Hub', href: '/dashboard/security', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Database, label: 'Backup Data', href: '/dashboard/settings/backup', permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
         { icon: Zap, label: 'Automation Rules', href: '/dashboard/settings/automation', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Palette, label: 'Branding', href: '/dashboard/settings/branding', permission: APN_PERMISSIONS.BRANDING_MANAGE },
         { icon: Settings2, label: 'General Settings', href: '/dashboard/settings/general', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
       ]
     }
@@ -281,13 +286,19 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     <div className="flex flex-col h-full">
       <div className="h-20 flex items-center px-6 shrink-0 border-b border-border/30">
         <Link href="/" className="flex items-center gap-3 group cursor-pointer" aria-label="Home">
-          <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-            <Cpu className="text-primary-foreground w-6 h-6" />
+          <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
+            {branding?.compactIcon ? (
+              <Image src={branding.compactIcon} alt="" width={32} height={32} className="object-contain" unoptimized />
+            ) : <Cpu className="text-primary-foreground w-6 h-6" />}
           </div>
           {(!collapsed || mobileOpen) && (
             <div className="flex flex-col">
-              <span className="font-black text-lg tracking-tighter leading-none font-headline">APN</span>
-              <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">WebWorks</span>
+              <span className="font-black text-lg tracking-tighter leading-none font-headline truncate max-w-[140px]">
+                {branding?.shortName || 'APN'}
+              </span>
+              <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1 truncate max-w-[140px]">
+                {branding?.brandName?.split(' ')[1] || 'WebWorks'}
+              </span>
             </div>
           )}
         </Link>

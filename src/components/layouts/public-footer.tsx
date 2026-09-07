@@ -10,19 +10,23 @@ import {
   ChevronRight,
   Linkedin, 
   Twitter, 
-  Github
+  Github,
+  Rocket
 } from 'lucide-react';
+import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
  * APN Global Public Footer - DYNAMIC REGISTRY SYNC v11.0
  * 
- * Recalibrated to utilize the Shared Legal Links mesh.
- * Removes hardcoded compliance URLs in favor of authoritative registry nodes.
+ * Recalibrated to utilize the Shared Legal Links mesh and dynamic branding.
  */
 export function PublicFooter() {
   const { data: config } = useDocMesh<any>('managed_content', 'footer-configuration');
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+
+  const brandName = branding?.brandName || 'APN WebWorks';
 
   const FOOTER_LINKS = {
     ecosystem: [
@@ -53,16 +57,18 @@ export function PublicFooter() {
           {/* Column 1: Identity & Brand */}
           <div className="lg:col-span-4 space-y-6">
             <Link href="/" className="flex items-center gap-3 group w-fit">
-              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-                <Cpu className="text-primary-foreground w-6 h-6" />
+              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
+                {branding?.compactIcon ? (
+                  <Image src={branding.compactIcon} alt="" width={32} height={32} className="object-contain" unoptimized />
+                ) : <Cpu className="text-primary-foreground w-6 h-6" />}
               </div>
               <div className="flex flex-col">
-                <span className="font-black text-xl tracking-tighter leading-none text-foreground font-headline">APN WebWorks</span>
-                <span className="text-[9px] font-black text-primary dark:text-apn-cyan uppercase tracking-[0.3em] mt-1">Ecosystem Hub</span>
+                <span className="font-black text-xl tracking-tighter leading-none text-foreground font-headline uppercase">{branding?.shortName || 'APN'}</span>
+                <span className="text-[9px] font-black text-primary dark:text-apn-cyan uppercase tracking-[0.3em] mt-1">{branding?.brandName?.split(' ')[1] || 'WebWorks'}</span>
               </div>
             </Link>
             <p className="text-sm font-medium text-muted-foreground leading-relaxed max-w-sm">
-              {config?.description || "High-fidelity integrated ecosystem for global enterprise management and mission-critical production nodes."}
+              {config?.description || branding?.tagline || "High-fidelity integrated ecosystem for global enterprise management and mission-critical production nodes."}
             </p>
             
             <div className="flex gap-3">
@@ -134,7 +140,7 @@ export function PublicFooter() {
         {/* Lower Sub-Footer Mesh */}
         <div className="pt-8 border-t border-border/20 flex flex-col md:flex-row justify-between items-center gap-8">
            <p className="text-[8px] font-black text-muted-foreground uppercase tracking-[0.4em] order-2 md:order-1 text-center md:text-left">
-             &copy; {new Date().getFullYear()} APN GLOBAL • ALL RIGHTS RESERVED
+             &copy; {new Date().getFullYear()} {brandName.toUpperCase()} • ALL RIGHTS RESERVED
            </p>
            
            <div className="order-1 md:order-2">

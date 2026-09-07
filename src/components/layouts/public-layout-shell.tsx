@@ -11,8 +11,10 @@ import {
   User,
   Zap,
   ShieldCheck,
-  ArrowRight
+  ArrowRight,
+  Rocket
 } from 'lucide-react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { GlassNav, GlassButton } from '@/components/shared/glass';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -20,16 +22,21 @@ import { PublicFooter } from './public-footer';
 import { CurrencySelector } from '@/components/pricing/currency-selector';
 import { Button } from '@/components/ui/button';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
+import { useDocMesh } from '@/hooks/use-db-client';
+import { useTheme } from 'next-themes';
 
 /**
  * APN Public Layout Shell
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * Recalibrated for professional mobile interaction.
+ * Recalibrated for professional mobile interaction and dynamic branding.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { theme } = useTheme();
+
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -37,7 +44,6 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Ensure body scroll is locked when menu is open to prevent overlap anomalies
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -57,6 +63,9 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
     { label: 'Blog', href: '/blog' },
   ];
 
+  const brandName = branding?.brandName || 'APN WebWorks';
+  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+
   return (
     <div className="flex flex-col min-h-screen bg-background relative selection:bg-primary selection:text-primary-foreground">
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-30" />
@@ -67,11 +76,21 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
         isScrolled ? "bg-background/90 backdrop-blur-2xl shadow-2xl border-border/20 py-4" : "bg-transparent border-transparent py-6"
       )}>
         <div className="max-w-[1400px] mx-auto w-full flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="APN WebWorks Home">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
-              <Cpu className="text-primary-foreground w-6 h-6" />
-            </div>
-            <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground font-headline">APN</span>
+          <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label={`${brandName} Home`}>
+            {logoUrl ? (
+              <div className="relative h-10 w-40">
+                <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
+                  <Cpu className="text-primary-foreground w-6 h-6" />
+                </div>
+                <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground font-headline uppercase">
+                  {branding?.shortName || 'APN'}
+                </span>
+              </div>
+            )}
           </Link>
           
           <div className="hidden xl:flex items-center gap-10">
@@ -135,9 +154,13 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
           <div className="flex justify-between items-center shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20">
-                <Cpu className="text-primary-foreground w-6 h-6" />
+                {branding?.compactIcon ? (
+                  <Image src={branding.compactIcon} alt="" width={32} height={32} unoptimized />
+                ) : <Cpu className="text-primary-foreground w-6 h-6" />}
               </div>
-              <span className="font-black text-2xl tracking-tighter text-foreground uppercase font-headline">APN OS</span>
+              <span className="font-black text-2xl tracking-tighter text-foreground uppercase font-headline">
+                {branding?.shortName || 'APN OS'}
+              </span>
             </div>
             <button 
               onClick={() => setMobileMenuOpen(false)}
