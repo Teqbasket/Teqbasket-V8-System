@@ -12,27 +12,31 @@ import { getVerifiedUid } from '@/core/security/server-auth';
  * Manages how the business appears in search results and on social platforms.
  */
 
+const defaultSEO = {
+  titleTemplate: '%s | APN WebWorks',
+  defaultTitle: 'APN WebWorks | High-Performance Business Systems',
+  defaultDescription: 'Reliable IT solutions and professional web systems in Canada.',
+  canonicalBaseUrl: 'https://www.apnwebworks.ca',
+  ogImage: '',
+  twitterHandle: '@apnwebworks',
+  robotsIndex: true,
+  googleVerification: '',
+  structuredData: {
+    organizationName: 'APN WebWorks',
+    logo: '',
+    contactEmail: 'hello@apnwebworks.ca'
+  }
+};
+
 export async function getSEOConfiguration() {
   try {
+    if (!adminDb) return { success: true, data: defaultSEO };
+    
     const doc = await adminDb.collection('managed_content').doc('seo-configuration').get();
     if (!doc.exists) {
       return {
         success: true,
-        data: {
-          titleTemplate: '%s | APN WebWorks',
-          defaultTitle: 'APN WebWorks | High-Performance Business Systems',
-          defaultDescription: 'Reliable IT solutions and professional web systems in Canada.',
-          canonicalBaseUrl: 'https://www.apnwebworks.ca',
-          ogImage: '',
-          twitterHandle: '@apnwebworks',
-          robotsIndex: true,
-          googleVerification: '',
-          structuredData: {
-            organizationName: 'APN WebWorks',
-            logo: '',
-            contactEmail: 'hello@apnwebworks.ca'
-          }
-        }
+        data: defaultSEO
       };
     }
     
@@ -49,11 +53,14 @@ export async function getSEOConfiguration() {
 
     return { 
       success: true, 
-      data: serializedData
+      data: { ...defaultSEO, ...serializedData }
     };
   } catch (error: any) {
-    console.error('[SEO] Load Error:', error.message);
-    return { success: false, error: error.message };
+    console.warn('[SEO] Load Error (using defaults):', error.message);
+    return { 
+      success: true, 
+      data: defaultSEO 
+    };
   }
 }
 

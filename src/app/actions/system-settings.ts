@@ -12,26 +12,28 @@ import { getVerifiedUid } from '@/core/security/server-auth';
  * Central hub for global business settings and defaults.
  */
 
+const defaultRegistry = {
+  companyName: 'APN WebWorks',
+  shortName: 'APN',
+  timezone: 'America/Toronto',
+  language: 'en-CA',
+  dateFormat: 'MMM dd, yyyy',
+  timeFormat: 'HH:mm',
+  defaultCurrency: 'USD',
+  defaultCountry: 'CA',
+  defaultTaxRate: 13,
+  defaultPaymentTerms: 'Net 30',
+  defaultPaginationLimit: 50,
+  defaultProjectStatus: 'PLANNING',
+  defaultTaskPriority: 'NORMAL'
+};
+
 export async function getSystemSettings() {
   try {
+    if (!adminDb) return { success: true, data: defaultRegistry };
+
     const doc = await adminDb.collection('managed_content').doc('system-configuration').get();
     
-    const defaultRegistry = {
-      companyName: 'APN WebWorks',
-      shortName: 'APN',
-      timezone: 'America/Toronto',
-      language: 'en-CA',
-      dateFormat: 'MMM dd, yyyy',
-      timeFormat: 'HH:mm',
-      defaultCurrency: 'USD',
-      defaultCountry: 'CA',
-      defaultTaxRate: 13,
-      defaultPaymentTerms: 'Net 30',
-      defaultPaginationLimit: 50,
-      defaultProjectStatus: 'PLANNING',
-      defaultTaskPriority: 'NORMAL'
-    };
-
     if (!doc.exists) {
       return {
         success: true,
@@ -56,8 +58,11 @@ export async function getSystemSettings() {
       data: { ...defaultRegistry, ...serializedData }
     };
   } catch (error: any) {
-    console.error('[SETTINGS] Load Error:', error.message);
-    return { success: false, error: error.message };
+    console.warn('[SETTINGS] Load Error (using defaults):', error.message);
+    return { 
+      success: true, 
+      data: defaultRegistry 
+    };
   }
 }
 

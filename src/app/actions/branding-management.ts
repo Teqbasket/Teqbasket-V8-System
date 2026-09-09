@@ -12,21 +12,25 @@ import { getVerifiedUid } from '@/core/security/server-auth';
  * Manages global brand visual assets and business identity.
  */
 
+const defaultBranding = {
+  brandName: 'APN WebWorks',
+  shortName: 'APN',
+  logoPrimary: '',
+  logoDark: '',
+  compactIcon: '',
+  socialImage: '',
+  tagline: 'High-Performance Business Systems'
+};
+
 export async function getBrandingConfiguration() {
   try {
+    if (!adminDb) return { success: true, data: defaultBranding };
+
     const doc = await adminDb.collection('managed_content').doc('branding-configuration').get();
     if (!doc.exists) {
       return {
         success: true,
-        data: {
-          brandName: 'APN WebWorks',
-          shortName: 'APN',
-          logoPrimary: '',
-          logoDark: '',
-          compactIcon: '',
-          socialImage: '',
-          tagline: 'High-Performance Business Systems'
-        }
+        data: defaultBranding
       };
     }
     
@@ -43,11 +47,14 @@ export async function getBrandingConfiguration() {
 
     return { 
       success: true, 
-      data: serializedData
+      data: { ...defaultBranding, ...serializedData }
     };
   } catch (error: any) {
-    console.error('[BRANDING] Load Error:', error.message);
-    return { success: false, error: error.message };
+    console.warn('[BRANDING] Load Error (using defaults):', error.message);
+    return { 
+      success: true, 
+      data: defaultBranding
+    };
   }
 }
 

@@ -103,13 +103,14 @@ export function getPortalByHostname(hostname: string | null, rootDomain: string)
   // 1. Clinical Normalization: Lowercase and strip port identifiers (e.g. :3000, :6000)
   const host = hostname.split(':')[0].toLowerCase();
   
-  // 2. Root/Origin Node Detection (Support Apex, WWW, and Localhost Testing)
+  // 2. Root/Origin Node Detection (Support Apex, WWW, Localhost, and Cloud Workstations)
   if (
     host === rootDomain || 
     host === `www.${rootDomain}` || 
     host === 'localhost' || 
     host === '127.0.0.1' || 
-    host === '0.0.0.0'
+    host === '0.0.0.0' ||
+    host.includes('cloudworkstations.dev')
   ) {
     return PORTALS.ROOT;
   }

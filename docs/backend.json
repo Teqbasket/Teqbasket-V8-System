@@ -1,3 +1,4 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -53,6 +54,9 @@
       "auditLogs": { "description": "Immutable record of all privileged system actions.", "schema": "AuditEventSchema" },
       "sessions": { "description": "Active device and user authentication sessions." },
       "securityEvents": { "description": "Potential threat detection and access anomaly logs." }
+    },
+    "Licenses": {
+      "product_mappings": { "description": "Registry linking local products to the external License Platform.", "schema": "ProductLicenseMapping" }
     }
   },
   "entities": {
@@ -85,6 +89,22 @@
         "url": { "type": "string" },
         "isVisible": { "type": "boolean" }
       }
+    },
+    "ProductLicenseMapping": {
+      "title": "ProductLicenseMapping",
+      "description": "Mapping configuration for software licenses.",
+      "type": "object",
+      "properties": {
+        "businessOsProductId": { "type": "string", "description": "The local Database ID for the product." },
+        "licensePlatformProductId": { "type": "string", "description": "The external ID in the License Platform." },
+        "productName": { "type": "string" },
+        "licenseRequired": { "type": "boolean" },
+        "defaultLicenseType": { "type": "string", "enum": ["monthly", "yearly", "one_time", "lifetime"] },
+        "defaultPlan": { "type": "string" },
+        "allowedLicenseTypes": { "type": "array", "items": { "type": "string" } },
+        "active": { "type": "boolean" }
+      },
+      "required": ["businessOsProductId", "licensePlatformProductId", "productName"]
     }
   }
 }

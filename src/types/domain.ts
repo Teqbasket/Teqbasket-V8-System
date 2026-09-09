@@ -1,3 +1,4 @@
+
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -899,4 +900,21 @@ export interface NewsletterAutomationLog extends BaseEntity {
   lastSentAt: any;
   sendCount: number;
   lastError?: string | null;
+}
+
+// =========================================================================
+// LICENSE & ENTITLEMENT MESH
+// =========================================================================
+
+export type LicenseType = 'monthly' | 'yearly' | 'one_time' | 'lifetime';
+
+export interface ProductLicenseMapping {
+  businessOsProductId: string; // The Database ID for the product.
+  licensePlatformProductId: string; // The external ID in the License Platform.
+  productName: string;
+  licenseRequired: boolean;
+  defaultLicenseType: LicenseType;
+  defaultPlan: string;
+  allowedLicenseTypes: LicenseType[];
+  active: boolean;
 }

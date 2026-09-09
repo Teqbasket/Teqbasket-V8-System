@@ -11,8 +11,13 @@ import { getSEOConfiguration } from '@/app/actions/seo-management';
 const inter = Inter({ subsets: ['latin'] });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const res = await getSEOConfiguration();
-  const seo = res.data;
+  let seo = null;
+  try {
+    const res = await getSEOConfiguration();
+    seo = res.success ? res.data : null;
+  } catch (e) {
+    console.warn('[LAYOUT] Metadata synchronization failure.');
+  }
 
   return {
     title: seo?.defaultTitle || 'APN Business OS | Operational Intelligence',
@@ -22,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: '/',
     },
     openGraph: {
-      title: seo?.defaultTitle,
-      description: seo?.defaultDescription,
+      title: seo?.defaultTitle || 'APN Business OS',
+      description: seo?.defaultDescription || 'Strategic Enterprise Architecture',
       images: seo?.ogImage ? [seo.ogImage] : [],
       type: 'website',
     },
