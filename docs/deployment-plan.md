@@ -1,3 +1,4 @@
+
 # APN WebWorks - Ecosystem Propagation Plan (Deployment)
 
 ## 1. Build Architecture
@@ -27,6 +28,9 @@ All technical tokens must be synchronized via the Firebase Console (App Hosting 
 - `STRIPE_SECRET_KEY`: Capital gateway token.
 - `STRIPE_WEBHOOK_SECRET`: Webhook handshake verification.
 - `SMTP_PASS`: Outbound mail credentials.
+- `APN_LICENSE_PLATFORM_URL`: Remote license orchestrator URL.
+- `APN_LICENSE_PLATFORM_API_KEY`: Cryptographic handshake token.
+- `APN_LICENSE_PLATFORM_WEBHOOK_SECRET`: Webhook verification node.
 
 ## 3. Process Management (AWS Lightsail)
 The application utilizes **PM2** for production process stabilization.
@@ -60,4 +64,4 @@ The application utilizes **PM2** for production process stabilization.
 - Check Cloud Logging for any anomalous technical exceptions.
 
 ---
-*Authorized by APN DevOps Kernel • Revision 1.3.0*
+*Authorized by APN DevOps Kernel • Revision 1.3.1*

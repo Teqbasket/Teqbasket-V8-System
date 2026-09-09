@@ -1,3 +1,4 @@
+
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
@@ -37,6 +38,11 @@ const serverEnvSchema = z.object({
   
   // SMS Infrastructure
   SMS_GATEWAY_API_KEY: z.string().min(1).optional(),
+
+  // APN License Platform Integration
+  APN_LICENSE_PLATFORM_URL: z.string().url().optional(),
+  APN_LICENSE_PLATFORM_API_KEY: z.string().min(1).optional(),
+  APN_LICENSE_PLATFORM_WEBHOOK_SECRET: z.string().min(1).optional(),
 });
 
 const isServer = typeof window === 'undefined';
@@ -62,6 +68,9 @@ const processEnv = {
   SMTP_USER: process.env.SMTP_USER,
   SMTP_PASS: process.env.SMTP_PASS,
   SMS_GATEWAY_API_KEY: process.env.SMS_GATEWAY_API_KEY,
+  APN_LICENSE_PLATFORM_URL: process.env.APN_LICENSE_PLATFORM_URL,
+  APN_LICENSE_PLATFORM_API_KEY: process.env.APN_LICENSE_PLATFORM_API_KEY,
+  APN_LICENSE_PLATFORM_WEBHOOK_SECRET: process.env.APN_LICENSE_PLATFORM_WEBHOOK_SECRET,
 };
 
 // Validate Client Variables
