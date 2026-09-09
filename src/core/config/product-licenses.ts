@@ -1,4 +1,3 @@
-
 import { ProductLicenseMapping } from '@/types/domain';
 
 /**
@@ -17,7 +16,9 @@ export const PRODUCT_LICENSE_MAPPINGS: ProductLicenseMapping[] = [
     defaultLicenseType: 'monthly',
     defaultPlan: 'STARTER',
     allowedLicenseTypes: ['monthly', 'yearly'],
-    active: true
+    active: true,
+    supportDurationMonths: 12,
+    updatesDurationMonths: 12
   },
   {
     businessOsProductId: 'package-pro',
@@ -27,7 +28,9 @@ export const PRODUCT_LICENSE_MAPPINGS: ProductLicenseMapping[] = [
     defaultLicenseType: 'monthly',
     defaultPlan: 'PRO',
     allowedLicenseTypes: ['monthly', 'yearly', 'lifetime'],
-    active: true
+    active: true,
+    supportDurationMonths: 12,
+    updatesDurationMonths: 12
   },
   {
     businessOsProductId: 'package-enterprise',
@@ -37,6 +40,8 @@ export const PRODUCT_LICENSE_MAPPINGS: ProductLicenseMapping[] = [
     defaultLicenseType: 'yearly',
     defaultPlan: 'ENTERPRISE',
     allowedLicenseTypes: ['yearly', 'lifetime'],
-    active: true
+    active: true,
+    supportDurationMonths: 24,
+    updatesDurationMonths: 24
   }
 ];

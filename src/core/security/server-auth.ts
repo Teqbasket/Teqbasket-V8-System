@@ -1,3 +1,4 @@
+
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/core/firebase/admin';
 
@@ -10,7 +11,7 @@ import { adminAuth } from '@/core/firebase/admin';
 export async function getVerifiedUid(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
-    const sessionCookie = (await cookieStore).get('__session')?.value;
+    const sessionCookie = cookieStore.get('__session')?.value;
 
     if (!sessionCookie) return null;
 

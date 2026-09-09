@@ -919,6 +919,8 @@ export interface ProductLicenseMapping {
   defaultPlan: string;
   allowedLicenseTypes: LicenseType[];
   active: boolean;
+  supportDurationMonths?: number;
+  updatesDurationMonths?: number;
 }
 
 export type EntitlementStatus = 'pending' | 'ready' | 'synced' | 'cancelled';
@@ -943,6 +945,9 @@ export interface PurchaseEntitlement extends BaseEntity {
   purchaseDate: any;
   renewalDate?: any;
   expiryDate?: any;
+  licenseExpiry?: any; // Specific functional access expiry
+  supportExpiry?: any; // Technical support availability terminus
+  updatesExpiry?: any; // Update eligibility terminus
   status: EntitlementStatus;
   syncStatus: EntitlementSyncStatus;
   internalReferenceToken: string; // Secure handshake node
