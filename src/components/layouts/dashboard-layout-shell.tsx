@@ -178,6 +178,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
         },
+        {
+          icon: RotateCcw,
+          label: 'License Sync',
+          href: '/dashboard/finances/sync',
+          permission: APN_PERMISSIONS.FINANCE_READ
+        }
       ]
     },
     {

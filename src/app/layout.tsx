@@ -11,32 +11,40 @@ import { getSEOConfiguration } from '@/app/actions/seo-management';
 const inter = Inter({ subsets: ['latin'] });
 
 export async function generateMetadata(): Promise<Metadata> {
+  // --- ABSOLUTE SAFETY MESH ---
+  // Ensuring zero-latency defaults if the registry node is unreachable.
+  const defaultMeta = {
+    title: 'APN WebWorks | High-Performance Business Systems',
+    description: 'Strategic IT solutions and professional digital ecosystems in Canada.',
+    rootDomain: 'https://www.apnwebworks.ca'
+  };
+
   let seo = null;
   try {
     const res = await getSEOConfiguration();
     seo = res.success ? res.data : null;
   } catch (e) {
-    console.warn('[LAYOUT] Metadata synchronization failure.');
+    console.warn('[METADATA MESH] Registry sync failure. Using clinical defaults.');
   }
 
   return {
-    title: seo?.defaultTitle || 'APN Business OS | Operational Intelligence',
-    description: seo?.defaultDescription || 'High-fidelity integrated ecosystem for global enterprise management.',
-    metadataBase: new URL(seo?.canonicalBaseUrl || 'https://apnwebworks.ca'),
+    title: seo?.defaultTitle || defaultMeta.title,
+    description: seo?.defaultDescription || defaultMeta.description,
+    metadataBase: new URL(seo?.canonicalBaseUrl || defaultMeta.rootDomain),
     alternates: {
       canonical: '/',
     },
     openGraph: {
-      title: seo?.defaultTitle || 'APN Business OS',
-      description: seo?.defaultDescription || 'Strategic Enterprise Architecture',
+      title: seo?.defaultTitle || defaultMeta.title,
+      description: seo?.defaultDescription || defaultMeta.description,
       images: seo?.ogImage ? [seo.ogImage] : [],
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
       site: seo?.twitterHandle,
-      title: seo?.defaultTitle,
-      description: seo?.defaultDescription,
+      title: seo?.defaultTitle || defaultMeta.title,
+      description: seo?.defaultDescription || defaultMeta.description,
     },
     robots: {
       index: seo?.robotsIndex ?? true,

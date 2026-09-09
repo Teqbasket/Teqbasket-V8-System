@@ -13,7 +13,7 @@ import { sendEmail } from '@/services/mail';
 import { getInvoiceLink } from '@/lib/portal-urls';
 import { getLegalFooterText } from '@/lib/legal-mesh';
 import { getSystemSettings } from './system-settings';
-import { processManualLicenseEntitlement } from '@/services/license-kernel';
+import { processManualLicenseEntitlement, promoteEntitlementToReady } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 import { format, addDays } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
@@ -147,7 +147,6 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
-    // ENFORCEMENT: CFO/Admin roles only
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.FINANCE_APPROVE);
     if (!isAuthorized) throw new Error('Unauthorized Access: Manual settlement requires Finance privilege.');
 
@@ -204,11 +203,17 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
     if (invoice.projectId) {
       const projectDoc = await adminDb.collection('projects').doc(invoice.projectId).get();
       if (projectDoc.exists) {
+        const projectData = projectDoc.data();
         await processManualLicenseEntitlement({
           invoice,
-          project: projectDoc.data(),
+          project: projectData,
           confirmedByUid: adminUid
         });
+        
+        // If project is already completed, promote entitlement immediately
+        if (['COMPLETED', 'PUBLISHED'].includes(projectData?.status)) {
+           await promoteEntitlementToReady(invoice.projectId);
+        }
       }
     }
 
@@ -271,13 +276,13 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     };
 
     if (currentData.status !== 'DRAFT') {
-      const editEntry: InvoiceEditHistory = {
+      const editHistoryEntry: InvoiceEditHistory = {
         timestamp,
         actorUid: adminUid,
         actorEmail,
         summary: `Registry override. Fields shifted: ${Object.keys(data).join(', ')}.`
       };
-      updatePayload.editHistory = admin.firestore.FieldValue.arrayUnion(editEntry);
+      updatePayload.editHistory = admin.firestore.FieldValue.arrayUnion(editHistoryEntry);
     }
 
     await invoiceRef.update(updatePayload);
@@ -335,8 +340,16 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       isDeleted: false
     });
 
-    return { incomeDisplayId, newStatus };
+    return { incomeDisplayId, newStatus, projectId: invoice.projectId };
   });
+
+  // Check if project is completed to promote entitlement
+  if (result.newStatus === 'PAID' && result.projectId) {
+     const projectDoc = await adminDb.collection('projects').doc(result.projectId).get();
+     if (projectDoc.exists && ['COMPLETED', 'PUBLISHED'].includes(projectDoc.data()?.status)) {
+        await promoteEntitlementToReady(result.projectId);
+     }
+  }
 
   return { success: true, receiptId: result.incomeDisplayId };
 }
@@ -347,7 +360,7 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   
-  const editEntry: InvoiceEditHistory = {
+  const editHistoryEntry: InvoiceEditHistory = {
     timestamp,
     actorUid: 'system-billing',
     actorEmail: 'stripe-handshake',
@@ -357,7 +370,7 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
   await invoiceRef.update({
     status: 'FAILED',
     updatedAt: timestamp,
-    editHistory: admin.firestore.FieldValue.arrayUnion(editEntry)
+    editHistory: admin.firestore.FieldValue.arrayUnion(editHistoryEntry)
   });
 }
 

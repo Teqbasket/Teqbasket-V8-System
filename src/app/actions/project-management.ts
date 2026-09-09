@@ -8,6 +8,7 @@ import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { getSystemSettings } from './system-settings';
+import { promoteEntitlementToReady } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
@@ -25,6 +26,8 @@ export async function createProjectNode(data: any) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     // --- SYSTEM DEFAULTS MESH ---
     const settingsRes = await getSystemSettings();
     const settings = settingsRes.data;
@@ -32,6 +35,16 @@ export async function createProjectNode(data: any) {
     const clientDoc = await adminDb.collection('clients').doc(data.clientId).get();
     if (!clientDoc.exists) throw new Error('Client not found.');
     const clientData = clientDoc.data()!;
+
+    // --- LICENSING INTELLIGENCE ---
+    // Resolve Licensing Requirement from Product/Service
+    let requiresLicense = false;
+    if (data.serviceId) {
+      const serviceDoc = await adminDb.collection('managed_content').doc(data.serviceId).get();
+      if (serviceDoc.exists) {
+        requiresLicense = serviceDoc.data()?.metadata?.licenseRequired === true;
+      }
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
@@ -49,6 +62,7 @@ export async function createProjectNode(data: any) {
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
+      requiresLicense, // Clinical field for software licensing
       onboardingChecklist: {
         business_info: 'PENDING',
         branding_assets: 'PENDING',
@@ -75,7 +89,7 @@ export async function createProjectNode(data: any) {
       resource: 'projects',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, title: data.title }
+      metadata: { displayId, title: data.title, requiresLicense }
     });
 
     return { success: true, id: docRef.id, displayId };
@@ -92,6 +106,8 @@ export async function updateProjectNode(projectId: string, data: any) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
@@ -120,6 +136,8 @@ export async function updateProjectOnboardingChecklist(projectId: string, nodeKe
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const updatePath = `onboardingChecklist.${nodeKey}`;
@@ -177,6 +195,8 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
     const updatePayload: any = {
@@ -204,6 +224,8 @@ export async function activateProjectNode(projectId: string) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_ACTIVATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const projectRef = adminDb.collection('projects').doc(projectId);
@@ -235,6 +257,10 @@ export async function activateProjectNode(projectId: string) {
   }
 }
 
+/**
+ * Executes high-fidelity completion for a project node.
+ * Handshakes with the licensing mesh if applicable.
+ */
 export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -242,6 +268,8 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_COMPLETE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const projectRef = adminDb.collection('projects').doc(projectId);
@@ -257,6 +285,12 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       productionUrl,
       updatedAt: timestamp
     });
+
+    // --- LICENSING INTEGRATION HANDSHAKE ---
+    if (projectData.requiresLicense === true) {
+      // Trigger the readiness protocol for associated entitlements
+      await promoteEntitlementToReady(projectId);
+    }
 
     const reportSerial = Math.floor(Math.random() * 1000000);
     const reportId = generateAPNId('DOC', reportSerial);
@@ -314,6 +348,8 @@ export async function publishProjectNode(projectId: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_PUBLISH);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     await adminDb.collection('projects').doc(projectId).update({
@@ -338,6 +374,9 @@ export async function updateProjectTeam(projectId: string, team: string[]) {
     if (!adminUid) throw new Error('Unauthenticated');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     await adminDb.collection('projects').doc(projectId).update({
       team,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()

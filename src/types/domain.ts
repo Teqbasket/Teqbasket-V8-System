@@ -1,4 +1,3 @@
-
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -291,6 +290,7 @@ export interface Project extends BaseEntity {
   };
   showcaseMetadata?: ProjectShowcaseMetadata;
   onboardingChecklist?: Record<string, OnboardingChecklistStatus>;
+  requiresLicense?: boolean; // Clinical indicator for software licensing
 }
 
 export type TaskStatus = 'TODO' | 'READY' | 'IN_PROGRESS' | 'BLOCKED' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | 'DONE';
@@ -890,13 +890,7 @@ export type NewsletterAutomationTrigger =
 export interface NewsletterAutomation extends BaseEntity {
   name: string;
   trigger: NewsletterAutomationTrigger;
-  conditions: {
-    tag?: string;
-    clientStatus?: string;
-    segment?: NewsletterSegment;
-  };
-  templateId: string;
-  mailboxId: string;
+  actions: AutomationAction[];
   isActive: boolean;
   cooldownHours: number;
   maxSendsPerContact: number;

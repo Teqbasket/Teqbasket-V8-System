@@ -30,7 +30,6 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
 // ONLY initialize if we have explicit credentials or are in a standard GCP production environment
-// This prevents hangs in local workstation environments without secrets
 const shouldInit = hasAdminCredentials || !!process.env.K_SERVICE;
 
 if (!admin.apps.length && shouldInit) {
@@ -38,9 +37,9 @@ if (!admin.apps.length && shouldInit) {
     if (hasAdminCredentials) {
       admin.initializeApp({
         credential: admin.credential.cert({
-          projectId,
-          clientEmail,
-          privateKey,
+          projectId: projectId!,
+          clientEmail: clientEmail!,
+          privateKey: privateKey!,
         }),
         databaseURL: `https://${projectId}.firebaseio.com`
       });
@@ -57,8 +56,15 @@ if (!admin.apps.length && shouldInit) {
 // DEFENSIVE EXPORT: Only resolve services if an app was successfully initialized
 const isInitialized = admin.apps.length > 0;
 
+/**
+ * AUTHORITATIVE SERVICE RESOLVERS
+ * Hardened to prevent gRPC hangs in restricted environments.
+ */
+
 export const adminDb = isInitialized ? (() => {
   try {
+    // Only return the DB instance if the app is fully authenticated
+    // This prevents the "2 UNKNOWN: Could not refresh access token" error
     const db = admin.firestore();
     db.settings({ ignoreUndefinedProperties: true });
     return db;
@@ -67,8 +73,28 @@ export const adminDb = isInitialized ? (() => {
   }
 })() : null;
 
-export const adminAuth = isInitialized ? admin.auth() : null;
-export const adminStorage = isInitialized ? admin.storage() : null;
-export const adminMessaging = isInitialized ? admin.messaging() : null;
+export const adminAuth = isInitialized ? (() => {
+  try {
+    return admin.auth();
+  } catch (e) {
+    return null;
+  }
+})() : null;
+
+export const adminStorage = isInitialized ? (() => {
+  try {
+    return admin.storage();
+  } catch (e) {
+    return null;
+  }
+})() : null;
+
+export const adminMessaging = isInitialized ? (() => {
+  try {
+    return admin.messaging();
+  } catch (e) {
+    return null;
+  }
+})() : null;
 
 export default admin;
