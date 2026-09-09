@@ -13,12 +13,20 @@ export const stripe = env.STRIPE_SECRET_KEY
   ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2025-01-27' }) 
   : null;
 
+export interface LicenseCheckoutMetadata {
+  productId: string;
+  licenseType: string;
+  plan: string;
+  billingPeriod: string;
+}
+
 export async function createBookingCheckoutSession(params: {
   bookingId: string;
   customerEmail: string;
   amount: number;
   currency?: string;
   description: string;
+  licenseMetadata?: LicenseCheckoutMetadata;
 }) {
   if (!stripe) {
     console.warn('[BILLING KERNEL] Stripe not initialized. Skipping session creation.');
@@ -50,12 +58,20 @@ export async function createBookingCheckoutSession(params: {
       metadata: {
         bookingId: params.bookingId,
         nodeType: 'BKG_ADVANCE_DEPOSIT',
+        ...(params.licenseMetadata ? {
+          licenseRequired: 'true',
+          ...params.licenseMetadata
+        } : {})
       },
       // Ensure metadata propagates to PaymentIntent for comprehensive webhook telemetry
       payment_intent_data: {
         metadata: {
           bookingId: params.bookingId,
           nodeType: 'BKG_ADVANCE_DEPOSIT',
+          ...(params.licenseMetadata ? {
+            licenseRequired: 'true',
+            ...params.licenseMetadata
+          } : {})
         }
       }
     });
@@ -74,6 +90,7 @@ export async function createInvoiceCheckoutSession(params: {
   amount: number;
   currency?: string;
   companyName: string;
+  licenseMetadata?: LicenseCheckoutMetadata;
 }) {
   if (!stripe) {
     console.warn('[BILLING KERNEL] Stripe not initialized.');
@@ -106,12 +123,20 @@ export async function createInvoiceCheckoutSession(params: {
         invoiceId: params.invoiceId,
         displayId: params.displayId,
         nodeType: 'INV_PAYMENT',
+        ...(params.licenseMetadata ? {
+          licenseRequired: 'true',
+          ...params.licenseMetadata
+        } : {})
       },
       payment_intent_data: {
         metadata: {
           invoiceId: params.invoiceId,
           displayId: params.displayId,
           nodeType: 'INV_PAYMENT',
+          ...(params.licenseMetadata ? {
+            licenseRequired: 'true',
+            ...params.licenseMetadata
+          } : {})
         }
       }
     });

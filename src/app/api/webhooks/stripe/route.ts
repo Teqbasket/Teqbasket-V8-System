@@ -6,6 +6,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { finalizeInvoicePayment, markInvoiceAsFailed } from '@/app/actions/finance';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { processLicenseEntitlement } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 
 /**
@@ -83,6 +84,11 @@ export async function POST(request: Request) {
                 status: 'success',
                 metadata: { sessionId: session.id, amount: session.amount_total }
               });
+
+              // PROMPT 8: Process License Entitlement if applicable
+              if (session.metadata?.licenseRequired === 'true') {
+                await processLicenseEntitlement(session);
+              }
             }
           }
         }
@@ -118,6 +124,11 @@ export async function POST(request: Request) {
               status: 'success',
               metadata: { receiptId: result.receiptId, amount: paymentAmount }
             });
+
+            // PROMPT 8: Process License Entitlement if applicable
+            if (session.metadata?.licenseRequired === 'true') {
+              await processLicenseEntitlement(session);
+            }
 
           } catch (e: any) {
             console.error('[WEBHOOK] Invoice Finalization Failed:', e.message);
