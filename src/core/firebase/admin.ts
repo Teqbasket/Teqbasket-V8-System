@@ -29,10 +29,12 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-if (!admin.apps.length) {
+// Inhibit noisy auth warnings in workstation environments without valid credentials
+const shouldInit = hasAdminCredentials || process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT || process.env.FIREBASE_CONFIG;
+
+if (!admin.apps.length && shouldInit) {
   try {
     if (hasAdminCredentials) {
-      console.log(`[ADMIN KERNEL] Initializing with explicit credentials for Project: ${projectId}`);
       admin.initializeApp({
         credential: admin.credential.cert({
           projectId,
@@ -42,12 +44,9 @@ if (!admin.apps.length) {
         databaseURL: `https://${projectId}.firebaseio.com`
       });
       console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
-    } else if (process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT || process.env.FIREBASE_CONFIG) {
-      console.log('[ADMIN KERNEL] Initializing with Application Default Credentials (ADC)');
+    } else {
       admin.initializeApp();
       console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
-    } else {
-      console.warn('[ADMIN KERNEL] Status: Restricted Node Mode (Local). Admin services will be offline until credentials are provided.');
     }
   } catch (error: any) {
     console.error('❌ APN Admin Kernel: Initialization Anomaly Detected', error.message);
@@ -57,12 +56,10 @@ if (!admin.apps.length) {
 let dbInstance: any = null;
 if (admin.apps.length) {
   try {
-    // Only attempt Firestore resolution if we have a reason to believe credentials exist or we are in GCP.
-    // This prevents "2 UNKNOWN" errors during server-side metadata generation.
-    if (hasAdminCredentials || process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT) {
-      dbInstance = admin.firestore();
-      dbInstance.settings({ ignoreUndefinedProperties: true });
-    }
+    // Only attempt Firestore resolution if we have a verified initialization
+    // This prevents "2 UNKNOWN" errors during server-side metadata generation in non-authenticated local nodes
+    dbInstance = admin.firestore();
+    dbInstance.settings({ ignoreUndefinedProperties: true });
   } catch (e: any) {
     console.warn('⚠️ APN Admin Kernel: Firestore Service Offline (Resolution Failure)');
   }

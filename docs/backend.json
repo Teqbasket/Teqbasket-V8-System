@@ -1,4 +1,3 @@
-
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -137,6 +136,12 @@
         "lastSyncAt": { "type": "string", "format": "date-time" },
         "lastSyncError": { "type": "string" }
       }
+    }
+  },
+  "firestore": {
+    "/purchase_entitlements/{entitlementId}": {
+      "schema": { "$ref": "#/backend/entities/PurchaseEntitlement" },
+      "description": "Clinical ledger for license purchase entitlements awaiting synchronization."
     }
   }
 }

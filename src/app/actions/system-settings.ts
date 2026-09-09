@@ -43,7 +43,7 @@ export async function getSystemSettings() {
 
     const rawData = doc.data()!;
     
-    // SERIALIZATION FIX: Deeply convert all Firestore Timestamps to ISO strings
+    // SERIALIZATION: Deeply convert all Firestore Timestamps to ISO strings
     const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
       if (value instanceof admin.firestore.Timestamp) {
         acc[key] = value.toDate().toISOString();
@@ -69,7 +69,7 @@ export async function getSystemSettings() {
 export async function updateSystemSettings(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('You must be signed in.');
+    if (!uid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
     if (!isAuthorized) throw new Error('Access denied.');

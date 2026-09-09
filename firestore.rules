@@ -280,5 +280,14 @@ service cloud.firestore {
     match /mail_accounts/{id=**} {
       allow read, write: if isStaff();
     }
+
+    // --- LICENSE MESH ---
+    
+    match /purchase_entitlements/{id} {
+      // Clients can only read their own entitlement nodes
+      allow read: if isStaff() || isOwner(resource.data.customerId);
+      // Only staff can stabilize or modify entitlement nodes
+      allow write: if isStaff();
+    }
   }
 }

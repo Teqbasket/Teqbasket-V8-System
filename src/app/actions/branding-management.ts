@@ -35,7 +35,7 @@ export async function getBrandingConfiguration() {
     }
     
     const rawData = doc.data()!;
-    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    // SERIALIZATION: Convert Firestore Timestamp objects to serializable ISO strings
     const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
       if (value instanceof admin.firestore.Timestamp) {
         acc[key] = value.toDate().toISOString();
@@ -61,10 +61,10 @@ export async function getBrandingConfiguration() {
 export async function updateBrandingConfiguration(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('You must be signed in.');
+    if (!uid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BRANDING_MANAGE);
-    if (!isAuthorized) throw new Error('Access denied to brand settings.');
+    if (!isAuthorized) throw new Error('Access denied.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('branding-configuration').set({

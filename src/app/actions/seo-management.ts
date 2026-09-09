@@ -30,7 +30,7 @@ const defaultSEO = {
 
 export async function getSEOConfiguration() {
   try {
-    // Check if admin mesh is online. Fallback immediately if offline to prevent hanging.
+    // Check if admin mesh is online. Fallback immediately if offline to prevent hanging gRPC calls.
     if (!adminDb) return { success: true, data: defaultSEO };
     
     const doc = await adminDb.collection('managed_content').doc('seo-configuration').get();
@@ -42,7 +42,7 @@ export async function getSEOConfiguration() {
     }
     
     const rawData = doc.data()!;
-    // SERIALIZATION FIX: Convert Firestore Timestamp objects to serializable ISO strings
+    // SERIALIZATION: Convert Firestore Timestamp objects to serializable ISO strings
     const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
       if (value instanceof admin.firestore.Timestamp) {
         acc[key] = value.toDate().toISOString();
@@ -68,10 +68,10 @@ export async function getSEOConfiguration() {
 export async function updateSEOConfiguration(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('You must be signed in.');
+    if (!uid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SEO_MANAGE);
-    if (!isAuthorized) throw new Error('Access denied to search settings.');
+    if (!isAuthorized) throw new Error('Access denied.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('seo-configuration').set({
