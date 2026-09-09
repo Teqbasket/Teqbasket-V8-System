@@ -1,3 +1,4 @@
+
 import 'server-only';
 import { headers } from 'next/headers';
 import { adminDb } from '@/core/firebase/admin';
@@ -56,7 +57,10 @@ export async function logAuditEvent(params: LogAuditParams) {
     };
 
     // --- CLINICAL SECRET SCRUBBING MESH ---
-    const sensitiveKeys = ['password', 'secret', 'token', 'otp', 'hash', 'recoveryCodes', 'key', 'credential'];
+    const sensitiveKeys = [
+      'password', 'secret', 'token', 'otp', 'hash', 
+      'recoveryCodes', 'key', 'credential', 'internalReferenceToken'
+    ];
     
     const cleanData = (obj: any): any => {
       if (!obj || typeof obj !== 'object') return obj;

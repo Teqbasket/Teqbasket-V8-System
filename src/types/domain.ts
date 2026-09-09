@@ -943,6 +943,7 @@ export interface PurchaseEntitlement extends BaseEntity {
   expiryDate?: any;
   status: EntitlementStatus;
   syncStatus: EntitlementSyncStatus;
+  internalReferenceToken: string; // Secure handshake node
   licensePlatformReferenceId?: string;
   createdBy: string;
   lastSyncAt?: any;

@@ -1,18 +1,34 @@
+
 import 'server-only';
 import { BaseRepository } from './repository';
 import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus } from '@/types/domain';
 import { adminDb } from '@/core/firebase/admin';
 import * as admin from 'firebase-admin';
+import crypto from 'crypto';
 
 /**
  * APN Purchase Entitlement Repository
  * 
  * Orchestrates clinical server-side access to the purchase entitlements ledger.
  * Extends BaseRepository to provide standardized CRUD with HRID support.
+ * Enhanced with Secure Internal Purchase Token generation.
  */
 class EntitlementRepository extends BaseRepository<PurchaseEntitlement> {
   constructor() {
-    super('purchase_entitlements', 'DOC'); // Using 'DOC' as type for generic entitlements
+    super('purchase_entitlements', 'DOC');
+  }
+
+  /**
+   * Overrides base create to inject a secure internal purchase token.
+   */
+  async create(data: Omit<PurchaseEntitlement, 'id' | 'displayId' | 'createdAt' | 'updatedAt' | 'internalReferenceToken'>, customId?: string): Promise<string> {
+    // Generate a high-entropy, non-guessable internal reference token (64-char hex)
+    const internalReferenceToken = crypto.randomBytes(32).toString('hex');
+    
+    return super.create({
+      ...data,
+      internalReferenceToken
+    } as any, customId);
   }
 
   /**

@@ -29,8 +29,9 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-// Inhibit noisy auth warnings in workstation environments without valid credentials
-const shouldInit = hasAdminCredentials || process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT || process.env.FIREBASE_CONFIG;
+// ONLY initialize if we have explicit credentials or are in a standard GCP production environment
+// This prevents hangs in local workstation environments without secrets
+const shouldInit = hasAdminCredentials || (process.env.K_SERVICE && process.env.GOOGLE_CLOUD_PROJECT);
 
 if (!admin.apps.length && shouldInit) {
   try {
@@ -54,10 +55,11 @@ if (!admin.apps.length && shouldInit) {
 }
 
 let dbInstance: any = null;
-if (admin.apps.length) {
+
+// Only resolve Firestore if initializeApp was successful AND we have real credentials
+// Passing an empty object to initializeApp causes hanging metadata requests on getFirestore()
+if (admin.apps.length && shouldInit) {
   try {
-    // Only attempt Firestore resolution if we have a verified initialization
-    // This prevents "2 UNKNOWN" errors during server-side metadata generation in non-authenticated local nodes
     dbInstance = admin.firestore();
     dbInstance.settings({ ignoreUndefinedProperties: true });
   } catch (e: any) {
@@ -66,8 +68,8 @@ if (admin.apps.length) {
 }
 
 export const adminDb = dbInstance;
-export const adminAuth = admin.apps.length ? admin.auth() : null as any;
-export const adminStorage = admin.apps.length ? admin.storage() : null as any;
-export const adminMessaging = admin.apps.length ? admin.messaging() : null as any;
+export const adminAuth = admin.apps.length && shouldInit ? admin.auth() : null as any;
+export const adminStorage = admin.apps.length && shouldInit ? admin.storage() : null as any;
+export const adminMessaging = admin.apps.length && shouldInit ? admin.messaging() : null as any;
 
 export default admin;

@@ -1,3 +1,4 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -29,7 +30,7 @@
       "newsletter_campaigns": { "description": "Coordinated multi-channel dispatch missions.", "schema": "NewsletterCampaignSchema" }
     },
     "LMS": {
-      "courses": { "description": "Educational modules forensicially linked to course categories.", "schema": "CourseSchema" },
+      "columns": { "description": "Educational modules forensicially linked to course categories.", "schema": "CourseSchema" },
       "enrollments": { "description": "Course enrollment telemetry for identity nodes." }
     },
     "CRM": {
@@ -132,6 +133,7 @@
         "expiryDate": { "type": "string", "format": "date-time" },
         "status": { "type": "string", "enum": ["pending", "ready", "synced", "cancelled"] },
         "syncStatus": { "type": "string", "enum": ["not_sent", "sending", "synced", "failed"] },
+        "internalReferenceToken": { "type": "string", "description": "Cryptographically secure reference for platform handshake." },
         "licensePlatformReferenceId": { "type": "string" },
         "lastSyncAt": { "type": "string", "format": "date-time" },
         "lastSyncError": { "type": "string" }
