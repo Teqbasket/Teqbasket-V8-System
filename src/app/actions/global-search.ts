@@ -29,10 +29,10 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     const verifiedUid = await getVerifiedUid();
     if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthenticated or Identity Mismatch');
 
+    if (!adminDb) return { success: true, results: [] };
+
     const q = query.trim().toLowerCase();
     if (q.length < 2) return { success: true, results: [] };
-
-    if (!adminDb) return { success: true, results: [] };
 
     const results: SearchResult[] = [];
     const upperQuery = query.toUpperCase();
@@ -56,6 +56,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     // --- CLIENTS ---
     if (canReadClients && !isClient) {
       searchMesh.push((async () => {
+        if (!adminDb) return;
         const snap = await adminDb.collection('clients')
           .where('isDeleted', '==', false)
           .limit(20).get();
@@ -80,6 +81,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     // --- PROJECTS ---
     if (canReadProjects) {
       searchMesh.push((async () => {
+        if (!adminDb) return;
         let baseQuery = adminDb.collection('projects').where('isDeleted', '==', false);
         
         // Client Isolation: Filter by clientId and exclude PLANNING status
@@ -109,6 +111,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
 
       // --- TASKS ---
       searchMesh.push((async () => {
+        if (!adminDb) return;
         const snap = await adminDb.collection('tasks')
           .where('isDeleted', '==', false)
           .limit(50).get();
@@ -139,6 +142,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     // --- FINANCES (INVOICES) ---
     if (canReadFinance) {
       searchMesh.push((async () => {
+        if (!adminDb) return;
         let baseQuery = adminDb.collection('invoices').where('isDeleted', '==', false);
         if (isClient) {
           baseQuery = baseQuery.where('clientId', '==', verifiedUid);
@@ -166,6 +170,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     // --- AGREEMENTS ---
     if (canReadDocs) {
       searchMesh.push((async () => {
+        if (!adminDb) return;
         let baseQuery = adminDb.collection('agreements').where('isDeleted', '==', false);
         if (isClient) {
           baseQuery = baseQuery.where('clientId', '==', verifiedUid);
@@ -193,6 +198,7 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     // --- BOOKINGS (Admin Only) ---
     if (!isClient) {
       searchMesh.push((async () => {
+        if (!adminDb) return;
         const snap = await adminDb.collection('bookings')
           .where('isDeleted', '==', false)
           .limit(20).get();

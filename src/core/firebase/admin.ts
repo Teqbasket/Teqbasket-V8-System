@@ -55,6 +55,7 @@ export const adminDb = isInitialized ? (() => {
     db.settings({ ignoreUndefinedProperties: true });
     return db;
   } catch (e) {
+    console.warn('[ADMIN KERNEL] Firestore Access Refused.');
     return null;
   }
 })() : null;

@@ -1,9 +1,10 @@
 import 'server-only';
 /**
- * @fileOverview APN License Orchestration Kernel - READY PROTOCOL v4.0
+ * @fileOverview APN License Orchestration Kernel - RENEWAL PROTOCOL v7.0
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
- * Enforces technical and financial readiness before platform synchronization.
+ * Handles initial activation (pending -> ready) and recurring renewals.
+ * Refined for clinical customer claim data verification and automated dispatch.
  */
 import { entitlementRepo } from './entitlement-repository';
 import { licenseClient } from './license-platform-client';
@@ -13,7 +14,8 @@ import { adminDb } from '@/core/firebase/admin';
 import { sendEmail } from './mail';
 import { getLegalFooterText } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
-import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus } from '@/types/domain';
+import { addMonths, addYears } from 'date-fns';
+import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus, LicenseType } from '@/types/domain';
 
 /**
  * Dispatches a clinical activation handshake to the customer.
@@ -64,21 +66,21 @@ ${legalFooter}`;
 
 /**
  * Technical execution of the License Platform handshake.
- * PROMPT 12: Ensure the platform receives exactly the required claim data.
+ * Refined to send only necessary claim verification data.
  */
 export async function executeSyncMission(id: string) {
   try {
     const entitlement = await entitlementRepo.getById(id);
     if (!entitlement) throw new Error('Registry node resolution failure.');
 
-    if (entitlement.status !== 'ready') {
+    if (!['ready', 'synced'].includes(entitlement.status)) {
       return { success: true, deferred: true };
     }
 
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
-    // --- PROMPT 12: DATA CLAIM PAYLOAD ---
-    // Mapping internal registry nodes to platform verification fields.
+    // --- CLAIM VERIFICATION PAYLOAD ---
+    // Only send necessary nodes for customer claim. No passwords or unrelated PII.
     const claimPayload = {
       orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
@@ -98,27 +100,34 @@ export async function executeSyncMission(id: string) {
       expiryDate: entitlement.expiryDate instanceof admin.firestore.Timestamp 
         ? entitlement.expiryDate.toDate().toISOString() 
         : (typeof entitlement.expiryDate === 'string' ? entitlement.expiryDate : null),
-      businessOsReferenceId: entitlement.id // Internal unique GUID for reverse lookups
+      businessOsReferenceId: entitlement.id
     };
 
-    const platformRes = await licenseClient.createPurchaseEntitlement(claimPayload);
+    let platformRes;
+    if (entitlement.status === 'synced' && entitlement.licensePlatformReferenceId) {
+      platformRes = await licenseClient.updatePurchaseEntitlement(entitlement.licensePlatformReferenceId, claimPayload);
+    } else {
+      platformRes = await licenseClient.createPurchaseEntitlement(claimPayload);
+    }
 
     if (platformRes.success) {
       await entitlementRepo.updateSyncStatus(id, 'synced', {
-        referenceId: platformRes.data.id
+        referenceId: platformRes.data.id || entitlement.licensePlatformReferenceId
       });
 
       await logAuditEvent({
         actorUid: 'system-sync',
         actorEmail: 'license-kernel@apn.com',
-        action: 'LICENSE_SYNC_SUCCESS',
+        action: entitlement.status === 'synced' ? 'LICENSE_RENEWAL_SYNC_SUCCESS' : 'LICENSE_SYNC_SUCCESS',
         resource: 'purchase_entitlements',
         resourceId: id,
         status: 'success',
-        metadata: { referenceId: platformRes.data.id }
+        metadata: { referenceId: platformRes.data.id || entitlement.licensePlatformReferenceId }
       });
 
-      await dispatchLicenseActivationEmail(entitlement);
+      if (entitlement.status === 'ready') {
+        await dispatchLicenseActivationEmail(entitlement);
+      }
 
       return { success: true, referenceId: platformRes.data.id };
     } else {
@@ -143,8 +152,71 @@ export async function executeSyncMission(id: string) {
 }
 
 /**
- * Common orchestration logic for stabilizing a purchase entitlement.
+ * Orchestrates the clinical synchronization of a recurring payment.
  */
+export async function processRenewalHandshake(projectId: string) {
+  if (!adminDb) return { success: false, error: 'Registry gateway offline.' };
+
+  try {
+    const entitlementsSnap = await adminDb.collection('purchase_entitlements')
+      .where('projectId', '==', projectId)
+      .where('status', '==', 'synced')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+
+    if (entitlementsSnap.empty) {
+      console.log(`[LICENSE KERNEL] No synced entitlement resolved for project ${projectId}. Renewal ignored.`);
+      return { success: true, renewalTriggered: false };
+    }
+
+    const entitlementDoc = entitlementsSnap.docs[0];
+    const entitlement = entitlementDoc.data() as PurchaseEntitlement;
+
+    // Support only recurring nodes
+    if (!['monthly', 'yearly'].includes(entitlement.licenseType)) {
+      console.log(`[LICENSE KERNEL] License type ${entitlement.licenseType} is not recurring. Renewal aborted.`);
+      return { success: true, renewalTriggered: false };
+    }
+
+    const currentExpiry = entitlement.expiryDate instanceof admin.firestore.Timestamp 
+      ? entitlement.expiryDate.toDate() 
+      : new Date();
+    
+    // Ensure base date is either current expiry (if in future) or now (if expired)
+    const baseDate = currentExpiry.getTime() > Date.now() ? currentExpiry : new Date();
+    const newExpiry = entitlement.licenseType === 'monthly' 
+      ? addMonths(baseDate, 1) 
+      : addYears(baseDate, 1);
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await entitlementRepo.update(entitlementDoc.id, {
+      expiryDate: admin.firestore.Timestamp.fromDate(newExpiry),
+      renewalDate: admin.firestore.Timestamp.fromDate(baseDate),
+      paymentStatus: 'paid',
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: 'system-renewal',
+      actorEmail: 'license-kernel@apn.com',
+      action: 'LICENSE_RENEWAL_LOCAL_STABILIZED',
+      resource: 'purchase_entitlements',
+      resourceId: entitlementDoc.id,
+      status: 'success',
+      metadata: { previousExpiry: currentExpiry, newExpiry }
+    });
+
+    // Propagate change to platform
+    return await executeSyncMission(entitlementDoc.id);
+
+  } catch (error: any) {
+    console.error('[LICENSE KERNEL] Renewal Handshake Anomaly:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'id' | 'displayId' | 'createdAt' | 'updatedAt' | 'internalReferenceToken'>) {
   let status: EntitlementStatus = 'ready';
   
@@ -175,9 +247,6 @@ async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'i
   return { success: true, status };
 }
 
-/**
- * Promotes a pending entitlement to ready upon project completion or final payment.
- */
 export async function promoteEntitlementToReady(projectId: string) {
   if (!adminDb) return;
 
@@ -208,12 +277,25 @@ export async function promoteEntitlementToReady(projectId: string) {
   }
 }
 
-/**
- * Triggers license flow from an automated Stripe checkout session.
- */
 export async function processLicenseEntitlement(stripeSession: any) {
   const meta = stripeSession.metadata;
   if (!meta || meta.licenseRequired !== 'true') return;
+
+  const projectId = meta.projectId || '';
+  
+  // 1. Check for Renewal Cycle
+  if (projectId && adminDb) {
+    const existing = await adminDb.collection('purchase_entitlements')
+      .where('projectId', '==', projectId)
+      .where('status', '==', 'synced')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+    
+    if (!existing.empty) {
+      return await processRenewalHandshake(projectId);
+    }
+  }
 
   const paymentId = stripeSession.payment_intent || stripeSession.id;
   const amount = (stripeSession.amount_total || 0) / 100;
@@ -224,7 +306,7 @@ export async function processLicenseEntitlement(stripeSession: any) {
 
   const payload: any = {
     orderId: meta.invoiceId || meta.bookingId || 'unknown',
-    projectId: meta.projectId || '',
+    projectId,
     customerId: stripeSession.customer || meta.customerId || 'unknown-entity',
     customerEmail: stripeSession.customer_email || meta.customerEmail || 'unknown-contact',
     productId: meta.productId,
@@ -246,15 +328,27 @@ export async function processLicenseEntitlement(stripeSession: any) {
   await stabilizeAndSyncEntitlement(payload);
 }
 
-/**
- * Triggers license flow from a manual staff confirmation.
- */
 export async function processManualLicenseEntitlement(params: {
   invoice: any;
   project?: any;
   confirmedByUid: string;
 }) {
   const { invoice, project, confirmedByUid } = params;
+  
+  // 1. Check for Renewal Cycle
+  if (project?.id && adminDb) {
+    const existing = await adminDb.collection('purchase_entitlements')
+      .where('projectId', '==', project.id)
+      .where('status', '==', 'synced')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+    
+    if (!existing.empty) {
+      return await processRenewalHandshake(project.id);
+    }
+  }
+
   const productId = project?.serviceId || invoice.metadata?.productId;
   const mapping = getLicenseMapping(productId);
   

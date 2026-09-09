@@ -48,7 +48,7 @@ export async function createFinancialEntry(data: any) {
       taxAmount: parseFloat(data.taxAmount) || 0,
       status: data.status || 'PENDING',
       transactionRef: data.transactionRef || null,
-      paymentMethod: data.paymentMethod || 'Manual',
+      paymentMethod: data.paymentMethod || 'Bank Transfer',
       clientId: data.clientId || null,
       projectId: data.projectId || null,
       invoiceId: data.invoiceId || null,
@@ -204,13 +204,14 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       const projectDoc = await adminDb.collection('projects').doc(invoice.projectId).get();
       if (projectDoc.exists) {
         const projectData = projectDoc.data();
+        // This method handles both initial activation and renewals
         await processManualLicenseEntitlement({
           invoice,
           project: projectData,
           confirmedByUid: adminUid
         });
         
-        // If project is already completed, promote entitlement immediately
+        // If project is already completed, promote entitlement immediately (for new purchases)
         if (['COMPLETED', 'PUBLISHED'].includes(projectData?.status)) {
            await promoteEntitlementToReady(invoice.projectId);
         }
@@ -462,6 +463,75 @@ export async function initializeInvoicePayment(invoiceId: string) {
 
     if (!session) throw new Error('Payment gateway error');
     return { success: true, url: session.url };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function initializeRenewalInvoice(params: {
+  domainId?: string;
+  projectId?: string;
+  clientId: string;
+  amount: number;
+  description: string;
+  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
+}) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('INV', serial);
+
+    const payload = {
+      displayId,
+      clientId: params.clientId,
+      projectId: params.projectId || null,
+      domainId: params.domainId || null,
+      issueDate: format(new Date(), 'yyyy-MM-dd'),
+      dueDate: format(addDays(new Date(), 7), 'yyyy-MM-dd'), // 7-day terminal window for renewals
+      currency: 'USD',
+      amount: params.amount,
+      discount: 0,
+      tax: 0,
+      total: params.amount,
+      amountPaid: 0,
+      balance: params.amount,
+      status: 'SENT',
+      lineItems: [
+        { description: params.description, quantity: 1, unitPrice: params.amount, total: params.amount }
+      ],
+      taxRate: 0,
+      notes: `Automated renewal request for ${params.type}.`,
+      terms: 'Net 7',
+      metadata: { 
+        renewalType: params.type,
+        domainId: params.domainId || null 
+      },
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    };
+
+    const docRef = await adminDb.collection('invoices').add(payload);
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-billing',
+      action: 'RENEWAL_INVOICE_INITIALIZED',
+      resource: 'invoices',
+      resourceId: docRef.id,
+      status: 'success',
+      metadata: { type: params.type, domainId: params.domainId }
+    });
+
+    return { success: true, id: docRef.id, displayId };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

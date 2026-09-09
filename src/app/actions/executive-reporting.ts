@@ -8,7 +8,7 @@ import {
   startOfMonth, 
   endOfMonth, 
   subMonths, 
-  format, 
+  format as formatDate, 
   isBefore, 
   startOfDay, 
   differenceInDays 
@@ -134,7 +134,7 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
     }
 
     const synthesis: ExecutiveSynthesis = {
-      period: format(now, 'MMMM yyyy'),
+      period: formatDate(now, 'MMMM yyyy'),
       capital: {
         revenue: calcMetric(currRev, prevRev),
         expenses: calcMetric(currExp, prevExp),

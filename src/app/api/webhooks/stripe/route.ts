@@ -6,7 +6,7 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { finalizeInvoicePayment, markInvoiceAsFailed } from '@/app/actions/finance';
 import { dispatchNotification } from '@/services/notifications/kernel';
-import { processLicenseEntitlement } from '@/services/license-kernel';
+import { processLicenseEntitlement, processRenewalHandshake } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 
 /**
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
                 metadata: { sessionId: session.id, amount: session.amount_total }
               });
 
-              // Process License Entitlement if applicable
+              // Process License Entitlement if applicable (Initial Activation)
               if (session.metadata?.licenseRequired === 'true') {
                 await processLicenseEntitlement(session);
               }
@@ -130,8 +130,9 @@ export async function POST(request: Request) {
               metadata: { receiptId: result.receiptId, amount: paymentAmount }
             });
 
-            // Process License Entitlement if applicable
+            // Process License Entitlement or Renewal if applicable
             if (session.metadata?.licenseRequired === 'true') {
+              // processLicenseEntitlement handles checking for initial sync vs renewal logic
               await processLicenseEntitlement(session);
             }
 
@@ -140,6 +141,14 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Registry Synchronization Failure' }, { status: 500 });
           }
         }
+      }
+      break;
+
+    case 'invoice.payment_succeeded':
+      // Direct handling for recurring Stripe Subscriptions if implemented in future
+      const projectId = session.subscription_details?.metadata?.projectId || session.metadata?.projectId;
+      if (projectId) {
+        await processRenewalHandshake(projectId);
       }
       break;
 
