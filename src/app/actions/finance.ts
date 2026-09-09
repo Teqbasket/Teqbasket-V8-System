@@ -13,7 +13,7 @@ import { sendEmail } from '@/services/mail';
 import { getInvoiceLink } from '@/lib/portal-urls';
 import { getLegalFooterText } from '@/lib/legal-mesh';
 import { getSystemSettings } from './system-settings';
-import { processManualLicenseEntitlement, promoteEntitlementToReady } from '@/services/license-kernel';
+import { processManualLicenseEntitlement, promoteEntitlementToReady, handleFailedRenewal } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 import { format, addDays } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
@@ -164,7 +164,6 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
 
     if (invoice.status === 'PAID') return { success: true, message: 'Registry already stabilized.' };
 
-    // 1. Update Invoice Status
     await invoiceRef.update({
       status: 'PAID',
       balance: 0,
@@ -178,7 +177,6 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       }
     });
 
-    // 2. Create Receipt Node
     const serial = Math.floor(Math.random() * 1000000);
     const incomeDisplayId = generateAPNId('INC', serial);
     await adminDb.collection('income').add({
@@ -199,26 +197,22 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       isDeleted: false
     });
 
-    // 3. License Orchestration Mission
     if (invoice.projectId) {
       const projectDoc = await adminDb.collection('projects').doc(invoice.projectId).get();
       if (projectDoc.exists) {
         const projectData = projectDoc.data();
-        // This method handles both initial activation and renewals
         await processManualLicenseEntitlement({
           invoice,
           project: projectData,
           confirmedByUid: adminUid
         });
         
-        // If project is already completed, promote entitlement immediately (for new purchases)
         if (['COMPLETED', 'PUBLISHED'].includes(projectData?.status)) {
            await promoteEntitlementToReady(invoice.projectId);
         }
       }
     }
 
-    // 4. Forensic Audit
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail,
@@ -344,7 +338,6 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
     return { incomeDisplayId, newStatus, projectId: invoice.projectId };
   });
 
-  // Check if project is completed to promote entitlement
   if (result.newStatus === 'PAID' && result.projectId) {
      const projectDoc = await adminDb.collection('projects').doc(result.projectId).get();
      if (projectDoc.exists && ['COMPLETED', 'PUBLISHED'].includes(projectDoc.data()?.status)) {
@@ -360,6 +353,7 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
 
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+  const invoiceDoc = await invoiceRef.get();
   
   const editHistoryEntry: InvoiceEditHistory = {
     timestamp,
@@ -373,6 +367,11 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
     updatedAt: timestamp,
     editHistory: admin.firestore.FieldValue.arrayUnion(editHistoryEntry)
   });
+
+  // If this was a license renewal invoice, trigger the failure protocol
+  if (invoiceDoc.exists && invoiceDoc.data()?.projectId) {
+    await handleFailedRenewal(invoiceDoc.data()?.projectId, reason);
+  }
 }
 
 export async function sendInvoiceToClient(invoiceId: string) {

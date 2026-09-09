@@ -10,7 +10,7 @@ import { adminAuth } from '@/core/firebase/admin';
 export async function getVerifiedUid(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get('__session')?.value;
+    const sessionCookie = (await cookieStore).get('__session')?.value;
 
     if (!sessionCookie) return null;
 
@@ -26,6 +26,7 @@ export async function getVerifiedUid(): Promise<string | null> {
     }
 
     // Set checkRevoked to false for increased stability in restricted environments
+    // This prevents the '2 UNKNOWN' error caused by background gRPC calls to the metadata server
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, false);
     return decodedClaims.uid;
   } catch (error) {

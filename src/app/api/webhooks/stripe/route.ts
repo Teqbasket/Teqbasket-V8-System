@@ -6,13 +6,12 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { sendEmail } from '@/services/mail';
 import { finalizeInvoicePayment, markInvoiceAsFailed } from '@/app/actions/finance';
 import { dispatchNotification } from '@/services/notifications/kernel';
-import { processLicenseEntitlement, processRenewalHandshake } from '@/services/license-kernel';
+import { processLicenseEntitlement, processRenewalHandshake, handleFailedRenewal } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 
 /**
  * APN Business OS - Financial Webhook Mesh
  * Clinically verifies Stripe events and synchronizes registry state.
- * This is the EXCLUSIVE source of truth for payment status transitions.
  */
 export async function POST(request: Request) {
   const body = await request.text();
@@ -132,7 +131,6 @@ export async function POST(request: Request) {
 
             // Process License Entitlement or Renewal if applicable
             if (session.metadata?.licenseRequired === 'true') {
-              // processLicenseEntitlement handles checking for initial sync vs renewal logic
               await processLicenseEntitlement(session);
             }
 
@@ -145,10 +143,16 @@ export async function POST(request: Request) {
       break;
 
     case 'invoice.payment_succeeded':
-      // Direct handling for recurring Stripe Subscriptions if implemented in future
       const projectId = session.subscription_details?.metadata?.projectId || session.metadata?.projectId;
       if (projectId) {
         await processRenewalHandshake(projectId);
+      }
+      break;
+
+    case 'invoice.payment_failed':
+      const failureProjectId = session.subscription_details?.metadata?.projectId || session.metadata?.projectId;
+      if (failureProjectId) {
+        await handleFailedRenewal(failureProjectId, session.last_payment_error?.message || 'Renewal payment failed at gateway.');
       }
       break;
 
@@ -156,7 +160,14 @@ export async function POST(request: Request) {
     case 'checkout.session.expired':
       const failureInvoiceId = session.metadata?.invoiceId;
       if (failureInvoiceId) {
-        await markInvoiceAsFailed(failureInvoiceId, event.type === 'checkout.session.expired' ? 'Checkout session expired.' : 'Transaction failed at gateway.');
+        const reason = event.type === 'checkout.session.expired' ? 'Checkout session expired.' : 'Transaction failed at gateway.';
+        await markInvoiceAsFailed(failureInvoiceId, reason);
+        
+        // If it was a license renewal, propagate failure to platform
+        const failureProjId = session.metadata?.projectId;
+        if (failureProjId) {
+          await handleFailedRenewal(failureProjId, reason);
+        }
       }
       
       await adminDb.collection('securityEvents').add({

@@ -27,10 +27,20 @@ export async function generateMetadata(): Promise<Metadata> {
     console.warn('[METADATA MESH] Registry sync failure. Using clinical defaults.');
   }
 
+  // Clinical URL resolution to prevent crash on malformed strings
+  const resolveBaseUrl = () => {
+    try {
+      const url = seo?.canonicalBaseUrl || defaultMeta.rootDomain;
+      return new URL(url.startsWith('http') ? url : `https://${url}`);
+    } catch {
+      return new URL(defaultMeta.rootDomain);
+    }
+  };
+
   return {
     title: seo?.defaultTitle || defaultMeta.title,
     description: seo?.defaultDescription || defaultMeta.description,
-    metadataBase: new URL(seo?.canonicalBaseUrl || defaultMeta.rootDomain),
+    metadataBase: resolveBaseUrl(),
     alternates: {
       canonical: '/',
     },

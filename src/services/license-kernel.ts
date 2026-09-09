@@ -1,10 +1,9 @@
 import 'server-only';
 /**
- * @fileOverview APN License Orchestration Kernel - RENEWAL PROTOCOL v7.0
+ * @fileOverview APN License Orchestration Kernel - RENEWAL PROTOCOL v7.1
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
- * Handles initial activation (pending -> ready) and recurring renewals.
- * Refined for clinical customer claim data verification and automated dispatch.
+ * Handles initial activation, recurring renewals, and failed payment handshakes.
  */
 import { entitlementRepo } from './entitlement-repository';
 import { licenseClient } from './license-platform-client';
@@ -66,7 +65,6 @@ ${legalFooter}`;
 
 /**
  * Technical execution of the License Platform handshake.
- * Refined to send only necessary claim verification data.
  */
 export async function executeSyncMission(id: string) {
   try {
@@ -79,8 +77,6 @@ export async function executeSyncMission(id: string) {
 
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
-    // --- CLAIM VERIFICATION PAYLOAD ---
-    // Only send necessary nodes for customer claim. No passwords or unrelated PII.
     const claimPayload = {
       orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
@@ -173,7 +169,6 @@ export async function processRenewalHandshake(projectId: string) {
     const entitlementDoc = entitlementsSnap.docs[0];
     const entitlement = entitlementDoc.data() as PurchaseEntitlement;
 
-    // Support only recurring nodes
     if (!['monthly', 'yearly'].includes(entitlement.licenseType)) {
       console.log(`[LICENSE KERNEL] License type ${entitlement.licenseType} is not recurring. Renewal aborted.`);
       return { success: true, renewalTriggered: false };
@@ -183,7 +178,6 @@ export async function processRenewalHandshake(projectId: string) {
       ? entitlement.expiryDate.toDate() 
       : new Date();
     
-    // Ensure base date is either current expiry (if in future) or now (if expired)
     const baseDate = currentExpiry.getTime() > Date.now() ? currentExpiry : new Date();
     const newExpiry = entitlement.licenseType === 'monthly' 
       ? addMonths(baseDate, 1) 
@@ -208,11 +202,78 @@ export async function processRenewalHandshake(projectId: string) {
       metadata: { previousExpiry: currentExpiry, newExpiry }
     });
 
-    // Propagate change to platform
     return await executeSyncMission(entitlementDoc.id);
 
   } catch (error: any) {
     console.error('[LICENSE KERNEL] Renewal Handshake Anomaly:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Handles missed recurring payments and synchronizes billing status with platform.
+ */
+export async function handleFailedRenewal(projectId: string, reason: string) {
+  if (!adminDb) return { success: false, error: 'Registry gateway offline.' };
+
+  try {
+    const entitlementsSnap = await adminDb.collection('purchase_entitlements')
+      .where('projectId', '==', projectId)
+      .where('status', '==', 'synced')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+
+    if (entitlementsSnap.empty) {
+      console.log(`[LICENSE KERNEL] No active entitlement node resolved for project ${projectId} on failure.`);
+      return { success: true, deferred: true };
+    }
+
+    const entitlementDoc = entitlementsSnap.docs[0];
+    const entitlement = entitlementDoc.data() as PurchaseEntitlement;
+
+    // 1. Update Local Registry Status
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await entitlementRepo.update(entitlementDoc.id, {
+      paymentStatus: 'failed',
+      updatedAt: timestamp
+    });
+
+    // 2. Forensic Audit Logging
+    await logAuditEvent({
+      actorUid: 'system-billing',
+      actorEmail: 'stripe-handshake',
+      action: 'LICENSE_RENEWAL_PAYMENT_FAILED',
+      resource: 'purchase_entitlements',
+      resourceId: entitlementDoc.id,
+      status: 'failure',
+      metadata: { reason, projectId }
+    });
+
+    // 3. Notify License Platform (Platform decides grace period/expiry)
+    if (entitlement.licensePlatformReferenceId) {
+      await licenseClient.updatePurchaseEntitlement(entitlement.licensePlatformReferenceId, {
+        paymentStatus: 'failed',
+        lastSyncError: reason
+      });
+    }
+
+    // 4. Dispatch Customer Communication
+    const clientDoc = await adminDb.collection('clients').doc(entitlement.customerId).get();
+    if (clientDoc.exists) {
+      const clientData = clientDoc.data();
+      const legalFooter = await getLegalFooterText();
+      
+      await sendEmail(
+        entitlement.customerEmail,
+        `APN WebWorks: Action Required - Renewal Payment Failed for ${entitlement.productName}`,
+        `Hello ${clientData?.name || clientData?.company || 'Valued Partner'},\n\nOur system detected a failed renewal payment for your ${entitlement.productName} license.\n\nReason: ${reason}\n\nPlease visit your client portal to update your payment information to ensure continued software access. Your license status is currently subject to the grace period protocol of the APN License Platform.\n\nBest regards,\nThe APN WebWorks Team\n\n${legalFooter}`
+      );
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[LICENSE KERNEL] Failure Handshake Anomaly:', error.message);
     return { success: false, error: error.message };
   }
 }
