@@ -918,3 +918,33 @@ export interface ProductLicenseMapping {
   allowedLicenseTypes: LicenseType[];
   active: boolean;
 }
+
+export type EntitlementStatus = 'pending' | 'ready' | 'synced' | 'cancelled';
+export type EntitlementSyncStatus = 'not_sent' | 'sending' | 'synced' | 'failed';
+
+export interface PurchaseEntitlement extends BaseEntity {
+  orderId: string; // Ref to bookingId or invoiceId
+  projectId?: string;
+  customerId: string;
+  customerEmail: string;
+  productId: string; // businessOsProductId
+  licensePlatformProductId: string;
+  productName: string;
+  paymentId?: string; // paymentIntentId or similar
+  paymentMethod: string;
+  paymentStatus: string;
+  amountPaid: number;
+  currency: string;
+  licenseType: LicenseType;
+  plan: string;
+  billingPeriod: string;
+  purchaseDate: any;
+  renewalDate?: any;
+  expiryDate?: any;
+  status: EntitlementStatus;
+  syncStatus: EntitlementSyncStatus;
+  licensePlatformReferenceId?: string;
+  createdBy: string;
+  lastSyncAt?: any;
+  lastSyncError?: string | null;
+}

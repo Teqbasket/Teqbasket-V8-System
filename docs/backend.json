@@ -56,7 +56,8 @@
       "securityEvents": { "description": "Potential threat detection and access anomaly logs." }
     },
     "Licenses": {
-      "product_mappings": { "description": "Registry linking local products to the external License Platform.", "schema": "ProductLicenseMapping" }
+      "product_mappings": { "description": "Registry linking local products to the external License Platform.", "schema": "ProductLicenseMapping" },
+      "purchase_entitlements": { "description": "High-fidelity ledger for license purchase entitlements before platform synchronization.", "schema": "PurchaseEntitlement" }
     }
   },
   "entities": {
@@ -105,6 +106,37 @@
         "active": { "type": "boolean" }
       },
       "required": ["businessOsProductId", "licensePlatformProductId", "productName"]
+    },
+    "PurchaseEntitlement": {
+      "title": "PurchaseEntitlement",
+      "description": "A ledger record of a successful purchase waiting for license activation.",
+      "type": "object",
+      "properties": {
+        "entitlementId": { "type": "string", "description": "The human-readable ID (displayId)." },
+        "orderId": { "type": "string", "description": "The linked order or invoice node ID." },
+        "projectId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "productId": { "type": "string" },
+        "licensePlatformProductId": { "type": "string" },
+        "productName": { "type": "string" },
+        "paymentId": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "amountPaid": { "type": "number" },
+        "currency": { "type": "string" },
+        "licenseType": { "type": "string" },
+        "plan": { "type": "string" },
+        "billingPeriod": { "type": "string" },
+        "purchaseDate": { "type": "string", "format": "date-time" },
+        "renewalDate": { "type": "string", "format": "date-time" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "ready", "synced", "cancelled"] },
+        "syncStatus": { "type": "string", "enum": ["not_sent", "sending", "synced", "failed"] },
+        "licensePlatformReferenceId": { "type": "string" },
+        "lastSyncAt": { "type": "string", "format": "date-time" },
+        "lastSyncError": { "type": "string" }
+      }
     }
   }
 }

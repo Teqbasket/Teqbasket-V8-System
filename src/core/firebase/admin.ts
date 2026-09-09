@@ -11,12 +11,10 @@ function formatPrivateKey(key: string | undefined): string | undefined {
   if (!key) return undefined;
   let formatted = key.trim();
   
-  // Strip surrounding quotes which often occur in environment variable injection
   if (formatted.startsWith('"') && formatted.endsWith('"')) {
     formatted = formatted.substring(1, formatted.length - 1);
   }
   
-  // Convert literal \n sequences to actual newlines
   formatted = formatted.replace(/\\n/g, '\n');
   
   if (!formatted.includes('-----BEGIN PRIVATE KEY-----')) {
@@ -44,29 +42,29 @@ if (!admin.apps.length) {
         databaseURL: `https://${projectId}.firebaseio.com`
       });
       console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
-    } else {
+    } else if (process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT || process.env.FIREBASE_CONFIG) {
       console.log('[ADMIN KERNEL] Initializing with Application Default Credentials (ADC)');
-      // If we're not in a GCP environment with a valid service account, this may fail on first query.
       admin.initializeApp();
       console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
+    } else {
+      console.warn('[ADMIN KERNEL] Status: Restricted Node Mode (Local). Admin services will be offline until credentials are provided.');
     }
   } catch (error: any) {
     console.error('❌ APN Admin Kernel: Initialization Anomaly Detected', error.message);
   }
 }
 
-// Guard service exports to prevent module evaluation crashes and noisy gRPC auth errors
 let dbInstance: any = null;
 if (admin.apps.length) {
   try {
-    // Only attempt service resolution if we have valid credentials or are in GCP
-    // In local workstation without keys, we set this to null to trigger fast-fail in actions
+    // Only attempt Firestore resolution if we have a reason to believe credentials exist or we are in GCP.
+    // This prevents "2 UNKNOWN" errors during server-side metadata generation.
     if (hasAdminCredentials || process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT) {
       dbInstance = admin.firestore();
       dbInstance.settings({ ignoreUndefinedProperties: true });
     }
   } catch (e: any) {
-    console.error('❌ APN Admin Kernel: Firestore Service Resolution Failure', e.message);
+    console.warn('⚠️ APN Admin Kernel: Firestore Service Offline (Resolution Failure)');
   }
 }
 

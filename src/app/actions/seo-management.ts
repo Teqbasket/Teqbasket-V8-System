@@ -30,6 +30,7 @@ const defaultSEO = {
 
 export async function getSEOConfiguration() {
   try {
+    // Check if admin mesh is online. Fallback immediately if offline to prevent hanging.
     if (!adminDb) return { success: true, data: defaultSEO };
     
     const doc = await adminDb.collection('managed_content').doc('seo-configuration').get();
