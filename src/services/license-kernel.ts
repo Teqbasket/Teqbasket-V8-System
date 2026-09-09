@@ -1,6 +1,6 @@
 import 'server-only';
 /**
- * @fileOverview APN License Orchestration Kernel - READY PROTOCOL v3.5
+ * @fileOverview APN License Orchestration Kernel - READY PROTOCOL v3.6
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
  * Enforces technical and financial readiness before platform synchronization.
@@ -10,8 +10,66 @@ import { licenseClient } from './license-platform-client';
 import { getLicenseMapping } from './license-mapping-service';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { adminDb } from '@/core/firebase/admin';
+import { sendEmail } from './mail';
+import { getLegalFooterText } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus } from '@/types/domain';
+
+/**
+ * Dispatches a clinical activation handshake to the customer.
+ * Triggered only after successful License Platform synchronization.
+ */
+async function dispatchLicenseActivationEmail(entitlement: PurchaseEntitlement) {
+  try {
+    // 1. Resolve Identity Narrative
+    let customerName = 'Valued Partner';
+    if (adminDb) {
+      const clientDoc = await adminDb.collection('clients').doc(entitlement.customerId).get();
+      if (clientDoc.exists) {
+        const clientData = clientDoc.data();
+        customerName = clientData?.name || clientData?.company || customerName;
+      }
+    }
+
+    const platformUrl = process.env.APN_LICENSE_PLATFORM_URL || 'https://licenses.apnwebworks.ca';
+    const legalFooter = await getLegalFooterText();
+
+    // 2. Synthesize Narrative Mesh
+    const subject = `APN WebWorks: License Activation for ${entitlement.productName}`;
+    const body = `Hello ${customerName},
+
+Your purchase entitlement for ${entitlement.productName} has been successfully synchronized and is ready for activation.
+
+Order Details:
+- Product: ${entitlement.productName}
+- Order ID: ${entitlement.orderId}
+- Plan: ${entitlement.plan}
+- License Type: ${entitlement.licenseType}
+
+Activation Instructions:
+1. Visit the APN License Platform at: ${platformUrl}
+2. Create a new account or sign in to your existing account.
+3. IMPORTANT: You must use this purchase email address (${entitlement.customerEmail}) to access your license.
+4. When asked for a reference node, please provide your Order ID: ${entitlement.orderId}
+
+Note: For your security, this email does not contain your final license key or any sensitive API secrets. These will be generated once you stabilize your account on the platform.
+
+Our team is standing by if you require technical assistance during this setup phase.
+
+Best regards,
+The APN WebWorks Team
+
+${legalFooter}`;
+
+    // 3. Propagate Dispatch
+    await sendEmail(entitlement.customerEmail, subject, body);
+    
+    console.log(`[LICENSE KERNEL] Activation handshake dispatched to ${entitlement.customerEmail}`);
+  } catch (error: any) {
+    console.warn('[LICENSE KERNEL] Activation email failed to propagate:', error.message);
+    // We do not fail the sync mission if the email fails, but we record the anomaly.
+  }
+}
 
 /**
  * Technical execution of the License Platform handshake.
@@ -58,6 +116,9 @@ export async function executeSyncMission(id: string) {
         metadata: { referenceId: platformRes.data.id }
       });
 
+      // 3. Dispatch Customer Activation Email
+      await dispatchLicenseActivationEmail(entitlement);
+
       return { success: true, referenceId: platformRes.data.id };
     } else {
       throw new Error(platformRes.error);
@@ -65,7 +126,7 @@ export async function executeSyncMission(id: string) {
   } catch (err: any) {
     console.warn(`[LICENSE KERNEL] Platform sync interrupted for ${id}. Error: ${err.message}`);
     
-    // 3. Fail-Safe: Record error and allow future retry
+    // 4. Fail-Safe: Record error and allow future retry
     await entitlementRepo.updateSyncStatus(id, 'failed', { error: err.message });
     
     await logAuditEvent({
@@ -146,8 +207,7 @@ export async function promoteEntitlementToReady(projectId: string) {
     const isFinished = ['COMPLETED', 'PUBLISHED', 'DOCUMENTS'].includes(project?.status);
 
     // 2. Financial Readiness Check
-    // If the entitlement is recorded, payment is already verified (Prompt 8/9).
-    // We confirm the specific entitlement record marks the payment as paid.
+    // If the entitlement is recorded, payment is already verified.
     const isPaid = entitlement.paymentStatus === 'paid';
 
     if (isFinished && isPaid) {

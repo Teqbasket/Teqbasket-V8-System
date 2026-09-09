@@ -29,8 +29,10 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-// ONLY initialize if we have explicit credentials or are in a standard GCP production environment
-const shouldInit = hasAdminCredentials || !!process.env.K_SERVICE;
+// ONLY initialize if we have explicit credentials. 
+// Standard GCP environments will use ADC, but we strictly avoid auto-init in workstations to prevent gRPC hangs.
+const isProd = process.env.NODE_ENV === 'production';
+const shouldInit = hasAdminCredentials || (isProd && !!process.env.K_SERVICE);
 
 if (!admin.apps.length && shouldInit) {
   try {
@@ -56,15 +58,8 @@ if (!admin.apps.length && shouldInit) {
 // DEFENSIVE EXPORT: Only resolve services if an app was successfully initialized
 const isInitialized = admin.apps.length > 0;
 
-/**
- * AUTHORITATIVE SERVICE RESOLVERS
- * Hardened to prevent gRPC hangs in restricted environments.
- */
-
 export const adminDb = isInitialized ? (() => {
   try {
-    // Only return the DB instance if the app is fully authenticated
-    // This prevents the "2 UNKNOWN: Could not refresh access token" error
     const db = admin.firestore();
     db.settings({ ignoreUndefinedProperties: true });
     return db;

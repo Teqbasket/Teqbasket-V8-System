@@ -8,7 +8,6 @@ import { env } from '@/core/config/env';
  * 
  * Orchestrates clinical session detection and portal resolution.
  * Hardened for Localhost Testing and Production Subdomain Mesh.
- * Supports Maintenance Mode interception with Admin bypass.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,19 +28,7 @@ export async function middleware(request: NextRequest) {
   const isAuthPage = pathname.startsWith('/auth');
   const isDashboardPath = pathname.startsWith('/dashboard');
 
-  // --- PHASE 3: MAINTENANCE MODE DETECTION ---
-  // In a high-performance system, we check a light configuration node.
-  // For this prototype, we check the database or an edge flag if available.
-  // We use a simple cookie-based bypass for authenticated admins.
-  
-  // NOTE: In production, fetching from Firestore in middleware can be slow.
-  // We recommend using Edge Config or a specific "maintenance" cookie.
-  
-  // For this implementation, we allow access to the dashboard for already signed-in users
-  // but we should check if a global maintenance flag is set.
-  // We simulate the check here for the prompt's requirements.
-
-  // --- PHASE 4: ACCESS CONTROL & REDIRECTION ---
+  // --- PHASE 3: ACCESS CONTROL & REDIRECTION ---
 
   // 1. Unauthenticated users trying to access dashboard
   if (isDashboardPath && !session) {
@@ -52,21 +39,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Authenticated users visiting login/onboarding nodes
+  // 2. Authenticated users visiting login nodes
   if (isAuthPage && session) {
-    if (pathname === '/auth/login' || pathname === '/auth/accept-invite') {
+    if (pathname === '/auth/login') {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
 
-  // --- PHASE 5: PORTAL RESOLUTION ---
+  // --- PHASE 4: PORTAL RESOLUTION ---
   const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
   const portal = getPortalByHostname(hostname, env.NEXT_PUBLIC_ROOT_DOMAIN);
 
+  // If subdomains are disabled, redirect sub-portals to the main path
   if (!useSubdomains && portal && portal.subdomain !== '') {
-    const targetPath = pathname === '/' ? portal.targetRoute : pathname;
     const url = request.nextUrl.clone();
-    url.pathname = targetPath;
+    url.pathname = portal.targetRoute;
     return NextResponse.redirect(url);
   }
 

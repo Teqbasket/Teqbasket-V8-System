@@ -19,6 +19,7 @@ export abstract class BaseRepository<T extends { id: string; displayId: string }
   }
 
   protected get collection() {
+    if (!adminDb) throw new Error('Registry gateway offline.');
     return adminDb.collection(this.collectionName);
   }
 
@@ -89,6 +90,7 @@ export abstract class BaseRepository<T extends { id: string; displayId: string }
    * Retrieves a single entity by its internal ID.
    */
   async getById(id: string): Promise<T | null> {
+    if (!adminDb) return null;
     const doc = await this.collection.doc(id).get();
     if (!doc.exists) return null;
     const data = doc.data() as T;
@@ -99,6 +101,7 @@ export abstract class BaseRepository<T extends { id: string; displayId: string }
    * Lists entities with built-in soft-delete filtering and pagination.
    */
   async list(limit: number = 20, lastVisible?: any): Promise<{ items: T[]; lastVisible: any }> {
+    if (!adminDb) return { items: [], lastVisible: null };
     let query = this.collection
       .where('isDeleted', '==', false)
       .orderBy('createdAt', 'desc')
