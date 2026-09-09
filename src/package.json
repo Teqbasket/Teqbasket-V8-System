@@ -1,1 +1,4 @@
-{}
+{
+  "private": true,
+  "description": "APN Business OS Source Mesh. Dependencies are resolved from the root registry to prevent nested conflict anomalies."
+}
