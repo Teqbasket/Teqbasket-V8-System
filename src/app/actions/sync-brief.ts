@@ -6,6 +6,8 @@ import * as admin from 'firebase-admin';
 
 /**
  * APN Session Synchronization Highlights
+ * 
+ * Hardened for restricted workstation environments.
  */
 
 const MEANINGFUL_ACTIONS = [
@@ -30,6 +32,8 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
   try {
     const verifiedUid = await getVerifiedUid();
     if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthorized');
+
+    if (!adminDb) return { success: true, highlights: [] };
 
     const userDoc = await adminDb.collection('users').doc(verifiedUid).get();
     if (!userDoc.exists) throw new Error('Identity not resolved');
@@ -74,6 +78,7 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
 
     return { success: true, highlights: highlights.slice(0, 5) };
   } catch (error) {
+    console.warn('[SYNC BRIEF] Registry sync interrupted.');
     return { success: false, highlights: [] };
   }
 }

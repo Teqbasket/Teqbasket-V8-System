@@ -5,7 +5,6 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getDeadlineMilestone } from '@/lib/date-utils';
 import * as admin from 'firebase-admin';
-import { startOfDay } from 'date-fns';
 
 /**
  * APN Deadline & Renewal Intelligence Kernel
@@ -15,6 +14,8 @@ const DEADLINE_SCHEDULE = [30, 14, 7, 3, 1, 0];
 
 export async function synchronizeDeadlineMesh(adminUid: string) {
   try {
+    if (!adminDb) return { success: true, notificationCount: 0 };
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = new Date();
 

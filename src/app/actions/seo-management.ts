@@ -9,7 +9,6 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
  * APN Search & Social Hub
- * Manages how the business appears in search results and on social platforms.
  */
 
 const defaultSEO = {
@@ -30,19 +29,14 @@ const defaultSEO = {
 
 export async function getSEOConfiguration() {
   try {
-    // Check if admin mesh is online. Fallback immediately if offline to prevent hanging gRPC calls.
     if (!adminDb) return { success: true, data: defaultSEO };
     
     const doc = await adminDb.collection('managed_content').doc('seo-configuration').get();
     if (!doc.exists) {
-      return {
-        success: true,
-        data: defaultSEO
-      };
+      return { success: true, data: defaultSEO };
     }
     
     const rawData = doc.data()!;
-    // SERIALIZATION: Convert Firestore Timestamp objects to serializable ISO strings
     const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
       if (value instanceof admin.firestore.Timestamp) {
         acc[key] = value.toDate().toISOString();
@@ -57,11 +51,8 @@ export async function getSEOConfiguration() {
       data: { ...defaultSEO, ...serializedData }
     };
   } catch (error: any) {
-    console.warn('[SEO] Load Error (using defaults):', error.message);
-    return { 
-      success: true, 
-      data: defaultSEO 
-    };
+    console.warn('[SEO] Registry sync interrupted. Using clinical defaults.');
+    return { success: true, data: defaultSEO };
   }
 }
 
@@ -94,7 +85,6 @@ export async function updateSEOConfiguration(data: any) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[SEO] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }

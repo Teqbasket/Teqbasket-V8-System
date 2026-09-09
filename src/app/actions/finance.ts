@@ -147,10 +147,10 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.FINANCE_APPROVE);
     if (!isAuthorized) throw new Error('Unauthorized Access: Manual settlement requires Finance privilege.');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const adminUser = await adminDb.collection('users').doc(adminUid).get();
     const actorEmail = adminUser.data()?.email || 'finance@apn.com';

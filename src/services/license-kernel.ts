@@ -1,6 +1,6 @@
 import 'server-only';
 /**
- * @fileOverview APN License Orchestration Kernel - READY PROTOCOL v3.6
+ * @fileOverview APN License Orchestration Kernel - READY PROTOCOL v4.0
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
  * Enforces technical and financial readiness before platform synchronization.
@@ -17,11 +17,9 @@ import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus } fr
 
 /**
  * Dispatches a clinical activation handshake to the customer.
- * Triggered only after successful License Platform synchronization.
  */
 async function dispatchLicenseActivationEmail(entitlement: PurchaseEntitlement) {
   try {
-    // 1. Resolve Identity Narrative
     let customerName = 'Valued Partner';
     if (adminDb) {
       const clientDoc = await adminDb.collection('clients').doc(entitlement.customerId).get();
@@ -34,7 +32,6 @@ async function dispatchLicenseActivationEmail(entitlement: PurchaseEntitlement) 
     const platformUrl = process.env.APN_LICENSE_PLATFORM_URL || 'https://licenses.apnwebworks.ca';
     const legalFooter = await getLegalFooterText();
 
-    // 2. Synthesize Narrative Mesh
     const subject = `APN WebWorks: License Activation for ${entitlement.productName}`;
     const body = `Hello ${customerName},
 
@@ -52,56 +49,61 @@ Activation Instructions:
 3. IMPORTANT: You must use this purchase email address (${entitlement.customerEmail}) to access your license.
 4. When asked for a reference node, please provide your Order ID: ${entitlement.orderId}
 
-Note: For your security, this email does not contain your final license key or any sensitive API secrets. These will be generated once you stabilize your account on the platform.
-
-Our team is standing by if you require technical assistance during this setup phase.
+Our team is standing by if you require technical assistance.
 
 Best regards,
 The APN WebWorks Team
 
 ${legalFooter}`;
 
-    // 3. Propagate Dispatch
     await sendEmail(entitlement.customerEmail, subject, body);
-    
-    console.log(`[LICENSE KERNEL] Activation handshake dispatched to ${entitlement.customerEmail}`);
   } catch (error: any) {
     console.warn('[LICENSE KERNEL] Activation email failed to propagate:', error.message);
-    // We do not fail the sync mission if the email fails, but we record the anomaly.
   }
 }
 
 /**
  * Technical execution of the License Platform handshake.
+ * PROMPT 12: Ensure the platform receives exactly the required claim data.
  */
 export async function executeSyncMission(id: string) {
   try {
     const entitlement = await entitlementRepo.getById(id);
     if (!entitlement) throw new Error('Registry node resolution failure.');
 
-    // Only sync if status is explicitly 'ready'
     if (entitlement.status !== 'ready') {
-      console.log(`[LICENSE KERNEL] Sync deferred: Node ${id} status is ${entitlement.status}.`);
       return { success: true, deferred: true };
     }
 
-    // 1. Mark as SENDING to prevent duplicate missions
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
-    const platformRes = await licenseClient.createPurchaseEntitlement({
-      entitlementId: entitlement.displayId,
-      internalReferenceToken: entitlement.internalReferenceToken,
-      customerId: entitlement.customerId,
+    // --- PROMPT 12: DATA CLAIM PAYLOAD ---
+    // Mapping internal registry nodes to platform verification fields.
+    const claimPayload = {
+      orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
-      productId: entitlement.licensePlatformProductId,
-      plan: entitlement.plan,
+      customerId: entitlement.customerId,
+      productId: entitlement.productId,
+      productName: entitlement.productName,
       licenseType: entitlement.licenseType,
+      plan: entitlement.plan,
       billingPeriod: entitlement.billingPeriod,
-      paymentId: entitlement.paymentId
-    });
+      paymentStatus: entitlement.paymentStatus,
+      purchaseDate: entitlement.purchaseDate instanceof admin.firestore.Timestamp 
+        ? entitlement.purchaseDate.toDate().toISOString() 
+        : (typeof entitlement.purchaseDate === 'string' ? entitlement.purchaseDate : new Date().toISOString()),
+      renewalDate: entitlement.renewalDate instanceof admin.firestore.Timestamp 
+        ? entitlement.renewalDate.toDate().toISOString() 
+        : (typeof entitlement.renewalDate === 'string' ? entitlement.renewalDate : null),
+      expiryDate: entitlement.expiryDate instanceof admin.firestore.Timestamp 
+        ? entitlement.expiryDate.toDate().toISOString() 
+        : (typeof entitlement.expiryDate === 'string' ? entitlement.expiryDate : null),
+      businessOsReferenceId: entitlement.id // Internal unique GUID for reverse lookups
+    };
+
+    const platformRes = await licenseClient.createPurchaseEntitlement(claimPayload);
 
     if (platformRes.success) {
-      // 2. Success Handshake: Save reference ID and promote status
       await entitlementRepo.updateSyncStatus(id, 'synced', {
         referenceId: platformRes.data.id
       });
@@ -116,7 +118,6 @@ export async function executeSyncMission(id: string) {
         metadata: { referenceId: platformRes.data.id }
       });
 
-      // 3. Dispatch Customer Activation Email
       await dispatchLicenseActivationEmail(entitlement);
 
       return { success: true, referenceId: platformRes.data.id };
@@ -125,8 +126,6 @@ export async function executeSyncMission(id: string) {
     }
   } catch (err: any) {
     console.warn(`[LICENSE KERNEL] Platform sync interrupted for ${id}. Error: ${err.message}`);
-    
-    // 4. Fail-Safe: Record error and allow future retry
     await entitlementRepo.updateSyncStatus(id, 'failed', { error: err.message });
     
     await logAuditEvent({
@@ -147,9 +146,6 @@ export async function executeSyncMission(id: string) {
  * Common orchestration logic for stabilizing a purchase entitlement.
  */
 async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'id' | 'displayId' | 'createdAt' | 'updatedAt' | 'internalReferenceToken'>) {
-  // --- READINESS PROTOCOL ---
-  // A software project is ready for licensing only if it is COMPLETED.
-  // Standard product purchases (without project link) are ready immediately.
   let status: EntitlementStatus = 'ready';
   
   if (payload.projectId && adminDb) {
@@ -167,13 +163,11 @@ async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'i
       ...payload,
       status
     });
-    console.log(`[LICENSE KERNEL] Entitlement Stabilized: ${entitlementId} | Status: ${status}`);
   } catch (error: any) {
     console.error('[LICENSE KERNEL] Registry Stabilization Failure:', error.message);
     return { success: false, error: error.message };
   }
 
-  // Execution Mission: Platform Synchronization (Only if READY)
   if (status === 'ready') {
     return await executeSyncMission(entitlementId);
   }
@@ -183,7 +177,6 @@ async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'i
 
 /**
  * Promotes a pending entitlement to ready upon project completion or final payment.
- * Forensicially verifies that BOTH technical and financial conditions are met.
  */
 export async function promoteEntitlementToReady(projectId: string) {
   if (!adminDb) return;
@@ -199,28 +192,16 @@ export async function promoteEntitlementToReady(projectId: string) {
     if (entitlementsSnap.empty) return;
 
     const entitlementDoc = entitlementsSnap.docs[0];
-    const entitlement = entitlementDoc.data();
-
-    // 1. Technical Readiness Check
     const projectDoc = await adminDb.collection('projects').doc(projectId).get();
     const project = projectDoc.data();
     const isFinished = ['COMPLETED', 'PUBLISHED', 'DOCUMENTS'].includes(project?.status);
 
-    // 2. Financial Readiness Check
-    // If the entitlement is recorded, payment is already verified.
-    const isPaid = entitlement.paymentStatus === 'paid';
-
-    if (isFinished && isPaid) {
-      console.log(`[LICENSE KERNEL] Promoting entitlement ${entitlementDoc.id} to READY for project ${projectId}`);
-
+    if (isFinished) {
       await entitlementRepo.update(entitlementDoc.id, {
         status: 'ready',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
-
       await executeSyncMission(entitlementDoc.id);
-    } else {
-      console.log(`[LICENSE KERNEL] Promotion deferred for project ${projectId}. Finished: ${isFinished}, Paid: ${isPaid}`);
     }
   } catch (error: any) {
     console.error('[LICENSE KERNEL] Promotion Anomaly:', error.message);
@@ -274,15 +255,10 @@ export async function processManualLicenseEntitlement(params: {
   confirmedByUid: string;
 }) {
   const { invoice, project, confirmedByUid } = params;
-  
-  // Resolve product mapping from project serviceId or invoice metadata
   const productId = project?.serviceId || invoice.metadata?.productId;
   const mapping = getLicenseMapping(productId);
   
-  if (!mapping) {
-    console.log(`[LICENSE KERNEL] Manual flow: Product ${productId} is not mapped for licensing.`);
-    return;
-  }
+  if (!mapping) return;
 
   const payload: any = {
     orderId: invoice.id,

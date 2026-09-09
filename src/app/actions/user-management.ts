@@ -2,13 +2,11 @@
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
-import { APN_PERMISSIONS, ALL_APN_ROLES } from '@/core/security/permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
-import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendEmail } from '@/services/mail';
 import { stabilizeHREmployeeProfile } from '@/app/actions/hr-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
-import { env } from '@/core/config/env';
 import { getInviteLink } from '@/lib/portal-urls';
 import { getLegalFooterHtml } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
@@ -21,10 +19,25 @@ import crypto from 'crypto';
 
 async function getActorEmail(uid: string) {
   try {
+    if (!adminDb) return 'system-admin';
     const doc = await adminDb.collection('users').doc(uid).get();
     return doc.data()?.email || 'unknown-admin';
   } catch {
     return 'unknown-admin';
+  }
+}
+
+export async function verifyInviteToken(token: string) {
+  try {
+    if (!adminDb) return { valid: false, error: 'Auth system offline.' };
+    const doc = await adminDb.collection('invitations').doc(token).get();
+    if (!doc.exists) return { valid: false, error: 'Token node not resolved.' };
+    const data = doc.data()!;
+    if (data.status !== 'pending') return { valid: false, error: 'Token already used.' };
+    if (data.expiresAt.toDate() < new Date()) return { valid: false, error: 'Token expired.' };
+    return { valid: true, data };
+  } catch (e) {
+    return { valid: false, error: 'Verification anomaly.' };
   }
 }
 
@@ -99,6 +112,8 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
   const actorEmail = await getActorEmail(verifiedAdminUid);
   
   try {
+    if (!adminDb) throw new Error('Database offline.');
+
     const cleanEmail = data.email.toLowerCase().trim();
     const token = crypto.randomBytes(32).toString('hex');
     const expiry = new Date();
@@ -160,6 +175,8 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
 
 export async function finalizeOnboarding(token: string, password: string) {
   try {
+    if (!adminDb || !adminAuth) throw new Error('Database offline.');
+
     const inviteDoc = await adminDb.collection('invitations').doc(token).get();
     if (!inviteDoc.exists) throw new Error('Invalid token.');
     const inviteData = inviteDoc.data()!;
@@ -211,6 +228,7 @@ export async function finalizeOnboarding(token: string, password: string) {
 
 export async function approveStaffMember(adminUid: string, targetUid: string) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
 
@@ -234,6 +252,7 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
 
 export async function updateUserRoles(adminUid: string, targetUid: string, roles: string[]) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
     await adminDb.collection('users').doc(targetUid).update({ roles });
@@ -246,6 +265,7 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
 
 export async function updateUserPermissions(adminUid: string, targetUid: string, permissions: string[]) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
     await adminDb.collection('users').doc(targetUid).update({ permissions });
@@ -257,6 +277,7 @@ export async function updateUserPermissions(adminUid: string, targetUid: string,
 
 export async function deactivateUserNode(adminUid: string, targetUid: string) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -273,6 +294,7 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
 
 export async function reactivateUserNode(adminUid: string, targetUid: string) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied.');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();

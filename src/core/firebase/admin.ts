@@ -4,7 +4,7 @@ import { env } from '@/core/config/env';
 
 /**
  * APN Business OS - Firebase Admin Kernel
- * Optimized for secure credential stabilization and forensic initialization.
+ * Hardened for secure credential stabilization and workstation safety.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -29,33 +29,24 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-// ONLY initialize if we have explicit credentials. 
-// Standard GCP environments will use ADC, but we strictly avoid auto-init in workstations to prevent gRPC hangs.
-const isProd = process.env.NODE_ENV === 'production';
-const shouldInit = hasAdminCredentials || (isProd && !!process.env.K_SERVICE);
-
-if (!admin.apps.length && shouldInit) {
+// ONLY initialize if we have explicit credentials to prevent gRPC hangs in workstation environments.
+if (!admin.apps.length && hasAdminCredentials) {
   try {
-    if (hasAdminCredentials) {
-      admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId: projectId!,
-          clientEmail: clientEmail!,
-          privateKey: privateKey!,
-        }),
-        databaseURL: `https://${projectId}.firebaseio.com`
-      });
-      console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
-    } else {
-      admin.initializeApp();
-      console.log('✅ APN Admin Kernel: ADC Handshake Initialized');
-    }
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: projectId!,
+        clientEmail: clientEmail!,
+        privateKey: privateKey!,
+      }),
+      databaseURL: `https://${projectId}.firebaseio.com`
+    });
+    console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
   } catch (error: any) {
     console.error('❌ APN Admin Kernel: Initialization Anomaly Detected', error.message);
   }
 }
 
-// DEFENSIVE EXPORT: Only resolve services if an app was successfully initialized
+// DEFENSIVE EXPORT: Ensure db and auth are null if no credentials exist
 const isInitialized = admin.apps.length > 0;
 
 export const adminDb = isInitialized ? (() => {

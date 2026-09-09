@@ -9,7 +9,6 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
  * APN Branding Hub
- * Manages global brand visual assets and business identity.
  */
 
 const defaultBranding = {
@@ -28,14 +27,10 @@ export async function getBrandingConfiguration() {
 
     const doc = await adminDb.collection('managed_content').doc('branding-configuration').get();
     if (!doc.exists) {
-      return {
-        success: true,
-        data: defaultBranding
-      };
+      return { success: true, data: defaultBranding };
     }
     
     const rawData = doc.data()!;
-    // SERIALIZATION: Convert Firestore Timestamp objects to serializable ISO strings
     const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
       if (value instanceof admin.firestore.Timestamp) {
         acc[key] = value.toDate().toISOString();
@@ -50,11 +45,8 @@ export async function getBrandingConfiguration() {
       data: { ...defaultBranding, ...serializedData }
     };
   } catch (error: any) {
-    console.warn('[BRANDING] Load Error (using defaults):', error.message);
-    return { 
-      success: true, 
-      data: defaultBranding
-    };
+    console.warn('[BRANDING] Registry sync interrupted. Using clinical defaults.');
+    return { success: true, data: defaultBranding };
   }
 }
 
@@ -87,7 +79,6 @@ export async function updateBrandingConfiguration(data: any) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[BRANDING] Save Error:', error.message);
     return { success: false, error: error.message };
   }
 }

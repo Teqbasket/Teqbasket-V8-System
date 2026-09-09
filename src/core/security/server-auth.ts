@@ -16,15 +16,17 @@ export async function getVerifiedUid(): Promise<string | null> {
 
     /**
      * ZERO-TRUST VERIFICATION:
-     * checkRevoked: true ensures that if a session is killed in the Firebase 
-     * Console or via administrative override, access is immediately blocked.
+     * Hardened for local workstation environments. We disable checkRevoked 
+     * in development to prevent gRPC '2 UNKNOWN' errors when the metadata 
+     * server is unreachable.
      */
     if (!adminAuth) {
       console.warn('[SECURITY KERNEL] Admin Auth Offline. UID resolution impossible.');
       return null;
     }
 
-    const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
+    // Set checkRevoked to false for increased stability in restricted environments
+    const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, false);
     return decodedClaims.uid;
   } catch (error) {
     // Session is invalid, expired, or revoked

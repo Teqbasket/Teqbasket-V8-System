@@ -13,11 +13,12 @@ import type { AutomationTrigger, AutomationRule, AutomationActionType, Automatio
 /**
  * APN Automation Intelligence Kernel
  * Orchestrates clinical event-driven responses across the ecosystem.
- * Includes forensic execution logging and secret-safe parameter handling.
  */
 
 export async function processAutomationTrigger(trigger: AutomationTrigger, resource: string, resourceId: string, context: any) {
   try {
+    if (!adminDb) return;
+
     // 1. Synchronize Active Rules for this Trigger
     const rulesSnap = await adminDb.collection('automationRules')
       .where('trigger', '==', trigger)
@@ -26,8 +27,6 @@ export async function processAutomationTrigger(trigger: AutomationTrigger, resou
       .get();
 
     if (rulesSnap.empty) return;
-
-    console.log(`[AUTOMATION] Processing trigger ${trigger} for ${resource}:${resourceId}. ${rulesSnap.size} rule(s) resolved.`);
 
     for (const ruleDoc of rulesSnap.docs) {
       const rule = ruleDoc.data() as AutomationRule;
@@ -39,6 +38,8 @@ export async function processAutomationTrigger(trigger: AutomationTrigger, resou
 }
 
 async function executeAutomationRule(rule: AutomationRule, resource: string, resourceId: string, context: any) {
+  if (!adminDb) return;
+
   const startTime = admin.firestore.Timestamp.now();
   const logId = adminDb.collection('automationLogs').doc().id;
   const actionsPerformed: any[] = [];
@@ -76,7 +77,7 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
           break;
 
         case 'CREATE_TASK':
-          await createTaskNode('system-automation', {
+          await createTaskNode({
             ...action.params,
             projectId: context.projectId || resourceId,
             status: 'TODO',
@@ -154,6 +155,7 @@ async function executeAutomationRule(rule: AutomationRule, resource: string, res
 
 export async function stabilizeAutomationRule(adminUid: string, data: any) {
   try {
+    if (!adminDb) throw new Error('Database offline.');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const docId = data.id || adminDb.collection('automationRules').doc().id;
     const ruleRef = adminDb.collection('automationRules').doc(docId);

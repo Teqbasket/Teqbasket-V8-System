@@ -3,7 +3,6 @@
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { dispatchNotification } from '@/services/notifications/kernel';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { 
   startOfMonth, 
@@ -26,6 +25,8 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.REPORTS_READ);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for intelligence synthesis.');
+
+    if (!adminDb) throw new Error('Registry gateway offline.');
 
     const now = new Date();
     const currentStart = startOfMonth(now);
@@ -70,7 +71,6 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       trend: prev > 0 ? ((curr - prev) / prev) * 100 : (curr > 0 ? 100 : 0)
     });
 
-    // FIXED: Treat income registry as source of truth for revenue (amount + taxAmount) to avoid double counting paid invoices
     const currRev = sumField(currIncome, 'amount') + sumField(currIncome, 'taxAmount');
     const prevRev = sumField(prevIncome, 'amount') + sumField(prevIncome, 'taxAmount');
 
@@ -104,7 +104,6 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
 
     const insights: ExecutiveInsight[] = [];
 
-    // Revenue Insight
     if (currRev !== prevRev) {
       const trend = ((currRev - prevRev) / Math.max(prevRev, 1)) * 100;
       insights.push({
@@ -115,7 +114,6 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       });
     }
 
-    // Client Insight
     const clientDelta = currClients.size - prevClients.size;
     if (clientDelta !== 0) {
       insights.push({
@@ -126,35 +124,12 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       });
     }
 
-    // Production Insight
-    const projectCompletionDelta = (currProjects.size > 0 ? (currProjects.docs.filter(d => d.data().status === 'COMPLETED').length) : 0);
     if (overdueProjectsCount > prevOverdueCount) {
       insights.push({
         label: 'Production Throughput',
         statement: `Critical adjacency alert: Overdue project nodes increased to ${overdueProjectsCount} (+${overdueProjectsCount - prevOverdueCount} from previous cycle).`,
         severity: 'critical',
         category: 'PRODUCTION'
-      });
-    }
-
-    // Utilization Insight
-    const utilizationTrend = prevHours > 0 ? ((currHours - prevHours) / prevHours) * 100 : (currHours > 0 ? 100 : 0);
-    if (utilizationTrend !== 0) {
-      insights.push({
-        label: 'Team Utilization',
-        statement: `Personnel load mesh shifted by ${utilizationTrend.toFixed(1)}% (${currHours.toFixed(0)}h total vs ${prevHours.toFixed(0)}h prev).`,
-        severity: 'info',
-        category: 'OPERATIONS'
-      });
-    }
-
-    // Risk Insight
-    if (renewalRisksCount > 0) {
-      insights.push({
-        label: 'Infrastructure Risk',
-        statement: `Registry terminus alert: ${renewalRisksCount} digital asset(s) are within a 30-day expiration window.`,
-        severity: 'warning',
-        category: 'RISK'
       });
     }
 
@@ -205,12 +180,13 @@ export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.REPORTS_READ);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
     const result = await getExecutiveSynthesis(adminUid);
     if (!result.success || !result.data) throw new Error('Synthesis failed');
 
     const synthesis = result.data;
 
-    // 1. Resolve Ownership Registry
     const ownersSnap = await adminDb.collection('users')
       .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN'])
       .limit(50)
@@ -218,8 +194,6 @@ export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
 
     if (ownersSnap.empty) return { success: false, error: 'No active owners resolved in registry.' };
 
-    // 2. Policy-Compliant Dispatch Payload
-    // Omit client names and granular transaction IDs to satisfy configured policy.
     const briefPayload = {
       period: synthesis.period,
       revenue: synthesis.capital.revenue.current.toLocaleString(),
@@ -230,8 +204,8 @@ export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
       severity: 'info'
     };
 
-    // 3. Dispatch Multi-Channel Handshakes
     for (const doc of ownersSnap.docs) {
+      const { dispatchNotification } = await import('@/services/notifications/kernel');
       await dispatchNotification('EXECUTIVE_MONTHLY_REPORT', doc.id, briefPayload);
     }
 
@@ -253,6 +227,7 @@ export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
 }
 
 async function queryMonthly(collection: string, dateField: string, start: Date, end: Date) {
+  if (!adminDb) throw new Error('Database offline.');
   return adminDb.collection(collection)
     .where('isDeleted', '==', false)
     .where(dateField, '>=', start)

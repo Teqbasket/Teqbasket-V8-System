@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized Handshake' }, { status: 400 });
   }
 
+  if (!adminDb) {
+    console.error('[WEBHOOK MESH] Database Node Offline. Critical Handshake Aborted.');
+    return NextResponse.json({ error: 'Infrastructure Anomaly' }, { status: 503 });
+  }
+
   const session = event.data.object as any;
   const nodeType = session.metadata?.nodeType;
 
@@ -85,7 +90,7 @@ export async function POST(request: Request) {
                 metadata: { sessionId: session.id, amount: session.amount_total }
               });
 
-              // PROMPT 8: Process License Entitlement if applicable
+              // Process License Entitlement if applicable
               if (session.metadata?.licenseRequired === 'true') {
                 await processLicenseEntitlement(session);
               }
@@ -125,7 +130,7 @@ export async function POST(request: Request) {
               metadata: { receiptId: result.receiptId, amount: paymentAmount }
             });
 
-            // PROMPT 8: Process License Entitlement if applicable
+            // Process License Entitlement if applicable
             if (session.metadata?.licenseRequired === 'true') {
               await processLicenseEntitlement(session);
             }

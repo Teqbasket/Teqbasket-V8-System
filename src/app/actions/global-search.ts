@@ -32,6 +32,8 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     const q = query.trim().toLowerCase();
     if (q.length < 2) return { success: true, results: [] };
 
+    if (!adminDb) return { success: true, results: [] };
+
     const results: SearchResult[] = [];
     const upperQuery = query.toUpperCase();
 
