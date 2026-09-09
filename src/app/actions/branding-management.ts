@@ -66,6 +66,8 @@ export async function updateBrandingConfiguration(data: any) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BRANDING_MANAGE);
     if (!isAuthorized) throw new Error('Access denied.');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('branding-configuration').set({
       ...data,

@@ -399,6 +399,13 @@ export interface InvoiceEditHistory {
   summary: string;
 }
 
+export interface ManualConfirmationNode {
+  confirmedByUid: string;
+  confirmedByEmail: string;
+  confirmedAt: any;
+  reason?: string;
+}
+
 export interface Invoice extends BaseEntity {
   clientId: string;
   projectId?: string;
@@ -422,6 +429,7 @@ export interface Invoice extends BaseEntity {
   editHistory?: InvoiceEditHistory[];
   stripeSessionId?: string;
   paymentIntentId?: string;
+  manualConfirmation?: ManualConfirmationNode;
 }
 
 export interface FinancialAttachment {

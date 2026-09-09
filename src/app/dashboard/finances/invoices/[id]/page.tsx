@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useRef, useState, useMemo } from 'react';
@@ -46,7 +47,7 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { initializeInvoicePayment, sendInvoiceToClient, updateInvoiceNode } from '@/app/actions/finance';
+import { initializeInvoicePayment, sendInvoiceToClient, updateInvoiceNode, confirmManualInvoicePayment } from '@/app/actions/finance';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { 
@@ -75,15 +76,17 @@ export default function InvoiceDocument() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
-  const { profile } = usePermissions();
+  const { profile, hasPermission } = usePermissions();
   const printRef = useRef<HTMLDivElement>(null);
   const receiptPrintRef = useRef<HTMLDivElement>(null);
   
   const [isPaying, setIsPaying] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isSettleDialogOpen, setIsSettleDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
+  const [settleReason, setSettleReason] = useState('');
   
   const { data: invoice, loading: invoiceLoading } = useDocMesh<Invoice>('invoices', id as string);
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
@@ -125,6 +128,22 @@ export default function InvoiceDocument() {
       }
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleManualSettle = async () => {
+    if (!id || !settleReason) return;
+    setIsProcessing(true);
+    try {
+      const res = await confirmManualInvoicePayment(id as string, settleReason);
+      if (res.success) {
+        toast({ title: "Invoice Settled", description: "Registry stabilized and payment verified." });
+        setIsSettleDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Settlement Refused", description: res.error });
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -221,7 +240,7 @@ export default function InvoiceDocument() {
               {isPaid ? 'Payment Receipt' : 'Invoice Node'}
             </h1>
             <Badge variant="outline" className="font-mono text-[10px] opacity-60 uppercase">{invoice.displayId}</Badge>
-            {isPaid && invoice.stripeSessionId && (
+            {isPaid && (invoice.stripeSessionId || invoice.manualConfirmation) && (
               <Badge variant="success" className="gap-1.5 py-1 px-3">
                  <ShieldCheck className="w-3 h-3" /> Verified Transaction
               </Badge>
@@ -235,6 +254,11 @@ export default function InvoiceDocument() {
 
           {isStaff && (
             <>
+               {!isPaid && hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) && (
+                 <Button onClick={() => setIsSettleDialogOpen(true)} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white">
+                    <CheckCircle2 className="w-4 h-4" /> Manual Settle
+                 </Button>
+               )}
                <Button variant="outline" onClick={handleOpenEdit} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
                   <FileEdit className="w-4 h-4" /> {isPaid ? 'Edit Metadata' : 'Modify Node'}
                </Button>
@@ -387,6 +411,17 @@ export default function InvoiceDocument() {
                </div>
             </div>
 
+            {isPaid && invoice.manualConfirmation && (
+              <div className="mt-8 p-6 bg-green-500/5 rounded-3xl border border-green-500/20 flex gap-4">
+                 <ShieldCheck className="w-6 h-6 text-green-600" />
+                 <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-green-700 tracking-widest">Manual Confirmation Verified</p>
+                    <p className="text-xs font-medium text-green-600/80">Authorized by {invoice.manualConfirmation.confirmedByEmail} on {format(invoice.manualConfirmation.confirmedAt.toDate(), 'PPpp')}</p>
+                    {invoice.manualConfirmation.reason && <p className="text-[9px] italic text-green-600/60 mt-1">Reason: {invoice.manualConfirmation.reason}</p>}
+                 </div>
+              </div>
+            )}
+
             <div className="pt-20 text-center space-y-8 opacity-40">
               <div className="space-y-2">
                 <p className="text-[8px] font-black uppercase tracking-[0.5em]">
@@ -449,13 +484,52 @@ export default function InvoiceDocument() {
         </div>
       </div>
 
-      {/* --- OFFICIAL RECEIPT DIALOG --- */}
+      {/* --- MANUAL SETTLE DIALOG --- */}
+      <Dialog open={isSettleDialogOpen} onOpenChange={setIsSettleDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <div className="w-20 h-20 bg-green-500/10 rounded-2xl flex items-center justify-center border border-green-500/20 mx-auto">
+                <ShieldCheck className="w-10 h-10 text-green-600" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Manual Settlement</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Record a clinical payment confirmation for this registry node.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Confirmation Reason / Note</Label>
+                <Textarea 
+                  placeholder="e.g. Bank transfer verified. Order ID: 412..." 
+                  value={settleReason}
+                  onChange={e => setSettleReason(e.target.value)}
+                  className="min-h-[120px] rounded-3xl"
+                />
+             </div>
+
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                <Info className="w-5 h-5 text-primary shrink-0" />
+                <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+                  Manual settlement triggers the license entitlement flow for eligible products. This action is permanently logged to your identity node.
+                </p>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsSettleDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+             <Button onClick={handleManualSettle} disabled={isProcessing || !settleReason} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-green-600 text-white">
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                Confirm Settle
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Official Receipt Viewer */}
       <Dialog open={!!selectedPayment} onOpenChange={(open) => !open && setSelectedPayment(null)}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-0 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
           <div className="flex-1 overflow-y-auto max-h-[85vh] custom-scrollbar" ref={receiptPrintRef}>
             {selectedPayment && (
               <div className="p-10 md:p-16 space-y-12 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:p-0 print:m-0">
-                {/* Receipt Header */}
                 <div className="flex justify-between items-start">
                    <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center">

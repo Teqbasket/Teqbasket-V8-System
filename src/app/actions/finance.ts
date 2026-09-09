@@ -13,12 +13,13 @@ import { sendEmail } from '@/services/mail';
 import { getInvoiceLink } from '@/lib/portal-urls';
 import { getLegalFooterText } from '@/lib/legal-mesh';
 import { getSystemSettings } from './system-settings';
+import { processManualLicenseEntitlement } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 import { format, addDays } from 'date-fns';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
 
 /**
- * APN Finance Intelligence Kernel - DEFAULTS INTEGRATED v12.1
+ * APN Finance Intelligence Kernel
  * Orchestrates clinical capital stabilization and financial node management.
  */
 
@@ -29,6 +30,8 @@ export async function createFinancialEntry(data: any) {
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const type = data.type as 'INCOME' | 'EXPENSE';
@@ -74,10 +77,6 @@ export async function createFinancialEntry(data: any) {
   }
 }
 
-/**
- * Initializes a new high-fidelity invoice node in the registry.
- * Reuses system defaults for Tax and Currency if not provided.
- */
 export async function createInvoiceNode(data: Partial<Invoice>) {
   try {
     const adminUid = await getVerifiedUid();
@@ -86,7 +85,8 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Insufficient privilege level.');
 
-    // --- SYSTEM DEFAULTS MESH ---
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const settingsRes = await getSystemSettings();
     const settings = settingsRes.data;
 
@@ -142,6 +142,93 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
   }
 }
 
+export async function confirmManualInvoicePayment(id: string, reason: string = 'Manual Payment Verification') {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    // ENFORCEMENT: CFO/Admin roles only
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.FINANCE_APPROVE);
+    if (!isAuthorized) throw new Error('Unauthorized Access: Manual settlement requires Finance privilege.');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
+    const adminUser = await adminDb.collection('users').doc(adminUid).get();
+    const actorEmail = adminUser.data()?.email || 'finance@apn.com';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const invoiceRef = adminDb.collection('invoices').doc(id);
+    const invoiceDoc = await invoiceRef.get();
+    
+    if (!invoiceDoc.exists) throw new Error('Invoice not found');
+    const invoice = invoiceDoc.data() as Invoice;
+
+    if (invoice.status === 'PAID') return { success: true, message: 'Registry already stabilized.' };
+
+    // 1. Update Invoice Status
+    await invoiceRef.update({
+      status: 'PAID',
+      balance: 0,
+      amountPaid: invoice.total,
+      updatedAt: timestamp,
+      manualConfirmation: {
+        confirmedByUid: adminUid,
+        confirmedByEmail: actorEmail,
+        confirmedAt: timestamp,
+        reason
+      }
+    });
+
+    // 2. Create Receipt Node
+    const serial = Math.floor(Math.random() * 1000000);
+    const incomeDisplayId = generateAPNId('INC', serial);
+    await adminDb.collection('income').add({
+      displayId: incomeDisplayId,
+      invoiceId: id,
+      clientId: invoice.clientId,
+      projectId: invoice.projectId || null,
+      amount: invoice.total,
+      taxAmount: 0,
+      status: 'APPROVED',
+      category: 'Manual Settlement',
+      description: `Manual Confirmation: ${reason}`,
+      transactionRef: `MANUAL-${id}`,
+      paymentMethod: 'Other',
+      date: format(new Date(), 'yyyy-MM-dd'),
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 3. License Orchestration Mission
+    if (invoice.projectId) {
+      const projectDoc = await adminDb.collection('projects').doc(invoice.projectId).get();
+      if (projectDoc.exists) {
+        await processManualLicenseEntitlement({
+          invoice,
+          project: projectDoc.data(),
+          confirmedByUid: adminUid
+        });
+      }
+    }
+
+    // 4. Forensic Audit
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail,
+      action: 'INVOICE_SETTLE_MANUAL',
+      resource: 'invoices',
+      resourceId: id,
+      status: 'success',
+      metadata: { displayId: invoice.displayId, reason }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
   try {
     const adminUid = await getVerifiedUid();
@@ -149,6 +236,8 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const userDoc = await adminDb.collection('users').doc(adminUid).get();
     const actorEmail = userDoc.data()?.email || 'finance@apn.com';
@@ -160,14 +249,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     const currentData = invoiceDoc.data() as Invoice;
     
     if (data.status === 'PAID' && currentData.status !== 'PAID') {
-      throw new Error('Manual transition to PAID state is prohibited. Use verified settlement protocol.');
-    }
-
-    if (currentData.status === 'PAID') {
-      const forbidden = ['status', 'amount', 'discount', 'taxRate', 'total', 'currency'];
-      if (Object.keys(data).some(k => forbidden.includes(k))) {
-        throw new Error('Cannot modify financial parameters of a stabilized (PAID) node.');
-      }
+      throw new Error('Manual status toggle to PAID is restricted. Use the Settle action node.');
     }
 
     const discount = parseFloat(data.discount?.toString() || currentData.discount?.toString() || '0') || 0;
@@ -207,6 +289,8 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 }
 
 export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId: string, paymentIntentId: string, amountReceived?: number) {
+  if (!adminDb) throw new Error('Database connection unavailable.');
+
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   
@@ -258,6 +342,8 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
 }
 
 export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
+  if (!adminDb) return;
+
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   
@@ -282,6 +368,8 @@ export async function sendInvoiceToClient(invoiceId: string) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_SEND);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
     const invoiceDoc = await invoiceRef.get();
@@ -340,6 +428,8 @@ export async function sendInvoiceToClient(invoiceId: string) {
 
 export async function initializeInvoicePayment(invoiceId: string) {
   try {
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const invoiceDoc = await adminDb.collection('invoices').doc(invoiceId).get();
     if (!invoiceDoc.exists) throw new Error('Invoice not found');
 
@@ -359,45 +449,6 @@ export async function initializeInvoicePayment(invoiceId: string) {
 
     if (!session) throw new Error('Payment gateway error');
     return { success: true, url: session.url };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function initializeRenewalInvoice(data: {
-  domainId: string;
-  clientId: string;
-  type: 'DOMAIN' | 'HOSTING' | 'MAINTENANCE';
-  amount: number;
-  description: string;
-}) {
-  try {
-    const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-
-    const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.INVOICES_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
-
-    const res = await createInvoiceNode({
-      clientId: data.clientId,
-      amount: data.amount,
-      notes: `Infrastructure Renewal: ${data.type}`,
-      lineItems: [{
-        description: data.description,
-        quantity: 1,
-        unitPrice: data.amount,
-        total: data.amount
-      }]
-    });
-
-    if (res.success) {
-      await adminDb.collection('domains').doc(data.domainId).update({
-        lastRenewalInvoiceId: res.id,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-    }
-
-    return res;
   } catch (error: any) {
     return { success: false, error: error.message };
   }

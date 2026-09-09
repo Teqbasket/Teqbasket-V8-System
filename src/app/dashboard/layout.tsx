@@ -56,23 +56,29 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     if (!isAuthorized) {
       // Resolve Email for Forensic Audit
-      const userDoc = await adminDb.collection('users').doc(uid).get();
-      const email = userDoc.data()?.email || 'unknown-identity';
+      if (adminDb) {
+        try {
+          const userDoc = await adminDb.collection('users').doc(uid).get();
+          const email = userDoc.data()?.email || 'unknown-identity';
 
-      // Forensic Security Audit Entry
-      await logAuditEvent({
-        actorUid: uid,
-        actorEmail: email,
-        action: 'PORTAL_ACCESS_DENIED',
-        resource: 'portal',
-        resourceId: portal.key,
-        status: 'failure',
-        metadata: { 
-          hostname, 
-          requiredPermission: portal.requiredPermission,
-          attemptedPortal: portal.label 
+          // Forensic Security Audit Entry
+          await logAuditEvent({
+            actorUid: uid,
+            actorEmail: email,
+            action: 'PORTAL_ACCESS_DENIED',
+            resource: 'portal',
+            resourceId: portal.key,
+            status: 'failure',
+            metadata: { 
+              hostname, 
+              requiredPermission: portal.requiredPermission,
+              attemptedPortal: portal.label 
+            }
+          });
+        } catch (e) {
+          console.warn('[SECURITY] Audit logging failed.');
         }
-      });
+      }
 
       /**
        * AUTHORIZATION Terminus:

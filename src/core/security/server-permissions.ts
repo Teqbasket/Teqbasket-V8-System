@@ -9,7 +9,7 @@ import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
  * Cached via React.cache to stabilize request performance and reduce Firestore I/O.
  */
 export const verifyPermission = cache(async (uid: string | undefined, permission: ApnPermission): Promise<boolean> => {
-  if (!uid) return false;
+  if (!uid || !adminDb) return false;
 
   try {
     const userDoc = await adminDb.collection('users').doc(uid).get();
@@ -35,7 +35,7 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
 
     return hasRolePermission;
   } catch (error) {
-    console.error('[SECURITY KERNEL] Permission Verification Error:', error);
+    console.warn('[SECURITY KERNEL] Permission Verification Failed. Using restricted fallback.');
     return false;
   }
 });
@@ -45,7 +45,7 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
  * Cached to prevent redundant registry handshakes.
  */
 export const verifyRole = cache(async (uid: string | undefined, requiredRoles: string[]): Promise<boolean> => {
-  if (!uid) return false;
+  if (!uid || !adminDb) return false;
   
   try {
     const userDoc = await adminDb.collection('users').doc(uid).get();

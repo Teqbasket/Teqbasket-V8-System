@@ -74,6 +74,8 @@ export async function updateSystemSettings(data: any) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
     if (!isAuthorized) throw new Error('Access denied.');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
     const sanitizedData = {

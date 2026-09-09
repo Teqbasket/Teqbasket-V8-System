@@ -31,7 +31,7 @@ const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
 // ONLY initialize if we have explicit credentials or are in a standard GCP production environment
 // This prevents hangs in local workstation environments without secrets
-const shouldInit = hasAdminCredentials || (process.env.K_SERVICE && process.env.GOOGLE_CLOUD_PROJECT);
+const shouldInit = hasAdminCredentials || !!process.env.K_SERVICE;
 
 if (!admin.apps.length && shouldInit) {
   try {
@@ -54,22 +54,21 @@ if (!admin.apps.length && shouldInit) {
   }
 }
 
-let dbInstance: any = null;
+// DEFENSIVE EXPORT: Only resolve services if an app was successfully initialized
+const isInitialized = admin.apps.length > 0;
 
-// Only resolve Firestore if initializeApp was successful AND we have real credentials
-// Passing an empty object to initializeApp causes hanging metadata requests on getFirestore()
-if (admin.apps.length && shouldInit) {
+export const adminDb = isInitialized ? (() => {
   try {
-    dbInstance = admin.firestore();
-    dbInstance.settings({ ignoreUndefinedProperties: true });
-  } catch (e: any) {
-    console.warn('⚠️ APN Admin Kernel: Firestore Service Offline (Resolution Failure)');
+    const db = admin.firestore();
+    db.settings({ ignoreUndefinedProperties: true });
+    return db;
+  } catch (e) {
+    return null;
   }
-}
+})() : null;
 
-export const adminDb = dbInstance;
-export const adminAuth = admin.apps.length && shouldInit ? admin.auth() : null as any;
-export const adminStorage = admin.apps.length && shouldInit ? admin.storage() : null as any;
-export const adminMessaging = admin.apps.length && shouldInit ? admin.messaging() : null as any;
+export const adminAuth = isInitialized ? admin.auth() : null;
+export const adminStorage = isInitialized ? admin.storage() : null;
+export const adminMessaging = isInitialized ? admin.messaging() : null;
 
 export default admin;
