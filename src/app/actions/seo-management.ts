@@ -1,5 +1,4 @@
-
-'use client';
+'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';
@@ -9,7 +8,7 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN Search & Social Hub
+ * APN Search & Social Hub - SERVER AUTHORITATIVE
  */
 
 const defaultSEO = {

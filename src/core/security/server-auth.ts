@@ -1,4 +1,3 @@
-
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/core/firebase/admin';
 
@@ -15,23 +14,19 @@ export async function getVerifiedUid(): Promise<string | null> {
 
     if (!sessionCookie) return null;
 
-    /**
-     * ZERO-TRUST VERIFICATION:
-     * Hardened for local workstation environments. We disable checkRevoked 
-     * in development to prevent gRPC '2 UNKNOWN' errors when the metadata 
-     * server is unreachable.
-     */
     if (!adminAuth) {
       console.warn('[SECURITY KERNEL] Admin Auth Offline. UID resolution impossible.');
       return null;
     }
 
-    // Set checkRevoked to false for increased stability in restricted environments
-    // This prevents the '2 UNKNOWN' error caused by background gRPC calls to the metadata server
+    /**
+     * WORKSTATION STABILIZATION:
+     * We disable checkRevoked (set to false) to prevent gRPC hangs in restricted environments.
+     * This avoids background metadata server pings that frequently trigger the '2 UNKNOWN' error.
+     */
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, false);
     return decodedClaims.uid;
   } catch (error) {
-    // Session is invalid, expired, or revoked
     return null;
   }
 }

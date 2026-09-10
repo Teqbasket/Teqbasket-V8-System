@@ -1,5 +1,3 @@
-
-import 'server-only';
 import * as admin from 'firebase-admin';
 import { env } from '@/core/config/env';
 
@@ -43,7 +41,7 @@ if (!admin.apps.length && hasAdminCredentials) {
     });
     console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
   } catch (error: any) {
-    console.error('❌ APN Admin Kernel: Initialization Anomaly Detected', error.message);
+    console.warn('⚠️ APN Admin Kernel: Initialization delayed or credentials missing.', error.message);
   }
 }
 

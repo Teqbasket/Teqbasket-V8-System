@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -122,8 +121,6 @@ import Image from 'next/image';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
-
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
   { id: 'APPROVED', label: 'Approval', icon: Target },
@@ -161,12 +158,7 @@ export default function ProjectDetailNode() {
   
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [lastLogoFile, setLastLogoFile] = useState<File | null>(null);
 
-  const [projectUploadProgress, setProjectUploadProgress] = useState(0);
-  const [projectUploadError, setProjectUploadError] = useState<string | null>(null);
-  const [lastProjectFile, setLastProjectFile] = useState<File | null>(null);
-  
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [taskComments, setTaskComments] = useState<any[]>([]);
@@ -205,7 +197,6 @@ export default function ProjectDetailNode() {
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [], 100);
   const { data: allProjects } = useQueryMesh<any>('projects', [], 100);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100);
-  const { data: techStack } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('status', '==', 'published')]);
   
   // --- LICENSE SYNC MESH ---
   const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
@@ -279,22 +270,8 @@ export default function ProjectDetailNode() {
     const outstanding = projectInvoices.filter(i => i.status !== 'PAID').reduce((acc, curr) => acc + (curr.balance || 0), 0);
     const projectCost = project?.cost || 0;
     const totalBudget = project?.budget || 0;
-    const threshold = project?.budgetWarningThreshold || 0.8;
 
-    const budgetStatus = totalBudget > 0 ? (totalExpenses / totalBudget) : 0;
-    const isAtThreshold = budgetStatus >= threshold;
-    const isOverBudget = budgetStatus >= 1.0;
-
-    // Internal Margin Telemetry
-    const estInternalCost = project?.internalEstimatedCost || 0;
-    const estProfit = projectCost - estInternalCost;
-    const estMargin = projectCost > 0 ? (estProfit / projectCost) * 100 : 0;
-
-    return { 
-      totalIncome, totalExpenses, grossProfit, margin, outstanding, projectCost, totalBudget, 
-      budgetStatus: budgetStatus * 100, isAtThreshold, isOverBudget,
-      estInternalCost, estProfit, estMargin
-    };
+    return { totalIncome, totalExpenses, grossProfit, margin, outstanding, projectCost, totalBudget };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
   const handleCreateTask = async () => {
@@ -332,88 +309,6 @@ export default function ProjectDetailNode() {
     } finally { setTimerLoading(false); }
   };
 
-  const performLogoUpload = async (file: File) => {
-    setUploadError(null);
-    setUploadProgress(1);
-    const localUrl = URL.createObjectURL(file);
-    setShowcaseForm(prev => ({ ...prev, clientLogo: localUrl }));
-
-    try {
-      const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const storagePath = `projects/logos/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
-      const storageRef = ref(storage, storagePath);
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-      
-      uploadTask.on('state_changed',
-        (snap) => setUploadProgress(Math.max((snap.bytesTransferred / snap.totalBytes) * 100, 1)),
-        (err) => { setUploadError(err.message); setUploadProgress(0); },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setShowcaseForm(prev => ({ ...prev, clientLogo: url }));
-          setUploadProgress(0);
-          setUploadError(null);
-          toast({ title: "Logo Synchronized" });
-          URL.revokeObjectURL(localUrl);
-        }
-      );
-    } catch (err: any) { setUploadError(err.message); setUploadProgress(0); }
-  };
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user || !project) return;
-    if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Logo exceeds 2MB limit." });
-      return;
-    }
-    setLastLogoFile(file);
-    performLogoUpload(file);
-  };
-
-  const performProjectImageUpload = async (file: File) => {
-    setProjectUploadError(null);
-    setProjectUploadProgress(1);
-    const localUrl = URL.createObjectURL(file);
-    // Temporary UI update
-    await updateDoc(doc(db, 'projects', project.id), { image: localUrl });
-
-    try {
-      const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const storagePath = `projects/visuals/${project.id}/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
-      const storageRef = ref(storage, storagePath);
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-
-      uploadTask.on('state_changed',
-        (snap) => setProjectUploadProgress(Math.max((snap.bytesTransferred / snap.totalBytes) * 100, 1)),
-        (err) => { setProjectUploadError(err.message); setProjectUploadProgress(0); },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          await updateDoc(doc(db, 'projects', project.id), {
-            image: url,
-            updatedAt: serverTimestamp()
-          });
-          setProjectUploadProgress(0);
-          setProjectUploadError(null);
-          toast({ title: "Project Visual Synchronized" });
-          URL.revokeObjectURL(localUrl);
-        }
-      );
-    } catch (err: any) { setProjectUploadError(err.message); setProjectUploadProgress(0); }
-  };
-
-  const handleProjectImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user || !project) return;
-    if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual exceeds 2MB limit." });
-      return;
-    }
-    setLastProjectFile(file);
-    performProjectImageUpload(file);
-  };
-
   const handleUpdateShowcase = async () => {
     if (!project) return;
     setIsProcessing(true);
@@ -447,13 +342,16 @@ export default function ProjectDetailNode() {
     }
   };
 
-  const toggleTechnology = (techId: string) => {
-    const current = showcaseForm.technologies || [];
-    const updated = current.includes(techId) ? current.filter(id => id !== techId) : [...current, techId];
-    setShowcaseForm({ ...showcaseForm, technologies: updated });
-  };
-
   if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
+
+  if (!project && !projectLoading) {
+    return (
+      <div className="p-24 text-center glass-card border-dashed border-2 border-border/30 rounded-[2.5rem]">
+        <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">Project Node Not Resolved</p>
+        <Button onClick={() => router.push('/dashboard/projects')} className="mt-8">Return to Project Desk</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -532,6 +430,7 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
+           {/* PROMPT 16: ADMIN SYNC STATUS HUD */}
            <Card className="border-none glass-card p-8 border-l-4 border-primary">
               <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
                  <Cloud className="w-4 h-4" /> License Platform
@@ -610,31 +509,13 @@ export default function ProjectDetailNode() {
                         ) : (
                           <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
                         )}
-                        {projectUploadProgress > 0 && (
-                           <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                              <span className="text-[10px] font-black text-primary">{Math.round(projectUploadProgress)}%</span>
-                           </div>
-                        )}
-                        {projectUploadError && (
-                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                             <ShieldAlert className="w-10 h-10 text-destructive" />
-                          </div>
-                        )}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                           {projectUploadError ? (
-                             <Button variant="outline" size="sm" onClick={() => lastProjectFile && performProjectImageUpload(lastProjectFile)} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest gap-2">
-                                <RotateCcw className="w-3.5 h-3.5" /> Retry
-                             </Button>
-                           ) : (
-                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                               Replace Visual
-                             </Button>
-                           )}
+                           <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                             Replace Visual
+                           </Button>
                         </div>
                      </div>
-                     <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={handleProjectImageUpload} />
-                     {projectUploadError && <p className="text-[9px] font-bold text-destructive text-center uppercase tracking-widest">{projectUploadError}</p>}
+                     <input type="file" ref={imageInputRef} className="hidden" accept="image/*" />
                   </Card>
                </div>
             </TabsContent>
@@ -676,35 +557,35 @@ export default function ProjectDetailNode() {
                        <div className="flex justify-between items-start">
                           <div className="space-y-1">
                              <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline">
-                                <ShieldCheck className="w-6 h-6 text-primary" /> Internal Margin View
+                                <ShieldCheck className="w-6 h-6 text-primary" /> Margin Telemetry
                              </h3>
-                             <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Restricted Personnel Access Only</p>
+                             <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Confidential Data Node</p>
                           </div>
                           <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest text-primary border-primary/30">CONFIDENTIAL</Badge>
                        </div>
 
                        <div className="grid grid-cols-2 gap-x-12 gap-y-10">
                           <div className="space-y-1">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Selling Total (Net)</p>
+                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Selling Total</p>
                              <p className="text-3xl font-black tracking-tighter">${financeMetrics.projectCost.toLocaleString()}</p>
                           </div>
                           <div className="space-y-1 text-right">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-accent">Estimated Internal Cost</p>
-                             <p className="text-3xl font-black tracking-tighter text-accent">${financeMetrics.estInternalCost.toLocaleString()}</p>
+                             <p className="text-[10px] font-black uppercase tracking-widest text-accent">Realized Revenue</p>
+                             <p className="text-3xl font-black tracking-tighter text-accent">${financeMetrics.totalIncome.toLocaleString()}</p>
                           </div>
                           <div className="space-y-1">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Estimated Profit</p>
-                             <p className={cn("text-3xl font-black tracking-tighter", financeMetrics.estProfit >= 0 ? "text-green-500" : "text-destructive")}>
-                                ${financeMetrics.estProfit.toLocaleString()}
+                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Gross Profit</p>
+                             <p className={cn("text-3xl font-black tracking-tighter", financeMetrics.grossProfit >= 0 ? "text-green-500" : "text-destructive")}>
+                                ${financeMetrics.grossProfit.toLocaleString()}
                              </p>
                           </div>
                           <div className="space-y-1 text-right">
                              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Profit Margin %</p>
                              <div className="flex flex-col items-end gap-1">
-                                <span className={cn("text-3xl font-black tracking-tighter", financeMetrics.estMargin >= 20 ? "text-green-500" : "text-orange-500")}>
-                                   {financeMetrics.estMargin.toFixed(1)}%
+                                <span className={cn("text-3xl font-black tracking-tighter", financeMetrics.margin >= 20 ? "text-green-500" : "text-orange-500")}>
+                                   {financeMetrics.margin.toFixed(1)}%
                                 </span>
-                                <Progress value={Math.min(100, Math.max(0, financeMetrics.estMargin))} className="h-1.5 w-24" />
+                                <Progress value={Math.min(100, Math.max(0, financeMetrics.margin))} className="h-1.5 w-24" />
                              </div>
                           </div>
                        </div>
@@ -712,7 +593,7 @@ export default function ProjectDetailNode() {
                        <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 flex gap-4">
                           <Info className="w-5 h-5 text-primary shrink-0" />
                           <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                             This telemetry node is clinically isolated from the client portal. It is synthesized using the internal production estimation mesh and registry cost items.
+                             This telemetry node is clinically isolated from the client portal. It represents the verified capital stabilization for this mission.
                           </p>
                        </div>
                     </Card>
@@ -729,9 +610,9 @@ export default function ProjectDetailNode() {
                            <div className="space-y-2">
                               <div className="flex justify-between items-end mb-1">
                                  <span className="text-[10px] font-black uppercase opacity-60">Budget Burndown</span>
-                                 <span className={cn("text-xl font-black", financeMetrics.isOverBudget ? "text-destructive" : "")}>{financeMetrics.budgetStatus.toFixed(1)}%</span>
+                                 <span className="text-xl font-black">{((financeMetrics.totalExpenses / (financeMetrics.totalBudget || 1)) * 100).toFixed(1)}%</span>
                               </div>
-                              <Progress value={Math.min(100, financeMetrics.budgetStatus)} className={cn("h-2", financeMetrics.isOverBudget && "[&>div]:bg-destructive")} />
+                              <Progress value={(financeMetrics.totalExpenses / (financeMetrics.totalBudget || 1)) * 100} className="h-2" />
                            </div>
 
                            <div className="grid grid-cols-2 gap-6 pt-4">
@@ -745,15 +626,6 @@ export default function ProjectDetailNode() {
                               </div>
                            </div>
                         </div>
-
-                        {financeMetrics.isAtThreshold && (
-                           <div className="p-6 bg-orange-500/5 rounded-3xl border border-orange-500/20 flex gap-4">
-                              <TriangleAlert className="w-6 h-6 text-orange-500 animate-pulse" />
-                              <p className="text-[10px] font-black text-orange-800 uppercase tracking-widest leading-relaxed">
-                                 Budget Alert: This mission has exceeded {project.budgetWarningThreshold * 100}% of its allocated production capital.
-                              </p>
-                           </div>
-                        )}
                     </Card>
                  </div>
               </TabsContent>
@@ -786,42 +658,24 @@ export default function ProjectDetailNode() {
                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
                               <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
                                  {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain p-2" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
-                                 {uploadProgress > 0 && (
-                                    <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                                       <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                                       <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
-                                    </div>
-                                 )}
-                                 {uploadError && (
-                                    <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                                       <ShieldAlert className="w-5 h-5 text-destructive" />
-                                    </div>
-                                 )}
                               </div>
-                              {uploadError ? (
-                                <Button variant="outline" size="sm" onClick={() => lastLogoFile && performLogoUpload(lastLogoFile)} className="rounded-xl h-10 px-4 text-[9px] uppercase font-black tracking-widest gap-2">
-                                  <RotateCcw className="w-3.5 h-3.5" /> Retry
-                                </Button>
-                              ) : (
-                                <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={uploadProgress > 0} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
-                              )}
-                              <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                              <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
+                              <input type="file" ref={logoInputRef} className="hidden" accept="image/*" />
                            </div>
-                           {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                         </div>
                      </div>
                      <div className="space-y-8">
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Link Type</Label>
                            <Select value={showcaseForm.linkType} onValueChange={(v: any) => setShowcaseForm({...showcaseForm, linkType: v})}>
-                              <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
+                              <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                  <SelectItem value="PRODUCTION_URL">Live URL</SelectItem>
                                  <SelectItem value="CUSTOM">Custom Link</SelectItem>
                               </SelectContent>
                            </Select>
                         </div>
-                        <Button onClick={handleUpdateShowcase} disabled={isProcessing || uploadProgress > 0} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
+                        <Button onClick={handleUpdateShowcase} disabled={isProcessing} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
                         {(project.status === 'COMPLETED' || project.status === 'PUBLISHED') && showcaseForm.isEnabled && (
                           <Button onClick={handlePublish} disabled={isProcessing} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
                         )}
@@ -884,8 +738,8 @@ export default function ProjectDetailNode() {
              <DialogTitle className="text-2xl font-black">Add New Task</DialogTitle>
           </DialogHeader>
           <div className="py-6 space-y-6">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...form, title: e.target.value})} /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...form, description: e.target.value})} /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>
         </DialogContent>

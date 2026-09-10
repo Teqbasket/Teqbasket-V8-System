@@ -1,4 +1,3 @@
-
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
@@ -12,34 +11,23 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().default(''),
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().default(''),
   NEXT_PUBLIC_FIREBASE_APP_ID: z.string().default(''),
-  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  NEXT_PUBLIC_APP_URL: z.string().optional().default(''),
   NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('apnwebworks.ca'),
   NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE: z.string().optional().default('false'),
 });
 
 const serverEnvSchema = z.object({
-  // Security Registry
-  ENCRYPTION_SECRET: z.string().min(16, "Encryption secret must be at least 16 characters").default('placeholder-secret-at-least-16-chars'),
-  
-  // Firebase Admin SDK
+  ENCRYPTION_SECRET: z.string().min(16).default('placeholder-secret-at-least-16-chars'),
   FIREBASE_ADMIN_PROJECT_ID: z.string().optional(),
   FIREBASE_ADMIN_CLIENT_EMAIL: z.string().email().optional(),
   FIREBASE_ADMIN_PRIVATE_KEY: z.string().optional(),
-  
-  // Stripe Integration
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  
-  // Mail Infrastructure
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  
-  // SMS Infrastructure
   SMS_GATEWAY_API_KEY: z.string().optional(),
-
-  // APN License Platform Integration
   APN_LICENSE_PLATFORM_URL: z.string().url().optional(),
   APN_LICENSE_PLATFORM_API_KEY: z.string().optional(),
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: z.string().optional(),
@@ -73,19 +61,15 @@ const processEnv = {
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: process.env.APN_LICENSE_PLATFORM_WEBHOOK_SECRET,
 };
 
-// Validate Client Variables
 const clientResult = clientEnvSchema.safeParse(processEnv);
 if (!clientResult.success) {
-  console.warn('⚠️ APN Environment: Client variables missing or misconfigured. Initialization may be degraded.');
+  // Graceful degradation for development environments
+  console.warn('⚠️ APN Environment Mesh: Client variables incomplete during initialization.');
 }
 
-// Validate Server Variables (Only on server)
 let serverResult = { success: true, data: {} };
 if (isServer) {
   serverResult = serverEnvSchema.safeParse(processEnv) as any;
-  if (!(serverResult as any).success) {
-    console.warn('⚠️ APN Environment: Server secrets missing. Secure background kernels may be restricted.');
-  }
 }
 
 export const env = {

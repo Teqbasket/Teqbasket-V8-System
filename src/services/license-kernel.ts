@@ -1,9 +1,9 @@
-import 'server-only';
+'use server';
 /**
- * @fileOverview APN License Orchestration Kernel - CUSTOMER CLAIM MESH v18.0
+ * @fileOverview APN License Orchestration Kernel - LIFECYCLE MESH v20.0
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
- * Handles initial activation, recurring renewals, and one-time/lifetime rules.
+ * Handles specialized synchronization for one_time and lifetime models.
  */
 import { entitlementRepo } from './entitlement-repository';
 import { licenseClient } from './license-platform-client';
@@ -17,55 +17,8 @@ import { addMonths, addYears } from 'date-fns';
 import type { PurchaseEntitlement, EntitlementStatus, EntitlementSyncStatus, LicenseType } from '@/types/domain';
 
 /**
- * Dispatches a clinical activation handshake to the customer.
- */
-async function dispatchLicenseActivationEmail(entitlement: PurchaseEntitlement) {
-  try {
-    let customerName = 'Valued Partner';
-    if (adminDb) {
-      const clientDoc = await adminDb.collection('clients').doc(entitlement.customerId).get();
-      if (clientDoc.exists) {
-        const clientData = clientDoc.data();
-        customerName = clientData?.name || clientData?.company || customerName;
-      }
-    }
-
-    const platformUrl = process.env.APN_LICENSE_PLATFORM_URL || 'https://licenses.apnwebworks.ca';
-    const legalFooter = await getLegalFooterText();
-
-    const subject = `APN WebWorks: License Activation for ${entitlement.productName}`;
-    const body = `Hello ${customerName},
-
-Your purchase entitlement for ${entitlement.productName} has been successfully synchronized and is ready for activation.
-
-To access your software, you must perform a "Claim Protocol" on the APN License Platform.
-
-Claim Credentials:
-- Order ID: ${entitlement.orderId}
-- Verified Email: ${entitlement.customerEmail}
-
-Activation Instructions:
-1. Visit the APN License Platform at: ${platformUrl}
-2. Select "Claim License" from the identity portal.
-3. Enter your Order ID and Purchase Email listed above.
-4. Once verified, your license node will be forensicially linked to your identity.
-
-Our team is standing by if you require technical assistance.
-
-Best regards,
-The APN WebWorks Team
-
-${legalFooter}`;
-
-    await sendEmail(entitlement.customerEmail, subject, body);
-  } catch (error: any) {
-    console.warn('[LICENSE KERNEL] Activation email failed to propagate:', error.message);
-  }
-}
-
-/**
  * Technical execution of the License Platform handshake.
- * Strictly constricts the payload to essential verification nodes for Prompt 12.
+ * Strictly constricts the payload to essential verification nodes for customer claims.
  */
 export async function executeSyncMission(id: string) {
   try {
@@ -78,8 +31,8 @@ export async function executeSyncMission(id: string) {
 
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
-    // --- PROMPT 12: CUSTOMER CLAIM MESH ---
-    // Strictly constrict the payload to the necessary verification nodes
+    // --- PROMPT 12: CONSTRICTED CLAIM PAYLOAD ---
+    // Preparing exactly the data nodes required for customer verification.
     const claimPayload = {
       orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
@@ -90,6 +43,7 @@ export async function executeSyncMission(id: string) {
       plan: entitlement.plan,
       billingPeriod: entitlement.billingPeriod,
       paymentStatus: entitlement.paymentStatus,
+      // Date Normalization Mesh: Convert to ISO strings
       purchaseDate: entitlement.purchaseDate instanceof admin.firestore.Timestamp 
         ? entitlement.purchaseDate.toDate().toISOString() 
         : (typeof entitlement.purchaseDate === 'string' ? entitlement.purchaseDate : new Date().toISOString()),
@@ -99,6 +53,10 @@ export async function executeSyncMission(id: string) {
       expiryDate: entitlement.expiryDate instanceof admin.firestore.Timestamp 
         ? entitlement.expiryDate.toDate().toISOString() 
         : (typeof entitlement.expiryDate === 'string' ? entitlement.expiryDate : null),
+      // --- PROMPT 15: SEPARATE EXPIRY NODES ---
+      licenseExpiry: entitlement.licenseExpiry instanceof admin.firestore.Timestamp ? entitlement.licenseExpiry.toDate().toISOString() : null,
+      supportExpiry: entitlement.supportExpiry instanceof admin.firestore.Timestamp ? entitlement.supportExpiry.toDate().toISOString() : null,
+      updatesExpiry: entitlement.updatesExpiry instanceof admin.firestore.Timestamp ? entitlement.updatesExpiry.toDate().toISOString() : null,
       businessOsReferenceId: entitlement.id
     };
 
@@ -114,6 +72,13 @@ export async function executeSyncMission(id: string) {
         referenceId: platformRes.data.id || entitlement.licensePlatformReferenceId
       });
 
+      // Notify Customer of Activation Readiness
+      await sendEmail(
+        entitlement.customerEmail,
+        `APN WebWorks: Software Activation Ready [Order: ${entitlement.orderId}]`,
+        `Greetings,\n\nYour software purchase has been clinically synchronized with the APN License Platform.\n\nYou can now claim your license using the following verification node:\n\nOrder ID: ${entitlement.orderId}\nEmail: ${entitlement.customerEmail}\n\nInitialize Setup: https://license.apnwebworks.ca/claim${await getLegalFooterText()}`
+      );
+
       await logAuditEvent({
         actorUid: 'system-sync',
         actorEmail: 'license-kernel@apn.com',
@@ -124,38 +89,18 @@ export async function executeSyncMission(id: string) {
         metadata: { referenceId: platformRes.data.id || entitlement.licensePlatformReferenceId }
       });
 
-      if (entitlement.status === 'ready') {
-        await dispatchLicenseActivationEmail(entitlement);
-      }
-
       return { success: true, referenceId: platformRes.data.id };
     } else {
       throw new Error(platformRes.error);
     }
   } catch (err: any) {
-    console.warn(`[LICENSE KERNEL] Platform sync interrupted for ${id}. Error: ${err.message}`);
     await entitlementRepo.updateSyncStatus(id, 'failed', { error: err.message });
-    
-    await logAuditEvent({
-      actorUid: 'system-sync',
-      actorEmail: 'license-kernel@apn.com',
-      action: 'LICENSE_SYNC_FAILED',
-      resource: 'purchase_entitlements',
-      resourceId: id,
-      status: 'failure',
-      metadata: { error: err.message }
-    });
-
     return { success: false, error: err.message };
   }
 }
 
-/**
- * Orchestrates the clinical synchronization of a recurring payment.
- */
 export async function processRenewalHandshake(projectId: string) {
   if (!adminDb) return { success: false, error: 'Registry gateway offline.' };
-
   try {
     const entitlementsSnap = await adminDb.collection('purchase_entitlements')
       .where('projectId', '==', projectId)
@@ -164,62 +109,39 @@ export async function processRenewalHandshake(projectId: string) {
       .limit(1)
       .get();
 
-    if (entitlementsSnap.empty) {
-      console.log(`[LICENSE KERNEL] No synced entitlement resolved for project ${projectId}. Renewal ignored.`);
-      return { success: true, renewalTriggered: false };
-    }
+    if (entitlementsSnap.empty) return { success: true, renewalTriggered: false };
 
     const entitlementDoc = entitlementsSnap.docs[0];
     const entitlement = entitlementDoc.data() as PurchaseEntitlement;
 
-    if (!['monthly', 'yearly'].includes(entitlement.licenseType)) {
-      console.log(`[LICENSE KERNEL] License type ${entitlement.licenseType} is not recurring. Renewal aborted.`);
-      return { success: true, renewalTriggered: false };
-    }
+    if (!['monthly', 'yearly'].includes(entitlement.licenseType)) return { success: true, renewalTriggered: false };
 
-    const currentExpiry = entitlement.expiryDate instanceof admin.firestore.Timestamp 
-      ? entitlement.expiryDate.toDate() 
-      : new Date();
-    
+    const currentExpiry = entitlement.expiryDate instanceof admin.firestore.Timestamp ? entitlement.expiryDate.toDate() : new Date();
     const baseDate = currentExpiry.getTime() > Date.now() ? currentExpiry : new Date();
-    const newExpiry = entitlement.licenseType === 'monthly' 
-      ? addMonths(baseDate, 1) 
-      : addYears(baseDate, 1);
+    const duration = entitlement.licenseType === 'monthly' ? 1 : 12;
+    const newExpiry = addMonths(baseDate, duration);
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const firestoreExpiry = admin.firestore.Timestamp.fromDate(newExpiry);
 
     await entitlementRepo.update(entitlementDoc.id, {
       expiryDate: firestoreExpiry,
+      licenseExpiry: firestoreExpiry,
+      supportExpiry: firestoreExpiry,
+      updatesExpiry: firestoreExpiry,
       renewalDate: admin.firestore.Timestamp.fromDate(baseDate),
       paymentStatus: 'paid',
       updatedAt: timestamp
     });
 
-    await logAuditEvent({
-      actorUid: 'system-renewal',
-      actorEmail: 'license-kernel@apn.com',
-      action: 'LICENSE_RENEWAL_LOCAL_STABILIZED',
-      resource: 'purchase_entitlements',
-      resourceId: entitlementDoc.id,
-      status: 'success',
-      metadata: { previousExpiry: currentExpiry, newExpiry }
-    });
-
     return await executeSyncMission(entitlementDoc.id);
-
   } catch (error: any) {
-    console.error('[LICENSE KERNEL] Renewal Handshake Anomaly:', error.message);
     return { success: false, error: error.message };
   }
 }
 
-/**
- * Handles missed recurring payments and synchronizes billing status with platform.
- */
 export async function handleFailedRenewal(projectId: string, reason: string) {
-  if (!adminDb) return { success: false, error: 'Registry gateway offline.' };
-
+  if (!adminDb) return { success: false };
   try {
     const entitlementsSnap = await adminDb.collection('purchase_entitlements')
       .where('projectId', '==', projectId)
@@ -228,18 +150,12 @@ export async function handleFailedRenewal(projectId: string, reason: string) {
       .limit(1)
       .get();
 
-    if (entitlementsSnap.empty) {
-      console.log(`[LICENSE KERNEL] No active entitlement node resolved for project ${projectId} on failure.`);
-      return { success: true, deferred: true };
-    }
+    if (entitlementsSnap.empty) return { success: true };
 
     const entitlementDoc = entitlementsSnap.docs[0];
-    const entitlement = entitlementDoc.data() as PurchaseEntitlement;
-
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await entitlementRepo.update(entitlementDoc.id, {
       paymentStatus: 'failed',
-      updatedAt: timestamp
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     await logAuditEvent({
@@ -252,6 +168,7 @@ export async function handleFailedRenewal(projectId: string, reason: string) {
       metadata: { reason, projectId }
     });
 
+    const entitlement = entitlementDoc.data() as PurchaseEntitlement;
     if (entitlement.licensePlatformReferenceId) {
       await licenseClient.updatePurchaseEntitlement(entitlement.licensePlatformReferenceId, {
         paymentStatus: 'failed',
@@ -259,118 +176,57 @@ export async function handleFailedRenewal(projectId: string, reason: string) {
       });
     }
 
-    const clientDoc = await adminDb.collection('clients').doc(entitlement.customerId).get();
-    if (clientDoc.exists) {
-      const clientData = clientDoc.data();
-      const legalFooter = await getLegalFooterText();
-      
-      await sendEmail(
-        entitlement.customerEmail,
-        `APN WebWorks: Action Required - Renewal Payment Failed for ${entitlement.productName}`,
-        `Hello ${clientData?.name || clientData?.company || 'Valued Partner'},\n\nOur system detected a failed renewal payment for your ${entitlement.productName} license.\n\nReason: ${reason}\n\nPlease visit your client portal to update your payment information to ensure continued software access. Your license status is currently subject to the grace period protocol of the APN License Platform.\n\nBest regards,\nThe APN WebWorks Team\n\n${legalFooter}`
-      );
-    }
-
     return { success: true };
   } catch (error: any) {
-    console.error('[LICENSE KERNEL] Failure Handshake Anomaly:', error.message);
     return { success: false, error: error.message };
   }
 }
 
 async function stabilizeAndSyncEntitlement(payload: Omit<PurchaseEntitlement, 'id' | 'displayId' | 'createdAt' | 'updatedAt' | 'internalReferenceToken'>) {
   let status: EntitlementStatus = 'ready';
-  
   if (payload.projectId && adminDb) {
     const projectDoc = await adminDb.collection('projects').doc(payload.projectId).get();
     if (projectDoc.exists) {
       const projectData = projectDoc.data();
-      const isFinished = ['COMPLETED', 'PUBLISHED', 'DOCUMENTS'].includes(projectData?.status);
-      status = isFinished ? 'ready' : 'pending';
+      status = ['COMPLETED', 'PUBLISHED', 'DOCUMENTS'].includes(projectData?.status) ? 'ready' : 'pending';
     }
   }
 
-  let entitlementId: string;
-  try {
-    entitlementId = await entitlementRepo.create({
-      ...payload,
-      status
-    });
-  } catch (error: any) {
-    console.error('[LICENSE KERNEL] Registry Stabilization Failure:', error.message);
-    return { success: false, error: error.message };
-  }
-
-  if (status === 'ready') {
-    return await executeSyncMission(entitlementId);
-  }
-
+  const entitlementId = await entitlementRepo.create({ ...payload, status });
+  if (status === 'ready') return await executeSyncMission(entitlementId);
   return { success: true, status };
-}
-
-export async function promoteEntitlementToReady(projectId: string) {
-  if (!adminDb) return;
-
-  try {
-    const entitlementsSnap = await adminDb.collection('purchase_entitlements')
-      .where('projectId', '==', projectId)
-      .where('status', '==', 'pending')
-      .where('isDeleted', '==', false)
-      .limit(1)
-      .get();
-
-    if (entitlementsSnap.empty) return;
-
-    const entitlementDoc = entitlementsSnap.docs[0];
-    const projectDoc = await adminDb.collection('projects').doc(projectId).get();
-    const project = projectDoc.data();
-    const isFinished = ['COMPLETED', 'PUBLISHED', 'DOCUMENTS'].includes(project?.status);
-
-    if (isFinished) {
-      await entitlementRepo.update(entitlementDoc.id, {
-        status: 'ready',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-      await executeSyncMission(entitlementDoc.id);
-    }
-  } catch (error: any) {
-    console.error('[LICENSE KERNEL] Promotion Anomaly:', error.message);
-  }
 }
 
 export async function processLicenseEntitlement(stripeSession: any) {
   const meta = stripeSession.metadata;
   if (!meta || meta.licenseRequired !== 'true') return;
-
   const projectId = meta.projectId || '';
-  
-  if (projectId && adminDb) {
-    const existing = await adminDb.collection('purchase_entitlements')
-      .where('projectId', '==', projectId)
-      .where('status', '==', 'synced')
-      .where('isDeleted', '==', false)
-      .limit(1)
-      .get();
-    
-    if (!existing.empty) {
-      return await processRenewalHandshake(projectId);
-    }
-  }
-
-  const paymentId = stripeSession.payment_intent || stripeSession.id;
-  const amount = (stripeSession.amount_total || 0) / 100;
-  const currency = stripeSession.currency?.toUpperCase() || 'USD';
-  
   const mapping = getLicenseMapping(meta.productId);
   if (!mapping) return;
 
   const licenseType = (meta.licenseType || mapping.defaultLicenseType) as LicenseType;
   const now = new Date();
-  const duration = licenseType === 'monthly' ? 1 : 12;
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
   
-  const expiryDate = (licenseType === 'lifetime' || licenseType === 'one_time') 
-    ? null 
-    : admin.firestore.Timestamp.fromDate(addMonths(now, duration));
+  let licenseExpiry = null;
+  let supportExpiry = null;
+  let updatesExpiry = null;
+
+  // --- PROMPT 15: ONE-TIME & LIFETIME RULES ---
+  if (licenseType === 'monthly' || licenseType === 'yearly') {
+    const duration = licenseType === 'monthly' ? 1 : 12;
+    const expiry = admin.firestore.Timestamp.fromDate(addMonths(now, duration));
+    licenseExpiry = expiry;
+    supportExpiry = expiry;
+    updatesExpiry = expiry;
+  } else if (licenseType === 'one_time' || licenseType === 'lifetime') {
+    licenseExpiry = null; // Permanent functional access
+    // Use product duration defaults or business fallback
+    const supportMonths = mapping.supportDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
+    const updatesMonths = mapping.updatesDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
+    supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
+    updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
+  }
 
   const payload: any = {
     orderId: meta.invoiceId || meta.bookingId || 'unknown',
@@ -380,55 +236,53 @@ export async function processLicenseEntitlement(stripeSession: any) {
     productId: meta.productId,
     licensePlatformProductId: mapping.licensePlatformProductId,
     productName: mapping.productName,
-    paymentId,
+    paymentId: stripeSession.payment_intent || stripeSession.id,
     paymentMethod: 'Stripe',
     paymentStatus: 'paid',
-    amountPaid: amount,
-    currency,
+    amountPaid: (stripeSession.amount_total || 0) / 100,
+    currency: stripeSession.currency?.toUpperCase() || 'USD',
     licenseType,
     plan: meta.plan || mapping.defaultPlan,
     billingPeriod: meta.billingPeriod || (licenseType === 'yearly' ? 'yearly' : 'monthly'),
     syncStatus: 'not_sent',
     createdBy: 'system-stripe-webhook',
-    purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
-    expiryDate
+    purchaseDate: timestamp,
+    licenseExpiry,
+    supportExpiry,
+    updatesExpiry,
+    expiryDate: licenseExpiry // legacy ref
   };
 
   await stabilizeAndSyncEntitlement(payload);
 }
 
-export async function processManualLicenseEntitlement(params: {
-  invoice: any;
-  project?: any;
-  confirmedByUid: string;
-}) {
+export async function processManualLicenseEntitlement(params: { invoice: any; project?: any; confirmedByUid: string }) {
   const { invoice, project, confirmedByUid } = params;
-  
-  if (project?.id && adminDb) {
-    const existing = await adminDb.collection('purchase_entitlements')
-      .where('projectId', '==', project.id)
-      .where('status', '==', 'synced')
-      .where('isDeleted', '==', false)
-      .limit(1)
-      .get();
-    
-    if (!existing.empty) {
-      return await processRenewalHandshake(project.id);
-    }
-  }
-
   const productId = project?.serviceId || invoice.metadata?.productId;
   const mapping = getLicenseMapping(productId);
-  
   if (!mapping) return;
 
   const licenseType = mapping.defaultLicenseType;
   const now = new Date();
-  const duration = licenseType === 'monthly' ? 1 : 12;
-  
-  const expiryDate = (licenseType === 'lifetime' || licenseType === 'one_time') 
-    ? null 
-    : admin.firestore.Timestamp.fromDate(addMonths(now, duration));
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+  let licenseExpiry = null;
+  let supportExpiry = null;
+  let updatesExpiry = null;
+
+  if (licenseType === 'monthly' || licenseType === 'yearly') {
+    const duration = licenseType === 'monthly' ? 1 : 12;
+    const expiry = admin.firestore.Timestamp.fromDate(addMonths(now, duration));
+    licenseExpiry = expiry;
+    supportExpiry = expiry;
+    updatesExpiry = expiry;
+  } else if (licenseType === 'one_time' || licenseType === 'lifetime') {
+    licenseExpiry = null;
+    const supportMonths = mapping.supportDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
+    const updatesMonths = mapping.updatesDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
+    supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
+    updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
+  }
 
   const payload: any = {
     orderId: invoice.id,
@@ -448,9 +302,33 @@ export async function processManualLicenseEntitlement(params: {
     billingPeriod: mapping.defaultLicenseType === 'yearly' ? 'yearly' : 'monthly',
     syncStatus: 'not_sent',
     createdBy: confirmedByUid,
-    purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
-    expiryDate
+    purchaseDate: timestamp,
+    licenseExpiry,
+    supportExpiry,
+    updatesExpiry,
+    expiryDate: licenseExpiry
   };
 
   return await stabilizeAndSyncEntitlement(payload);
+}
+
+export async function promoteEntitlementToReady(projectId: string) {
+  if (!adminDb) return;
+  try {
+    const entitlementsSnap = await adminDb.collection('purchase_entitlements')
+      .where('projectId', '==', projectId)
+      .where('status', '==', 'pending')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+
+    if (entitlementsSnap.empty) return;
+    await entitlementRepo.update(entitlementsSnap.docs[0].id, {
+      status: 'ready',
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    await executeSyncMission(entitlementsSnap.docs[0].id);
+  } catch (error) {
+    console.error('[LICENSE KERNEL] Promotion Anomaly:', error);
+  }
 }

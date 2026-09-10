@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -31,23 +30,26 @@ export interface SyncHighlight {
 
 export async function getSyncHighlights(uid: string): Promise<{ success: boolean; highlights: SyncHighlight[] }> {
   try {
+    if (!adminDb) return { success: true, highlights: [] };
+
     const verifiedUid = await getVerifiedUid();
     if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthorized');
-
-    if (!adminDb) return { success: true, highlights: [] };
 
     const userDoc = await adminDb.collection('users').doc(verifiedUid).get();
     if (!userDoc.exists) throw new Error('Identity not resolved');
 
     const userData = userDoc.data()!;
-    const previousLogin = userData.previousLogin ? (userData.previousLogin as admin.firestore.Timestamp).toDate() : new Date(Date.now() - 86400000);
+    const previousLogin = userData.previousLogin 
+      ? (userData.previousLogin as admin.firestore.Timestamp).toDate() 
+      : new Date(Date.now() - 86400000);
 
     const logsSnap = await adminDb.collection('auditLogs')
       .where('createdAt', '>', admin.firestore.Timestamp.fromDate(previousLogin))
       .where('action', 'in', MEANINGFUL_ACTIONS)
       .orderBy('createdAt', 'desc')
       .limit(50)
-      .get();
+      .get()
+      .catch(() => ({ docs: [] }));
 
     const highlights: SyncHighlight[] = [];
     const isClient = userData.roles?.includes('CLIENT');
@@ -72,7 +74,7 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
         resource: data.resource,
         resourceId: data.resourceId,
         actorEmail: data.actorEmail,
-        timestamp: data.createdAt.toDate(),
+        timestamp: data.createdAt?.toDate() || new Date(),
         summary: synthesizeSummary(data)
       });
     }

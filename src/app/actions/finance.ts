@@ -28,7 +28,10 @@ export async function createFinancialEntry(data: any) {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    if (!adminDb) throw new Error('Database connection unavailable.');
+    if (!adminDb) {
+      console.warn('[FINANCE] Database offline. Transaction deferred.');
+      throw new Error('Database connection unavailable.');
+    }
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
