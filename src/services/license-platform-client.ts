@@ -3,7 +3,7 @@ import 'server-only';
  * @fileOverview APN License Platform - Server-to-Server Client
  * 
  * Orchestrates clinical communication with the external license mesh.
- * Features: Secure Auth, Timeout Guard, Request Correlation, and Log Redaction.
+ * Features: Secure Auth, Timeout Guard, Idempotency, and Request Correlation.
  */
 import { env } from '@/core/config/env';
 import { randomUUID } from 'crypto';
@@ -11,6 +11,7 @@ import { randomUUID } from 'crypto';
 export interface LicenseClientOptions {
   timeout?: number;
   requestId?: string;
+  idempotencyKey?: string;
 }
 
 class LicensePlatformClient {
@@ -25,7 +26,7 @@ class LicensePlatformClient {
 
   /**
    * Internal execution node for registry requests.
-   * Forensicially handles handshakes and redacts secrets from logs.
+   * Forensicially handles handshakes and enforces idempotency protocols.
    */
   private async callRegistry(
     path: string, 
@@ -44,15 +45,22 @@ class LicensePlatformClient {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+    const headers: Record<string, string> = {
+      'Authorization': `Bearer ${this.apiKey}`,
+      'Content-Type': 'application/json',
+      'X-Request-ID': requestId,
+      'X-Source-Node': 'APN-BUSINESS-OS-V8'
+    };
+
+    // PROMPT 18: Injected Idempotency Protocol
+    if (options.idempotencyKey) {
+      headers['X-Idempotency-Key'] = options.idempotencyKey;
+    }
+
     try {
       const response = await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'X-Request-ID': requestId,
-          'X-Source-Node': 'APN-BUSINESS-OS-V8'
-        },
+        headers,
         body: body ? JSON.stringify(body) : undefined,
         signal: controller.signal,
         cache: 'no-store'
@@ -88,41 +96,21 @@ class LicensePlatformClient {
     }
   }
 
-  /**
-   * Initializes a new entitlement node in the external platform.
-   */
-  async createPurchaseEntitlement(data: any, requestId?: string) {
-    return this.callRegistry('/v1/entitlements', 'POST', data, { requestId });
+  async createPurchaseEntitlement(data: any, options: LicenseClientOptions = {}) {
+    return this.callRegistry('/v1/entitlements', 'POST', data, options);
   }
 
-  /**
-   * Synchronizes modifications to an existing entitlement node.
-   */
-  async updatePurchaseEntitlement(id: string, data: any, requestId?: string) {
-    return this.callRegistry(`/v1/entitlements/${id}`, 'PATCH', data, { requestId });
+  async updatePurchaseEntitlement(id: string, data: any, options: LicenseClientOptions = {}) {
+    return this.callRegistry(`/v1/entitlements/${id}`, 'PATCH', data, options);
   }
 
-  /**
-   * Executes clinical cancellation of an entitlement node.
-   */
-  async cancelPurchaseEntitlement(id: string, requestId?: string) {
-    return this.callRegistry(`/v1/entitlements/${id}/cancel`, 'POST', null, { requestId });
+  async cancelPurchaseEntitlement(id: string, options: LicenseClientOptions = {}) {
+    return this.callRegistry(`/v1/entitlements/${id}/cancel`, 'POST', null, options);
   }
 
-  /**
-   * Resolves current state of an entitlement from the platform registry.
-   */
-  async getPurchaseEntitlement(id: string, requestId?: string) {
-    return this.callRegistry(`/v1/entitlements/${id}`, 'GET', null, { requestId });
-  }
-
-  /**
-   * Forces a clinical re-synchronization cycle for a specific node.
-   */
-  async retryPurchaseEntitlementSync(id: string, requestId?: string) {
-    return this.callRegistry(`/v1/entitlements/${id}/sync`, 'POST', null, { requestId });
+  async getPurchaseEntitlement(id: string, options: LicenseClientOptions = {}) {
+    return this.callRegistry(`/v1/entitlements/${id}`, 'GET', null, options);
   }
 }
 
-// Export as a clinical singleton
 export const licenseClient = new LicensePlatformClient();

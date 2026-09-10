@@ -19,7 +19,6 @@ import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } f
 /**
  * APN Executive Synthesis Kernel
  * Orchestrates clinical monthly reporting deltas across all ecosystem registries.
- * FIX: Resolved 'format' name collision.
  */
 
 export async function getExecutiveSynthesis(adminUid: string): Promise<{ success: boolean; data?: ExecutiveSynthesis; error?: string }> {
