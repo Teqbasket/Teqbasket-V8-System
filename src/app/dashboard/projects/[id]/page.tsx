@@ -198,7 +198,7 @@ export default function ProjectDetailNode() {
   const { data: allProjects } = useQueryMesh<any>('projects', [], 100);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100);
   
-  // --- PROMPT 16: LICENSE SYNC MESH ---
+  // --- LICENSE SYNC MESH ---
   const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
   const entitlement = entitlements?.[0];
 
@@ -347,8 +347,12 @@ export default function ProjectDetailNode() {
   if (!project && !projectLoading) {
     return (
       <div className="p-24 text-center glass-card border-dashed border-2 border-border/30 rounded-[2.5rem]">
-        <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">Project Node Not Resolved</p>
-        <Button onClick={() => router.push('/dashboard/projects')} className="mt-8">Return to Project Desk</Button>
+        <div className="w-20 h-20 bg-secondary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-border/50 mb-8">
+           <AlertCircle className="w-10 h-10 text-muted-foreground/30" />
+        </div>
+        <h2 className="text-3xl font-black tracking-tight mb-2">Project Not Resolved</h2>
+        <p className="text-muted-foreground font-medium max-w-md mx-auto">The mission node you are attempting to access has been clinically purged or moved to a new registry.</p>
+        <Button onClick={() => router.push('/dashboard/projects')} className="mt-8 rounded-2xl px-10 h-14 font-black uppercase text-xs tracking-widest shadow-2xl">Return to Project Desk</Button>
       </div>
     );
   }
@@ -360,7 +364,7 @@ export default function ProjectDetailNode() {
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group">
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back
           </button>
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">{project?.title}</h1>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">{project?.title}</h1>
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">{client?.company || 'Loading Entity...'}</p>
         </div>
         <div className="flex gap-4">
@@ -430,56 +434,99 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* PROMPT 16: ADMIN SYNC STATUS HUD */}
-           <Card className="border-none glass-card p-8 border-l-4 border-primary">
-              <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
-                 <Cloud className="w-4 h-4" /> License Platform
-              </h3>
-              <div className="space-y-6">
-                 <div className="space-y-1.5">
-                    <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sync Status</p>
-                    <StatusIndicator 
-                      status={!project.requiresLicense ? 'SECONDARY' : (entitlement?.syncStatus || 'not_sent')} 
-                      label={!project.requiresLicense ? 'Not Required' : (entitlement?.syncStatus === 'not_sent' ? 'Not Sent' : entitlement?.syncStatus === 'synced' ? 'Synced' : entitlement?.syncStatus === 'failed' ? 'Failed' : 'Processing')} 
-                    />
-                 </div>
+           {/* ADMIN SYNC STATUS HUD */}
+           {isStaffMember && (
+             <Card className="border-none glass-card p-8 border-l-4 border-primary">
+                <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
+                   <Cloud className="w-4 h-4" /> License Platform
+                </h3>
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sync Status</p>
+                      <StatusIndicator 
+                        status={!project.requiresLicense ? 'SECONDARY' : (entitlement?.syncStatus || 'not_sent')} 
+                        label={!project.requiresLicense ? 'Not Required' : (entitlement?.syncStatus === 'not_sent' ? 'Not Sent' : entitlement?.syncStatus === 'synced' ? 'Synced' : entitlement?.syncStatus === 'failed' ? 'Failed' : 'Processing')} 
+                      />
+                   </div>
 
-                 {entitlement?.syncStatus === 'synced' && (
-                    <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
-                       <div className="space-y-1">
-                          <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Platform Reference</p>
-                          <p className="text-[10px] font-mono font-bold truncate opacity-80">{entitlement.licensePlatformReferenceId || 'SYNC_NODE_V8'}</p>
-                       </div>
-                       <div className="space-y-1">
-                          <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Last Handshake</p>
-                          <p className="text-[10px] font-bold opacity-60">
-                             {entitlement.lastSyncAt ? format(entitlement.lastSyncAt.toDate(), 'MMM dd, HH:mm') : '---'}
-                          </p>
-                       </div>
-                    </div>
-                 )}
+                   {entitlement?.syncStatus === 'synced' && (
+                      <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
+                         <div className="space-y-1">
+                            <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Platform Reference</p>
+                            <p className="text-[10px] font-mono font-bold truncate opacity-80">{entitlement.licensePlatformReferenceId || 'SYNC_NODE_V8'}</p>
+                         </div>
+                         <div className="space-y-1">
+                            <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Last Handshake</p>
+                            <p className="text-[10px] font-bold opacity-60">
+                               {entitlement.lastSyncAt ? format(entitlement.lastSyncAt.toDate(), 'MMM dd, HH:mm') : '---'}
+                            </p>
+                         </div>
+                      </div>
+                   )}
 
-                 {entitlement?.syncStatus === 'failed' && (
-                    <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
-                       <div className="p-3 bg-destructive/10 rounded-xl border border-destructive/20 flex gap-2 items-start">
-                          <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
-                          <p className="text-[9px] font-bold text-destructive leading-tight uppercase">
-                             {entitlement.lastSyncError || 'Handshake rejected by Platform.'}
-                          </p>
-                       </div>
-                       <Button 
-                        onClick={handleRetrySync} 
-                        disabled={isProcessing}
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full rounded-xl gap-2 font-black uppercase text-[8px] h-9 border-destructive/20 text-destructive hover:bg-destructive/5"
-                       >
-                          <RefreshCcw className="w-3 h-3" /> Retry Sync
-                       </Button>
-                    </div>
-                 )}
-              </div>
-           </Card>
+                   {entitlement?.syncStatus === 'failed' && (
+                      <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
+                         <div className="p-3 bg-destructive/10 rounded-xl border border-destructive/20 flex gap-2 items-start">
+                            <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                            <p className="text-[9px] font-bold text-destructive leading-tight uppercase">
+                               {entitlement.lastSyncError || 'Handshake rejected by Platform.'}
+                            </p>
+                         </div>
+                         <Button 
+                          onClick={handleRetrySync} 
+                          disabled={isProcessing}
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full rounded-xl gap-2 font-black uppercase text-[8px] h-9 border-destructive/20 text-destructive hover:bg-destructive/5"
+                         >
+                            <RefreshCcw className="w-3 h-3" /> Retry Sync
+                         </Button>
+                      </div>
+                   )}
+                </div>
+             </Card>
+           )}
+
+           {/* PROMPT 20: CUSTOMER LICENSE STATUS REFERENCE */}
+           {isClient && entitlement && (
+             <Card className="border-none glass-card p-8 animate-fade-in-up">
+                <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
+                   <ShieldCheck className="w-4 h-4" /> Licensing & Access
+                </h3>
+                <div className="space-y-6">
+                   <div className="space-y-1">
+                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Product Node</p>
+                      <p className="text-xs font-black uppercase">{entitlement.productName}</p>
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                         <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Plan</p>
+                         <Badge variant="outline" className="text-[8px] font-black border-primary/20 bg-primary/5 text-primary">{entitlement.plan}</Badge>
+                      </div>
+                      <div className="space-y-1">
+                         <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Model</p>
+                         <p className="text-[10px] font-bold uppercase">{entitlement.licenseType.replace('_', ' ')}</p>
+                      </div>
+                   </div>
+
+                   <div className="space-y-1">
+                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Claim Status</p>
+                      <StatusIndicator 
+                        status={entitlement.status} 
+                        label={entitlement.status === 'synced' ? 'ACTIVE' : entitlement.status.toUpperCase()} 
+                      />
+                   </div>
+
+                   <div className="pt-4 border-t border-border/10">
+                      <Button variant="ghost" className="w-full justify-between h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest group">
+                         Platform Portal
+                         <ArrowUpRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                      </Button>
+                   </div>
+                </div>
+             </Card>
+           )}
         </div>
 
         <div className="lg:col-span-3">
