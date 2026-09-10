@@ -198,7 +198,7 @@ export default function ProjectDetailNode() {
   const { data: allProjects } = useQueryMesh<any>('projects', [], 100);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100);
   
-  // --- LICENSE SYNC MESH ---
+  // --- PROMPT 16: LICENSE SYNC MESH ---
   const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
   const entitlement = entitlements?.[0];
 
