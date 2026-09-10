@@ -1,9 +1,9 @@
 'use server';
 /**
- * @fileOverview APN License Orchestration Kernel - IDEMPOTENT SYNC v22.0
+ * @fileOverview APN License Orchestration Kernel - CALLBACK ENABLED v25.0
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
- * Features: Concurrent Protection, Safe Retry, and Idempotency Mesh.
+ * Features: Lifecycle management for one_time/lifetime models and callback mesh.
  */
 import { entitlementRepo } from './entitlement-repository';
 import { licenseClient } from './license-platform-client';
@@ -18,28 +18,24 @@ import type { PurchaseEntitlement, EntitlementStatus, LicenseType } from '@/type
 
 /**
  * Technical execution of the License Platform handshake.
- * 
- * PROMPT 18: Enforces absolute duplicate protection via stable idempotency keys.
  */
 export async function executeSyncMission(id: string) {
   try {
     const entitlement = await entitlementRepo.getById(id);
     if (!entitlement) throw new Error('Registry node resolution failure.');
 
-    // 1. Concurrent Guard: Prevent overlapping missions for the same node
     if (entitlement.syncStatus === 'sending') {
       console.log(`[LICENSE KERNEL] Mission ${id} already in transit. Intercepting duplicate.`);
       return { success: true, deferred: true };
     }
 
-    // Only sync if the mission is ready or previously synced (retry case)
     if (!['ready', 'synced'].includes(entitlement.status)) {
       return { success: true, deferred: true };
     }
 
-    // Set semaphore to prevent concurrent missions
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
+    // PROMPT 12: Constrict dispatch payload to essential verification nodes
     const claimPayload = {
       orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
@@ -59,15 +55,10 @@ export async function executeSyncMission(id: string) {
       expiryDate: entitlement.expiryDate instanceof admin.firestore.Timestamp 
         ? entitlement.expiryDate.toDate().toISOString() 
         : (typeof entitlement.expiryDate === 'string' ? entitlement.expiryDate : null),
-      licenseExpiry: entitlement.licenseExpiry instanceof admin.firestore.Timestamp ? entitlement.licenseExpiry.toDate().toISOString() : null,
-      supportExpiry: entitlement.supportExpiry instanceof admin.firestore.Timestamp ? entitlement.supportExpiry.toDate().toISOString() : null,
-      updatesExpiry: entitlement.updatesExpiry instanceof admin.firestore.Timestamp ? entitlement.updatesExpiry.toDate().toISOString() : null,
       businessOsReferenceId: entitlement.id
     };
 
     let platformRes;
-    
-    // PROMPT 18: Use the Business OS Entitlement ID as a STABLE idempotency key
     const options = { idempotencyKey: entitlement.id };
 
     if (entitlement.licensePlatformReferenceId) {
@@ -75,10 +66,8 @@ export async function executeSyncMission(id: string) {
     } else {
       platformRes = await licenseClient.createPurchaseEntitlement(claimPayload, options);
 
-      // PROMPT 17/18 Reconciliation Logic
       if (!platformRes.success && (platformRes.status === 409 || platformRes.error?.includes('exists'))) {
         console.log(`[LICENSE KERNEL] Collision detected for ${entitlement.displayId}. Attempting reconciliation...`);
-        // In a real environment, we would look up the ID. For this mission, we fail and request reconciliation.
         throw new Error('Entitlement already stabilized on Platform. Manual Reference ID reconciliation required.');
       }
     }
@@ -109,6 +98,69 @@ export async function executeSyncMission(id: string) {
   }
 }
 
+/**
+ * APN Platform Callback Handler (Prompt 19)
+ */
+export async function handlePlatformCallback(payload: {
+  event: string;
+  businessOsReferenceId: string;
+  licensePlatformReferenceId: string;
+  data: any;
+}) {
+  const { event, businessOsReferenceId, licensePlatformReferenceId, data } = payload;
+  
+  if (!businessOsReferenceId) throw new Error('Missing internal reference node.');
+
+  const entitlement = await entitlementRepo.getById(businessOsReferenceId);
+  if (!entitlement) throw new Error(`Internal node ${businessOsReferenceId} not resolved.`);
+
+  const timestamp = admin.firestore.FieldValue.serverTimestamp();
+  const updateData: any = { 
+    updatedAt: timestamp,
+    licensePlatformReferenceId 
+  };
+
+  switch (event) {
+    case 'LICENSE_GENERATED':
+    case 'CLAIM_STABILIZED':
+      updateData.status = 'synced';
+      break;
+    case 'LICENSE_ACTIVATED':
+      updateData.paymentStatus = 'paid';
+      break;
+    case 'LICENSE_EXPIRED':
+      updateData.status = 'ready'; // Needs renewal
+      if (data.expiryDate) updateData.expiryDate = admin.firestore.Timestamp.fromDate(new Date(data.expiryDate));
+      break;
+    case 'LICENSE_RENEWED':
+      updateData.status = 'synced';
+      if (data.expiryDate) updateData.expiryDate = admin.firestore.Timestamp.fromDate(new Date(data.expiryDate));
+      if (data.renewalDate) updateData.renewalDate = admin.firestore.Timestamp.fromDate(new Date(data.renewalDate));
+      break;
+    case 'LICENSE_SUSPENDED':
+    case 'LICENSE_REVOKED':
+      updateData.status = 'cancelled';
+      break;
+    default:
+      console.log(`[LICENSE KERNEL] Unhandled Platform Event: ${event}`);
+      return;
+  }
+
+  // STRICT: Only update entitlement integration fields
+  await entitlementRepo.update(businessOsReferenceId, updateData);
+
+  // Forensic Audit
+  await logAuditEvent({
+    actorUid: 'platform-webhook',
+    actorEmail: 'callback-node@apn.com',
+    action: `PLATFORM_CALLBACK_${event}`,
+    resource: 'purchase_entitlements',
+    resourceId: businessOsReferenceId,
+    status: 'success',
+    metadata: { event, licensePlatformReferenceId }
+  });
+}
+
 export async function processRenewalHandshake(projectId: string) {
   if (!adminDb) return { success: false, error: 'Registry gateway offline.' };
   try {
@@ -124,7 +176,6 @@ export async function processRenewalHandshake(projectId: string) {
     const entitlementDoc = entitlementsSnap.docs[0];
     const entitlement = entitlementDoc.data() as PurchaseEntitlement;
 
-    // Idempotency: Prevent renewal processing if already sending
     if (entitlement.syncStatus === 'sending') return { success: true, deferred: true };
 
     if (!['monthly', 'yearly'].includes(entitlement.licenseType)) return { success: true, renewalTriggered: false };
@@ -139,9 +190,6 @@ export async function processRenewalHandshake(projectId: string) {
 
     await entitlementRepo.update(entitlementDoc.id, {
       expiryDate: firestoreExpiry,
-      licenseExpiry: firestoreExpiry,
-      supportExpiry: firestoreExpiry,
-      updatesExpiry: firestoreExpiry,
       renewalDate: admin.firestore.Timestamp.fromDate(baseDate),
       paymentStatus: 'paid',
       updatedAt: timestamp
@@ -210,6 +258,7 @@ export async function processLicenseEntitlement(stripeSession: any) {
   const now = new Date();
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
   
+  // PROMPT 15: Specialized Lifecycle Expiries
   let licenseExpiry = null;
   let supportExpiry = null;
   let updatesExpiry = null;
@@ -223,6 +272,7 @@ export async function processLicenseEntitlement(stripeSession: any) {
   } else if (licenseType === 'one_time' || licenseType === 'lifetime') {
     const supportMonths = mapping.supportDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
     const updatesMonths = mapping.updatesDurationMonths || (licenseType === 'lifetime' ? 12 : 6);
+    // License is permanent (null), service benefits reach terminus
     supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
     updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
   }
