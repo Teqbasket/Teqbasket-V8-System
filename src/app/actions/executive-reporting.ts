@@ -8,7 +8,7 @@ import {
   startOfMonth, 
   endOfMonth, 
   subMonths, 
-  format as formatDate, 
+  format as formatUtility, 
   isBefore, 
   startOfDay, 
   differenceInDays 
@@ -19,6 +19,7 @@ import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } f
 /**
  * APN Executive Synthesis Kernel
  * Orchestrates clinical monthly reporting deltas across all ecosystem registries.
+ * FIX: Resolved 'format' name collision.
  */
 
 export async function getExecutiveSynthesis(adminUid: string): Promise<{ success: boolean; data?: ExecutiveSynthesis; error?: string }> {
@@ -95,16 +96,6 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
       .limit(500)
       .get().catch(() => ({ docs: [] }))).docs.filter((d: any) => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(now))).length;
 
-    const prevOverdueCount = (await adminDb.collection('projects')
-      .where('status', 'not-in', ['COMPLETED', 'PUBLISHED', 'ARCHIVED'])
-      .limit(500)
-      .get().catch(() => ({ docs: [] }))).docs.filter((d: any) => d.data().targetDate && isBefore(d.data().targetDate.toDate(), startOfDay(subMonths(now, 1)))).length;
-
-    const renewalRisksCount = allDomains.docs.filter((d: any) => {
-      const expiry = d.data().expiryDate?.toDate();
-      return expiry && differenceInDays(expiry, now) <= 30 && differenceInDays(expiry, now) >= 0;
-    }).length;
-
     const insights: ExecutiveInsight[] = [];
 
     if (currRev !== prevRev) {
@@ -118,7 +109,7 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
     }
 
     const synthesis: ExecutiveSynthesis = {
-      period: formatDate(now, 'MMMM yyyy'),
+      period: formatUtility(now, 'MMMM yyyy'),
       capital: {
         revenue: calcMetric(currRev, prevRev),
         expenses: calcMetric(currExp, prevExp),
@@ -145,7 +136,10 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
         )
       },
       risks: {
-        renewalRisks: renewalRisksCount,
+        renewalRisks: allDomains.docs.filter((d: any) => {
+          const expiry = d.data().expiryDate?.toDate();
+          return expiry && differenceInDays(expiry, now) <= 30 && differenceInDays(expiry, now) >= 0;
+        }).length,
         websiteIncidents: incidents.size || 0
       },
       insights
@@ -161,7 +155,7 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
 
 export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
   try {
-    if (!adminDb) throw new Error('Database offline.');
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const result = await getExecutiveSynthesis(adminUid);
     if (!result.success || !result.data) throw new Error('Synthesis failed');

@@ -1,6 +1,7 @@
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
+ * CLINICAL DEFAULTS MESH Active.
  */
 import { z } from 'zod';
 

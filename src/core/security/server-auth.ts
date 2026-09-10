@@ -27,6 +27,7 @@ export async function getVerifiedUid(): Promise<string | null> {
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, false);
     return decodedClaims.uid;
   } catch (error) {
+    console.error('[SECURITY KERNEL] UID Resolution Failure:', error);
     return null;
   }
 }
