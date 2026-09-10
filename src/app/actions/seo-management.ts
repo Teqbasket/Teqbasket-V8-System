@@ -1,4 +1,5 @@
-'use server';
+
+'use client';
 
 import { adminDb } from '@/core/firebase/admin';
 import { verifyPermission } from '@/core/security/server-permissions';

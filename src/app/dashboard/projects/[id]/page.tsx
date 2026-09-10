@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -70,7 +71,9 @@ import {
   Binary,
   Save,
   Upload,
-  RotateCcw
+  RotateCcw,
+  Cloud,
+  RefreshCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -113,6 +116,7 @@ import {
   markTaskCommentsRead
 } from '@/app/actions/task-management';
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
+import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Image from 'next/image';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -203,6 +207,10 @@ export default function ProjectDetailNode() {
   const { data: allClients } = useQueryMesh<any>('clients', [], 100);
   const { data: techStack } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('status', '==', 'published')]);
   
+  // --- LICENSE SYNC MESH ---
+  const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
+  const entitlement = entitlements?.[0];
+
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
@@ -424,6 +432,21 @@ export default function ProjectDetailNode() {
     } finally { setIsProcessing(false); }
   };
 
+  const handleRetrySync = async () => {
+    if (!entitlement?.id) return;
+    setIsProcessing(true);
+    try {
+      const result = await retryEntitlementSyncAction(entitlement.id);
+      if (result.success) {
+        toast({ title: "Sync Synchronized", description: "Handshake propagated to License Platform." });
+      } else {
+        toast({ variant: "destructive", title: "Sync Refused", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const toggleTechnology = (techId: string) => {
     const current = showcaseForm.technologies || [];
     const updated = current.includes(techId) ? current.filter(id => id !== techId) : [...current, techId];
@@ -506,6 +529,56 @@ export default function ProjectDetailNode() {
                     <span className="text-[9px] font-black uppercase text-muted-foreground">Project Fee</span>
                     <span className="font-black text-sm">${financeMetrics.projectCost.toLocaleString()}</span>
                  </div>
+              </div>
+           </Card>
+
+           <Card className="border-none glass-card p-8 border-l-4 border-primary">
+              <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
+                 <Cloud className="w-4 h-4" /> License Platform
+              </h3>
+              <div className="space-y-6">
+                 <div className="space-y-1.5">
+                    <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sync Status</p>
+                    <StatusIndicator 
+                      status={!project.requiresLicense ? 'SECONDARY' : (entitlement?.syncStatus || 'not_sent')} 
+                      label={!project.requiresLicense ? 'Not Required' : (entitlement?.syncStatus === 'not_sent' ? 'Not Sent' : entitlement?.syncStatus === 'synced' ? 'Synced' : entitlement?.syncStatus === 'failed' ? 'Failed' : 'Processing')} 
+                    />
+                 </div>
+
+                 {entitlement?.syncStatus === 'synced' && (
+                    <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
+                       <div className="space-y-1">
+                          <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Platform Reference</p>
+                          <p className="text-[10px] font-mono font-bold truncate opacity-80">{entitlement.licensePlatformReferenceId || 'SYNC_NODE_V8'}</p>
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Last Handshake</p>
+                          <p className="text-[10px] font-bold opacity-60">
+                             {entitlement.lastSyncAt ? format(entitlement.lastSyncAt.toDate(), 'MMM dd, HH:mm') : '---'}
+                          </p>
+                       </div>
+                    </div>
+                 )}
+
+                 {entitlement?.syncStatus === 'failed' && (
+                    <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
+                       <div className="p-3 bg-destructive/10 rounded-xl border border-destructive/20 flex gap-2 items-start">
+                          <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                          <p className="text-[9px] font-bold text-destructive leading-tight uppercase">
+                             {entitlement.lastSyncError || 'Handshake rejected by Platform.'}
+                          </p>
+                       </div>
+                       <Button 
+                        onClick={handleRetrySync} 
+                        disabled={isProcessing}
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full rounded-xl gap-2 font-black uppercase text-[8px] h-9 border-destructive/20 text-destructive hover:bg-destructive/5"
+                       >
+                          <RefreshCcw className="w-3 h-3" /> Retry Sync
+                       </Button>
+                    </div>
+                 )}
               </div>
            </Card>
         </div>
@@ -811,8 +884,8 @@ export default function ProjectDetailNode() {
              <DialogTitle className="text-2xl font-black">Add New Task</DialogTitle>
           </DialogHeader>
           <div className="py-6 space-y-6">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...form, title: e.target.value})} /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...form, description: e.target.value})} /></div>
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>
         </DialogContent>

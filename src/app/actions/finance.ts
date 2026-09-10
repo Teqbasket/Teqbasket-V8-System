@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -29,10 +28,10 @@ export async function createFinancialEntry(data: any) {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.FINANCE_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const type = data.type as 'INCOME' | 'EXPENSE';
@@ -83,10 +82,10 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Insufficient privilege level.');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const settingsRes = await getSystemSettings();
     const settings = settingsRes.data;
@@ -235,10 +234,10 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const userDoc = await adminDb.collection('users').doc(adminUid).get();
     const actorEmail = userDoc.data()?.email || 'finance@apn.com';
@@ -380,10 +379,10 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_SEND);
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
     const invoiceDoc = await invoiceRef.get();
@@ -480,10 +479,10 @@ export async function initializeRenewalInvoice(params: {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.INVOICES_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);

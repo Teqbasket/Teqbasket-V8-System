@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -22,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let seo = null;
   try {
     const res = await getSEOConfiguration();
-    seo = res.success ? res.data : null;
+    seo = res && res.success ? res.data : null;
   } catch (e) {
     console.warn('[METADATA MESH] Registry sync failure. Using clinical defaults.');
   }

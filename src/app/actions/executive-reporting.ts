@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -24,10 +23,10 @@ import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } f
 
 export async function getExecutiveSynthesis(adminUid: string): Promise<{ success: boolean; data?: ExecutiveSynthesis; error?: string }> {
   try {
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.REPORTS_READ);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for intelligence synthesis.');
-
-    if (!adminDb) throw new Error('Registry gateway offline.');
 
     const now = new Date();
     const currentStart = startOfMonth(now);
@@ -178,10 +177,10 @@ export async function getExecutiveSynthesis(adminUid: string): Promise<{ success
 
 export async function dispatchExecutiveMonthlyBrief(adminUid: string) {
   try {
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.REPORTS_READ);
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    if (!adminDb) throw new Error('Registry gateway offline.');
 
     const result = await getExecutiveSynthesis(adminUid);
     if (!result.success || !result.data) throw new Error('Synthesis failed');

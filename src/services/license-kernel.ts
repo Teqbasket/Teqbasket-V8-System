@@ -1,7 +1,6 @@
-
 import 'server-only';
 /**
- * @fileOverview APN License Orchestration Kernel - LIFECYCLE PROTOCOL v16.0
+ * @fileOverview APN License Orchestration Kernel - CUSTOMER CLAIM MESH v18.0
  * 
  * Orchestrates the transition from payment confirmed to purchase entitlement.
  * Handles initial activation, recurring renewals, and one-time/lifetime rules.
@@ -39,17 +38,17 @@ async function dispatchLicenseActivationEmail(entitlement: PurchaseEntitlement) 
 
 Your purchase entitlement for ${entitlement.productName} has been successfully synchronized and is ready for activation.
 
-Order Details:
-- Product: ${entitlement.productName}
+To access your software, you must perform a "Claim Protocol" on the APN License Platform.
+
+Claim Credentials:
 - Order ID: ${entitlement.orderId}
-- Plan: ${entitlement.plan}
-- License Type: ${entitlement.licenseType}
+- Verified Email: ${entitlement.customerEmail}
 
 Activation Instructions:
 1. Visit the APN License Platform at: ${platformUrl}
-2. Create a new account or sign in to your existing account.
-3. IMPORTANT: You must use this purchase email address (${entitlement.customerEmail}) to access your license.
-4. When asked for a reference node, please provide your Order ID: ${entitlement.orderId}
+2. Select "Claim License" from the identity portal.
+3. Enter your Order ID and Purchase Email listed above.
+4. Once verified, your license node will be forensicially linked to your identity.
 
 Our team is standing by if you require technical assistance.
 
@@ -66,6 +65,7 @@ ${legalFooter}`;
 
 /**
  * Technical execution of the License Platform handshake.
+ * Strictly constricts the payload to essential verification nodes for Prompt 12.
  */
 export async function executeSyncMission(id: string) {
   try {
@@ -78,6 +78,8 @@ export async function executeSyncMission(id: string) {
 
     await entitlementRepo.updateSyncStatus(id, 'sending');
 
+    // --- PROMPT 12: CUSTOMER CLAIM MESH ---
+    // Strictly constrict the payload to the necessary verification nodes
     const claimPayload = {
       orderId: entitlement.orderId,
       customerEmail: entitlement.customerEmail,
@@ -97,15 +99,6 @@ export async function executeSyncMission(id: string) {
       expiryDate: entitlement.expiryDate instanceof admin.firestore.Timestamp 
         ? entitlement.expiryDate.toDate().toISOString() 
         : (typeof entitlement.expiryDate === 'string' ? entitlement.expiryDate : null),
-      licenseExpiry: entitlement.licenseExpiry instanceof admin.firestore.Timestamp 
-        ? entitlement.licenseExpiry.toDate().toISOString() 
-        : (typeof entitlement.licenseExpiry === 'string' ? entitlement.licenseExpiry : null),
-      supportExpiry: entitlement.supportExpiry instanceof admin.firestore.Timestamp 
-        ? entitlement.supportExpiry.toDate().toISOString() 
-        : (typeof entitlement.supportExpiry === 'string' ? entitlement.supportExpiry : null),
-      updatesExpiry: entitlement.updatesExpiry instanceof admin.firestore.Timestamp 
-        ? entitlement.updatesExpiry.toDate().toISOString() 
-        : (typeof entitlement.updatesExpiry === 'string' ? entitlement.updatesExpiry : null),
       businessOsReferenceId: entitlement.id
     };
 
@@ -124,7 +117,7 @@ export async function executeSyncMission(id: string) {
       await logAuditEvent({
         actorUid: 'system-sync',
         actorEmail: 'license-kernel@apn.com',
-        action: 'LICENSE_RENEWAL_SYNC_SUCCESS' : 'LICENSE_SYNC_SUCCESS',
+        action: 'LICENSE_SYNC_SUCCESS',
         resource: 'purchase_entitlements',
         resourceId: id,
         status: 'success',
@@ -198,9 +191,6 @@ export async function processRenewalHandshake(projectId: string) {
 
     await entitlementRepo.update(entitlementDoc.id, {
       expiryDate: firestoreExpiry,
-      licenseExpiry: firestoreExpiry,
-      supportExpiry: firestoreExpiry,
-      updatesExpiry: firestoreExpiry,
       renewalDate: admin.firestore.Timestamp.fromDate(baseDate),
       paymentStatus: 'paid',
       updatedAt: timestamp
@@ -376,32 +366,11 @@ export async function processLicenseEntitlement(stripeSession: any) {
 
   const licenseType = (meta.licenseType || mapping.defaultLicenseType) as LicenseType;
   const now = new Date();
+  const duration = licenseType === 'monthly' ? 1 : 12;
   
-  let licenseExpiry = null;
-  let supportExpiry = null;
-  let updatesExpiry = null;
-
-  const supportMonths = mapping.supportDurationMonths || 12;
-  const updatesMonths = mapping.updatesDurationMonths || 12;
-
-  // --- LIFECYCLE EXPIRY ORCHESTRATION ---
-  if (licenseType === 'lifetime') {
-    licenseExpiry = null;
-    supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
-    updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
-  } else if (licenseType === 'one_time') {
-    licenseExpiry = null;
-    supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
-    updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
-  } else {
-    // monthly / yearly
-    const duration = licenseType === 'monthly' ? 1 : 12;
-    const expiry = addMonths(now, duration);
-    const firestoreExpiry = admin.firestore.Timestamp.fromDate(expiry);
-    licenseExpiry = firestoreExpiry;
-    supportExpiry = firestoreExpiry;
-    updatesExpiry = firestoreExpiry;
-  }
+  const expiryDate = (licenseType === 'lifetime' || licenseType === 'one_time') 
+    ? null 
+    : admin.firestore.Timestamp.fromDate(addMonths(now, duration));
 
   const payload: any = {
     orderId: meta.invoiceId || meta.bookingId || 'unknown',
@@ -422,10 +391,7 @@ export async function processLicenseEntitlement(stripeSession: any) {
     syncStatus: 'not_sent',
     createdBy: 'system-stripe-webhook',
     purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
-    licenseExpiry,
-    supportExpiry,
-    updatesExpiry,
-    expiryDate: licenseExpiry // legacy sync
+    expiryDate
   };
 
   await stabilizeAndSyncEntitlement(payload);
@@ -458,26 +424,11 @@ export async function processManualLicenseEntitlement(params: {
 
   const licenseType = mapping.defaultLicenseType;
   const now = new Date();
+  const duration = licenseType === 'monthly' ? 1 : 12;
   
-  let licenseExpiry = null;
-  let supportExpiry = null;
-  let updatesExpiry = null;
-
-  const supportMonths = mapping.supportDurationMonths || 12;
-  const updatesMonths = mapping.updatesDurationMonths || 12;
-
-  if (licenseType === 'lifetime' || licenseType === 'one_time') {
-    licenseExpiry = null;
-    supportExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, supportMonths));
-    updatesExpiry = admin.firestore.Timestamp.fromDate(addMonths(now, updatesMonths));
-  } else {
-    const duration = licenseType === 'monthly' ? 1 : 12;
-    const expiry = addMonths(now, duration);
-    const firestoreExpiry = admin.firestore.Timestamp.fromDate(expiry);
-    licenseExpiry = firestoreExpiry;
-    supportExpiry = firestoreExpiry;
-    updatesExpiry = firestoreExpiry;
-  }
+  const expiryDate = (licenseType === 'lifetime' || licenseType === 'one_time') 
+    ? null 
+    : admin.firestore.Timestamp.fromDate(addMonths(now, duration));
 
   const payload: any = {
     orderId: invoice.id,
@@ -498,10 +449,7 @@ export async function processManualLicenseEntitlement(params: {
     syncStatus: 'not_sent',
     createdBy: confirmedByUid,
     purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
-    licenseExpiry,
-    supportExpiry,
-    updatesExpiry,
-    expiryDate: licenseExpiry
+    expiryDate
   };
 
   return await stabilizeAndSyncEntitlement(payload);

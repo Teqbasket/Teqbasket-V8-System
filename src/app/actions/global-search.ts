@@ -27,10 +27,10 @@ export interface SearchResult {
 
 export async function executeGlobalSearch(uid: string, query: string): Promise<{ success: boolean; results: SearchResult[]; error?: string }> {
   try {
+    if (!adminDb) return { success: true, results: [] };
+
     const verifiedUid = await getVerifiedUid();
     if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthenticated or Identity Mismatch');
-
-    if (!adminDb) return { success: true, results: [] };
 
     const q = query.trim().toLowerCase();
     if (q.length < 2) return { success: true, results: [] };
