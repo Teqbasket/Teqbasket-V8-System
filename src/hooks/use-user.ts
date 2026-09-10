@@ -1,4 +1,3 @@
-
 'use client';
 /**
  * APN Identity Mesh Hook
@@ -14,6 +13,11 @@ export function useUser() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setLoading(false);
@@ -43,7 +47,7 @@ export function useUser() {
   const logout = async () => {
     setLoading(true);
     try {
-      await auth.signOut();
+      if (auth) await auth.signOut();
       await fetch('/api/auth/session', { method: 'DELETE' });
       // Clear the active flag
       document.cookie = '__apn_session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';

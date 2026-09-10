@@ -4,6 +4,7 @@
  * Synchronizes browser-side SDK with the Google Identity Mesh.
  * 
  * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1).
+ * RESILIENCE: Blocks initialization if API Key is invalid to prevent hard crashes.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -22,23 +23,37 @@ import { firebaseConfig } from './config';
  */
 const g = globalThis as any;
 
+const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' && firebaseConfig.apiKey !== 'undefined';
+
 // 1. Initialize Firebase App (Strict Singleton)
-if (!g._apn_app) {
-  g._apn_app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+if (!g._apn_app && isConfigValid) {
+  try {
+    g._apn_app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  } catch (e) {
+    console.warn('[FIREBASE CLIENT] App initialization deferred: Invalid Config');
+  }
 }
-export const app: FirebaseApp = g._apn_app;
+export const app: FirebaseApp | null = g._apn_app || null;
 
 // 2. Initialize Auth (Strict Singleton)
-if (!g._apn_auth) {
-  g._apn_auth = getAuth(app);
+if (!g._apn_auth && app) {
+  try {
+    g._apn_auth = getAuth(app);
+  } catch (e) {
+    console.warn('[FIREBASE CLIENT] Auth initialization failed');
+  }
 }
-export const auth: Auth = g._apn_auth;
+export const auth: Auth | null = g._apn_auth || null;
 
 // 3. Initialize Storage (Strict Singleton)
-if (!g._apn_storage) {
-  g._apn_storage = getStorage(app);
+if (!g._apn_storage && app) {
+  try {
+    g._apn_storage = getStorage(app);
+  } catch (e) {
+    console.warn('[FIREBASE CLIENT] Storage initialization failed');
+  }
 }
-export const storage: FirebaseStorage = g._apn_storage;
+export const storage: FirebaseStorage | null = g._apn_storage || null;
 
 /**
  * Resolves the canonical Firestore instance.
@@ -47,7 +62,8 @@ export const storage: FirebaseStorage = g._apn_storage;
  * We use memoryLocalCache() and forceLongPolling to bypass the ca9 assertion failure 
  * triggered by WebSocket and IndexedDB desynchronization in proxied environments.
  */
-function resolveDb(): Firestore {
+function resolveDb(): Firestore | null {
+  if (!app) return null;
   if (g._apn_db) return g._apn_db;
   
   let instance: Firestore;
@@ -71,4 +87,4 @@ function resolveDb(): Firestore {
   return instance;
 }
 
-export const db: Firestore = resolveDb();
+export const db: Firestore | null = resolveDb();
