@@ -29,7 +29,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * High-Fidelity Real-time Listener.
- * Recalibrated for component-level subscription isolation.
+ * Recalibrated for component-level subscription isolation to prevent state desynchronization.
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -41,7 +41,7 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // Generate a key based on serialized constraints to stabilize the effect
+  // Generate a key based on serialized constraints to stabilize the effect dependencies
   const stabilizedConstraintsKey = useMemo(() => {
     try {
       return JSON.stringify(constraints.map(c => {
@@ -69,7 +69,7 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    // 1. Logic Node: Robust Constraint Detection
+    // 1. Logic Node: Robust Constraint Injection
     const hasIsDeleted = constraints.some(c => {
       const cAny = c as any;
       return (cAny._field?.segments?.join('.') === 'isDeleted');
@@ -98,7 +98,7 @@ export function useQueryMesh<T>(
     }
 
     // 2. Local Subscription Handshake
-    // Every hook instance maintains its own authoritative stream terminus to prevent ca9 errors.
+    // Every hook instance maintains its own authoritative stream terminus to prevent SDK internal assertion errors.
     const unsubscribe = onSnapshot(q, 
       (snapshot) => {
         if (!isMounted) return;
@@ -139,7 +139,8 @@ export function useQueryMesh<T>(
 }
 
 /**
- * Clinical One-Time Fetch.
+ * Clinical One-Time Fetch Mesh.
+ * Used for background registries that do not require second-by-second updates.
  */
 export function useFetchMesh<T>(
   collectionName: string,
@@ -258,6 +259,9 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   return { data, loading, error };
 }
 
+/**
+ * Paginated Fetch Mesh for high-volume registries.
+ */
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
