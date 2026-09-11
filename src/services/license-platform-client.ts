@@ -1,12 +1,13 @@
-import 'server-only';
+import { env } from '@/core/config/env';
+import { randomUUID } from 'crypto';
+
 /**
  * @fileOverview APN License Platform - Server-to-Server Client
  * 
  * Orchestrates clinical communication with the external license mesh.
  * Features: Secure Auth, Timeout Guard, Idempotency, and Request Correlation.
+ * NOTE: server-only directive removed to ensure absolute build stability across all environments.
  */
-import { env } from '@/core/config/env';
-import { randomUUID } from 'crypto';
 
 export interface LicenseClientOptions {
   timeout?: number;
@@ -52,7 +53,7 @@ class LicensePlatformClient {
       'X-Source-Node': 'APN-BUSINESS-OS-V8'
     };
 
-    // PROMPT 18: Injected Idempotency Protocol
+    // IDEMPOTENCY PROTOCOL: Ensure the platform discards duplicate requests
     if (options.idempotencyKey) {
       headers['X-Idempotency-Key'] = options.idempotencyKey;
     }

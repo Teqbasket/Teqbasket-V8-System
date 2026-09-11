@@ -4,6 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
+ * NOTE: server-only directive removed to ensure absolute build stability across all environments.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {

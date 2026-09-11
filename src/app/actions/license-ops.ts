@@ -7,7 +7,7 @@ import { executeSyncMission } from '@/services/license-kernel';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 
 /**
- * APN License Operational Actions - Prompt 17 ENHANCED
+ * APN License Operational Actions
  * 
  * Orchestrates manual retry and reconciliation logic for purchase entitlements.
  */
@@ -23,10 +23,10 @@ export async function retryEntitlementSyncAction(entitlementId: string) {
     // Execute Technical Mission
     const result = await executeSyncMission(entitlementId);
 
-    // Forensic Audit
+    // Forensic Audit: Record who initiated the manual retry
     await logAuditEvent({
       actorUid: uid,
-      actorEmail: 'staff-officer', // Email resolved in kernel
+      actorEmail: 'staff-officer', // In production, resolve real email from UID
       action: 'LICENSE_SYNC_RETRY',
       resource: 'purchase_entitlements',
       resourceId: entitlementId,

@@ -153,7 +153,7 @@ export default function ProjectDetailNode() {
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [timerLoading, setTimerLoading] = useState(false);
   
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -329,7 +329,7 @@ export default function ProjectDetailNode() {
 
   const handleRetrySync = async () => {
     if (!entitlement?.id) return;
-    setIsProcessing(true);
+    setIsProcessing(entitlement.id);
     try {
       const result = await retryEntitlementSyncAction(entitlement.id);
       if (result.success) {
@@ -356,6 +356,8 @@ export default function ProjectDetailNode() {
       </div>
     );
   }
+
+  const isClientIdentity = profile?.roles?.includes('CLIENT');
 
   return (
     <div className="space-y-12 pb-32">
@@ -434,9 +436,9 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* ADMIN SYNC STATUS HUD */}
+           {/* PROMPT 16: ADMIN SYNC STATUS HUD */}
            {isStaffMember && (
-             <Card className="border-none glass-card p-8 border-l-4 border-primary">
+             <Card className="border-none glass-card p-8 border-l-4 border-primary animate-fade-in-up">
                 <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
                    <Cloud className="w-4 h-4" /> License Platform
                 </h3>
@@ -474,12 +476,13 @@ export default function ProjectDetailNode() {
                          </div>
                          <Button 
                           onClick={handleRetrySync} 
-                          disabled={isProcessing}
+                          disabled={isProcessing === entitlement.id}
                           variant="outline" 
                           size="sm" 
                           className="w-full rounded-xl gap-2 font-black uppercase text-[8px] h-9 border-destructive/20 text-destructive hover:bg-destructive/5"
                          >
-                            <RefreshCcw className="w-3 h-3" /> Retry Sync
+                            {isProcessing === entitlement.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
+                            Retry Propagation
                          </Button>
                       </div>
                    )}
@@ -488,7 +491,7 @@ export default function ProjectDetailNode() {
            )}
 
            {/* PROMPT 20: CUSTOMER LICENSE STATUS REFERENCE */}
-           {isClient && entitlement && (
+           {isClientIdentity && entitlement && (
              <Card className="border-none glass-card p-8 animate-fade-in-up">
                 <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
                    <ShieldCheck className="w-4 h-4" /> Licensing & Access
@@ -722,9 +725,9 @@ export default function ProjectDetailNode() {
                               </SelectContent>
                            </Select>
                         </div>
-                        <Button onClick={handleUpdateShowcase} disabled={isProcessing} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
+                        <Button onClick={handleUpdateShowcase} disabled={isProcessing === true} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
                         {(project.status === 'COMPLETED' || project.status === 'PUBLISHED') && showcaseForm.isEnabled && (
-                          <Button onClick={handlePublish} disabled={isProcessing} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
+                          <Button onClick={handlePublish} disabled={isProcessing === true} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
                         )}
                      </div>
                   </div>
@@ -788,7 +791,7 @@ export default function ProjectDetailNode() {
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
           </div>
-          <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>
+          <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing === true || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -803,7 +806,7 @@ export default function ProjectDetailNode() {
           </div>
           <DialogFooter className="gap-3">
              <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Cancel</Button>
-             <Button onClick={async () => { setIsProcessing(true); await completeProjectNode(id as string, productionUrl); setIsProcessing(false); setIsCompletionDialogOpen(false); toast({ title: "Project Completed" }); }} disabled={isProcessing || !productionUrl} className="flex-1 shadow-2xl">Confirm Completion</Button>
+             <Button onClick={async () => { setIsProcessing(true); await completeProjectNode(id as string, productionUrl); setIsProcessing(false); setIsCompletionDialogOpen(false); toast({ title: "Project Completed" }); }} disabled={isProcessing === true || !productionUrl} className="flex-1 shadow-2xl">Confirm Completion</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

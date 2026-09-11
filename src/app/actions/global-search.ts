@@ -23,7 +23,7 @@ export interface SearchResult {
   status?: string;
 }
 
-export async function executeGlobalSearch(uid: string, query: string): Promise<{ success: boolean; results: SearchResult[]; error?: string }> {
+export async function executeGlobalSearch(uid: string, queryText: string): Promise<{ success: boolean; results: SearchResult[]; error?: string }> {
   try {
     if (!adminDb) {
       console.warn('[SEARCH KERNEL] Database offline. Returning empty results.');
@@ -33,11 +33,11 @@ export async function executeGlobalSearch(uid: string, query: string): Promise<{
     const verifiedUid = await getVerifiedUid();
     if (!verifiedUid || verifiedUid !== uid) throw new Error('Unauthenticated or Identity Mismatch');
 
-    const q = query.trim().toLowerCase();
+    const q = queryText.trim().toLowerCase();
     if (q.length < 2) return { success: true, results: [] };
 
     const results: SearchResult[] = [];
-    const upperQuery = query.toUpperCase();
+    const upperQuery = queryText.toUpperCase();
 
     // 1. Resolve Identity Profile for Isolation Mesh
     const userDoc = await adminDb.collection('users').doc(verifiedUid).get();

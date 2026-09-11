@@ -1,7 +1,7 @@
 /**
  * APN Business OS - Secure Environment Kernel
  * Validates and orchestrates configuration across the ecosystem.
- * CLINICAL DEFAULTS MESH Active.
+ * CLINICAL DEFAULTS MESH Active to ensure stability in restricted workstations.
  */
 import { z } from 'zod';
 
@@ -64,8 +64,8 @@ const processEnv = {
 
 const clientResult = clientEnvSchema.safeParse(processEnv);
 if (!clientResult.success) {
-  // Graceful degradation for development environments
-  console.warn('⚠️ APN Environment Mesh: Client variables incomplete during initialization.');
+  // Graceful degradation for restricted development environments
+  console.warn('⚠️ APN Environment Mesh: Client variables incomplete during initialization. Using clinical defaults.');
 }
 
 let serverResult = { success: true, data: {} };
