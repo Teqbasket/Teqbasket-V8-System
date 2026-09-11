@@ -68,12 +68,12 @@ function resolveDb(): Firestore | null {
   
   let instance: Firestore;
   try {
-    // Attempt absolute clean initialization
+    // Attempt absolute clean initialization with mandatory proxy fixes
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       // Force memory-only cache to prevent IndexedDB locking in containers
       localCache: memoryLocalCache(),
-      // Force stable heartbeat protocol over proxies
+      // Force stable heartbeat protocol over proxies (Fixes ca9 assertion)
       forceLongPolling: true,
     });
     console.log('✅ APN Data Mesh: Initialized (Long-Polling & Memory-Cache)');

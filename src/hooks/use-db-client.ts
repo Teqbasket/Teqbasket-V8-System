@@ -27,11 +27,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * Enforces zero-trust soft-delete compliance across all telemetry nodes.
  */
 
-// Global registry of active listeners to prevent ca9 internal assertion failures
-const activeListeners = new Map<string, () => void>();
-
 /**
  * High-Fidelity Real-time Listener.
+ * Recalibrated to use local subscriptions to prevent cross-component state desync (ca9 fix).
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -63,7 +61,6 @@ export function useQueryMesh<T>(
     }
     
     let isMounted = true;
-    const listenerKey = `${collectionName}_${stabilizedConstraintsKey}_${dataLimit}`;
 
     // 1. Logic Node: Robust Constraint Detection
     const queryConstraints = [...constraints];
@@ -101,11 +98,8 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 2. Handshake Stabilization: Check for existing listener
-    if (activeListeners.has(listenerKey)) {
-      return;
-    }
-
+    // 2. Local Subscription Handshake
+    // We maintain a unique listener per component instance to ensure strict lifecycle alignment
     try {
       setLoading(true);
       const unsubscribe = onSnapshot(currentQuery, 
@@ -139,15 +133,9 @@ export function useQueryMesh<T>(
         }
       );
 
-      activeListeners.set(listenerKey, unsubscribe);
-
       return () => {
         isMounted = false;
-        const cleanup = activeListeners.get(listenerKey);
-        if (cleanup) {
-          cleanup();
-          activeListeners.delete(listenerKey);
-        }
+        unsubscribe();
       };
     } catch (err) {
       if (isMounted) {
