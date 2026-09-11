@@ -144,7 +144,7 @@ export default function ProjectDetailNode() {
   const { user } = useUser();
   const { toast } = useToast();
   const { triggerSound } = useAudio();
-  const { profile, hasPermission } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -223,12 +223,24 @@ export default function ProjectDetailNode() {
     }
   }, [project]);
 
-  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id)]);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
-
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
+
+  const incomeConstraints = useMemo(() => {
+    const base = [where('projectId', '==', id)];
+    if (!isStaffMember && user) base.push(where('clientId', '==', user.uid));
+    return base;
+  }, [id, isStaffMember, user?.uid]);
+
+  const invoiceConstraints = useMemo(() => {
+    const base = [where('projectId', '==', id)];
+    if (!isStaffMember && user) base.push(where('clientId', '==', user.uid));
+    return base;
+  }, [id, isStaffMember, user?.uid]);
+
+  const { data: projectIncome } = useQueryMesh<any>('income', incomeConstraints);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)]);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
 
   useEffect(() => {
     if (project) {
@@ -357,8 +369,6 @@ export default function ProjectDetailNode() {
     );
   }
 
-  const isClientIdentity = profile?.roles?.includes('CLIENT');
-
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
@@ -436,7 +446,6 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* PROMPT 16: ADMIN SYNC STATUS HUD */}
            {isStaffMember && (
              <Card className="border-none glass-card p-8 border-l-4 border-primary animate-fade-in-up">
                 <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
@@ -490,8 +499,7 @@ export default function ProjectDetailNode() {
              </Card>
            )}
 
-           {/* PROMPT 20: CUSTOMER LICENSE STATUS REFERENCE */}
-           {isClientIdentity && entitlement && (
+           {profile?.roles?.includes('CLIENT') && entitlement && (
              <Card className="border-none glass-card p-8 animate-fade-in-up">
                 <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
                    <ShieldCheck className="w-4 h-4" /> Licensing & Access

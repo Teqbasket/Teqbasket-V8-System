@@ -54,6 +54,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { updateProjectOnboardingChecklist } from '@/app/actions/project-management';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
 
 const SETUP_STEPS = [
   { id: 'business_info', label: 'Business Profile', icon: Building2 },
@@ -103,17 +104,30 @@ export default function OnboardingHub() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isProcessingNode, setIsProcessingNode] = useState<string | null>(null);
   
+  const { user } = useUser();
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const onboardingConstraints = useMemo(() => [
-    where('status', 'in', ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS']),
-    where('isDeleted', '==', false)
-  ], []);
+  const isClient = profile?.roles?.includes('CLIENT');
+
+  const onboardingConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    
+    const constraints = [
+      where('status', 'in', ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS']),
+      where('isDeleted', '==', false)
+    ];
+
+    if (isClient) {
+      constraints.push(where('clientId', '==', user.uid));
+    }
+
+    return constraints;
+  }, [isClient, user?.uid, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded);
-  const { data: bookings } = useQueryMesh<any>('bookings', [], 100, permissionsLoaded);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
+  const { data: bookings } = useQueryMesh<any>('bookings', [], 100, permissionsLoaded && !isClient);
 
   const stats = useMemo(() => {
     return {
@@ -165,7 +179,7 @@ export default function OnboardingHub() {
     }
   };
 
-  if (!permissionsLoaded || loadingProjects || loadingClients) {
+  if (!permissionsLoaded || loadingProjects || (loadingClients && !isClient)) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <div className="relative">
@@ -260,7 +274,7 @@ export default function OnboardingHub() {
                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Loading...'}</span>
+                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || project.clientName || 'Partner'}</span>
                            <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
                         </div>
                       </div>
@@ -315,8 +329,8 @@ export default function OnboardingHub() {
                     </div>
                     <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedProject.title}</DialogTitle>
                     <div className="flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                       <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> {selectedProject.client?.company}</span>
-                       <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedProject.client?.email}</span>
+                       <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> {selectedProject.client?.company || selectedProject.clientName || 'Partner'}</span>
+                       <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedProject.client?.email || 'Registry Node'}</span>
                     </div>
                  </div>
                  <Button variant="ghost" size="icon" onClick={() => setIsDetailOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>

@@ -79,7 +79,8 @@ service cloud.firestore {
     // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid && resource.data.status != 'PLANNING');
+      // Allow read if user is staff OR user is the client for this project
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
     }
 
