@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,6 +18,7 @@ service cloud.firestore {
     }
 
     function isStaff() {
+      // Identity check: Ensure role exists and is NOT client
       return isSignedIn() && getUserData().roles.hasAny([
         'OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
         'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
@@ -58,7 +60,7 @@ service cloud.firestore {
     }
 
     match /staff_members/{userId} {
-      allow read: if true; // Allowed for public discovery of team/founders
+      allow read: if true; // Allowed for public discovery
       allow write: if isAdmin() || isOwner(userId);
     }
 
@@ -82,7 +84,6 @@ service cloud.firestore {
     // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
-      // Allow read if user is staff OR user is the client for this project
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
     }
@@ -132,7 +133,7 @@ service cloud.firestore {
 
     match /bookings/{id=**} {
       allow read: if isStaff();
-      allow create: if false; 
+      allow create: if true; // Public intake
       allow update: if isStaff();
     }
 
@@ -147,12 +148,6 @@ service cloud.firestore {
         allow write: if canManageCMS();
       }
     }
-    
-    // Explicit protection for security policies
-    match /managed_content/security-configuration {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
 
     match /media/{id=**} {
       allow read: if hasAccessToMedia(resource.data);
@@ -164,21 +159,6 @@ service cloud.firestore {
       allow read: if hasAccessToMedia(resource.data);
       allow create: if isStaff();
       allow update, delete: if isExecutive() || resource.data.ownerId == request.auth.uid;
-    }
-
-    match /services/{id=**} {
-      allow read: if true; 
-      allow write: if canManageCMS();
-    }
-
-    match /packages/{id=**} {
-      allow read: if true; 
-      allow write: if canManageCMS();
-    }
-
-    match /reviews/{id=**} {
-      allow read: if true; 
-      allow write: if false; 
     }
 
     // --- DEVOPS & INFRASTRUCTURE MESH ---
@@ -193,47 +173,6 @@ service cloud.firestore {
     match /agreements/{id=**} {
       allow read: if isStaff() || isOwner(resource.data.clientId);
       allow write: if isStaff();
-    }
-
-    match /agreementTemplates/{id=**} {
-      allow read: if isSignedIn();
-      allow write: if isStaff();
-    }
-
-    match /notificationTemplates/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /documents/{id=**} {
-      allow read: if isStaff() || isOwner(resource.data.clientId);
-      allow write: if isStaff();
-    }
-
-    match /newsletterTemplates/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /newsletter_contacts/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /newsletter_campaigns/{id=**} {
-      allow read, write: if isStaff();
-      match /dispatches/{dispatchId} {
-        allow read, write: if isStaff();
-      }
-    }
-
-    match /newsletter_automations/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /newsletter_automation_ledger/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /newsletter_suppressions/{id=**} {
-      allow read, write: if isStaff();
     }
 
     match /chatRooms/{roomId} {
@@ -253,13 +192,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /sessions/{id=**} {
-      allow read: if isStaff() || isOwner(resource.data.uid);
-      allow write: if isStaff();
-    }
-    
-    match /rate_limits/{id=**} {
-      allow read, write: if true; // Internal logic handles IP-based limits
+    match /reminders/{reminderId} {
+      // Allow creation for any signed-in user (usually staff or bot)
+      allow create: if isSignedIn();
+      // Allow read/update if the user is a participant or a staff member
+      allow read, update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      // Only the creator or admin can purge
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /automationRules/{id=**} {
@@ -270,32 +209,14 @@ service cloud.firestore {
       allow read: if isStaff();
       allow write: if false;
     }
-    
-    match /exchange_rates/{id=**} {
-      allow read: if isSignedIn();
-      allow write: if false; // System internal only
-    }
 
-    match /securityEvents/{id=**} {
-      allow read: if isStaff();
-      allow write: if false;
-    }
-
-    match /mail_accounts/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /reminders/{reminderId} {
-      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
-    }
-
-    // --- LICENSE MESH ---
-    
     match /purchase_entitlements/{id} {
-      // Clients can only read their own entitlement nodes
       allow read: if isStaff() || isOwner(resource.data.customerId);
-      // Only staff can stabilize or modify entitlement nodes
       allow write: if isStaff();
+    }
+    
+    match /rate_limits/{id=**} {
+      allow read, write: if true;
     }
   }
 }
