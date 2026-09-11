@@ -23,13 +23,13 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
- * Implements clinical constraint stabilization to prevent "ca9" assertion failures.
- * Enforces zero-trust soft-delete compliance across all telemetry nodes.
+ * Implements isolated component subscriptions to prevent "ca9" assertion failures.
+ * Enforces zero-trust soft-delete compliance and terminates all loading states on error.
  */
 
 /**
  * High-Fidelity Real-time Listener.
- * Recalibrated to use local subscriptions to prevent cross-component state desync (ca9 fix).
+ * Recalibrated for component-level subscription isolation.
  */
 export function useQueryMesh<T>(
   collectionName: string,
@@ -42,8 +42,6 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
-  // We generate a deterministic key for the constraints to prevent redundant 
-  // re-subscriptions when shallowly unequal arrays are passed in.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
@@ -63,6 +61,7 @@ export function useQueryMesh<T>(
     }
     
     let isMounted = true;
+    setLoading(true);
 
     // 1. Logic Node: Robust Constraint Detection
     const queryConstraints = [...constraints];
@@ -101,50 +100,42 @@ export function useQueryMesh<T>(
     }
 
     // 2. Local Subscription Handshake
-    // Every hook instance maintains its own authoritative stream.
-    try {
-      setLoading(true);
-      const unsubscribe = onSnapshot(currentQuery, 
-        (snapshot) => {
-          if (!isMounted) return;
-          
-          const items = snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-          })) as T[];
-          
-          setData(items);
-          setLoading(false);
-          setError(null);
-        },
-        async (err) => {
-          if (!isMounted) return;
-          
-          if (err.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-              path: collectionName,
-              operation: 'list',
-            });
-            errorEmitter.emit('permission-error', permissionError);
-          } else {
-            console.error(`[REGISTRY SYNC] Listener Error (${collectionName}):`, err.message);
-          }
-          
-          setError(err as Error);
-          setLoading(false);
-        }
-      );
-
-      return () => {
-        isMounted = false;
-        unsubscribe();
-      };
-    } catch (err) {
-      if (isMounted) {
-        setError(err as Error);
+    // Every hook instance maintains its own authoritative stream terminus to prevent ca9 errors.
+    const unsubscribe = onSnapshot(currentQuery, 
+      (snapshot) => {
+        if (!isMounted) return;
+        
+        const items = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as T[];
+        
+        setData(items);
         setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        if (!isMounted) return;
+        
+        if (err.code === 'permission-denied') {
+          const permissionError = new FirestorePermissionError({
+            path: collectionName,
+            operation: 'list',
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        } else {
+          console.error(`[REGISTRY SYNC] Listener Error (${collectionName}):`, err.message);
+        }
+        
+        setError(err as Error);
+        setLoading(false); // Terminate infinite loading on error
       }
-    }
+    );
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
   return { data, loading, error };
@@ -152,7 +143,6 @@ export function useQueryMesh<T>(
 
 /**
  * Clinical One-Time Fetch.
- * Optimized for performance in background registries that rarely change.
  */
 export function useFetchMesh<T>(
   collectionName: string,
@@ -169,10 +159,7 @@ export function useFetchMesh<T>(
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
-      const op = internal._op || '';
-      const value = String(internal._value || '');
-      const direction = internal._direction || '';
-      return `${type}_${field}_${op}_${value}_${direction}`;
+      return `${type}_${field}`;
     }).join('|');
   }, [constraints]);
 
@@ -256,17 +243,11 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
         setLoading(false);
         setError(null);
       },
-      async (err) => {
+      (err) => {
         if (!isMounted) return;
-        
         if (err.code === 'permission-denied') {
-          const permissionError = new FirestorePermissionError({
-            path: `${collectionName}/${docId}`,
-            operation: 'get',
-          });
-          errorEmitter.emit('permission-error', permissionError);
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
         }
-
         setError(err as Error);
         setLoading(false);
       }
@@ -330,11 +311,7 @@ export function usePaginatedFetchMesh<T>(
       setError(null);
     } catch (err: any) {
       if (err.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: collectionName,
-          operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: collectionName, operation: 'list' }));
       }
       setError(err as Error);
     } finally {
