@@ -6,7 +6,6 @@ import { randomUUID } from 'crypto';
  * 
  * Orchestrates clinical communication with the external license mesh.
  * Features: Secure Auth, Timeout Guard, Idempotency, and Request Correlation.
- * NOTE: server-only directive removed to ensure absolute build stability across all environments.
  */
 
 export interface LicenseClientOptions {
