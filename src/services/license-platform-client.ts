@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
  * Features: Secure Auth, Timeout Guard, Idempotency, and Request Correlation.
  * 
  * SECURITY: All handshakes are server-side. Secrets and Auth headers are masked in logs.
+ * AUTH CONTRACT: Authorization: Bearer [KeyID]:[Secret]
  */
 
 export interface LicenseClientOptions {
@@ -46,7 +47,7 @@ class LicensePlatformClient {
     if (!this.baseUrl || !this.apiKey || !this.keyId) {
       const missing = [];
       if (!this.baseUrl) missing.push('URL');
-      if (!this.apiKey) missing.push('API_KEY (Secret)');
+      if (!this.apiKey) missing.push('API_SECRET (Secret)');
       if (!this.keyId) missing.push('KEY_ID');
       
       console.error(`[LICENSE CLIENT] Configuration Anomaly: Missing restricted nodes [${missing.join(', ')}]. Request ID: ${requestId}`);
@@ -57,12 +58,9 @@ class LicensePlatformClient {
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     // 2. Authentication Mesh
-    // Enforces the dual-credential handshake.
-    // Header 'X-APN-Key-ID' is derived from the established x-apn-* convention 
-    // found in the webhook receiver.
+    // Enforces the unified composite Bearer token handshake.
     const headers: Record<string, string> = {
-      'Authorization': `Bearer ${this.apiKey}`,
-      'X-APN-Key-ID': this.keyId,
+      'Authorization': `Bearer ${this.keyId}:${this.apiKey}`,
       'Content-Type': 'application/json',
       'X-Request-ID': requestId,
       'X-Source-Node': 'APN-BUSINESS-OS-V8'
