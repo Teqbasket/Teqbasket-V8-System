@@ -82,6 +82,10 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/core/firebase/client';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -92,10 +96,6 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/core/firebase/client';
 import type { InvoiceStatus } from '@/types/domain';
 import { 
   Table, 
@@ -496,7 +496,7 @@ function FinanceOverview({
           </div>
         </div>
 
-        <TabsContent value="income" className="animate-fade-in-up">
+        <TabsContent value="income" className="animate-fade-in-up space-y-12">
            <Card className="border-none glass-card overflow-hidden">
              <Table>
                <TableHeader>
@@ -545,7 +545,7 @@ function FinanceOverview({
            </Card>
         </TabsContent>
 
-        <TabsContent value="expenses" className="animate-fade-in-up">
+        <TabsContent value="expenses" className="animate-fade-in-up space-y-12">
            <Card className="border-none glass-card overflow-hidden">
              <Table>
                <TableHeader>
@@ -601,7 +601,7 @@ function FinanceOverview({
            </Card>
         </TabsContent>
 
-        <TabsContent value="invoices" className="animate-fade-in-up">
+        <TabsContent value="invoices" className="animate-fade-in-up space-y-12">
            {filteredInvoices.length === 0 ? (
              <EmptyState icon={Receipt} title="No Invoices Found" description="Try adjusting your search or status filters." />
            ) : (
@@ -743,7 +743,7 @@ function FinanceOverview({
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project</SelectItem>
-                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         {availableProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -1122,7 +1122,109 @@ function FinanceOverview({
   );
 }
 
-// --- CLIENT BILLING PORTAL ---
+function FinanceHub() {
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { user, loading: userLoading } = useUser();
+  const { toast } = useToast();
+  const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // Wide read queries guarded by staff membership to prevent security denials
+  const incomeConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const expenseConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user || !isStaffMember) return [where('isDeleted', '==', true)];
+    return [];
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
+
+  const invoiceConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const projectConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income', incomeConstraints);
+  const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
+  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
+  const { data: projects, loading: loadingProjects, error: errorProjects } = useQueryMesh<any>('projects', projectConstraints);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded && isStaffMember);
+  const { data: bookings } = useQueryMesh<any>('bookings', [], 50, permissionsLoaded && isStaffMember);
+  
+  const { data: services } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'SERVICE'),
+    where('status', '==', 'published')
+  ]);
+  const { data: packages } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'PACKAGES'),
+    where('status', '==', 'published')
+  ]);
+
+  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  
+  const FINANCE_CATEGORIES = useMemo(() => {
+    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
+    return FALLBACK_EXPENSE_CATEGORIES;
+  }, [catNodes]);
+
+  const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
+  const hasError = errorIncome || errorExpenses || errorInvoices;
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 gap-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
+        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
+          <TriangleAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-3">
+          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
+          <p className="text-muted-foreground font-medium">We were unable to load the latest financial data. This might be a connection issue.</p>
+        </div>
+        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
+          <RefreshCcw className="w-4 h-4" /> Retry Connection
+        </Button>
+      </div>
+    );
+  }
+
+  if (isClient) {
+    return (
+      <ClientBillingPortal 
+        invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} 
+        income={income}
+        projects={projects}
+      />
+    );
+  }
+
+  return (
+    <FinanceOverview 
+      income={income} expenses={expenses} invoices={invoices} 
+      projects={projects} clients={clients} services={services} packages={packages} bookings={bookings}
+      user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
+    />
+  );
+}
+
+// --- CLIENT BILLING PORTAL (LOCAL SUB-COMPONENT) ---
 function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], income: any[], projects: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1364,88 +1466,4 @@ function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], 
   );
 }
 
-export default function FinanceHub() {
-  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
-  const { user, loading: userLoading } = useUser();
-  const { toast } = useToast();
-  const isClient = profile?.roles?.includes('CLIENT');
-
-  // Unified Data Synchronization Mesh
-  const incomeConstraints = useMemo(() => {
-    if (isClient) return [where('clientId', '==', profile?.uid)];
-    return [];
-  }, [isClient, profile?.uid]);
-
-  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses');
-  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices');
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients');
-  const { data: bookings } = useQueryMesh<any>('bookings');
-  
-  // Consolidating service and package discovery from managed_content registry
-  const { data: services } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'SERVICE'),
-    where('status', '==', 'published')
-  ]);
-  const { data: packages } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'PACKAGES'),
-    where('status', '==', 'published')
-  ]);
-
-  // Dynamic Finance Categories Handshake
-  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
-  
-  const FINANCE_CATEGORIES = useMemo(() => {
-    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
-    return FALLBACK_EXPENSE_CATEGORIES;
-  }, [catNodes]);
-
-  const isLoading = userLoading || !permissionsLoaded || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingClients || loadingCats;
-  const hasError = errorIncome || errorExpenses || errorInvoices;
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 gap-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
-      </div>
-    );
-  }
-
-  if (hasError) {
-    return (
-      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
-        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
-          <TriangleAlert className="w-10 h-10 text-destructive" />
-        </div>
-        <div className="space-y-3">
-          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
-          <p className="text-muted-foreground font-medium">We were unable to load the latest financial data. This might be a connection issue.</p>
-        </div>
-        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
-          <RefreshCcw className="w-4 h-4" /> Retry Connection
-        </Button>
-      </div>
-    );
-  }
-
-  if (isClient) {
-    return (
-      <ClientBillingPortal 
-        invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} 
-        income={income}
-        projects={projects}
-      />
-    );
-  }
-
-  return (
-    <FinanceOverview 
-      income={income} expenses={expenses} invoices={invoices} 
-      projects={projects} clients={clients} services={services} packages={packages} bookings={bookings}
-      user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
-    />
-  );
-}
-
+export default FinanceHub;

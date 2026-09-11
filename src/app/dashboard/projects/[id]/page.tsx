@@ -194,11 +194,15 @@ export default function ProjectDetailNode() {
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
-  const { data: staffMembers } = useQueryMesh<any>('staff_members', [], 100);
-  const { data: allProjects } = useQueryMesh<any>('projects', [], 100);
-  const { data: allClients } = useQueryMesh<any>('clients', [], 100);
   
-  // --- LICENSE SYNC MESH ---
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
+
+  // Guarded queries to prevent security denials for non-staff
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded && isStaffMember);
+  const { data: allProjects } = useQueryMesh<any>('projects', [], 100, permissionsLoaded && isStaffMember);
+  const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  
   const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
   const entitlement = entitlements?.[0];
 
@@ -222,9 +226,6 @@ export default function ProjectDetailNode() {
       });
     }
   }, [project]);
-
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
   const incomeConstraints = useMemo(() => {
     const base = [where('projectId', '==', id)];
@@ -567,11 +568,13 @@ export default function ProjectDetailNode() {
                         ) : (
                           <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
                         )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                           <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                             Replace Visual
-                           </Button>
-                        </div>
+                        {isStaffMember && (
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                               Replace Visual
+                             </Button>
+                          </div>
+                        )}
                      </div>
                      <input type="file" ref={imageInputRef} className="hidden" accept="image/*" />
                   </Card>

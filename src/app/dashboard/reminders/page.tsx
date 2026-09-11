@@ -127,6 +127,7 @@ export default function ReminderControlCenter() {
   const { toast } = useToast();
 
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isClient = profile?.roles?.includes('CLIENT');
 
   const reminderConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
@@ -141,9 +142,17 @@ export default function ReminderControlCenter() {
     !!user && permissionsLoaded
   );
   
+  // Guarded queries for form selection to prevent wide-read denials
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
-  const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)]);
-  const { data: projects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)]);
+  
+  const clientConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)]; // Restricted list for clients
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const { data: clients } = useQueryMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
+  const { data: projects } = useQueryMesh<any>('projects', clientConstraints, 50, permissionsLoaded);
 
   const [form, setForm] = useState<Partial<Reminder>>({
     title: '',
@@ -517,39 +526,41 @@ export default function ReminderControlCenter() {
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project</SelectItem>
-                         {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
              </div>
 
-             <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                   <Users className="w-3.5 h-3.5" /> Who else is involved?
-                </Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                   {staff.map((member: any) => (
-                     <div 
-                      key={member.uid} 
-                      onClick={() => {
-                        const current = form.participants || [];
-                        const updated = current.includes(member.uid) ? current.filter(id => id !== member.uid) : [...current, member.uid];
-                        setForm({...form, participants: updated});
-                      }}
-                      className={cn(
-                        "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
-                        form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
-                      )}
-                     >
-                        <Avatar className="h-8 w-8 border border-primary/10">
-                           <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
-                        {form.participants?.includes(member.uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
-                     </div>
-                   ))}
-                </div>
-             </div>
+             {isStaffMember && staff.length > 0 && (
+               <div className="space-y-4">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                     <Users className="w-3.5 h-3.5" /> Who else is involved?
+                  </Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                     {staff.map((member: any) => (
+                       <div 
+                        key={member.uid} 
+                        onClick={() => {
+                          const current = form.participants || [];
+                          const updated = current.includes(member.uid) ? current.filter(id => id !== member.uid) : [...current, member.uid];
+                          setForm({...form, participants: updated});
+                        }}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
+                          form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
+                        )}
+                       >
+                          <Avatar className="h-8 w-8 border border-primary/10">
+                             <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
+                          {form.participants?.includes(member.uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
+                       </div>
+                     ))}
+                  </div>
+               </div>
+             )}
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-border/20 pt-8">
                 <div className="space-y-4">
