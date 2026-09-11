@@ -59,6 +59,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useToast } from '@/hooks/use-toast';
 import { 
   stabilizeReminderNode, 
@@ -123,7 +124,7 @@ export default function ReminderControlCenter() {
   const [isSyncing, setIsSyncing] = useState(false);
   
   const { user } = useUser();
-  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
