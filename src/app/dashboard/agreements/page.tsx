@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -52,6 +51,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useToast } from '@/hooks/use-toast';
 import { createAgreementNode, sendAgreementToClient } from '@/app/actions/agreement-management';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -301,7 +301,7 @@ export default function AgreementRegistry() {
                      <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</label>
                      <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                         <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Client" /></SelectTrigger>
-                        <SelectContent className="rounded-2xl">
+                        <SelectContent className="rounded-xl">
                            {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                         </SelectContent>
                      </Select>
@@ -310,7 +310,7 @@ export default function AgreementRegistry() {
                      <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</label>
                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
                         <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
-                        <SelectContent className="rounded-2xl">
+                        <SelectContent className="rounded-xl">
                            <SelectItem value="DIRECT">No Project Link</SelectItem>
                            {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                         </SelectContent>
