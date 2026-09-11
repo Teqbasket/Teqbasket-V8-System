@@ -169,7 +169,7 @@ export default function AgreementRegistry() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Agreements
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             {isClient ? 'Review and sign your project agreements.' : 'Manage client contracts and legal agreements.'}
           </p>
         </div>

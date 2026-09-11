@@ -66,28 +66,67 @@ import { stabilizeNotificationTemplate, testTemplatePropagation } from '@/app/ac
 import { getSampleTemplateContext, parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { EmptyState } from '@/components/shared/empty-state';
 import { format } from 'date-fns';
 
-const EVENT_CHANNELS = [
-  'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
-  'PROJECT_INITIALIZED', 'PROJECT_STABILIZED', 'BOOKING_SUBMITTED', 
-  'PAYMENT_VERIFIED', 'PAYMENT_RECEIVED', 'AGREEMENT_SENT', 
-  'AGREEMENT_SIGN', 'DEADLINE_ALERT', 'TASK_ASSIGNMENT', 
-  'TASK_REVIEW_DECISION', 'SECURITY_ALERT'
+const MERGE_VARIABLES = [
+  { key: 'name', label: 'Recipient Name' },
+  { key: 'client_name', label: 'Entity Hub' },
+  { key: 'project_name', label: 'Production Title' },
+  { key: 'unsubscribe_url', label: 'Compliance Link' },
 ];
 
-const VARIABLE_MANIFEST = [
-  { key: 'name', label: 'Recipient Name' },
-  { key: 'client_name', label: 'Partner Name' },
-  { key: 'project_name', label: 'Project Name' },
-  { key: 'project_id', label: 'Project ID' },
-  { key: 'task_name', label: 'Task Name' },
-  { key: 'invoice_id', label: 'Invoice ID' },
-  { key: 'amount', label: 'Cost' },
-  { key: 'due_date', label: 'Date' },
-  { key: 'secure_link', label: 'Secure Link' },
+const CATEGORIES = [
+  { id: 'MARKETING', label: 'Marketing Dispatch' },
+  { id: 'OPERATIONAL', label: 'Operational Sync' },
+  { id: 'NEWSLETTER', label: 'Periodic Intelligence' },
+  { id: 'SECURITY', label: 'Security Handshake' }
 ];
+
+const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: #f8fafc; }
+    .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 24px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+    .header { background-color: #082A52; padding: 40px; text-align: center; }
+    .header h1 { color: #ffffff; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase; }
+    .content { padding: 40px; }
+    .content h2 { color: #082A52; font-size: 22px; margin-top: 0; }
+    .content p { color: #475569; font-size: 16px; line-height: 1.6; }
+    .btn-container { margin: 40px 0; text-align: center; }
+    .btn { background-color: #0dafbe; color: #ffffff; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; }
+    .footer { padding: 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; }
+    .footer p { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
+    @media only screen and (max-width: 600px) {
+      .container { margin: 0; border-radius: 0; width: 100% !important; }
+      .content { padding: 30px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>APN Business OS</h1>
+    </div>
+    <div class="content">
+      <p style="color: #0dafbe; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Technical Dispatch</p>
+      <h2>Greetings {{name}},</h2>
+      <p>This is a high-fidelity communication node from the APN Business OS mesh. We are currently synchronizing project intelligence for {{project_name}}.</p>
+      
+      <div class="btn-container">
+        <a href="https://www.apnwebworks.ca/dashboard" class="btn">Initialize Hub Access</a>
+      </div>
+
+      <p>Our orchestrators are standing by for your next technical discovery cycle.</p>
+    </div>
+    <div class="footer">
+      <p>© 2025 APN WebWorks Global • <a href="{{unsubscribe_url}}" style="color: #082A52; text-decoration: underline;">Unsubscribe</a></p>
+    </div>
+  </div>
+</body>
+</html>`;
 
 export default function TemplateManager() {
   const { user } = useUser();
@@ -97,6 +136,7 @@ export default function TemplateManager() {
   const [selectedEvent, setSelectedEvent] = useState<string>(EVENT_CHANNELS[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
   const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
   const { data: dbTemplates, loading } = useQueryMesh<any>('notificationTemplates', [], 100, canManage);
@@ -104,6 +144,7 @@ export default function TemplateManager() {
   const [form, setForm] = useState({
     titleTemplate: '',
     messageTemplate: '',
+    htmlContent: '',
     category: 'OPERATIONAL' as any,
     isActive: true
   });
@@ -115,6 +156,7 @@ export default function TemplateManager() {
       setForm({
         titleTemplate: activeTemplate.titleTemplate || '',
         messageTemplate: activeTemplate.messageTemplate || '',
+        htmlContent: activeTemplate.htmlContent || DEFAULT_HTML_BLUEPRINT,
         category: activeTemplate.category || 'OPERATIONAL',
         isActive: activeTemplate.isActive ?? true
       });
@@ -122,6 +164,7 @@ export default function TemplateManager() {
       setForm({
         titleTemplate: 'Update: {{project_name}}',
         messageTemplate: 'Hello {{name}},\n\nThis is an automated update about project {{project_id}}.',
+        htmlContent: DEFAULT_HTML_BLUEPRINT,
         category: 'OPERATIONAL',
         isActive: false
       });
@@ -131,6 +174,7 @@ export default function TemplateManager() {
   const previewContext = useMemo(() => getSampleTemplateContext(), []);
   const previewTitle = useMemo(() => parseTemplate(form.titleTemplate, previewContext), [form.titleTemplate, previewContext]);
   const previewMessage = useMemo(() => parseTemplate(form.messageTemplate, previewContext), [form.messageTemplate, previewContext]);
+  const renderedHtml = useMemo(() => parseTemplate(form.htmlContent, { ...previewContext, unsubscribe_url: '#' }), [form.htmlContent, previewContext]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -228,7 +272,7 @@ export default function TemplateManager() {
 
         <div className="lg:col-span-3 space-y-8 animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
-             <CardHeader className="p-10 border-b border-border/30 flex flex-row items-center justify-between">
+             <CardHeader className="p-10 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
                 <div className="space-y-1">
                    <div className="flex items-center gap-3">
                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[8px]">{selectedEvent}</Badge>
@@ -307,32 +351,39 @@ export default function TemplateManager() {
                    </div>
 
                    <div className="space-y-8">
-                      <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                        <Eye className="w-4 h-4" /> Live Preview
-                      </h4>
+                      <div className="flex items-center justify-between">
+                         <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                           <Eye className="w-4 h-4" /> Live Projection
+                         </h4>
+                         <div className="flex bg-background/80 p-1 rounded-xl border border-border/50">
+                           <button 
+                             onClick={() => setPreviewDevice('desktop')}
+                             className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}
+                           >
+                             <Monitor className="w-3.5 h-3.5" />
+                           </button>
+                           <button 
+                             onClick={() => setPreviewDevice('mobile')}
+                             className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}
+                           >
+                             <Smartphone className="w-3.5 h-3.5" />
+                           </button>
+                        </div>
+                      </div>
                       
                       <div className="space-y-6">
-                         <div className="bg-secondary/10 rounded-[2.5rem] border border-border/50 overflow-hidden">
-                            <div className="bg-background/80 p-4 border-b border-border/50 flex items-center gap-3">
+                         <div className="bg-white rounded-[2.5rem] border border-border/30 overflow-hidden shadow-2xl relative">
+                            <div className="bg-secondary/5 p-4 border-b border-border/30 flex items-center gap-3">
                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                                   <Monitor className="w-4 h-4 text-primary" />
                                 </div>
                                 <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Email View</span>
                             </div>
-                            <div className="p-10 space-y-6">
-                               <div className="space-y-1">
-                                  <p className="text-[9px] font-black uppercase text-muted-foreground">Subject</p>
-                                  <p className="text-xl font-black tracking-tight">{previewTitle || '[No Subject]'}</p>
-                               </div>
-                               <div className="h-[1px] w-full bg-border/30" />
-                               <div className="text-sm font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                                  {previewMessage || '[No message content]'}
-                               </div>
-                               <div className="pt-8 flex justify-center">
-                                  <Button variant="outline" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 px-8 border-primary/20 text-primary">
-                                    Open Link <ChevronRight className="w-3.5 h-3.5 ml-2" />
-                                  </Button>
-                               </div>
+                            <div className={cn(
+                              "mx-auto transition-all duration-500 bg-white",
+                              previewDevice === 'desktop' ? "w-full" : "w-[375px] border-x-4 border-slate-900 h-[600px] overflow-y-auto"
+                            )}>
+                              <iframe className="w-full h-full border-none min-h-[500px]" title="Template Preview Mesh" srcDoc={renderedHtml} />
                             </div>
                          </div>
                       </div>
@@ -352,3 +403,23 @@ export default function TemplateManager() {
     </div>
   );
 }
+
+const EVENT_CHANNELS = [
+  'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
+  'PROJECT_INITIALIZED', 'PROJECT_STABILIZED', 'BOOKING_SUBMITTED', 
+  'PAYMENT_VERIFIED', 'PAYMENT_RECEIVED', 'AGREEMENT_SENT', 
+  'AGREEMENT_SIGN', 'DEADLINE_ALERT', 'TASK_ASSIGNMENT', 
+  'TASK_REVIEW_DECISION', 'SECURITY_ALERT'
+];
+
+const VARIABLE_MANIFEST = [
+  { key: 'name', label: 'Recipient Name' },
+  { key: 'client_name', label: 'Partner Name' },
+  { key: 'project_name', label: 'Project Name' },
+  { key: 'project_id', label: 'Project ID' },
+  { key: 'task_name', label: 'Task Name' },
+  { key: 'invoice_id', label: 'Invoice ID' },
+  { key: 'amount', label: 'Cost' },
+  { key: 'due_date', label: 'Date' },
+  { key: 'secure_link', label: 'Secure Link' },
+];

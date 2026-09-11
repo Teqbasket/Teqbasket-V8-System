@@ -86,7 +86,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '@/core/firebase/client';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -1126,8 +1126,10 @@ function FinanceHub() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
+  
   const isClient = profile?.roles?.includes('CLIENT');
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // Wide read queries guarded by staff membership to prevent security denials
   const incomeConstraints = useMemo(() => {
@@ -1153,11 +1155,13 @@ function FinanceHub() {
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
+  // Registry Hub Synchronizers
   const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income', incomeConstraints);
   const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
   const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
   const { data: projects, loading: loadingProjects, error: errorProjects } = useQueryMesh<any>('projects', projectConstraints);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded && isStaffMember);
+  
+  const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded && isStaffMember);
   const { data: bookings } = useQueryMesh<any>('bookings', [], 50, permissionsLoaded && isStaffMember);
   
   const { data: services } = useQueryMesh<any>('managed_content', [
@@ -1177,7 +1181,7 @@ function FinanceHub() {
   }, [catNodes]);
 
   const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
-  const hasError = errorIncome || errorExpenses || errorInvoices;
+  const hasError = !!(errorIncome || errorExpenses || errorInvoices || errorProjects);
 
   if (isLoading) {
     return (
@@ -1208,7 +1212,7 @@ function FinanceHub() {
   if (isClient) {
     return (
       <ClientBillingPortal 
-        invoices={invoices.filter(i => i.clientId === profile.uid || i.clientId === profile.id)} 
+        invoices={invoices} 
         income={income}
         projects={projects}
       />
@@ -1217,9 +1221,17 @@ function FinanceHub() {
 
   return (
     <FinanceOverview 
-      income={income} expenses={expenses} invoices={invoices} 
-      projects={projects} clients={clients} services={services} packages={packages} bookings={bookings}
-      user={user} hasPermission={hasPermission} financeCategories={FINANCE_CATEGORIES}
+      income={income} 
+      expenses={expenses} 
+      invoices={invoices} 
+      projects={projects} 
+      clients={clients} 
+      services={services} 
+      packages={packages} 
+      bookings={bookings}
+      user={user} 
+      hasPermission={hasPermission} 
+      financeCategories={FINANCE_CATEGORIES}
     />
   );
 }

@@ -103,9 +103,6 @@ export default function ProjectDesk() {
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
       base.push(where('clientId', '==', user.uid));
-      base.push(where('status', '!=', 'PLANNING'));
-      base.push(orderBy('status', 'asc'));
-      base.push(orderBy('createdAt', 'desc'));
     }
     return base;
   }, [isClient, user?.uid]);
@@ -389,7 +386,7 @@ export default function ProjectDesk() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Projects
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             {isClient ? 'Track your active projects and progress.' : 'Manage your current projects and task lists.'}
           </p>
         </div>
