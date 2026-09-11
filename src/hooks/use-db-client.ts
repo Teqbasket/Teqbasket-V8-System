@@ -23,7 +23,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
- * Implements isolated component subscriptions to prevent "ca9" assertion failures.
+ * Definitively resolves "ca9" assertion failures by isolating component subscriptions.
  * Enforces zero-trust soft-delete compliance and terminates all loading states on error.
  */
 
