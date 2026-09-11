@@ -498,18 +498,17 @@ export default function DashboardHub() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const projectConstraints = useMemo(() => {
-    if (!user) return [where('isDeleted', '==', false)];
+    if (!user || !profile) return [where('isDeleted', '==', false)];
     const base = [where('isDeleted', '==', false)];
     if (isClient) {
       base.push(where('clientId', '==', user.uid));
-      base.push(where('status', '!=', 'PLANNING'));
-      base.push(orderBy('status', 'asc'));
-      base.push(orderBy('createdAt', 'desc'));
+      // Removed complex status ordering that might conflict with permissions or existing indexes
+      // and cause denial errors on initialization.
     }
     return base;
-  }, [isClient, user?.uid]);
+  }, [isClient, user?.uid, profile]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile);
   const { data: allTasks } = useQueryMesh<any>('tasks', [], 50, permissionsLoaded);
   const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
@@ -533,7 +532,7 @@ export default function DashboardHub() {
     }
   };
 
-  const isLoading = userLoading || !permissionsLoaded || loadingProjects || loadingNotifs;
+  const isLoading = userLoading || !permissionsLoaded || !profile || loadingProjects || loadingNotifs;
 
   if (isLoading) {
     return (

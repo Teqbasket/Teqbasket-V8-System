@@ -22,14 +22,19 @@ export function usePermissions() {
       return;
     }
 
+    setLoading(true);
+    
     // 1. Logic Node: Identity Registry Handshake
     // Subscribe to real-time profile updates for reactive UI permissions
     const unsubscribe = onSnapshot(doc(db, 'users', user.uid), 
       (snap) => {
         if (snap.exists()) {
           setProfile(snap.data());
+          setLoading(false);
+        } else {
+          // Keep loading true if profile doc is missing but user exists (propagation delay)
+          console.warn('[PERMISSIONS] Identity Node not found in registry. Retrying sync...');
         }
-        setLoading(false);
       },
       (err) => {
         console.error('[PERMISSIONS] Identity Mesh Sync Failure:', err.message);
@@ -77,7 +82,7 @@ export function usePermissions() {
     permissions: userPermissions,
     hasPermission,
     hasAnyPermission,
-    isLoaded: !loading && !!user,
+    isLoaded: !loading && !!profile,
     profile
   };
 }

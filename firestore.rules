@@ -12,25 +12,28 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getStaffData() {
-      return get(/databases/$(database)/documents/staff_members/$(request.auth.uid)).data;
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     function isStaff() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid));
+      return isSignedIn() && getUserData().roles.hasAny([
+        'OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
+        'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
+      ]);
     }
 
     function isAdmin() {
-      return isStaff() && (getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN']));
+      return isSignedIn() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN']);
     }
 
     function isExecutive() {
-      return isStaff() && (getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO']));
+      return isStaff() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO']);
     }
 
     function canManageCMS() {
       return isStaff() && (
-        getStaffData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+        getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
       );
     }
 
@@ -39,7 +42,7 @@ service cloud.firestore {
       return isExecutive() || 
              resourceData.ownerId == request.auth.uid || 
              request.auth.uid in resourceData.sharedWithUids ||
-             (isStaff() && getStaffData().roles.hasAny(resourceData.sharedWithRoles));
+             (isStaff() && getUserData().roles.hasAny(resourceData.sharedWithRoles));
     }
 
     // --- GLOBAL DENY BY DEFAULT ---
@@ -280,6 +283,10 @@ service cloud.firestore {
 
     match /mail_accounts/{id=**} {
       allow read, write: if isStaff();
+    }
+
+    match /reminders/{reminderId} {
+      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
     }
 
     // --- LICENSE MESH ---
