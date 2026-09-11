@@ -42,6 +42,7 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
+  // We stringify the constraints to detect meaningful changes without shallow-comparison issues.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
@@ -99,7 +100,8 @@ export function useQueryMesh<T>(
     }
 
     // 2. Local Subscription Handshake
-    // We maintain a unique listener per component instance to ensure strict lifecycle alignment
+    // We maintain a unique listener per component instance to ensure strict lifecycle alignment.
+    // This resolves the ca9 assertion error caused by global listener deduplication.
     try {
       setLoading(true);
       const unsubscribe = onSnapshot(currentQuery, 
@@ -221,6 +223,9 @@ export function useFetchMesh<T>(
   return { data, loading, error, refetch: () => setLoading(true) };
 }
 
+/**
+ * High-Fidelity Single Document Listener.
+ */
 export function useDocMesh<T>(collectionName: string, docId: string) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
