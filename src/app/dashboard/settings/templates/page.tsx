@@ -35,7 +35,6 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -45,6 +44,7 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { format } from 'date-fns';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 

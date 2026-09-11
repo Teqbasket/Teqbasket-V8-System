@@ -186,6 +186,11 @@ service cloud.firestore {
       allow write: if isStaff() || isOwner(resource.data.recipientUid);
     }
 
+    match /notificationTemplates/{id=**} {
+      allow read: if isStaff();
+      allow write: if isStaff();
+    }
+
     match /auditLogs/{id=**} {
       allow read: if isStaff();
       allow write: if false;

@@ -431,7 +431,7 @@ export default function DocumentCenter() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
             <Button variant="ghost" onClick={() => setIsUploadDialogOpen(false)} disabled={isProcessing}>Cancel</Button>
-            <Button onClick={handleUpload} disabled={isProcessing || !form.title || !form.url} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+            <Button onClick={handleUpload} disabled={isProcessing || !form.title || !form.url} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
               Save Document
             </Button>
