@@ -195,7 +195,8 @@ service cloud.firestore {
       // Allow creation for any signed-in user
       allow create: if isSignedIn();
       // Allow read/update if the user is a participant or a staff member
-      allow read, update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       // Only the creator or admin can purge
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
