@@ -228,7 +228,7 @@ export default function AgreementRegistry() {
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator className="bg-border/50" />
-                          <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-2 text-destructive">
+                          <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive">
                              <XCircle className="w-4 h-4" /> Void Agreement
                           </DropdownMenuItem>
                         </DropdownMenuContent>

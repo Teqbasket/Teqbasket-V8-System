@@ -92,11 +92,14 @@ const VARIABLE_MANIFEST = [
 export default function TemplateManager() {
   const { user } = useUser();
   const { toast } = useToast();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  
   const [selectedEvent, setSelectedEvent] = useState<string>(EVENT_CHANNELS[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  
-  const { data: dbTemplates, loading } = useQueryMesh<any>('notificationTemplates');
+
+  const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
+  const { data: dbTemplates, loading } = useQueryMesh<any>('notificationTemplates', [], 100, canManage);
 
   const [form, setForm] = useState({
     titleTemplate: '',
@@ -105,13 +108,13 @@ export default function TemplateManager() {
     isActive: true
   });
 
-  const activeTemplate = dbTemplates.find((t: any) => t.id === selectedEvent);
+  const activeTemplate = useMemo(() => dbTemplates.find((t: any) => t.id === selectedEvent), [dbTemplates, selectedEvent]);
 
   useEffect(() => {
     if (activeTemplate) {
       setForm({
-        titleTemplate: activeTemplate.titleTemplate,
-        messageTemplate: activeTemplate.messageTemplate,
+        titleTemplate: activeTemplate.titleTemplate || '',
+        messageTemplate: activeTemplate.messageTemplate || '',
         category: activeTemplate.category || 'OPERATIONAL',
         isActive: activeTemplate.isActive ?? true
       });
@@ -126,8 +129,8 @@ export default function TemplateManager() {
   }, [selectedEvent, activeTemplate]);
 
   const previewContext = useMemo(() => getSampleTemplateContext(), []);
-  const previewTitle = parseTemplate(form.titleTemplate, previewContext);
-  const previewMessage = parseTemplate(form.messageTemplate, previewContext);
+  const previewTitle = useMemo(() => parseTemplate(form.titleTemplate, previewContext), [form.titleTemplate, previewContext]);
+  const previewMessage = useMemo(() => parseTemplate(form.messageTemplate, previewContext), [form.messageTemplate, previewContext]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -167,6 +170,12 @@ export default function TemplateManager() {
   };
 
   const filteredEvents = EVENT_CHANNELS.filter(e => e.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
+
+  if (!canManage) {
+    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage system templates." />;
+  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -222,7 +231,7 @@ export default function TemplateManager() {
              <CardHeader className="p-10 border-b border-border/30 flex flex-row items-center justify-between">
                 <div className="space-y-1">
                    <div className="flex items-center gap-3">
-                      <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedEvent}</Badge>
+                      <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[8px]">{selectedEvent}</Badge>
                       <StatusIndicator status={form.isActive ? 'success' : 'pending'} label={form.isActive ? 'Custom design active' : 'System default'} />
                 </div>
                    <CardTitle className="text-2xl font-black mt-2">Edit Template</CardTitle>
