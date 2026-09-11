@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -304,56 +303,56 @@ export default function AgreementRegistry() {
                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Client" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
-                        </SelectContent>
-                     </Select>
-                  </div>
-                  <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</label>
-                     <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                        <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                           <SelectItem value="DIRECT">No Project Link</SelectItem>
-                           {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-                        </SelectContent>
-                     </Select>
-                  </div>
-               </div>
+                    </SelectContent>
+                 </Select>
+              </div>
+              <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</label>
+                 <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
+                    <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       <SelectItem value="DIRECT">No Project Link</SelectItem>
+                       {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                    </SelectContent>
+                 </Select>
+              </div>
+           </div>
 
-               <div className="space-y-6 pt-6 border-t border-border/20">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Content Sections</h4>
-                  <div className="grid grid-cols-1 gap-6">
-                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Scope</label>
-                        <Textarea placeholder="Define the work scope..." value={form.sections.scope} onChange={e => setForm({...form, sections: {...form.sections, scope: e.target.value}})} />
-                     </div>
-                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deliverables</label>
-                        <Textarea placeholder="List the specific deliverables..." value={form.sections.deliverables} onChange={e => setForm({...form, sections: {...form.sections, deliverables: e.target.value}})} />
-                     </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Timeline</label>
-                           <Textarea placeholder="Define the schedule..." value={form.sections.timeline} onChange={e => setForm({...form, sections: {...form.sections, timeline: e.target.value}})} />
-                        </div>
-                        <div className="space-y-2">
-                           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Payment Terms</label>
-                           <Textarea placeholder="Define payment structure..." value={form.sections.paymentTerms} onChange={e => setForm({...form, sections: {...form.sections, paymentTerms: e.target.value}})} />
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            </div>
+           <div className="space-y-6 pt-6 border-t border-border/20">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Content Sections</h4>
+              <div className="grid grid-cols-1 gap-6">
+                 <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Scope</label>
+                    <Textarea placeholder="Define the work scope..." value={form.sections.scope} onChange={e => setForm({...form, sections: {...form.sections, scope: e.target.value}})} />
+                 </div>
+                 <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deliverables</label>
+                    <Textarea placeholder="List the specific deliverables..." value={form.sections.deliverables} onChange={e => setForm({...form, sections: {...form.sections, deliverables: e.target.value}})} />
+                 </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Timeline</label>
+                       <Textarea placeholder="Define the schedule..." value={form.sections.timeline} onChange={e => setForm({...form, sections: {...form.sections, timeline: e.target.value}})} />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Payment Terms</label>
+                       <Textarea placeholder="Define payment structure..." value={form.sections.paymentTerms} onChange={e => setForm({...form, sections: {...form.sections, paymentTerms: e.target.value}})} />
+                    </div>
+                 </div>
+              </div>
+           </div>
+        </div>
 
-            <DialogFooter className="pt-8 border-t border-border/20">
-              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Cancel</Button>
-              <Button onClick={handleCreate} disabled={isProcessing !== null || !form.title || !form.clientId} className="px-12 shadow-2xl">
-                {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileSignature className="w-4 h-4 mr-2" />}
-                Create Agreement
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-    </div>
-  );
+        <DialogFooter className="pt-8 border-t border-border/20">
+          <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Cancel</Button>
+          <Button onClick={handleCreate} disabled={isProcessing !== null || !form.title || !form.clientId} className="px-12 shadow-2xl">
+            {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileSignature className="w-4 h-4 mr-2" />}
+            Create Agreement
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )}
+</div>
+);
 }
