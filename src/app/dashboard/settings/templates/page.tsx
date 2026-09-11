@@ -9,24 +9,45 @@ import {
   Eye, 
   Send, 
   Save, 
+  Trash2, 
   Loader2, 
   CheckCircle2, 
+  Layers, 
   Info,
+  X,
+  Zap,
+  Monitor,
+  Smartphone,
   ChevronRight,
+  MoreVertical,
   ChevronLeft,
   Clock,
+  Copy,
+  Layout,
+  Archive,
   Terminal,
   Settings2,
   Sparkles,
-  Monitor
+  Link as LinkIcon,
+  ImageIcon,
+  Type,
+  MousePointer2,
+  ShieldCheck,
+  Target,
+  RotateCcw,
+  ShieldX
 } from 'lucide-react';
+import Editor from 'react-simple-code-editor';
+import { highlight, languages } from 'prismjs';
+import 'prismjs/components/prism-markup';
+import 'prismjs/themes/prism-tomorrow.css';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -35,16 +56,18 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeNotificationTemplate, testTemplatePropagation } from '@/app/actions/notification-templates';
 import { getSampleTemplateContext, parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { format } from 'date-fns';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
 
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 

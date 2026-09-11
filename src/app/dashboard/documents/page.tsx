@@ -86,9 +86,8 @@ export default function DocumentCenter() {
   const isClient = profile?.roles?.includes('CLIENT');
 
   // --- IDENTITY ISOLATION MESH ---
-  // Apply mandatory client-side filters for Client identity nodes to prevent wide-read rejection.
   const clientConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; // Safe block
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; 
     return isClient ? [where('clientId', '==', user.uid)] : [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
