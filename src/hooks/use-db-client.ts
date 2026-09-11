@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -42,7 +43,6 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
-  // We stringify the constraints to detect meaningful changes without shallow-comparison issues.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
