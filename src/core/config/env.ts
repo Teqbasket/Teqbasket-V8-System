@@ -66,7 +66,6 @@ const processEnv = {
 
 const clientResult = clientEnvSchema.safeParse(processEnv);
 if (!clientResult.success) {
-  // Graceful degradation for restricted development environments
   console.warn('⚠️ APN Environment Mesh: Client variables incomplete during initialization. Using clinical defaults.');
 }
 
