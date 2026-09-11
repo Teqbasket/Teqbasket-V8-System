@@ -13,6 +13,7 @@ service cloud.firestore {
     }
 
     function getUserData() {
+      // SAFE IDENTITY RESOLUTION: Access data property directly. If null, rule terminates.
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
