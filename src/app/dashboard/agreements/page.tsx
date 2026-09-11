@@ -288,7 +288,7 @@ export default function AgreementRegistry() {
                   <div className="space-y-2">
                      <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Template</label>
                      <Select value={form.templateId} onValueChange={handleTemplateSelect}>
-                        <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Template" /></SelectTrigger>
+                        <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Template" /></SelectTrigger>
                         <SelectContent className="rounded-2xl">
                            {templates.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                         </SelectContent>
@@ -300,7 +300,7 @@ export default function AgreementRegistry() {
                   <div className="space-y-2">
                      <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</label>
                      <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
-                        <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                        <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Client" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                         </SelectContent>
@@ -309,7 +309,7 @@ export default function AgreementRegistry() {
                   <div className="space-y-2">
                      <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</label>
                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                        <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                        <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            <SelectItem value="DIRECT">No Project Link</SelectItem>
                            {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
