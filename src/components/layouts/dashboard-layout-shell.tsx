@@ -68,7 +68,8 @@ import {
   HeartPulse,
   History,
   Lock,
-  Building2
+  Building2,
+  RotateCcw
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -227,7 +228,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Execution History', href: '/dashboard/settings/automation/logs', icon: History },
             { label: 'System Health', href: '/dashboard/settings/health', icon: HeartPulse },
             { label: 'Connections', href: '/dashboard/settings/integrations', icon: Puzzle },
-            { label: 'Data Backups', href: '/dashboard/settings/backup', icon: Database },
+            { label: 'Data Backups', href: '/dashboard/settings/backup', icon: ShieldCheck },
             { label: 'Email Designer', href: '/dashboard/settings/templates', icon: Layout },
           ]
         }
