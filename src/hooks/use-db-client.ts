@@ -42,6 +42,8 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // --- CONSTRAINT STABILIZATION MESH ---
+  // We generate a deterministic key for the constraints to prevent redundant 
+  // re-subscriptions when shallowly unequal arrays are passed in.
   const stabilizedConstraintsKey = useMemo(() => {
     return constraints.map(c => {
       const internal = c as any;
@@ -99,8 +101,7 @@ export function useQueryMesh<T>(
     }
 
     // 2. Local Subscription Handshake
-    // We maintain a unique listener per component instance to ensure strict lifecycle alignment.
-    // This resolves the ca9 assertion error caused by global listener deduplication.
+    // Every hook instance maintains its own authoritative stream.
     try {
       setLoading(true);
       const unsubscribe = onSnapshot(currentQuery, 
@@ -151,6 +152,7 @@ export function useQueryMesh<T>(
 
 /**
  * Clinical One-Time Fetch.
+ * Optimized for performance in background registries that rarely change.
  */
 export function useFetchMesh<T>(
   collectionName: string,
@@ -167,7 +169,10 @@ export function useFetchMesh<T>(
       const internal = c as any;
       const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
       const type = internal.type || internal._type || 'unknown';
-      return `${type}_${field}`;
+      const op = internal._op || '';
+      const value = String(internal._value || '');
+      const direction = internal._direction || '';
+      return `${type}_${field}_${op}_${value}_${direction}`;
     }).join('|');
   }, [constraints]);
 

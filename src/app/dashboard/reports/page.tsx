@@ -42,7 +42,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { getExecutiveSynthesis, dispatchExecutiveMonthlyBrief } from '@/app/actions/executive-reporting';
@@ -91,13 +91,18 @@ export default function ReportsHub() {
   const { user } = useUser();
   const { toast } = useToast();
 
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', [], 500);
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', [], 500);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', [], 500);
-  const { data: projects } = useQueryMesh<any>('projects');
-  const { data: clients } = useQueryMesh<any>('clients');
-  const { data: tasks } = useQueryMesh<any>('tasks');
-  const { data: staff } = useQueryMesh<any>('staff_members');
+  // --- PERFORMANCE OPTIMIZATION: USE FETCH FOR REPORTS ---
+  // Reports require large snapshots but don't need second-by-second updates.
+  // One-time fetches are significantly faster for large data sets.
+  const { data: income, loading: loadingIncome } = useFetchMesh<any>('income', [], 500);
+  const { data: expenses, loading: loadingExpenses } = useFetchMesh<any>('expenses', [], 500);
+  const { data: invoices, loading: loadingInvoices } = useFetchMesh<any>('invoices', [], 500);
+  
+  // Background mesh - Fetch once
+  const { data: projects } = useFetchMesh<any>('projects');
+  const { data: clients } = useFetchMesh<any>('clients');
+  const { data: tasks } = useFetchMesh<any>('tasks');
+  const { data: staff } = useFetchMesh<any>('staff_members');
 
   const isLoading = loadingIncome || loadingExpenses || loadingInvoices;
 
@@ -152,7 +157,7 @@ export default function ReportsHub() {
     if (isLoading) return null;
 
     const filterByDate = (items: any[]) => items.filter(item => {
-      const date = item.createdAt?.toDate() || new Date(item.date);
+      const date = item.createdAt?.toDate?.() || new Date(item.date);
       return isWithinInterval(date, currentInterval);
     });
 
@@ -167,8 +172,6 @@ export default function ReportsHub() {
     
     const expenseTotal = filteredExpenses.reduce((acc, curr) => acc + (curr.amount || 0), 0);
     const profit = revenue - expenseTotal;
-    const tax = filteredIncome.reduce((acc, curr) => acc + (curr.taxAmount || 0), 0) + 
-                paidInvoices.reduce((acc, curr) => acc + (curr.tax || 0), 0);
     const receivableTotal = receivables.reduce((acc, curr) => acc + (curr.total || 0), 0);
 
     const clientRevenue: Record<string, number> = {};
@@ -187,7 +190,7 @@ export default function ReportsHub() {
        pending: tasks.filter(t => t.status === 'SUBMITTED').length
     };
 
-    return { revenue, expenses: expenseTotal, profit, tax, receivables: receivableTotal, topClients, taskMetrics };
+    return { revenue, expenses: expenseTotal, profit, receivables: receivableTotal, topClients, taskMetrics };
   }, [isLoading, income, expenses, invoices, currentInterval, projects, clients, tasks]);
 
   return (
@@ -226,7 +229,12 @@ export default function ReportsHub() {
             </div>
           </div>
 
-          {!isLoading && stats && (
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center p-24 gap-4">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Aggregating Stats...</p>
+            </div>
+          ) : stats && (
             <div className="space-y-8 md:space-y-12">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Card className="border-none glass-card p-8 bg-primary text-primary-foreground shadow-2xl">
@@ -368,4 +376,12 @@ export default function ReportsHub() {
       </Tabs>
     </div>
   );
+}
+
+function Avatar({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full", className)}>{children}</div>;
+}
+
+function AvatarFallback({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("flex h-full w-full items-center justify-center rounded-full bg-muted", className)}>{children}</div>;
 }

@@ -57,7 +57,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
@@ -144,7 +144,7 @@ export default function ReminderControlCenter() {
   );
   
   // Guarded queries for form selection to prevent wide-read denials
-  const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
+  const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
   
   const clientConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
@@ -152,8 +152,8 @@ export default function ReminderControlCenter() {
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
-  const { data: clients } = useQueryMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
-  const { data: projects } = useQueryMesh<any>('projects', clientConstraints, 50, permissionsLoaded);
+  const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
+  const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded);
 
   const [form, setForm] = useState<Partial<Reminder>>({
     title: '',
@@ -286,7 +286,7 @@ export default function ReminderControlCenter() {
 
           <div className="pt-4 border-t border-border/20 flex items-center justify-between gap-4">
              <div className="flex gap-1.5 flex-1">
-                <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 h-9 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest shadow-lg bg-primary">
+                <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 h-9 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest shadow-lg bg-primary text-white">
                    {isProcessing === rem.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
                    Done
                 </Button>
