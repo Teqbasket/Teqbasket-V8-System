@@ -41,17 +41,21 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // --- CONSTRAINT STABILIZATION MESH ---
+  // Generate a key based on serialized constraints to stabilize the effect
   const stabilizedConstraintsKey = useMemo(() => {
-    return constraints.map(c => {
-      const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
-      const type = internal.type || internal._type || 'unknown';
-      const op = internal._op || '';
-      const value = String(internal._value || '');
-      const direction = internal._direction || '';
-      return `${type}_${field}_${op}_${value}_${direction}`;
-    }).join('|');
+    try {
+      return JSON.stringify(constraints.map(c => {
+        const cAny = c as any;
+        return {
+          type: cAny.type || 'unknown',
+          field: cAny._field?.segments?.join('.') || 'unknown',
+          op: cAny._op || 'unknown',
+          val: String(cAny._value || '')
+        };
+      }));
+    } catch (e) {
+      return Math.random().toString();
+    }
   }, [constraints]);
 
   useEffect(() => {
@@ -63,34 +67,28 @@ export function useQueryMesh<T>(
     let isMounted = true;
     setLoading(true);
 
-    // 1. Logic Node: Robust Constraint Detection
     const queryConstraints = [...constraints];
     
+    // 1. Logic Node: Robust Constraint Detection
     const hasIsDeleted = constraints.some(c => {
-      const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || '';
-      return field === 'isDeleted';
+      const cAny = c as any;
+      return (cAny._field?.segments?.join('.') === 'isDeleted');
     });
     
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    const hasOrderBy = constraints.some(c => {
-      const internal = c as any;
-      const type = internal.type || internal._type;
-      return type === 'orderBy';
-    });
-
+    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
     
     queryConstraints.push(firestoreLimit(dataLimit));
 
-    let currentQuery;
+    let q;
     try {
-      currentQuery = query(collection(db, collectionName), ...queryConstraints);
+      q = query(collection(db, collectionName), ...queryConstraints);
     } catch (err) {
       if (isMounted) {
         setError(err as Error);
@@ -101,7 +99,7 @@ export function useQueryMesh<T>(
 
     // 2. Local Subscription Handshake
     // Every hook instance maintains its own authoritative stream terminus to prevent ca9 errors.
-    const unsubscribe = onSnapshot(currentQuery, 
+    const unsubscribe = onSnapshot(q, 
       (snapshot) => {
         if (!isMounted) return;
         
@@ -117,18 +115,17 @@ export function useQueryMesh<T>(
       (err) => {
         if (!isMounted) return;
         
+        setLoading(false);
+        setError(err as Error);
+
         if (err.code === 'permission-denied') {
-          const permissionError = new FirestorePermissionError({
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: collectionName,
             operation: 'list',
-          });
-          errorEmitter.emit('permission-error', permissionError);
+          }));
         } else {
           console.error(`[REGISTRY SYNC] Listener Error (${collectionName}):`, err.message);
         }
-        
-        setError(err as Error);
-        setLoading(false); // Terminate infinite loading on error
       }
     );
 
@@ -155,12 +152,17 @@ export function useFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    return constraints.map(c => {
-      const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
-      const type = internal.type || internal._type || 'unknown';
-      return `${type}_${field}`;
-    }).join('|');
+    try {
+      return JSON.stringify(constraints.map(c => {
+        const cAny = c as any;
+        return {
+          type: cAny.type || 'unknown',
+          field: cAny._field?.segments?.join('.') || 'unknown',
+        };
+      }));
+    } catch (e) {
+      return Math.random().toString();
+    }
   }, [constraints]);
 
   useEffect(() => {
@@ -175,21 +177,15 @@ export function useFetchMesh<T>(
         const queryConstraints = [...constraints];
         
         const hasIsDeleted = constraints.some(c => {
-          const internal = c as any;
-          const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || '';
-          return field === 'isDeleted';
+          const cAny = c as any;
+          return (cAny._field?.segments?.join('.') === 'isDeleted');
         });
         
         if (!hasIsDeleted) {
           queryConstraints.unshift(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => {
-          const internal = c as any;
-          const type = internal.type || internal._type;
-          return type === 'orderBy';
-        });
-
+        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -275,12 +271,17 @@ export function usePaginatedFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    return constraints.map(c => {
-      const internal = c as any;
-      const field = internal._field?.segments?.join('.') || internal.fieldPath?.segments?.join('.') || 'unknown';
-      const type = internal.type || internal._type || 'unknown';
-      return `${type}_${field}`;
-    }).join('|');
+    try {
+      return JSON.stringify(constraints.map(c => {
+        const cAny = c as any;
+        return {
+          type: cAny.type || 'unknown',
+          field: cAny._field?.segments?.join('.') || 'unknown',
+        };
+      }));
+    } catch (e) {
+      return Math.random().toString();
+    }
   }, [constraints]);
 
   const fetchData = async (isInitial = true) => {

@@ -258,7 +258,7 @@ export default function ReminderControlCenter() {
           <div className="space-y-1.5 flex-1 min-w-0">
              <div className="flex items-center gap-2 mb-1">
                 <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{rem.displayId}</p>
-                {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] h-4"><RotateCcw className="w-2 h-2 mr-1" /> RECURRING</Badge>}
+                {rem.type === 'RECURRING' && <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] h-4"><RotateCcw className="w-2.5 h-2.5 mr-1" /> RECURRING</Badge>}
              </div>
              <CardTitle className="text-lg font-black tracking-tight group-hover:text-primary transition-colors truncate">{rem.title}</CardTitle>
           </div>
