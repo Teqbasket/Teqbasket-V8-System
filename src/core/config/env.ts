@@ -30,6 +30,7 @@ const serverEnvSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMS_GATEWAY_API_KEY: z.string().optional(),
   APN_LICENSE_PLATFORM_URL: z.string().url().optional(),
+  APN_LICENSE_PLATFORM_KEY_ID: z.string().optional(),
   APN_LICENSE_PLATFORM_API_KEY: z.string().optional(),
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: z.string().optional(),
 });
@@ -58,6 +59,7 @@ const processEnv = {
   SMTP_PASS: process.env.SMTP_PASS,
   SMS_GATEWAY_API_KEY: process.env.SMS_GATEWAY_API_KEY,
   APN_LICENSE_PLATFORM_URL: process.env.APN_LICENSE_PLATFORM_URL,
+  APN_LICENSE_PLATFORM_KEY_ID: process.env.APN_LICENSE_PLATFORM_KEY_ID,
   APN_LICENSE_PLATFORM_API_KEY: process.env.APN_LICENSE_PLATFORM_API_KEY,
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: process.env.APN_LICENSE_PLATFORM_WEBHOOK_SECRET,
 };
