@@ -216,7 +216,7 @@ export default function AgreementRegistry() {
                           <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56 rounded-2xl glass-card p-2">
-                          <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2">Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator className="bg-border/50" />
                           <DropdownMenuItem asChild className="rounded-xl px-4 py-2 font-bold gap-2 cursor-pointer">
                              <Link href={`/dashboard/agreements/${agr.id}`}><Eye className="w-4 h-4" /> View Details</Link>
@@ -250,7 +250,7 @@ export default function AgreementRegistry() {
                      </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-8 border-t border-border/20">
+                  <div className="flex items-center justify-between pt-8 border-t border-border/10">
                      <div className="flex items-center gap-3">
                         {agr.signatures?.client ? (
                           <Badge variant="success" className="gap-1.5"><ShieldCheck className="w-3 h-3" /> Signed</Badge>
