@@ -32,8 +32,12 @@ export async function middleware(request: NextRequest) {
     const loginUrl = new URL('/auth/login', request.url);
     const searchParams = request.nextUrl.search;
     const target = pathname + searchParams;
-    loginUrl.searchParams.set('redirect', target);
-    return NextResponse.redirect(loginUrl);
+    
+    // Prevent redirect loop if already on login or about to redirect
+    if (!isAuthPage) {
+      loginUrl.searchParams.set('redirect', target);
+      return NextResponse.redirect(loginUrl);
+    }
   }
 
   // 2. Authenticated users visiting login nodes

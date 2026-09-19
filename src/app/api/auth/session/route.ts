@@ -8,7 +8,7 @@ import { randomUUID } from 'crypto';
  * APN Business OS - Session Synchronization Node
  * 
  * Orchestrates the secure exchange of short-lived ID tokens for high-fidelity 
- * session cookies. Standardized for preview environment persistence.
+ * session cookies. Recalibrated for persistence in proxied preview environments.
  */
 export async function POST(request: Request) {
   try {
@@ -29,15 +29,17 @@ export async function POST(request: Request) {
       
       const cookieStore = await cookies();
       
-      // Clinical determination of security flags for preview environments
-      // We use SameSite: None + Secure to ensure cookie propagation across proxies
+      /**
+       * PREVIEW PERSISTENCE MESH:
+       * We use SameSite: None + Secure to ensure cookie propagation across proxies 
+       * and iframes within the Firebase Studio Live Preview environment.
+       */
       cookieStore.set('__session', sessionCookie, {
         maxAge: expiresIn / 1000,
         httpOnly: true,
         secure: true, 
         path: '/',
-        sameSite: 'none',
-        domain: undefined, 
+        sameSite: 'none', // Critical for iframe/proxy persistence
       });
 
       // Secondary Sync Flag (Prevents client-side fetch loops)
@@ -47,7 +49,6 @@ export async function POST(request: Request) {
         secure: true,
         path: '/',
         sameSite: 'none',
-        domain: undefined,
       });
 
       // 3. Stabilize Session Registry

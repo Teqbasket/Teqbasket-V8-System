@@ -150,6 +150,10 @@ export default function AgreementRegistry() {
     }
   };
 
+  const handleClientSelectLocal = (v: string) => {
+    setForm({...form, clientId: v, projectId: ''});
+  };
+
   const filteredAgreements = useMemo(() => {
     return agreements.filter((a: any) => 
       a.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -305,8 +309,10 @@ export default function AgreementRegistry() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2rem] border border-primary/20">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
-                     <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
-                        <SelectTrigger className="rounded-xl h-12 bg-background/50"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                     <Select value={form.clientId} onValueChange={handleClientSelectLocal}>
+                        <SelectTrigger className="rounded-xl h-12 bg-background/50 border-border/50">
+                          <SelectValue placeholder="Select Client" />
+                        </SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                         </SelectContent>
@@ -315,7 +321,9 @@ export default function AgreementRegistry() {
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Association</Label>
                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                        <SelectTrigger className="rounded-xl h-12 bg-background/50"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                        <SelectTrigger className="rounded-xl h-12 bg-background/50 border-border/50">
+                          <SelectValue placeholder="Select Project" />
+                        </SelectTrigger>
                         <SelectContent className="rounded-xl">
                            <SelectItem value="DIRECT">STANDALONE AGREEMENT</SelectItem>
                            {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
@@ -363,8 +371,4 @@ export default function AgreementRegistry() {
       )}
     </div>
   );
-}
-
-function handleClientSelect(v: string, arg1: boolean): void {
-  throw new Error('Function not implemented.');
 }

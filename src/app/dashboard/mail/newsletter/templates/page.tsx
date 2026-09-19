@@ -288,14 +288,12 @@ export default function NewsletterTemplateHub() {
         <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
           <div className="flex items-center justify-between mb-4">
              <CardTitle className="text-xl font-black tracking-tight">Blueprints</CardTitle>
-             <Button 
-              variant="ghost" 
-              size="icon" 
+             <button 
               onClick={() => setActiveTemplateId('new')} 
-              className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all"
+              className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center bg-transparent border-none cursor-pointer"
              >
               <Plus className="w-5 h-5" />
-             </Button>
+             </button>
           </div>
           <div className="relative">
              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
