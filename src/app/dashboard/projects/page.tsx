@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Briefcase, 
   Layers, 
@@ -104,7 +105,7 @@ export default function ProjectDesk() {
   const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && !isClient);
 
-  const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && !isClient);
 

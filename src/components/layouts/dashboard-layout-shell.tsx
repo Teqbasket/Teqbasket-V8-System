@@ -132,6 +132,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
   const isClient = profile?.roles?.includes('CLIENT');
+  const isCoreTeam = profile?.roles?.includes('CORE_TEAM');
 
   const navGroups: NavGroup[] = [
     {
@@ -307,7 +308,13 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
       <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
         {navGroups.map((group) => {
-          const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
+          const visibleItems = group.items.filter(item => {
+            // --- CORE_TEAM EXCLUSION LOGIC ---
+            // Hide 'Projects' specifically for the CORE_TEAM role as requested.
+            if (isCoreTeam && item.label === 'Projects') return false;
+
+            return !item.permission || hasPermission(item.permission as any);
+          });
           if (visibleItems.length === 0) return null;
 
           return (

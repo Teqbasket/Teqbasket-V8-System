@@ -275,7 +275,7 @@ function CMSArchitectContent() {
     setUploadProgress(1); // Start immediately
 
     const localUrl = URL.createObjectURL(file);
-    setForm(prev => ({ ...prev, image: localUrl }));
+    setForm(prev => ({ ...prev, [activeTab === 'PORTFOLIO' ? 'image' : 'image']: localUrl }));
     
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
@@ -492,7 +492,8 @@ function CMSArchitectContent() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 mt-4">
                             <div className="space-y-4">
                               <div className="flex justify-between items-center px-1">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 h-3" /> Speed</Label>
+                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 
+h-3" /> Speed</Label>
                                   <span className="text-xs font-black text-primary">{heroForm.animationSpeed.toFixed(1)}x</span>
                               </div>
                               <Slider disabled={!canManage} value={[heroForm.animationSpeed * 10]} onValueChange={(v) => setHeroForm({...heroForm, animationSpeed: v[0] / 10})} min={1} max={30} step={1} />
