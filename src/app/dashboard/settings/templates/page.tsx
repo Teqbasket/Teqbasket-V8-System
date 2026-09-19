@@ -68,6 +68,7 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Switch } from '@/components/ui/switch';
 
 const MERGE_VARIABLES = [
   { key: 'name', label: 'Recipient Name' },
@@ -81,6 +82,26 @@ const CATEGORIES = [
   { id: 'OPERATIONAL', label: 'Operational Sync' },
   { id: 'NEWSLETTER', label: 'Periodic Intelligence' },
   { id: 'SECURITY', label: 'Security Handshake' }
+];
+
+const EVENT_CHANNELS = [
+  'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
+  'PROJECT_INITIALIZED', 'PROJECT_STABILIZED', 'BOOKING_SUBMITTED', 
+  'PAYMENT_VERIFIED', 'PAYMENT_RECEIVED', 'AGREEMENT_SENT', 
+  'AGREEMENT_SIGN', 'DEADLINE_ALERT', 'TASK_ASSIGNMENT', 
+  'TASK_REVIEW_DECISION', 'SECURITY_ALERT'
+];
+
+const VARIABLE_MANIFEST = [
+  { key: 'name', label: 'Recipient Name' },
+  { key: 'client_name', label: 'Partner Name' },
+  { key: 'project_name', label: 'Project Name' },
+  { key: 'project_id', label: 'Project ID' },
+  { key: 'task_name', label: 'Task Name' },
+  { key: 'invoice_id', label: 'Invoice ID' },
+  { key: 'amount', label: 'Cost' },
+  { key: 'due_date', label: 'Date' },
+  { key: 'secure_link', label: 'Secure Link' },
 ];
 
 const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
@@ -173,8 +194,6 @@ export default function TemplateManager() {
   }, [selectedEvent, activeTemplate]);
 
   const previewContext = useMemo(() => getSampleTemplateContext(), []);
-  const previewTitle = useMemo(() => parseTemplate(form.titleTemplate, previewContext), [form.titleTemplate, previewContext]);
-  const previewMessage = useMemo(() => parseTemplate(form.messageTemplate, previewContext), [form.messageTemplate, previewContext]);
   const renderedHtml = useMemo(() => parseTemplate(form.htmlContent, { ...previewContext, unsubscribe_url: '#' }), [form.htmlContent, previewContext]);
 
   const handleSave = async () => {
@@ -404,23 +423,3 @@ export default function TemplateManager() {
     </div>
   );
 }
-
-const EVENT_CHANNELS = [
-  'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
-  'PROJECT_INITIALIZED', 'PROJECT_STABILIZED', 'BOOKING_SUBMITTED', 
-  'PAYMENT_VERIFIED', 'PAYMENT_RECEIVED', 'AGREEMENT_SENT', 
-  'AGREEMENT_SIGN', 'DEADLINE_ALERT', 'TASK_ASSIGNMENT', 
-  'TASK_REVIEW_DECISION', 'SECURITY_ALERT'
-];
-
-const VARIABLE_MANIFEST = [
-  { key: 'name', label: 'Recipient Name' },
-  { key: 'client_name', label: 'Partner Name' },
-  { key: 'project_name', label: 'Project Name' },
-  { key: 'project_id', label: 'Project ID' },
-  { key: 'task_name', label: 'Task Name' },
-  { key: 'invoice_id', label: 'Invoice ID' },
-  { key: 'amount', label: 'Cost' },
-  { key: 'due_date', label: 'Date' },
-  { key: 'secure_link', label: 'Secure Link' },
-];

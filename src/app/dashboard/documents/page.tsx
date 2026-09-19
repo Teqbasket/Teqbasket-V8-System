@@ -190,7 +190,7 @@ export default function DocumentCenter() {
   const filteredByTab = aggregatedDocuments.filter(doc => doc.category === activeTab);
 
   const handleUpload = async () => {
-    if (!user) return;
+    if (!user || !db) return;
     setIsProcessing(true);
     try {
       const serial = Math.floor(Math.random() * 1000000);

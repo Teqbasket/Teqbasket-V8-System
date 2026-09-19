@@ -29,7 +29,8 @@ import {
   Trash2, 
   ShieldCheck, 
   Package as PackageIcon, 
-  RotateCcw
+  RotateCcw,
+  RefreshCcw
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,6 +65,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { storage } from '@/core/firebase/client';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
+import { Switch } from '@/components/ui/switch';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -338,7 +340,7 @@ export default function ProjectDesk() {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
     } finally {
-      setIsProcessing(null);
+      setIsProcessing(false);
     }
   };
 

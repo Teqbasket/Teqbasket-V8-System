@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -185,7 +185,6 @@ function FinanceOverview({
   // Reusable Cost Items Sync
   const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')]);
 
-  // --- BUDGET ANALYSIS MESH ---
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
     const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
@@ -1125,10 +1124,8 @@ function FinanceOverview({
 function FinanceHub() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
-  const { toast } = useToast();
   
   const isClient = profile?.roles?.includes('CLIENT');
-  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // Wide read queries guarded by staff membership to prevent security denials
@@ -1156,10 +1153,10 @@ function FinanceHub() {
   }, [isClient, user?.uid, permissionsLoaded]);
 
   // Registry Hub Synchronizers
-  const { data: income, loading: loadingIncome, error: errorIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expenses, loading: loadingExpenses, error: errorExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
-  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
-  const { data: projects, loading: loadingProjects, error: errorProjects } = useQueryMesh<any>('projects', projectConstraints);
+  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
+  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
   
   const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded && isStaffMember);
   const { data: bookings } = useQueryMesh<any>('bookings', [], 50, permissionsLoaded && isStaffMember);
@@ -1177,34 +1174,16 @@ function FinanceHub() {
   
   const FINANCE_CATEGORIES = useMemo(() => {
     if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
-    return FALLBACK_EXPENSE_CATEGORIES;
+    return FALLBACK_BUDGET_CATEGORIES;
   }, [catNodes]);
 
   const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
-  const hasError = !!(errorIncome || errorExpenses || errorInvoices || errorProjects);
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 gap-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
-      </div>
-    );
-  }
-
-  if (hasError) {
-    return (
-      <div className="max-w-xl mx-auto p-12 text-center space-y-8 animate-fade-in-up">
-        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
-          <TriangleAlert className="w-10 h-10 text-destructive" />
-        </div>
-        <div className="space-y-3">
-          <h2 className="text-3xl font-black tracking-tight">Sync Error</h2>
-          <p className="text-muted-foreground font-medium">We were unable to load the latest financial data. This might be a connection issue.</p>
-        </div>
-        <Button onClick={() => window.location.reload()} className="rounded-2xl px-10 gap-3 font-black uppercase tracking-widest text-[10px] h-12">
-          <RefreshCcw className="w-4 h-4" /> Retry Connection
-        </Button>
       </div>
     );
   }

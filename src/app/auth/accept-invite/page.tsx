@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 /**
  * APN Team & Client Invitation Handshake Node
  * Handles the secure onboarding of new identities into the mesh with premium styling.
+ * Redirects directly to dashboard post-initialization.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
@@ -53,7 +54,7 @@ function AcceptInviteContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !acceptedTerms) return;
+    if (!token || !acceptedTerms || !auth) return;
     
     setIsSubmitting(true);
     try {
@@ -73,7 +74,8 @@ function AcceptInviteContent() {
           });
         }
 
-        router.push('/auth/otp');
+        // Direct redirection to dashboard.
+        router.push('/dashboard');
       } else {
         toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
       }

@@ -16,6 +16,7 @@ import { isSafeRedirect } from '@/lib/portal-urls';
 /**
  * Sign In Page
  * Recalibrated for unified path-based navigation to /dashboard.
+ * Removed all verification barriers (MFA/OTP) for immediate access.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -44,7 +45,6 @@ function LoginContent() {
       }
 
       setStatusMessage("Checking ID...");
-      // Resolve account metadata and check security settings
       const successData = await reportAuthSuccess(user.uid);
       
       if (!successData.success) {
@@ -53,20 +53,13 @@ function LoginContent() {
 
       setStatusMessage("Opening App...");
       
-      // Standardize on a single dashboard entry node.
-      // Subdomain-based role redirection has been decommissioned.
+      // All roles now land directly on the unified dashboard.
       let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
         ? redirectParam 
         : '/dashboard';
 
-      // Policy Check: MFA Enforcement
-      const shouldChallengeMfa = successData.mfaEnforced || successData.mfaEnabled;
-
-      if (shouldChallengeMfa) {
-        router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
-      } else {
-        window.location.href = finalRedirect;
-      }
+      // Verification protocols removed per user request.
+      window.location.href = finalRedirect;
     } catch (e: any) {
       console.error('[AUTH] Connection failure:', e.message);
       toast({ 

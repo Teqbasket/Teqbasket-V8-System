@@ -96,6 +96,7 @@ import { where } from 'firebase/firestore';
 /**
  * APN Reminders Hub
  * Simplified labels for better usability.
+ * Restored missing Lucide and Permission references.
  */
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
