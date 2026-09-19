@@ -75,7 +75,7 @@ import type { NewsletterTemplate } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const MERGE_VARIABLES = [
-  { key: 'name', label: 'Full Name' },
+  { key: 'name', label: 'Recipient Name' },
   { key: 'client_name', label: 'Entity Hub' },
   { key: 'project_name', label: 'Production Title' },
   { key: 'unsubscribe_url', label: 'Compliance Link' },

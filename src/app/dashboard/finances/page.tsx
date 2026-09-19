@@ -16,7 +16,6 @@ import {
   Calendar,
   PieChart,
   Target,
-  Briefcase,
   Paperclip,
   Trash2,
   Edit3,
@@ -388,7 +387,7 @@ function FinanceOverview({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Finances Hub</h1>
-          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Orchestrate capital stabilization and project expenditure telemetry.</p>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Orchestrate capital stabilization and project expenditure telemetry.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="flex-1 md:flex-none rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
@@ -1034,7 +1033,6 @@ export default function FinanceHub() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
 
-  // --- IDENTITY ISOLATION MESH ---
   const incomeConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
     if (isClient) return [where('clientId', '==', user.uid)];
@@ -1058,13 +1056,11 @@ export default function FinanceHub() {
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
-  // Unified Registry Hub Synchronizers
   const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
   const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
   
-  // Auxiliary Metadata (One-time fetches for dropdowns)
   const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);
   

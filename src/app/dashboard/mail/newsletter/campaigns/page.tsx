@@ -431,7 +431,7 @@ export default function CampaignHub() {
         <div className="flex gap-4">
           {canSend && (
             <Button variant="outline" onClick={handleSyncKernel} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-[2rem] border-primary/20 text-primary">
-              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4" />}
               Sync Scheduled Mesh
             </Button>
           )}

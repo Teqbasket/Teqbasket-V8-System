@@ -15,7 +15,6 @@ import {
   Timer, 
   Zap, 
   ShieldCheck,
-  AlertCircle,
   RotateCcw,
   Mail,
   Smartphone,
@@ -25,16 +24,8 @@ import {
   Layers,
   Archive,
   X,
-  Users,
-  Briefcase,
-  Lock,
-  Globe,
-  Eye,
-  EyeOff,
   RefreshCcw as SyncIcon,
   TriangleAlert,
-  ArrowRight,
-  ListTodo,
   Save
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -73,16 +64,14 @@ import {
   format, 
   isAfter, 
   isBefore, 
-  addMinutes, 
   isToday, 
   addDays, 
   startOfDay, 
-  endOfDay, 
-  isWithinInterval 
+  endOfDay
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
-import type { Reminder, RecurrenceFrequency, NotificationChannel } from '@/types/domain';
+import type { Reminder, RecurrenceFrequency } from '@/types/domain';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -422,11 +411,10 @@ export default function ReminderControlCenter() {
         </TabsContent>
       </Tabs>
 
-      {/* Save Reminder Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20">
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Bell className="w-10 h-10 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black tracking-tight text-center">Initialize Reminder</DialogTitle>
