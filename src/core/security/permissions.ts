@@ -65,7 +65,7 @@ export type ApnPermission = typeof APN_PERMISSIONS[keyof typeof APN_PERMISSIONS]
 export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
   SUPER_ADMIN: Object.values(APN_PERMISSIONS),
   OWNER: Object.values(APN_PERMISSIONS),
-  ADMIN: Object.values(APN_PERMISSIONS), // FORMALLY GRANTED MASTER AUTHORITY
+  ADMIN: Object.values(APN_PERMISSIONS), 
   CEO: [
     APN_PERMISSIONS.USERS_READ,
     APN_PERMISSIONS.PROJECTS_READ,

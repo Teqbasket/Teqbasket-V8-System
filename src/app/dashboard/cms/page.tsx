@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -177,6 +176,7 @@ function CMSArchitectContent() {
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
+  const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM')], 100);
   
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -320,6 +320,22 @@ function CMSArchitectContent() {
     } catch (err: any) {
       setUploadError(err.message);
       setIsProcessing(null);
+    }
+  };
+
+  const addStandardCostToBudget = (itemId: string) => {
+    const item = standardCosts.find((i: any) => i.id === itemId);
+    if (item && form.category === 'PACKAGES') {
+      const features = [...(form.metadata.features || [])];
+      if (!features.includes(item.title)) {
+        setForm(prev => ({
+          ...prev,
+          metadata: {
+            ...prev.metadata,
+            features: [...features, item.title]
+          }
+        }));
+      }
     }
   };
 
@@ -663,18 +679,19 @@ function CMSArchitectContent() {
                   </div>
                 )}
 
-                {/* SERVICE Protocol */}
-                {form.category === 'SERVICE' && (
+                {/* SERVICE & SOLUTION Protocol */}
+                {(form.category === 'SERVICE' || form.category === 'SOLUTION') && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                      <Zap className="w-5 h-5" /> Service Delivery Mesh
+                      {form.category === 'SERVICE' ? <Zap className="w-5 h-5" /> : <Lightbulb className="w-5 h-5" />} 
+                      {form.category === 'SERVICE' ? 'Service Delivery Mesh' : 'Strategic Solution Mesh'}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Icon</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Icon Representation</Label>
                         <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
                           <SelectTrigger className="bg-background rounded-xl h-11"><SelectValue placeholder="Select Icon" /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
+                          <SelectContent className="rounded-xl max-h-[300px]">
                             {SERVICE_ICONS.map(icon => (
                               <SelectItem key={icon} value={icon}>{icon.toUpperCase()}</SelectItem>
                             ))}
@@ -682,8 +699,8 @@ function CMSArchitectContent() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reference Label</Label>
-                         <Input placeholder="e.g. Core System" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="bg-background rounded-xl h-11" />
+                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Sub-Category</Label>
+                         <Input placeholder="e.g. Infrastructure" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="bg-background rounded-xl h-11" />
                       </div>
                     </div>
                   </div>
@@ -705,19 +722,34 @@ function CMSArchitectContent() {
                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">CTA Narrative</Label>
                           <Input placeholder="Initialize Discovery" value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: {...form.metadata, ctaText: e.target.value}})} className="h-11 rounded-xl bg-background" />
                         </div>
-                      </div>
-                      <div className="space-y-6">
                         <div className="flex items-center justify-between p-4 bg-background rounded-2xl border border-border/50">
                            <Label className="text-[10px] font-black uppercase tracking-widest">Mark as Popular</Label>
                            <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
                         </div>
+                      </div>
+                      <div className="space-y-6">
                         <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Technical Deliverables (Comma Separated)</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2">
+                              <PlusCircle className="w-3.5 h-3.5" /> Feature Mesh
+                           </Label>
+                           <Select onValueChange={addStandardCostToBudget}>
+                              <SelectTrigger className="rounded-xl h-11 border-accent/20 bg-accent/5">
+                                 <SelectValue placeholder="Add from cost registry..." />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                 {standardCosts.map((item: any) => (
+                                   <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>
+                                 ))}
+                              </SelectContent>
+                           </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Technical Deliverables (Manual Override)</Label>
                           <Textarea 
                             placeholder="Deliverable 1, Deliverable 2..." 
                             value={Array.isArray(form.metadata.features) ? form.metadata.features.join(', ') : ''} 
                             onChange={e => setForm({...form, metadata: {...form.metadata, features: e.target.value.split(',').map(f => f.trim()).filter(Boolean)}})}
-                            className="min-h-[80px] rounded-2xl bg-background"
+                            className="min-h-[100px] rounded-2xl bg-background"
                           />
                         </div>
                       </div>

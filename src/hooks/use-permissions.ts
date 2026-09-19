@@ -72,10 +72,12 @@ export function usePermissions() {
   }, [profile]);
 
   const hasPermission = (permission: ApnPermission) => {
+    if (loading) return false;
     return userPermissions.includes(permission);
   };
 
   const hasAnyPermission = (permissions: ApnPermission[]) => {
+    if (loading) return false;
     return permissions.some(p => userPermissions.includes(p));
   };
 
@@ -84,6 +86,7 @@ export function usePermissions() {
     hasPermission,
     hasAnyPermission,
     isLoaded: !loading && !!profile,
+    loading,
     profile
   };
 }
