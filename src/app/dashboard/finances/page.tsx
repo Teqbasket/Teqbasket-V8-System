@@ -65,14 +65,6 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuLabel, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -424,7 +416,7 @@ function FinanceHubContent() {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <div className="relative">
-          <Loader2 className="w-16 h-16 text-primary animate-spin" />
+          <Loader2 className="w-12 h-12 text-primary animate-spin" />
           <DollarSign className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
         </div>
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
