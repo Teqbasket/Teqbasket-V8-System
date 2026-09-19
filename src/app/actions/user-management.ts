@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -44,7 +43,9 @@ export async function verifyInviteToken(token: string) {
 
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
-    if (!adminDb || !adminAuth) throw new Error('System Offline: Credentials not set.');
+    if (!adminDb || !adminAuth) {
+        throw new Error('System Offline: Credentials not set. Please add FIREBASE_ADMIN_PRIVATE_KEY and FIREBASE_ADMIN_CLIENT_EMAIL to your environment secrets in the console.');
+    }
 
     let existingAdmin = await adminDb.collection('users').where('roles', 'array-contains', 'SUPER_ADMIN').limit(1).get();
     if (!existingAdmin.empty) throw new Error('System already setup. Admin account exists.');

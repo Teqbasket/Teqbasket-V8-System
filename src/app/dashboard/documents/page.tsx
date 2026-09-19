@@ -222,7 +222,7 @@ export default function DocumentCenter() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Documents Center
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Access project reports, agreements, and other clinical artifacts.
           </p>
         </div>

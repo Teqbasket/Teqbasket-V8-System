@@ -55,7 +55,8 @@ import {
   RefreshCcw,
   Tags as TagsIcon,
   Hash,
-  Printer
+  Printer,
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -483,7 +484,7 @@ function FinanceOverview({
             </div>
             {activeTab === 'invoices' && (
               <div className="flex gap-2 w-full sm:w-auto">
-                 <Select value={statusFilter} onValueChange={setStatusFilter}>
+                 <Select value={statusFilter} onValueChange={statusFilter}>
                     <SelectTrigger className="h-12 rounded-2xl min-w-[140px] bg-background/50 border-border/50"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent className="rounded-xl">
                        <SelectItem value="ALL">All Statuses</SelectItem>
@@ -1354,7 +1355,7 @@ function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], 
                       <TableRow key={receipt.id}>
                         <TableCell>
                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
+                              <div className="w-10 h-10 bg-green-50/10 rounded-xl flex items-center justify-center border border-green-500/20 text-green-600">
                                  <Receipt className="w-5 h-5" />
                               </div>
                               <div>

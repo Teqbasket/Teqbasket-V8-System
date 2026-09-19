@@ -23,14 +23,10 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
- * Definitively resolves "ca9" assertion failures by isolating component subscriptions.
+ * Definitively resolves "ca9" assertion failures by using isolated component-level subscriptions.
  * Enforces zero-trust soft-delete compliance and terminates all loading states on error.
  */
 
-/**
- * High-Fidelity Real-time Listener.
- * Recalibrated for component-level subscription isolation to prevent state desynchronization.
- */
 export function useQueryMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
@@ -41,7 +37,7 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // Generate a key based on serialized constraints to stabilize the effect dependencies
+  // Stabilize constraints to prevent effect loops
   const stabilizedConstraintsKey = useMemo(() => {
     try {
       return JSON.stringify(constraints.map(c => {
@@ -69,16 +65,13 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    // 1. Logic Node: Robust Constraint Injection
-    const hasIsDeleted = constraints.some(c => {
-      const cAny = c as any;
-      return (cAny._field?.segments?.join('.') === 'isDeleted');
-    });
-    
+    // Inject Soft-Delete Filter
+    const hasIsDeleted = constraints.some(c => (c as any)._field?.segments?.join('.') === 'isDeleted');
     if (!hasIsDeleted) {
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
+    // Default Order
     const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
@@ -97,24 +90,17 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // 2. Local Subscription Handshake
-    // Every hook instance maintains its own authoritative stream terminus to prevent SDK internal assertion errors.
+    // Every hook instance maintains its own authoritative stream to prevent ca9 assertion errors
     const unsubscribe = onSnapshot(q, 
       (snapshot) => {
         if (!isMounted) return;
-        
-        const items = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        })) as T[];
-        
+        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
         setData(items);
         setLoading(false);
         setError(null);
       },
       (err) => {
         if (!isMounted) return;
-        
         setLoading(false);
         setError(err as Error);
 
@@ -138,10 +124,6 @@ export function useQueryMesh<T>(
   return { data, loading, error };
 }
 
-/**
- * Clinical One-Time Fetch Mesh.
- * Used for background registries that do not require second-by-second updates.
- */
 export function useFetchMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
@@ -156,10 +138,7 @@ export function useFetchMesh<T>(
     try {
       return JSON.stringify(constraints.map(c => {
         const cAny = c as any;
-        return {
-          type: cAny.type || 'unknown',
-          field: cAny._field?.segments?.join('.') || 'unknown',
-        };
+        return { type: cAny.type || 'unknown', field: cAny._field?.segments?.join('.') || 'unknown' };
       }));
     } catch (e) {
       return Math.random().toString();
@@ -176,16 +155,8 @@ export function useFetchMesh<T>(
       setLoading(true);
       try {
         const queryConstraints = [...constraints];
-        
-        const hasIsDeleted = constraints.some(c => {
-          const cAny = c as any;
-          return (cAny._field?.segments?.join('.') === 'isDeleted');
-        });
-        
-        if (!hasIsDeleted) {
-          queryConstraints.unshift(where('isDeleted', '==', false));
-        }
-
+        const hasIsDeleted = constraints.some(c => (c as any)._field?.segments?.join('.') === 'isDeleted');
+        if (!hasIsDeleted) queryConstraints.unshift(where('isDeleted', '==', false));
         const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
@@ -211,9 +182,6 @@ export function useFetchMesh<T>(
   return { data, loading, error, refetch: () => setLoading(true) };
 }
 
-/**
- * High-Fidelity Single Document Listener.
- */
 export function useDocMesh<T>(collectionName: string, docId: string) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -259,9 +227,6 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   return { data, loading, error };
 }
 
-/**
- * Paginated Fetch Mesh for high-volume registries.
- */
 export function usePaginatedFetchMesh<T>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
@@ -278,10 +243,7 @@ export function usePaginatedFetchMesh<T>(
     try {
       return JSON.stringify(constraints.map(c => {
         const cAny = c as any;
-        return {
-          type: cAny.type || 'unknown',
-          field: cAny._field?.segments?.join('.') || 'unknown',
-        };
+        return { type: cAny.type || 'unknown', field: cAny._field?.segments?.join('.') || 'unknown' };
       }));
     } catch (e) {
       return Math.random().toString();
@@ -290,7 +252,6 @@ export function usePaginatedFetchMesh<T>(
 
   const fetchData = async (isInitial = true) => {
     if (!db) return;
-    
     if (isInitial) setLoading(true);
     else setLoadingMore(true);
 
@@ -303,9 +264,7 @@ export function usePaginatedFetchMesh<T>(
         firestoreLimit(pageSize)
       );
 
-      if (!isInitial && lastDoc) {
-        q = query(q, startAfter(lastDoc));
-      }
+      if (!isInitial && lastDoc) q = query(q, startAfter(lastDoc));
 
       const snapshot = await getDocs(q);
       const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];

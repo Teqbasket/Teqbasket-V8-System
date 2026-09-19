@@ -783,7 +783,7 @@ export default function ProjectDesk() {
       <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto">
+             <div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-primary/20">
                 <UserPlus className="w-10 h-10 text-primary" />
              </div>
             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Personnel Mesh</DialogTitle>

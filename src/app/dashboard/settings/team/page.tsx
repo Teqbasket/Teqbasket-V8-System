@@ -296,7 +296,7 @@ export default function TeamManagementPage() {
   };
 
   return (
-    <div className="space-y-12 pb-12 animate-fade-in-up">
+    <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
@@ -503,7 +503,7 @@ export default function TeamManagementPage() {
 
       <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader className="space-y-4 text-center">
              <DialogTitle className="text-3xl font-black text-center">Invite Team Member</DialogTitle>
              <DialogDescription className="text-center font-medium">Send an email invitation to a new person.</DialogDescription>
           </DialogHeader>
