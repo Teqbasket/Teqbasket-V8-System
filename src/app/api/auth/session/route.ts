@@ -39,7 +39,7 @@ export async function POST(request: Request) {
         httpOnly: true,
         secure: true, 
         path: '/',
-        sameSite: 'none', // Critical for iframe/proxy persistence
+        sameSite: 'none', 
       });
 
       // Secondary Sync Flag (Prevents client-side fetch loops)

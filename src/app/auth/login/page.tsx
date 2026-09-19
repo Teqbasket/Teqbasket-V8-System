@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -12,6 +12,7 @@ import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight } from
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 import { isSafeRedirect } from '@/lib/portal-urls';
+import { useUser } from '@/hooks/use-user';
 
 /**
  * Sign In Page
@@ -24,10 +25,22 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect');
   const { toast } = useToast();
+  const { user: authUser, loading: authLoading } = useUser();
+
+  // Redirect if already authenticated and session is stabilized
+  useEffect(() => {
+    if (!authLoading && authUser && document.cookie.includes('__apn_session_active=true')) {
+      const finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
+        ? redirectParam 
+        : '/dashboard';
+      router.push(finalRedirect);
+    }
+  }, [authUser, authLoading, redirectParam, router]);
 
   const handleSessionSync = async (user: any) => {
     try {
@@ -40,32 +53,27 @@ function LoginContent() {
         body: JSON.stringify({ idToken }),
       });
       
-      if (!res.ok) {
-        throw new Error('Connection failed.');
-      }
+      if (!res.ok) throw new Error('Session Handshake Failure.');
 
-      setStatusMessage("Checking ID...");
+      setStatusMessage("Verifying Identity...");
       const successData = await reportAuthSuccess(user.uid);
       
-      if (!successData.success) {
-        throw new Error("Account failed to connect.");
-      }
+      if (!successData.success) throw new Error("Registry Access Refused.");
 
-      setStatusMessage("Opening App...");
+      setStatusMessage("Redirecting...");
       
-      // All roles now land directly on the unified dashboard.
       let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
         ? redirectParam 
         : '/dashboard';
 
-      // Verification protocols removed per user request.
+      // Use absolute redirect to clear any middleware loops
       window.location.href = finalRedirect;
     } catch (e: any) {
-      console.error('[AUTH] Connection failure:', e.message);
+      console.error('[AUTH] Protocol failure:', e.message);
       toast({ 
         variant: "destructive", 
-        title: "Connection Error", 
-        description: e.message || "Account failed to connect. Please try again." 
+        title: "Security Anomaly", 
+        description: e.message || "Access node synchronization failed." 
       });
       setIsLoading(false);
       setStatusMessage(null);
@@ -76,14 +84,14 @@ function LoginContent() {
     e.preventDefault();
     if (!email || !password) return;
     setIsLoading(true);
-    setStatusMessage("Signing in...");
+    setStatusMessage("Authenticating...");
     
     try {
       const lockStatus = await checkAccountLock(email);
       if (lockStatus.locked) {
         toast({
           title: "Account Locked",
-          description: `Locked until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
+          description: `Registry lock active until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
           variant: "destructive",
         });
         setIsLoading(false);
@@ -91,7 +99,7 @@ function LoginContent() {
         return;
       }
 
-      const { user } = await signInWithEmailAndPassword(auth, email, password);
+      const { user } = await signInWithEmailAndPassword(auth!, email, password);
       await handleSessionSync(user);
 
     } catch (error: any) {
@@ -109,6 +117,15 @@ function LoginContent() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-4">Initializing Auth...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-md space-y-10 animate-fade-in-up">
       <div className="text-center space-y-4">
@@ -117,20 +134,20 @@ function LoginContent() {
         </Link>
         <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none text-foreground font-headline uppercase">APN OS</h1>
         <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
-          User Sign-in
+          Identity Handshake Gate
         </p>
       </div>
 
       <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
         <CardHeader className="p-10 pb-6 text-center bg-secondary/5 border-b border-border/10">
           <CardTitle className="text-2xl font-black tracking-tight uppercase">Sign In</CardTitle>
-          <CardDescription className="font-bold text-sm mt-2">Access your business portal.</CardDescription>
+          <CardDescription className="font-bold text-sm mt-2">Access your authorized business portal.</CardDescription>
         </CardHeader>
         <CardContent className="p-10 space-y-8">
           <form onSubmit={handleEmailLogin} className="space-y-6">
             <div className="space-y-2.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">
-                Email Address
+                Email Node
               </label>
               <div className="relative group">
                 <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -149,13 +166,13 @@ function LoginContent() {
             <div className="space-y-2.5">
               <div className="flex justify-between items-center px-1">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary">
-                  Password
+                  Access Key
                 </label>
                 <Link 
                   href="/auth/forgot-password" 
                   className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-accent transition-colors"
                 >
-                  Forgot?
+                  Lost Key?
                 </Link>
               </div>
               <div className="relative group">
@@ -201,7 +218,7 @@ function LoginContent() {
           <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-[2rem] border border-primary/10">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
-              Security Active. All connections are logged to protect your account.
+              Secure System Node. Connection forensic logging is active.
             </p>
           </div>
         </CardContent>
@@ -209,7 +226,7 @@ function LoginContent() {
 
       <div className="flex flex-col items-center gap-6 opacity-40 select-none">
         <p className="text-[9px] font-black uppercase tracking-[0.4em]">
-          SECURE SYSTEM CONNECTION
+          AES-256 GCM • SECURE SYSTEM CONNECTION
         </p>
       </div>
     </div>
