@@ -185,7 +185,7 @@ function FinanceHubContent() {
     purpose: '',
     vendor: '',
     paymentMethod: 'Bank Transfer', 
-    transactionRef: '',
+    transactionRef: '', 
     projectId: '', 
     clientId: '',
     invoiceId: '',
