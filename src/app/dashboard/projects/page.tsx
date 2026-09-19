@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -162,7 +163,7 @@ export default function ProjectDesk() {
           setUploadProgress(0);
           setUploadError(null);
           toast({ title: "Image Uploaded", description: "Project image updated." });
-          URL.revokeObjectURL(localPreview);
+          URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
