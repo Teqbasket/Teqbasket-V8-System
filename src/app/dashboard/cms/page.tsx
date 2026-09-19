@@ -375,6 +375,7 @@ function CMSArchitectContent() {
   };
 
   const handlePurge = async (id: string) => {
+    if (!canManage) return;
     if (!confirm('Execute clinical purge?')) return;
     setIsProcessing(id);
     try {
@@ -632,9 +633,88 @@ function CMSArchitectContent() {
                       </div>
                    </div>
                 </div>
+
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+                </div>
+
+                {/* Package-Specific Metadata Section */}
+                {form.category === 'PACKAGES' && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <Box className="w-5 h-5" /> Package Protocol Attributes
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Base Price (Display)</Label>
+                          <Input type="number" placeholder="2500" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-11 rounded-xl bg-background" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">CTA Narrative</Label>
+                          <Input placeholder="Initialize Discovery" value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: {...form.metadata, ctaText: e.target.value}})} className="h-11 rounded-xl bg-background" />
+                        </div>
+                      </div>
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between p-4 bg-background rounded-2xl border border-border/50">
+                           <Label className="text-[10px] font-black uppercase tracking-widest">Mark as Popular</Label>
+                           <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Technical Deliverables (Comma Separated)</Label>
+                          <Textarea 
+                            placeholder="Deliverable 1, Deliverable 2..." 
+                            value={Array.isArray(form.metadata.features) ? form.metadata.features.join(', ') : ''} 
+                            onChange={e => setForm({...form, metadata: {...form.metadata, features: e.target.value.split(',').map(f => f.trim()).filter(Boolean)}})}
+                            className="min-h-[80px] rounded-2xl bg-background"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Technical Asset Mesh */}
+                <div className="space-y-6 pt-10 border-t border-border/20">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4" /> Identity visual asset
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                      <div className="relative group shrink-0 mx-auto md:mx-0">
+                          <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                            {form.image ? (
+                              <Image src={form.image} alt="" width={64} height={64} className="object-contain" unoptimized />
+                            ) : (
+                              <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                            )}
+                            {uploadProgress > 0 && (
+                                <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                  <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                                </div>
+                            )}
+                          </div>
+                          <button 
+                            type="button"
+                            onClick={() => logoInputRef.current?.click()}
+                            disabled={isProcessing === 'upload'}
+                            className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                          >
+                            <Upload className="w-4 h-4" />
+                          </button>
+                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                      </div>
+                      <div className="flex-1 space-y-4">
+                          <div className="space-y-1">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Visual Registry Endpoint</Label>
+                            <div className="relative">
+                              <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
+                              <Input placeholder="https://..." value={form.image} onChange={e => setForm({...form, image: e.target.value})} className="h-10 text-[10px] pl-9" />
+                            </div>
+                          </div>
+                      </div>
+                  </div>
                 </div>
              </div>
           </div>

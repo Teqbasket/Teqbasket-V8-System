@@ -410,20 +410,6 @@ function FinanceHubContent() {
     return list;
   }, [incomeList, expensesList, activeTab, searchQuery]);
 
-  const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 space-y-6">
-        <div className="relative">
-          <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          <DollarSign className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
-        </div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -853,7 +839,7 @@ function FinanceHubContent() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
                        <TagsIcon className="w-3 h-3" /> Cost Template
                     </Label>
-                    <Select onValueChange={handleCostItemSelect}>
+                    <Select onValueChange={addStandardCostToBudget}>
                       <SelectTrigger className="h-12 rounded-xl border-accent/20 bg-accent/5">
                         <SelectValue placeholder="Add standard item" />
                       </SelectTrigger>
