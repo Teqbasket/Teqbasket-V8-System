@@ -126,20 +126,6 @@ const TOOL_CATEGORIES: ToolCategory[] = [
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
-const ICON_OPTIONS = [
-  { id: 'Cpu', icon: Cpu },
-  { id: 'Database', icon: Database },
-  { id: 'Globe', icon: Globe },
-  { id: 'Layers', icon: Layers },
-  { id: 'Lock', icon: Lock },
-  { id: 'Zap', icon: Zap },
-  { id: 'Monitor', icon: Monitor },
-  { id: 'Layout', icon: Layout },
-  { id: 'Briefcase', icon: Briefcase },
-  { id: 'MessageSquare', icon: MessageSquare },
-  { id: 'FileText', icon: FileText }
-];
-
 function CMSArchitectContent() {
   const searchParams = useSearchParams();
   const catParam = searchParams.get('cat') as ManagedCategory;
@@ -187,13 +173,6 @@ function CMSArchitectContent() {
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   
-  const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
-    'projects', 
-    [where('status', '==', 'PUBLISHED')],
-    100,
-    activeTab === 'PORTFOLIO'
-  );
-
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
     title: "Accelerate Scale. \nCommand Success.",
@@ -358,12 +337,10 @@ function CMSArchitectContent() {
 
   const handleSaveNode = async () => {
     if (!user) return;
-
     if (isProcessing === 'upload') {
-       toast({ variant: 'warning', title: 'Upload in Progress', description: 'Please wait for technical assets to stabilize.' });
+       toast({ variant: 'warning', title: 'Upload in Progress' });
        return;
     }
-
     setIsProcessing('save');
     try {
       const result = await stabilizeManagedNode({
@@ -377,8 +354,6 @@ function CMSArchitectContent() {
       if (result.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
-      } else {
-        toast({ variant: 'destructive', title: 'Stabilization Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -396,21 +371,17 @@ function CMSArchitectContent() {
         updatedAt: serverTimestamp()
       }, { merge: true });
       toast({ title: "Hero Mesh Stabilized" });
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Sync Anomaly", description: e.message });
     } finally {
       setIsProcessing(null);
     }
   };
 
   const handlePurge = async (id: string) => {
-    if (!confirm('Execute clinical purge of this registry node? This action is immutable.')) return;
+    if (!confirm('Execute clinical purge?')) return;
     setIsProcessing(id);
     try {
       const result = await purgeManagedNode(id);
-      if (result.success) {
-        toast({ title: "Node Purged" });
-      }
+      if (result.success) toast({ title: "Node Purged" });
     } finally {
       setIsProcessing(null);
     }
@@ -433,7 +404,7 @@ function CMSArchitectContent() {
             CMS Architect {activeTab !== 'HERO' ? `• ${activeCategoryData?.label || 'Node'}` : `• Hero`}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            {activeTab === 'HERO' ? 'Orchestrate high-fidelity hero section animations and narratives.' : activeCategoryData?.desc || 'Managing corporate technical registries.'}
+            {activeTab === 'HERO' ? 'Orchestrate hero section animations and narratives.' : activeCategoryData?.desc || 'Managing technical registries.'}
           </p>
         </div>
       </div>
@@ -509,11 +480,11 @@ function CMSArchitectContent() {
 
                         {heroForm.animationPreset === 'CUSTOM_CANVAS' && (
                           <div className="space-y-3 pt-4 animate-fade-in-up">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Logic</Label>
                               <Textarea 
                                 disabled={!hasPermission(APN_PERMISSIONS.CMS_ADVANCED_CODE)}
-                                placeholder="// Arguments: ctx, w, h, t, intensity, COLORS" 
-                                className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20 leading-relaxed"
+                                placeholder="// ctx, w, h, t, intensity, COLORS" 
+                                className="font-mono text-[11px] h-64 bg-gray-950 text-green-400 rounded-2xl p-6 border-primary/20"
                                 value={heroForm.customCanvasCode}
                                 onChange={e => setHeroForm({...heroForm, customCanvasCode: e.target.value})}
                               />
@@ -523,27 +494,17 @@ function CMSArchitectContent() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 mt-4">
                             <div className="space-y-4">
                               <div className="flex justify-between items-center px-1">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 h-3" /> Propagation Speed</Label>
+                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><RefreshCcw className="w-3 h-3" /> Speed</Label>
                                   <span className="text-xs font-black text-primary">{heroForm.animationSpeed.toFixed(1)}x</span>
                               </div>
-                              <Slider 
-                                disabled={!canManage}
-                                value={[heroForm.animationSpeed * 10]} 
-                                onValueChange={(v) => setHeroForm({...heroForm, animationSpeed: v[0] / 10})} 
-                                min={1} max={30} step={1} 
-                              />
+                              <Slider disabled={!canManage} value={[heroForm.animationSpeed * 10]} onValueChange={(v) => setHeroForm({...heroForm, animationSpeed: v[0] / 10})} min={1} max={30} step={1} />
                             </div>
                             <div className="space-y-4">
                               <div className="flex justify-between items-center px-1">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Move className="w-3 h-3" /> Technical Intensity</Label>
+                                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Move className="w-3 h-3" /> Intensity</Label>
                                   <span className="text-xs font-black text-primary">{heroForm.animationScale.toFixed(1)}x</span>
                               </div>
-                              <Slider 
-                                disabled={!canManage}
-                                value={[heroForm.animationScale * 10]} 
-                                onValueChange={(v) => setHeroForm({...heroForm, animationScale: v[0] / 10})} 
-                                min={5} max={20} step={1} 
-                              />
+                              <Slider disabled={!canManage} value={[heroForm.animationScale * 10]} onValueChange={(v) => setHeroForm({...heroForm, animationScale: v[0] / 10})} min={5} max={20} step={1} />
                             </div>
                         </div>
                       </div>
@@ -551,7 +512,7 @@ function CMSArchitectContent() {
                   {canManage && (
                     <div className="pt-8 border-t border-border/20 flex justify-end">
                         <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
-                          {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
+                          {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
                           Stabilize Hero Mesh
                         </Button>
                     </div>
@@ -578,12 +539,7 @@ function CMSArchitectContent() {
                             </h1>
                         </div>
                         <div className="h-[250px] relative">
-                            <HeroAnimation 
-                              preset={heroForm.animationPreset} 
-                              speed={heroForm.animationSpeed} 
-                              intensity={heroForm.animationScale}
-                              customCode={heroForm.customCanvasCode}
-                            />
+                            <HeroAnimation preset={heroForm.animationPreset} speed={heroForm.animationSpeed} intensity={heroForm.animationScale} customCode={heroForm.customCanvasCode} />
                         </div>
                       </div>
                   </div>
@@ -595,20 +551,16 @@ function CMSArchitectContent() {
             {loadingNodes ? (
               <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
             ) : filteredNodes.length === 0 ? (
-              <EmptyState 
-                icon={activeCategoryData?.icon || Layout} 
-                title="Registry Synchronized" 
-                description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently quiescent.`} 
-              />
+              <EmptyState icon={activeCategoryData?.icon || Layout} title="Registry Synchronized" description="Mesh is quiescent." />
             ) : (
               <Card className="border-none glass-card overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Identity Node (Name)</TableHead>
-                      <TableHead>Category / Domain</TableHead>
+                      <TableHead>Identity Node</TableHead>
+                      <TableHead>Category</TableHead>
                       <TableHead className="text-center">Order</TableHead>
-                      <TableHead>Lifecycle Status</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -617,10 +569,8 @@ function CMSArchitectContent() {
                       <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
                         <TableCell>
                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
-                                 {node.image ? (
-                                    <Image src={node.image} alt="" width={24} height={24} className="object-contain" />
-                                 ) : <FileText className="w-5 h-5 text-primary" />}
+                              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                                 {node.image ? <Image src={node.image} alt="" width={24} height={24} className="object-contain" /> : <FileText className="w-5 h-5 text-primary" />}
                               </div>
                               <div className="min-w-0">
                                  <p className="font-black text-sm group-hover:text-primary transition-colors truncate">{node.title}</p>
@@ -628,46 +578,17 @@ function CMSArchitectContent() {
                               </div>
                            </div>
                         </TableCell>
-                        <TableCell>
-                           <div className="flex flex-col gap-1">
-                             <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-secondary/10 border-border/50 font-black w-fit">{node.category}</Badge>
-                             {node.toolCategory && (
-                               <span className="text-[10px] font-bold text-muted-foreground ml-1">{node.toolCategory}</span>
-                             )}
-                           </div>
-                        </TableCell>
-                        <TableCell className="text-center">
-                           <span className="font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</span>
-                        </TableCell>
-                        <TableCell>
-                           <StatusIndicator status={node.status} label={node.status} />
-                        </TableCell>
+                        <TableCell><Badge variant="outline" className="text-[8px] uppercase font-black">{node.category}</Badge></TableCell>
+                        <TableCell className="text-center font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</TableCell>
+                        <TableCell><StatusIndicator status={node.status} label={node.status} /></TableCell>
                         <TableCell className="text-right">
                            <div className="flex justify-end gap-2">
-                              {canManage ? (
+                              {canManage && (
                                 <>
-                                  <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50">
-                                     <Edit3 className="w-3.5 h-3.5" /> Edit
-                                  </Button>
-                                  {node.category !== 'EXPENSE_ITEM' && (
-                                    <Link href={`/dashboard/cms/editor/${node.id}`}>
-                                       <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary/5">
-                                          <Code className="w-3.5 h-3.5" /> Architect
-                                       </Button>
-                                    </Link>
-                                  )}
-                                  <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    onClick={() => handlePurge(node.id)}
-                                    disabled={isProcessing === node.id}
-                                    className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
-                                  >
-                                     {isProcessing === node.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                                  </Button>
+                                  <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50"><Edit3 className="w-3.5 h-3.5" /> Edit</Button>
+                                  {node.category !== 'EXPENSE_ITEM' && <Link href={`/dashboard/cms/editor/${node.id}`}><Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary"><Code className="w-3.5 h-3.5" /> Architect</Button></Link>}
+                                  <Button variant="ghost" size="icon" onClick={() => handlePurge(node.id)} disabled={isProcessing === node.id} className="h-9 w-9 text-destructive"><Trash2 className="w-3.5 h-3.5" /></Button>
                                 </>
-                              ) : (
-                                <Badge variant="outline" className="text-[8px] opacity-40">READ-ONLY</Badge>
                               )}
                            </div>
                         </TableCell>
@@ -684,22 +605,19 @@ function CMSArchitectContent() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black tracking-tight">
-               {selectedNode ? 'Synchronize Registry Node' : `Initialize ${activeCategoryData?.label || 'Node'}`}
-             </DialogTitle>
-             <DialogDescription className="text-lg font-medium">Orchestrate clinical content attributes and technical metadata for the {activeCategoryData?.label} mesh.</DialogDescription>
+             <DialogTitle className="text-3xl font-black tracking-tight">{selectedNode ? 'Synchronize Node' : 'Initialize Node'}</DialogTitle>
           </DialogHeader>
           <div className="py-6 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="space-y-10 animate-fade-in-up">
+             <div className="space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-6">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
-                        <Input placeholder="Registry Name" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
+                        <Input value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
-                        <Input placeholder="unique-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
+                        <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
                       </div>
                    </div>
                    <div className="space-y-6">
@@ -707,10 +625,7 @@ function CMSArchitectContent() {
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
                         <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                           <SelectContent>
-                              <SelectItem value="draft">DRAFT</SelectItem>
-                              <SelectItem value="published">PUBLISHED</SelectItem>
-                           </SelectContent>
+                           <SelectContent><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem></SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
@@ -721,13 +636,13 @@ function CMSArchitectContent() {
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
-                   <Textarea placeholder="Narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+                   <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>

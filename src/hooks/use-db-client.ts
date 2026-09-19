@@ -71,7 +71,7 @@ export function useQueryMesh<T>(
       queryConstraints.unshift(where('isDeleted', '==', false));
     }
 
-    // Default Order
+    // Default Order if none specified
     const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));

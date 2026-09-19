@@ -683,7 +683,6 @@ function FinanceOverview({
         </TabsContent>
       </Tabs>
 
-      {/* --- INVOICE DIALOG --- */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -721,15 +720,15 @@ function FinanceOverview({
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Terminus</Label>
-                   <Input type="date" value={invoiceForm.issueDate} onChange={e => setInvoiceForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-xl" />
+                   <Input type="date" value={invoiceForm.issueDate} onChange={e => setForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                   <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-xl" />
+                   <Input type="date" value={invoiceForm.dueDate} onChange={e => setForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Unit (Currency)</Label>
-                   <Select value={invoiceForm.currency} onValueChange={v => setInvoiceForm({...invoiceForm, currency: v})}>
+                   <Select value={invoiceForm.currency} onValueChange={v => setForm({...invoiceForm, currency: v})}>
                       <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}
@@ -771,7 +770,7 @@ function FinanceOverview({
 
           <DialogFooter className="pt-10 border-t border-border/30">
              <Button variant="ghost" onClick={() => setIsInvoiceDialogOpen(false)} disabled={isProcessing} className="px-10 h-14 rounded-2xl">Abort Mission</Button>
-             <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId || invoiceForm.lineItems.some(l => !l.description)} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
+             <Button onClick={handleCreateInvoice} disabled={isProcessing || !invoiceForm.clientId} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Invoice
              </Button>
@@ -1028,7 +1027,7 @@ function FinanceOverview({
   );
 }
 
-function FinanceHubContent() {
+export default function FinanceHub() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
   
@@ -1093,25 +1092,19 @@ function FinanceHubContent() {
   }
 
   return (
-    <FinanceOverview 
-      income={income} 
-      expenses={expenses} 
-      invoices={invoices} 
-      projects={projects} 
-      clients={clients} 
-      user={user} 
-      hasPermission={hasPermission} 
-      financeCategories={FINANCE_CATEGORIES}
-      standardCostItems={standardCostItems}
-      bookings={bookings}
-    />
-  );
-}
-
-export default function FinanceHub() {
-  return (
     <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
-      <FinanceHubContent />
+      <FinanceOverview 
+        income={income} 
+        expenses={expenses} 
+        invoices={invoices} 
+        projects={projects} 
+        clients={clients} 
+        user={user} 
+        hasPermission={hasPermission} 
+        financeCategories={FINANCE_CATEGORIES}
+        standardCostItems={standardCostItems}
+        bookings={bookings}
+      />
     </Suspense>
   );
 }

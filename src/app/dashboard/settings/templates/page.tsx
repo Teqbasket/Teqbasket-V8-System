@@ -148,7 +148,7 @@ export default function TemplateManager() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
-  const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
+  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
   const { data: dbTemplates, loading } = useQueryMesh<any>('notificationTemplates', [], 100, canManage);
 
   const [form, setForm] = useState({
