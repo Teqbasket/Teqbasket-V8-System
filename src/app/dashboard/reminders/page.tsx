@@ -94,11 +94,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { where } from 'firebase/firestore';
 
-/**
- * APN Reminders Hub
- * Stay on top of mission-critical tasks and temporal terminii.
- */
-
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
   { id: 'DAILY', label: 'Every Day' },
   { id: 'WEEKLY', label: 'Every Week' },
@@ -619,7 +614,7 @@ export default function ReminderControlCenter() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Reminder
              </Button>

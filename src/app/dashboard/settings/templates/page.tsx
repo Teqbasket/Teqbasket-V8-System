@@ -70,20 +70,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Switch } from '@/components/ui/switch';
-
-const MERGE_VARIABLES = [
-  { key: 'name', label: 'Recipient Name' },
-  { key: 'client_name', label: 'Entity Hub' },
-  { key: 'project_name', label: 'Production Title' },
-  { key: 'unsubscribe_url', label: 'Compliance Link' },
-];
-
-const CATEGORIES = [
-  { id: 'MARKETING', label: 'Marketing Dispatch' },
-  { id: 'OPERATIONAL', label: 'Operational Sync' },
-  { id: 'NEWSLETTER', label: 'Periodic Intelligence' },
-  { id: 'SECURITY', label: 'Security Handshake' }
-];
+import { where } from 'firebase/firestore';
 
 const EVENT_CHANNELS = [
   'PROJECT_CREATED', 'PROJECT_ASSIGNMENT', 'PROJECT_ACTIVATED', 
