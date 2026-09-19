@@ -70,18 +70,6 @@ import { Switch } from '@/components/ui/switch';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
-const FALLBACK_BUDGET_CATEGORIES = [
-  'Contractor',
-  'Hosting',
-  'SSL',
-  'Software',
-  'Design Asset',
-  'API',
-  'Marketing',
-  'Travel',
-  'Other'
-];
-
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
@@ -117,11 +105,6 @@ export default function ProjectDesk() {
   const { data: catNodes } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && !isClient);
-
-  const BUDGET_CATEGORIES = useMemo(() => {
-    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
-    return FALLBACK_BUDGET_CATEGORIES;
-  }, [catNodes]);
 
   const [form, setForm] = useState({
     title: '',
