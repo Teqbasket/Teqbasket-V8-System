@@ -44,14 +44,17 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     // 2. Pricing Validation
     if (data.category === 'PACKAGES' && data.metadata) {
       const meta = data.metadata;
-      if (meta.basePrice && isNaN(parseFloat(meta.basePrice.toString()))) {
-        throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
+      if (meta.basePrice && meta.basePrice !== '') {
+        const price = parseFloat(meta.basePrice.toString());
+        if (isNaN(price)) {
+          throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
+        }
       }
       
       // Validate Country Override Ledger
       if (meta.countryPrices) {
         Object.entries(meta.countryPrices).forEach(([loc, price]) => {
-          if (price && isNaN(parseFloat(price.toString()))) {
+          if (price && price !== '' && isNaN(parseFloat(price.toString()))) {
             throw new Error(`Capital Anomaly: Price for region ${loc} is malformed.`);
           }
         });

@@ -74,6 +74,7 @@ import {
   Users,
   RotateCcw
 } from 'lucide-react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -131,7 +132,7 @@ function CMSArchitectContent() {
   const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>(catParam || 'SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, profile } = usePermissions();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -352,7 +353,11 @@ function CMSArchitectContent() {
       if (result.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
     } finally {
       setIsProcessing(null);
     }
@@ -569,7 +574,7 @@ function CMSArchitectContent() {
                         <TableCell>
                            <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                                 {node.image ? <Image src={node.image} alt="" width={24} height={24} className="object-contain" /> : <FileText className="w-5 h-5 text-primary" />}
+                                 {node.image ? <Image src={node.image} alt="" width={24} height={24} className="object-contain" unoptimized /> : <FileText className="w-5 h-5 text-primary" />}
                               </div>
                               <div className="min-w-0">
                                  <p className="font-black text-sm group-hover:text-primary transition-colors truncate">{node.title}</p>
