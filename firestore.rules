@@ -18,22 +18,22 @@ service cloud.firestore {
 
     function isStaff() {
       return isSignedIn() && getUserData().roles.hasAny([
-        'OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
+        'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
         'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
       ]);
     }
 
     function isAdmin() {
-      return isSignedIn() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN']);
+      return isSignedIn() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN']);
     }
 
     function isExecutive() {
-      return isStaff() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO']);
+      return isStaff() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO']);
     }
 
     function canManageCMS() {
       return isStaff() && (
-        getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+        getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
       );
     }
 
