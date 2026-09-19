@@ -106,7 +106,7 @@ import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationP
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
-import { doc, setDoc, serverTimestamp, where } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
@@ -126,12 +126,12 @@ function CMSArchitectContent() {
   const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>(catParam || 'SYSTEM');
   const { toast } = useToast();
   const { user } = useUser();
-  const { hasPermission, profile } = usePermissions();
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const router = useRouter();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [lastFile, setLastFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -160,11 +160,15 @@ function CMSArchitectContent() {
 
   const constraints = useMemo(() => {
     if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
-    return [where('category', '==', activeTab)];
+    return [
+      where('category', '==', activeTab),
+      orderBy('displayOrder', 'asc')
+    ];
   }, [activeTab]);
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
+  const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
   
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -207,7 +211,6 @@ function CMSArchitectContent() {
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     setUploadProgress(0);
     setUploadError(null);
-    setLastFile(null);
     const category = activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory;
     
     if (node) {
@@ -269,10 +272,13 @@ function CMSArchitectContent() {
     });
   };
 
-  const performUpload = async (file: File) => {
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
     setUploadError(null);
     setIsProcessing('upload');
-    setUploadProgress(1); // Start immediately
+    setUploadProgress(1);
 
     const localUrl = URL.createObjectURL(file);
     setForm(prev => ({ ...prev, image: localUrl }));
@@ -280,60 +286,36 @@ function CMSArchitectContent() {
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `cms/assets/${timestamp}_${baseName}.webp`;
+      const storagePath = `cms/assets/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
 
       uploadTask.on('state_changed', 
         (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 1));
+          setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
         },
         (error) => {
           setUploadError(error.message);
           setIsProcessing(null);
           setUploadProgress(0);
-          toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
         },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setForm(prev => ({ ...prev, image: url }));
           setIsProcessing(null);
           setUploadProgress(0);
-          setUploadError(null);
           toast({ title: "Asset Synchronized" });
-          URL.revokeObjectURL(localUrl);
         }
       );
     } catch (err: any) {
       setUploadError(err.message);
       setIsProcessing(null);
-      setUploadProgress(0);
-      toast({ variant: 'destructive', title: 'Optimization Failed', description: err.message });
     }
-  };
-
-  const handleAssetUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-
-    if (file.size > MAX_FILE_SIZE) {
-      toast({ variant: 'destructive', title: 'Limit Exceeded', description: 'Technical asset exceeds 10MB ceiling.' });
-      return;
-    }
-
-    setLastFile(file);
-    performUpload(file);
   };
 
   const handleSaveNode = async () => {
     if (!user) return;
-    if (isProcessing === 'upload') {
-       toast({ variant: 'warning', title: 'Upload in Progress' });
-       return;
-    }
     setIsProcessing('save');
     try {
       const result = await stabilizeManagedNode({
@@ -393,6 +375,8 @@ function CMSArchitectContent() {
       n.slug.toLowerCase().includes(searchQuery.toLowerCase())
     ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [catNodes, searchQuery]);
+
+  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-12 pb-32">
@@ -642,11 +626,13 @@ function CMSArchitectContent() {
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
 
-                {/* Package-Specific Metadata Section */}
+                {/* MODULE-SPECIFIC MANAGEMENT MESH */}
+                
+                {/* 1. PACKAGES Protocol Attributes */}
                 {form.category === 'PACKAGES' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                      <Box className="w-5 h-5" /> Package Protocol Attributes
+                      <Box className="w-5 h-5" /> Package Capital Node
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20">
                       <div className="space-y-4">
@@ -678,7 +664,52 @@ function CMSArchitectContent() {
                   </div>
                 )}
 
-                {/* Technical Asset Mesh */}
+                {/* 2. TECHNOLOGY / TECH STACK Protocol Attributes */}
+                {form.category === 'TECHNOLOGY' && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <Binary className="w-5 h-5" /> Technology Mesh Node
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Tool Category</Label>
+                        <Select value={form.toolCategory} onValueChange={(v: ToolCategory) => setForm({...form, toolCategory: v})}>
+                          <SelectTrigger className="bg-background rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            {TOOL_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat.toUpperCase()}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Official Documentation Endpoint</Label>
+                        <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} className="bg-background rounded-xl" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. CUSTOM / BLOCK Layout Templates */}
+                {(form.category === 'CUSTOM' || form.category === 'BLOCK') && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <LayoutTemplate className="w-5 h-5" /> Architectural Template
+                    </h3>
+                    <div className="space-y-4 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Layout Blueprint</Label>
+                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
+                          <SelectTrigger className="bg-background rounded-xl"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="DIRECT">Direct Payload (No Template)</SelectItem>
+                            {layoutBlueprints.map(bp => <SelectItem key={bp.id} value={bp.id}>{bp.title}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Identity visual asset */}
                 <div className="space-y-6 pt-10 border-t border-border/20">
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                     <ImageIcon className="w-4 h-4" /> Identity visual asset

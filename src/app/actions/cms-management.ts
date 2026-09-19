@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -14,7 +13,6 @@ import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types
 /**
  * APN CMS Orchestration Kernel
  * Handles privileged publication and lifecycle management for public assets.
- * Supports high-fidelity dynamic content nodes and code architectural drafting.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -44,24 +42,14 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       }
     }
 
-    // 2. Pricing Validation
-    if (data.category === 'PACKAGES' && data.metadata) {
-      const meta = data.metadata;
-      if (meta.basePrice && meta.basePrice !== '') {
-        const price = parseFloat(meta.basePrice.toString());
-        if (isNaN(price)) {
-          throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
-        }
-      }
-      
-      // Validate Country Override Ledger
-      if (meta.countryPrices) {
-        Object.entries(meta.countryPrices).forEach(([loc, price]) => {
-          if (price && price !== '' && isNaN(parseFloat(price.toString()))) {
-            throw new Error(`Capital Anomaly: Price for region ${loc} is malformed.`);
-          }
-        });
-      }
+    // 2. Metadata Node Normalization
+    const metadata = data.metadata || {};
+    
+    // Clinical processing for numeric capital nodes
+    if (metadata.basePrice && metadata.basePrice !== '') {
+      const price = parseFloat(metadata.basePrice.toString());
+      if (isNaN(price)) throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
+      metadata.basePrice = price;
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -73,6 +61,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     
     const payload: any = {
       ...data,
+      metadata,
       id: docId,
       updatedAt: timestamp,
       isDeleted: false,
@@ -114,9 +103,6 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
   }
 }
 
-/**
- * Creates a clinical snapshot of content state in the history mesh.
- */
 export async function saveContentVersion(nodeId: string, body: ContentPayload, note?: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -151,7 +137,6 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
 
     await historyRef.doc(versionDoc.id!).set(versionDoc);
 
-    // Also update the main document's body to match the latest draft
     await adminDb.collection('managed_content').doc(nodeId).update({
       body,
       updatedAt: timestamp,
@@ -164,9 +149,6 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
   }
 }
 
-/**
- * Forensicially restores a node to a previous historical state.
- */
 export async function rollbackNode(nodeId: string, versionId: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -211,15 +193,14 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for public propagation.');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    // --- COMPLIANCE INTEGRITY SENTINEL ---
     if (isPublic) {
       const { ready, missing } = await verifyLegalReadiness();
       if (!ready) {
-        throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published before global propagation can proceed.`);
+        throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published first.`);
       }
     }
 
@@ -244,7 +225,6 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[CMS KERNEL] Publication Error:', error.message);
     return { success: false, error: error.message };
   }
 }
