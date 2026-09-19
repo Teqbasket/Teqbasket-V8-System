@@ -238,7 +238,7 @@ export default function TemplateManager() {
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage system templates." />;
+    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
   }
 
   return (

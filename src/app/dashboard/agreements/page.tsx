@@ -282,11 +282,11 @@ export default function AgreementRegistry() {
             <div className="py-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</label>
-                     <Input placeholder="e.g. Service Agreement: V8 Kernel" value={form.title} onChange={e => setForm({...form, title: e.target.value})} />
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
+                     <Input placeholder="e.g. Service Agreement: V8 Kernel" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 font-bold" />
                   </div>
                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Template</label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Template</Label>
                      <Select value={form.templateId} onValueChange={handleTemplateSelect}>
                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Template" /></SelectTrigger>
                         <SelectContent className="rounded-2xl">
@@ -298,7 +298,7 @@ export default function AgreementRegistry() {
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</Label>
                      <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Client" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
@@ -307,7 +307,7 @@ export default function AgreementRegistry() {
                      </Select>
                   </div>
                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</label>
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project</Label>
                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
                         <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
@@ -322,11 +322,11 @@ export default function AgreementRegistry() {
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Content Sections</h4>
                   <div className="grid grid-cols-1 gap-6">
                      <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Scope</label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Project Scope</Label>
                         <Textarea placeholder="Define the work scope..." value={form.sections.scope} onChange={e => setForm({...form, sections: {...form.sections, scope: e.target.value}})} />
                      </div>
                      <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deliverables</label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Deliverables</Label>
                         <Textarea placeholder="List the specific deliverables..." value={form.sections.deliverables} onChange={e => setForm({...form, sections: {...form.sections, deliverables: e.target.value}})} />
                      </div>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
