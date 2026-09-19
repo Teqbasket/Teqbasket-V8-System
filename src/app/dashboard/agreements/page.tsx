@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -293,7 +294,7 @@ export default function AgreementRegistry() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instrument Designation</Label>
-                     <Input placeholder="e.g. Master Service Agreement" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 font-bold rounded-xl" />
+                     <Input placeholder="e.g. Master Service Agreement" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 font-bold" />
                   </div>
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Blueprint Template</Label>
