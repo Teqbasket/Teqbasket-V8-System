@@ -18,7 +18,8 @@ import {
   User,
   Activity,
   History,
-  Info
+  Info,
+  Send
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -209,7 +210,7 @@ export default function LeaveManagementHub() {
       {/* Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader className="space-y-4 text-center">
             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
               <Plane className="w-10 h-10 text-primary" />
             </div>
@@ -280,5 +281,3 @@ export default function LeaveManagementHub() {
     </div>
   );
 }
-
-import { Send } from 'lucide-react';

@@ -149,6 +149,8 @@ export function useFetchMesh<T>(
       return;
     }
 
+    let isMounted = true;
+
     const fetchData = async () => {
       setLoading(true);
       try {
@@ -161,20 +163,23 @@ export function useFetchMesh<T>(
 
         const q = query(collection(db, collectionName), ...queryConstraints);
         const snapshot = await getDocs(q);
+        if (!isMounted) return;
         const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
         if (items) setData(items);
         setError(null);
       } catch (err: any) {
+        if (!isMounted) return;
         if (err.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({ path: collectionName, operation: 'list' }));
         }
         setError(err as Error);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchData();
+    return () => { isMounted = false; };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
   return { data, loading, error, refetch: () => setLoading(true) };

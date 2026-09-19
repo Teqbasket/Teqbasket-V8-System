@@ -72,7 +72,8 @@ import {
   Clock,
   Info,
   Users,
-  RotateCcw
+  RotateCcw,
+  Tags as TagsIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -725,7 +726,7 @@ function CMSArchitectContent() {
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>

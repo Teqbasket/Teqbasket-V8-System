@@ -30,7 +30,8 @@ import {
   ShieldCheck, 
   Package as PackageIcon, 
   RotateCcw,
-  RefreshCcw
+  RefreshCcw,
+  Rocket
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -324,7 +325,7 @@ export default function ProjectDesk() {
         toast({ variant: "destructive", title: "Update Failed", description: result.error });
       }
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(true);
     }
   };
 
@@ -497,7 +498,7 @@ export default function ProjectDesk() {
                           <UserPlus className="w-4 h-4" />
                         </button>
                         <button onClick={() => handleOpenEditDialog(project)} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all">
-                          <Edit3 className="w-4 h-4" />
+                          <Edit3 className="w-5 h-5" />
                         </button>
                       </div>
                     )}
