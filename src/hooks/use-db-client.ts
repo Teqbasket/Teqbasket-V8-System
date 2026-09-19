@@ -76,6 +76,8 @@ export function useQueryMesh<T>(
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
     
+    // SDK REQUIREMENT: Match reporting index with __name__ sorting for watch stability
+    queryConstraints.push(orderBy('__name__', 'desc'));
     queryConstraints.push(firestoreLimit(dataLimit));
 
     let q;
