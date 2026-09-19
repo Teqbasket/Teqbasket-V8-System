@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -569,7 +568,11 @@ function CMSArchitectContent() {
                         <TableCell>
                            <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                                 {node.image ? <Image src={node.image} alt="" width={24} height={24} className="object-contain" unoptimized /> : <FileText className="w-5 h-5 text-primary" />}
+                                 {node.image ? (
+                                   <div className="relative w-6 h-6">
+                                     <Image src={node.image} alt="" fill className="object-contain" unoptimized />
+                                   </div>
+                                 ) : <FileText className="w-5 h-5 text-primary" />}
                               </div>
                               <div className="min-w-0">
                                  <p className="font-black text-sm group-hover:text-primary transition-colors truncate">{node.title}</p>
@@ -684,7 +687,9 @@ function CMSArchitectContent() {
                       <div className="relative group shrink-0 mx-auto md:mx-0">
                           <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
                             {form.image ? (
-                              <Image src={form.image} alt="" width={64} height={64} className="object-contain" unoptimized />
+                               <div className="relative w-16 h-16">
+                                 <Image src={form.image} alt="" fill className="object-contain" unoptimized />
+                               </div>
                             ) : (
                               <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                             )}

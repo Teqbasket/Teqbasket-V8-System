@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -32,7 +31,8 @@ import {
   Package as PackageIcon, 
   RotateCcw,
   RefreshCcw,
-  Rocket
+  Rocket,
+  ArrowLeft
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -87,6 +87,7 @@ export default function ProjectDesk() {
   const { user } = useUser();
   const { toast } = useToast();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const router = useRouter();
 
   const isClient = profile?.roles?.includes('CLIENT');
 
