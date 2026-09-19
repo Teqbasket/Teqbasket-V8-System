@@ -730,7 +730,6 @@ function FinanceHubContent() {
         </TabsContent>
       </Tabs>
 
-      {/* Initiation Dialogs */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">

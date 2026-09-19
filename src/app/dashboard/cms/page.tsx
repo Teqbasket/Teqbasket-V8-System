@@ -107,7 +107,7 @@ import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-manage
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory, Project } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
@@ -463,7 +463,7 @@ function CMSArchitectContent() {
                             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Preset Mesh</Label>
                             <Select disabled={!canManage} value={heroForm.animationPreset} onValueChange={(v: HeroAnimationPreset) => setHeroForm({...heroForm, animationPreset: v})}>
                               <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
-                              <SelectContent className="rounded-2xl">
+                              <SelectContent className="rounded-xl">
                                   {HERO_ANIMATIONS.map(opt => (
                                     <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}>
                                       <div className="flex flex-col py-1">
