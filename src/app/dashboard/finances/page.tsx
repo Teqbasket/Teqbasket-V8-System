@@ -128,11 +128,12 @@ const INCOME_CATEGORIES = [
   'Other'
 ];
 
-function FinanceHubContent({ 
-  income, expenses, invoices, projects, clients, user, hasPermission, financeCategories, standardCostItems, bookings 
-}: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; user: any; hasPermission: any; financeCategories: string[]; standardCostItems: any[]; bookings: any[];
-}) {
+function FinanceHubContent() {
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { user, loading: userLoading } = useUser();
+  const { toast } = useToast();
+  const router = useRouter();
+  
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
@@ -140,9 +141,39 @@ function FinanceHubContent({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [clientFilter, setClientFilter] = useState<string>('ALL');
-  const router = useRouter();
-  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
+
+  const incomeConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const expenseConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user || !isStaffMember) return [where('isDeleted', '==', true)];
+    return [];
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
+
+  const invoiceConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [isClient, user?.uid, permissionsLoaded]);
+
+  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
+  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', incomeConstraints);
+  
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);
+  
+  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && isStaffMember);
 
   const [form, setForm] = useState({
     amount: '', 
@@ -173,12 +204,17 @@ function FinanceHubContent({
     lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
 
+  const FINANCE_CATEGORIES = useMemo(() => {
+    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
+    return FALLBACK_BUDGET_CATEGORIES;
+  }, [catNodes]);
+
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
     const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
     
     const catBudgets: Record<string, { allocated: number, spent: number }> = {};
-    financeCategories.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
+    FINANCE_CATEGORIES.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
     
     projects.forEach(p => {
       if (p.categoryBudgets) {
@@ -193,7 +229,7 @@ function FinanceHubContent({
     });
 
     return { totalAllocated, totalSpent, catBudgets };
-  }, [projects, expenses, financeCategories]);
+  }, [projects, expenses, FINANCE_CATEGORIES]);
 
   const availableProjects = useMemo(() => {
     if (!invoiceForm.clientId) return projects;
@@ -382,6 +418,20 @@ function FinanceHubContent({
     return list;
   }, [income, expenses, activeTab, searchQuery]);
 
+  const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 space-y-6">
+        <div className="relative">
+          <Loader2 className="w-16 h-16 text-primary animate-spin" />
+          <DollarSign className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
+        </div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -390,12 +440,16 @@ function FinanceHubContent({
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Orchestrate capital stabilization and project expenditure telemetry.</p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
-            <FilePlus2 className="w-4 h-4" /> New Invoice
-          </Button>
-          <Button onClick={() => setIsDialogOpen(true)} className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl">
-            <Plus className="w-5 h-5" /> Add Transaction
-          </Button>
+          {isStaffMember && (
+            <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
+              <FilePlus2 className="w-4 h-4" /> New Invoice
+            </Button>
+          )}
+          {isStaffMember && (
+            <Button onClick={() => setIsDialogOpen(true)} className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl">
+              <Plus className="w-5 h-5" /> Add Transaction
+            </Button>
+          )}
         </div>
       </div>
 
@@ -681,7 +735,7 @@ function FinanceHubContent({
         </TabsContent>
       </Tabs>
 
-      {/* Initiation Dialog */}
+      {/* Initiation Dialogs */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -704,7 +758,7 @@ function FinanceHubContent({
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Entity Identity (Client)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Identity (Client)</Label>
                    <Select value={invoiceForm.clientId} onValueChange={v => handleClientSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50 border-border/50">
                         <SelectValue placeholder="Select Client" />
@@ -777,7 +831,6 @@ function FinanceHubContent({
         </DialogContent>
       </Dialog>
 
-      {/* Manual Entry Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
@@ -880,7 +933,7 @@ function FinanceHubContent({
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          {form.type === 'EXPENSE' ? (
-                           financeCategories.map(cat => <SelectItem key={cat} value={cat}>{cat.toUpperCase()}</SelectItem>)
+                           FINANCE_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat.toUpperCase()}</SelectItem>)
                          ) : (
                            INCOME_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat.toUpperCase()}</SelectItem>)
                          )}
@@ -1027,80 +1080,9 @@ function FinanceHubContent({
 }
 
 export default function FinanceHub() {
-  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
-  const { user, loading: userLoading } = useUser();
-  
-  const isClient = profile?.roles?.includes('CLIENT');
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
-
-  const incomeConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  const expenseConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user || !isStaffMember) return [where('isDeleted', '==', true)];
-    return [];
-  }, [isStaffMember, user?.uid, permissionsLoaded]);
-
-  const invoiceConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  const projectConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  
-  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
-  const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);
-  
-  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
-  const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && isStaffMember);
-  
-  const FINANCE_CATEGORIES = useMemo(() => {
-    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
-    return FALLBACK_BUDGET_CATEGORIES;
-  }, [catNodes]);
-
-  const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 space-y-6">
-        <div className="relative">
-          <Loader2 className="w-16 h-16 text-primary animate-spin" />
-          <DollarSign className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
-        </div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
-      </div>
-    );
-  }
-
   return (
     <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
-      <FinanceHubContent 
-        income={income} 
-        expenses={expenses} 
-        invoices={invoices} 
-        projects={projects} 
-        clients={clients} 
-        user={user} 
-        hasPermission={hasPermission} 
-        financeCategories={FINANCE_CATEGORIES}
-        standardCostItems={standardCostItems}
-        bookings={bookings}
-      />
+      <FinanceHubContent />
     </Suspense>
   );
 }

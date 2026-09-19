@@ -26,7 +26,8 @@ import {
   Zap, 
   Tag, 
   CreditCard, 
-  Target 
+  Target,
+  Save
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -251,7 +252,7 @@ export default function DocumentCenter() {
       </div>
 
       <Tabs defaultValue="AGREEMENT" value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
+        <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
           {DOCUMENT_CATEGORIES.map(cat => (
             <TabsTrigger 
               key={cat.id} 
@@ -434,7 +435,7 @@ export default function DocumentCenter() {
           <DialogFooter className="pt-8 border-t border-border/20">
             <Button variant="ghost" onClick={() => setIsUploadDialogOpen(false)} disabled={isProcessing}>Abort</Button>
             <Button onClick={handleUpload} disabled={isProcessing || !form.title || !form.url} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Stabilize Artifact
             </Button>
           </DialogFooter>

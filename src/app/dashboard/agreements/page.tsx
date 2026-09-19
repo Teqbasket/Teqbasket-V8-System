@@ -271,7 +271,7 @@ export default function AgreementRegistry() {
                         )}
                      </div>
                      <Link href={`/dashboard/agreements/${agr.id}`} className="inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-all group/link">
-                        Open Instrument <ChevronRight className="w-4 h-4 group-hover/link:translate-x-1.5 transition-transform" />
+                        Open Instrument <ChevronRight className="w-4 h-4 group/link:translate-x-1.5 transition-transform" />
                      </Link>
                   </div>
                </CardContent>
