@@ -117,6 +117,12 @@ const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
+const SERVICE_ICONS = [
+  'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
+  'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
+  'MessageSquare', 'FileText', 'Zap', 'Target'
+];
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
 function CMSArchitectContent() {
@@ -154,7 +160,8 @@ function CMSArchitectContent() {
       isPopular: false,
       ctaText: 'Initialize Discovery',
       blockType: 'HERO',
-      assignedPages: [] as string[]
+      assignedPages: [] as string[],
+      serviceType: ''
     } as any
   });
 
@@ -250,7 +257,8 @@ function CMSArchitectContent() {
           isPopular: false,
           ctaText: 'Initialize Discovery',
           blockType: 'HERO',
-          assignedPages: []
+          assignedPages: [],
+          serviceType: ''
         } as any
       });
     }
@@ -311,22 +319,6 @@ function CMSArchitectContent() {
     } catch (err: any) {
       setUploadError(err.message);
       setIsProcessing(null);
-    }
-  };
-
-  const addStandardCostToBudget = (itemId: string) => {
-    // Shared logic node for Package metadata orchestration
-    const standardCostItems = [] as any[]; // In production, this resolves from standardCosts query
-    const item = standardCostItems.find((i: any) => i.id === itemId);
-    if (item) {
-      const currentFeatures = form.metadata.features || [];
-      setForm(prev => ({
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          features: [...currentFeatures, item.title]
-        }
-      }));
     }
   };
 
@@ -643,6 +635,32 @@ function CMSArchitectContent() {
                 </div>
 
                 {/* CATEGORY-SPECIFIC ATTRIBUTES MESH */}
+
+                {/* SERVICE Protocol */}
+                {form.category === 'SERVICE' && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <Zap className="w-5 h-5" /> Service Delivery Mesh
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Service Icon</Label>
+                        <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
+                          <SelectTrigger className="bg-background rounded-xl h-11"><SelectValue placeholder="Select Icon" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            {SERVICE_ICONS.map(icon => (
+                              <SelectItem key={icon} value={icon}>{icon.toUpperCase()}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reference Label</Label>
+                         <Input placeholder="e.g. Core System" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="bg-background rounded-xl h-11" />
+                      </div>
+                    </div>
+                  </div>
+                )}
                 
                 {/* PACKAGES Protocol */}
                 {form.category === 'PACKAGES' && (
@@ -778,7 +796,7 @@ function CMSArchitectContent() {
                           >
                             <Upload className="w-4 h-4" />
                           </button>
-                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                          <input type="file" logoInputRef={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
                       </div>
                       <div className="flex-1 space-y-4">
                           <div className="space-y-1">
