@@ -704,7 +704,7 @@ function FinanceHubContent({
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Identity (Client)</Label>
+                   <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Entity Identity (Client)</Label>
                    <Select value={invoiceForm.clientId} onValueChange={v => handleClientSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12 bg-background/50 border-border/50">
                         <SelectValue placeholder="Select Client" />
