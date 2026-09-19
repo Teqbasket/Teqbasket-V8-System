@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -233,7 +234,7 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
+    if (!isAuthorized) throw new Error('Unauthorized access attempt: Registry approval refused.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
@@ -257,7 +258,7 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
+    if (!isAuthorized) throw new Error('Unauthorized access attempt: Role modification refused.');
     await adminDb.collection('users').doc(targetUid).update({ roles });
     await adminDb.collection('staff_members').doc(targetUid).update({ roles });
     return { success: true };
@@ -270,7 +271,7 @@ export async function updateUserPermissions(adminUid: string, targetUid: string,
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
+    if (!isAuthorized) throw new Error('Unauthorized access attempt: Permission override refused.');
     await adminDb.collection('users').doc(targetUid).update({ permissions });
     return { success: true };
   } catch (error: any) {
@@ -282,7 +283,7 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
+    if (!isAuthorized) throw new Error('Unauthorized access attempt: Deactivation refused.');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
@@ -299,7 +300,7 @@ export async function reactivateUserNode(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Access denied.');
+    if (!isAuthorized) throw new Error('Unauthorized access attempt: Reactivation refused.');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });

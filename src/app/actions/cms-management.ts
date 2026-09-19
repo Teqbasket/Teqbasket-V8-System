@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -19,12 +20,12 @@ import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
   try {
     const adminUid = await getVerifiedUid();
-    if (!adminUid) throw new Error('Unauthenticated');
+    if (!adminUid) throw new Error('Unauthenticated: Identity node missing from session.');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized Access: Your identity node lacks CMS management privileges.');
 
-    if (!adminDb) throw new Error('Database connection unavailable.');
+    if (!adminDb) throw new Error('Registry Gateway Offline: Database connection unavailable.');
 
     // --- TECHNICAL VALIDATION MESH ---
     
