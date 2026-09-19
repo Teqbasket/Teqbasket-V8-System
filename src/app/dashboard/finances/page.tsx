@@ -571,8 +571,11 @@ function FinanceHubContent() {
                    <TableRow key={item.id}>
                      <TableCell>
                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center border border-destructive/20 transition-transform group-hover:scale-110">
-                             <TrendingDown className="w-5 h-5 text-destructive" />
+                          <div className={cn(
+                             "w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center border border-destructive/20 transition-transform group-hover:scale-110",
+                             item.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-destructive/10 border-destructive/20 text-destructive"
+                          )}>
+                             <TrendingDown className="w-5 h-5" />
                           </div>
                           <div>
                              <p className="font-black text-sm">{item.vendor || item.category}</p>
@@ -810,7 +813,7 @@ function FinanceHubContent() {
                         </div>
                         <div className="col-span-6 md:col-span-3">
                            <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1 mb-1 block">Rate</Label>
-                           <Input type="number" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-11 rounded-xl bg-background/50 font-bold" />
+                           <Input type="number" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(idx, 'unitPrice', e.target.value)} className="h-11 rounded-xl bg-background/50 font-black" />
                         </div>
                         <div className="col-span-2 md:col-span-1 flex justify-end pt-5">
                            <Button variant="ghost" size="icon" onClick={() => setInvoiceForm({...invoiceForm, lineItems: invoiceForm.lineItems.filter((_, i) => i !== idx)})} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"><Trash2 className="w-4 h-4" /></Button>

@@ -299,7 +299,7 @@ export default function AgreementRegistry() {
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Blueprint Template</Label>
                      <Select value={form.templateId} onValueChange={handleTemplateSelect}>
                         <SelectTrigger className="rounded-xl h-12 bg-secondary/5"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
-                        <SelectContent className="rounded-2xl">
+                        <SelectContent className="rounded-xl">
                            {templates.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                         </SelectContent>
                      </Select>
