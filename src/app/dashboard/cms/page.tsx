@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -634,8 +635,8 @@ function CMSArchitectContent() {
                           <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
                              <ShieldAlert className="w-6 h-6 text-destructive" />
                           </div>
-                      )}
-                   </div>
+                       )}
+                </div>
                    {uploadError ? (
                       <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><RotateCcw className="w-4 h-4" /></button>
                    ) : (

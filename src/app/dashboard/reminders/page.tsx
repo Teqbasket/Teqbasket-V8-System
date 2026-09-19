@@ -294,7 +294,7 @@ export default function ReminderControlCenter() {
                    <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-9 px-3 rounded-xl border-border/50"><Timer className="w-3 h-3" /></Button>
                    </DropdownMenuTrigger>
-                   <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl">
+                   <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl" align="end">
                       <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Snooze Node</DropdownMenuLabel>
                       {[15, 60, 240, 1440].map(m => (
                         <DropdownMenuItem key={m} onClick={() => handleSnooze(rem.id, m)} className="rounded-xl px-4 py-2 font-bold text-[10px]">
