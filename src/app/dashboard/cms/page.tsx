@@ -653,6 +653,44 @@ function CMSArchitectContent() {
 
                 {/* CATEGORY-SPECIFIC ATTRIBUTES MESH */}
 
+                {/* BLOCK Architecture */}
+                {form.category === 'BLOCK' && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <Layers className="w-5 h-5" /> Block Architecture Mesh
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Block Type</Label>
+                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: {...form.metadata, blockType: v}})}>
+                           <SelectTrigger className="bg-background rounded-xl h-11"><SelectValue /></SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              <SelectItem value="HERO">Hero Node</SelectItem>
+                              <SelectItem value="TEXT">Text Narrative</SelectItem>
+                              <SelectItem value="CTA">Action Node (CTA)</SelectItem>
+                              <SelectItem value="FEATURES">Features Mesh</SelectItem>
+                              <SelectItem value="STATS">Telemetry Stats</SelectItem>
+                              <SelectItem value="FAQ">FAQ Registry</SelectItem>
+                              <SelectItem value="LOGOS">Partner Strip</SelectItem>
+                              <SelectItem value="TESTIMONIALS">Reputation Mesh</SelectItem>
+                              <SelectItem value="HTML">Bespoke HTML</SelectItem>
+                           </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Structural Blueprint</Label>
+                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
+                          <SelectTrigger className="bg-background rounded-xl h-11"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="DIRECT">Direct Payload</SelectItem>
+                            {layoutBlueprints.map(bp => <SelectItem key={bp.id} value={bp.id}>{bp.title}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* SYSTEM Protocol */}
                 {form.category === 'SYSTEM' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
@@ -781,8 +819,8 @@ function CMSArchitectContent() {
                   </div>
                 )}
 
-                {/* CUSTOM / BLOCK Protocol */}
-                {(form.category === 'CUSTOM' || form.category === 'BLOCK') && (
+                {/* CUSTOM Protocol (Non-Block) */}
+                {form.category === 'CUSTOM' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
                       <LayoutTemplate className="w-5 h-5" /> Architectural Template
