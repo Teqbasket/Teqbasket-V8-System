@@ -38,7 +38,6 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // Stabilize constraints to prevent effect loops
   const stabilizedConstraintsKey = useMemo(() => {
     try {
       return JSON.stringify(constraints.map(c => {
@@ -91,7 +90,6 @@ export function useQueryMesh<T>(
       return;
     }
 
-    // Every hook instance maintains its own authoritative stream to prevent ca9 assertion errors
     const unsubscribe = onSnapshot(q, 
       (snapshot) => {
         if (!isMounted) return;

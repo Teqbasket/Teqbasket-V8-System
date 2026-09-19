@@ -7,7 +7,6 @@ import {
   TrendingDown, 
   DollarSign, 
   Plus, 
-  Filter, 
   Search, 
   CreditCard, 
   FileText, 
@@ -24,7 +23,6 @@ import {
   Edit3,
   ChevronRight,
   AlertCircle,
-  ThumbsUp,
   X,
   FilePlus2,
   Receipt,
@@ -33,18 +31,13 @@ import {
   Clock,
   User,
   PlusCircle,
-  Library,
-  Layers,
   Zap,
-  Package as PackageIcon,
   Banknote,
   ShieldAlert,
   ArrowDownRight,
   LayoutGrid,
-  FileSearch,
   History,
   Send,
-  Tags,
   Building2,
   Info,
   Upload,
@@ -52,16 +45,15 @@ import {
   ImageIcon,
   BarChart3,
   TriangleAlert,
-  Box,
   RefreshCcw,
   Tags as TagsIcon,
   Hash,
-  Printer,
+  Save,
   RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -108,7 +100,6 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { where } from 'firebase/firestore';
-import { LegalLinks } from '@/components/shared/legal-links';
 
 const CURRENCIES = [
   { code: 'USD', label: 'US Dollar ($)' },
@@ -140,9 +131,9 @@ const INCOME_CATEGORIES = [
 ];
 
 function FinanceOverview({ 
-  income, expenses, invoices, projects, clients, services, packages, bookings, user, hasPermission, financeCategories, standardCostItems 
+  income, expenses, invoices, projects, clients, user, hasPermission, financeCategories, standardCostItems, bookings 
 }: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; bookings: any[]; user: any; hasPermission: any; financeCategories: string[]; standardCostItems: any[];
+  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; user: any; hasPermission: any; financeCategories: string[]; standardCostItems: any[]; bookings: any[];
 }) {
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -171,7 +162,7 @@ function FinanceOverview({
     invoiceId: '',
     bookingId: '',
     notes: '', 
-    attachments: [] as { name: string; url: string; size: number; mimeType: string; uploadedAt: any }[]
+    attachments: [] as any[]
   });
 
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
@@ -356,39 +347,6 @@ function FinanceOverview({
 
   const addLineItem = () => {
     setInvoiceForm({ ...invoiceForm, lineItems: [...invoiceForm.lineItems, { description: '', quantity: 1, unitPrice: '' }] });
-  };
-
-  const ingestService = (service: any) => {
-    const cleanPrice = service.metadata?.basePrice ? parseFloat(service.metadata.basePrice.toString()) : 0;
-    setInvoiceForm(prev => ({
-      ...prev,
-      lineItems: [
-        ...prev.lineItems.filter(li => li.description !== ''),
-        { description: `Service: ${service.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
-      ]
-    }));
-    toast({ title: "Service Added", description: `${service.title} added to invoice.` });
-  };
-
-  const ingestPackage = (pkg: any) => {
-    const cleanPrice = pkg.metadata?.basePrice ? parseFloat(pkg.metadata.basePrice.toString()) : 0;
-    setInvoiceForm(prev => ({
-      ...prev,
-      lineItems: [
-        ...prev.lineItems.filter(li => li.description !== ''),
-        { description: `Package: ${pkg.title}`, quantity: 1, unitPrice: cleanPrice.toString() }
-      ]
-    }));
-    toast({ title: "Package Added", description: `${pkg.title} added to invoice.` });
-  };
-
-  const ingestAddOn = (addon: any, pkgName: string) => {
-    const cleanPrice = addon.price ? parseFloat(addon.price.replace(/[^0-9.]/g, '')) : 0;
-    setInvoiceForm(prev => ({
-      ...prev,
-      lineItems: [...prev.lineItems, { description: `Add-on: ${addon.name} (${pkgName})`, quantity: 1, unitPrice: cleanPrice.toString() }]
-    }));
-    toast({ title: "Add-on Added", description: `${addon.name} added.` });
   };
 
   const totals = useMemo(() => {
@@ -909,7 +867,7 @@ function FinanceOverview({
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Verification Ref</Label>
                    <div className="relative">
-                      <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                      <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                       <Input placeholder="e.g. pi_3M..." value={form.transactionRef} onChange={e => setForm({...form, transactionRef: e.target.value})} className="h-12 rounded-xl pl-10 font-mono text-xs" />
                    </div>
                 </div>
@@ -945,7 +903,7 @@ function FinanceOverview({
 
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-3">
-                   <LinkIcon className="w-4 h-4" /> Attribution Mesh
+                   <Zap className="w-4 h-4" /> Attribution Mesh
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
@@ -1112,15 +1070,6 @@ function FinanceHubContent() {
   const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);
   
-  const { data: services } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'SERVICE'),
-    where('status', '==', 'published')
-  ]);
-  const { data: packages } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'PACKAGES'),
-    where('status', '==', 'published')
-  ]);
-
   const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && isStaffMember);
   
@@ -1133,9 +1082,12 @@ function FinanceHubContent() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-24 space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
+      <div className="flex flex-col items-center justify-center p-24 space-y-6">
+        <div className="relative">
+          <Loader2 className="w-16 h-16 text-primary animate-spin" />
+          <DollarSign className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
+        </div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
       </div>
     );
   }
@@ -1147,13 +1099,11 @@ function FinanceHubContent() {
       invoices={invoices} 
       projects={projects} 
       clients={clients} 
-      services={services} 
-      packages={packages} 
-      bookings={bookings}
       user={user} 
       hasPermission={hasPermission} 
       financeCategories={FINANCE_CATEGORIES}
       standardCostItems={standardCostItems}
+      bookings={bookings}
     />
   );
 }

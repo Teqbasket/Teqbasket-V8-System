@@ -102,7 +102,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -116,37 +115,16 @@ import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, where } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
-import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
-const BLOCK_TYPES = [
-  { value: 'HERO', label: 'Hero Section' },
-  { value: 'TEXT_CONTENT', label: 'Text Content Node' },
-  { value: 'CTA', label: 'Call to Action (CTA)' },
-  { value: 'FEATURES', label: 'Features Grid' },
-  { value: 'STATS', label: 'Telemetry & Stats' },
-  { value: 'FAQ', label: 'FAQ Accordion' },
-  { value: 'LOGO_STRIP', label: 'Logo / Partner Strip' },
-  { value: 'TESTIMONIAL', label: 'Testimonial Mesh' },
-  { value: 'CUSTOM_HTML', label: 'Custom HTML Payload' },
-  { value: 'TEXT_IMAGE', label: 'Text & Image Split' },
-  { value: 'PRICING', label: 'Pricing Table' }
-];
-
-const PAGE_NODES = [
-  { id: 'HOME', label: 'Home Node', icon: LayoutDashboard },
-  { id: 'SERVICES', label: 'Services Portal', icon: Zap },
-  { id: 'INDUSTRIES', label: 'Verticals Directory', icon: Briefcase },
-  { id: 'PRICING', label: 'Capital Mesh', icon: CreditCard },
-  { id: 'ABOUT', label: 'Corporate Narrative', icon: Info },
-  { id: 'TEAM', label: 'Personnel Registry', icon: Users },
-];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
 
 const ICON_OPTIONS = [
   { id: 'Cpu', icon: Cpu },
@@ -162,11 +140,8 @@ const ICON_OPTIONS = [
   { id: 'FileText', icon: FileText }
 ];
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB clinical limit
-
 function CMSArchitectContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const catParam = searchParams.get('cat') as ManagedCategory;
   
   const [activeTab, setActiveTab] = useState<ManagedCategory | 'HERO'>(catParam || 'SYSTEM');
@@ -211,7 +186,6 @@ function CMSArchitectContent() {
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
-  const { data: layoutTemplates } = useQueryMesh<ManagedContentNode>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE'), where('status', '==', 'published')]);
   
   const { data: syncedProjects, loading: loadingSync } = useQueryMesh<Project>(
     'projects', 
@@ -328,7 +302,6 @@ function CMSArchitectContent() {
     setIsProcessing('upload');
     setUploadProgress(1); // Start immediately
 
-    // 1. Immediate Local Preview Node
     const localUrl = URL.createObjectURL(file);
     setForm(prev => ({ ...prev, image: localUrl }));
     
@@ -359,8 +332,6 @@ function CMSArchitectContent() {
           setUploadProgress(0);
           setUploadError(null);
           toast({ title: "Asset Synchronized" });
-          
-          // Cleanup local blob
           URL.revokeObjectURL(localUrl);
         }
       );
@@ -391,13 +362,6 @@ function CMSArchitectContent() {
     if (isProcessing === 'upload') {
        toast({ variant: 'warning', title: 'Upload in Progress', description: 'Please wait for technical assets to stabilize.' });
        return;
-    }
-
-    if (form.category === 'PACKAGES' || form.category === 'EXPENSE_ITEM') {
-      if (form.metadata.basePrice && isNaN(parseFloat(form.metadata.basePrice))) {
-        toast({ variant: 'destructive', title: 'Validation Error', description: 'Technical price node must be numeric.' });
-        return;
-      }
     }
 
     setIsProcessing('save');
@@ -461,201 +425,6 @@ function CMSArchitectContent() {
     ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [catNodes, searchQuery]);
 
-  // --- MODULE SPECIFIC FIELD MESH ---
-  const ModuleFieldMesh = () => {
-    const cat = form.category;
-    
-    // DEDICATED SYSTEM FORM
-    if (cat === 'SYSTEM') {
-      return (
-        <div className="space-y-10 animate-fade-in-up">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Name</Label>
-                    <Input placeholder="e.g. Enterprise ERP" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
-                 </div>
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
-                    <Input placeholder="system-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
-                 </div>
-              </div>
-              <div className="space-y-6">
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Display Order</Label>
-                    <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} className="h-12 rounded-xl" />
-                 </div>
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
-                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
-                       <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                       <SelectContent>
-                          <SelectItem value="published">ACTIVE / PUBLISHED</SelectItem>
-                          <SelectItem value="draft">DRAFT / UNDER REVIEW</SelectItem>
-                       </SelectContent>
-                    </Select>
-                 </div>
-              </div>
-           </div>
-
-           <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">System Narrative (Description)</Label>
-              <Textarea placeholder="Define the system's operational purpose..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
-           </div>
-
-           <div className="space-y-6 pt-6 border-t border-border/20">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Interface Icon</Label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-11 gap-3">
-                 {ICON_OPTIONS.map(opt => (
-                   <button
-                    key={opt.id}
-                    onClick={() => setForm({...form, icon: opt.id})}
-                    className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all",
-                      form.icon === opt.id ? "bg-primary border-primary text-white shadow-lg scale-110" : "bg-secondary/5 border-transparent text-muted-foreground hover:border-primary/20"
-                    )}
-                   >
-                     <opt.icon className="w-5 h-5" />
-                   </button>
-                 ))}
-              </div>
-           </div>
-
-           <div className="space-y-6 pt-6 border-t border-border/20">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                 <ImageIcon className="w-4 h-4" /> System Identity Visual
-              </h4>
-              <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                 <div className="relative group shrink-0">
-                    <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
-                       {form.image ? <Image src={form.image} alt="" width={64} height={64} className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                       {isProcessing === 'upload' && (
-                         <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                           <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                           <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
-                         </div>
-                       )}
-                       {uploadError && (
-                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                             <ShieldAlert className="w-6 h-6 text-destructive" />
-                          </div>
-                       )}
-                    </div>
-                    {uploadError ? (
-                       <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><RotateCcw className="w-4 h-4" /></button>
-                    ) : (
-                       <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
-                    )}
-                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
-                 </div>
-                 <div className="flex-1 space-y-2">
-                    <p className="text-sm font-black uppercase tracking-tight">Technical Asset Propagation</p>
-                    <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Select the primary visual node for the system. Optimized to WebP on upload.</p>
-                    {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
-                 </div>
-              </div>
-           </div>
-        </div>
-      );
-    }
-
-    // FALLBACK GENERIC MODULE (Clean version)
-    return (
-      <div className="space-y-10 animate-fade-in-up">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-           <div className="space-y-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
-                <Input placeholder="Registry Name" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
-                <Input placeholder="unique-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
-              </div>
-           </div>
-           <div className="space-y-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
-                <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
-                   <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                   <SelectContent>
-                      <SelectItem value="draft">DRAFT</SelectItem>
-                      <SelectItem value="published">PUBLISHED</SelectItem>
-                      <SelectItem value="archived">ARCHIVED</SelectItem>
-                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Display Order</Label>
-                <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} className="h-12 rounded-xl" />
-              </div>
-           </div>
-        </div>
-
-        <div className="space-y-2">
-           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
-           <Textarea placeholder="Narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
-        </div>
-
-        {cat === 'TECHNOLOGY' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-border/20">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
-                <Select value={form.toolCategory} onValueChange={(v: any) => setForm({...form, toolCategory: v})}>
-                   <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                   <SelectContent>
-                      {TOOL_CATEGORIES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                   </SelectContent>
-                </Select>
-             </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Doc URL</Label>
-                <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} />
-             </div>
-          </div>
-        )}
-
-        {/* Assets Section */}
-        {['SERVICE', 'SOLUTION', 'INDUSTRY', 'PACKAGES', 'BLOG', 'PORTFOLIO', 'TECHNOLOGY'].includes(cat) && (
-          <div className="space-y-6 pt-8 border-t border-border/20">
-             <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                <ImageIcon className="w-4 h-4" /> Identity Asset
-             </h4>
-             <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                <div className="relative group shrink-0">
-                   <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
-                      {form.image ? <Image src={form.image} alt="" width={64} height={64} className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                      {isProcessing === 'upload' && (
-                        <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                           <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                           <span className="text-[8px] font-black text-primary">{Math.round(uploadProgress)}%</span>
-                        </div>
-                      )}
-                      {uploadError && (
-                          <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
-                             <ShieldAlert className="w-6 h-6 text-destructive" />
-                          </div>
-                       )}
-                </div>
-                   {uploadError ? (
-                      <button onClick={() => lastFile && performUpload(lastFile)} className="absolute -bottom-2 -right-2 p-2 bg-accent text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><RotateCcw className="w-4 h-4" /></button>
-                   ) : (
-                      <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
-                   )}
-                   <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
-                </div>
-                <div className="flex-1 space-y-2">
-                   <p className="text-sm font-black">Identity Asset</p>
-                   <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">Optimized to WebP on upload.</p>
-                   {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
-                </div>
-             </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -717,11 +486,9 @@ function CMSArchitectContent() {
                       </div>
 
                       <div className="space-y-4 pt-6 border-t border-border/20">
-                        <div className="flex justify-between items-center px-1">
-                            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                              <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
-                            </h4>
-                        </div>
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <Sparkles className="w-4 h-4" /> HERO ANIMATION DESIGN
+                        </h4>
                         
                         <div className="space-y-4">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Technical Preset Mesh</Label>
@@ -742,13 +509,7 @@ function CMSArchitectContent() {
 
                         {heroForm.animationPreset === 'CUSTOM_CANVAS' && (
                           <div className="space-y-3 pt-4 animate-fade-in-up">
-                              <div className="flex items-center justify-between ml-1">
-                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <Code className="w-3 h-3" />
-                                    <span className="text-[8px] font-bold">JavaScript Node</span>
-                                </div>
-                              </div>
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Custom Canvas Drawing Logic</Label>
                               <Textarea 
                                 disabled={!hasPermission(APN_PERMISSIONS.CMS_ADVANCED_CODE)}
                                 placeholder="// Arguments: ctx, w, h, t, intensity, COLORS" 
@@ -837,7 +598,7 @@ function CMSArchitectContent() {
               <EmptyState 
                 icon={activeCategoryData?.icon || Layout} 
                 title="Registry Synchronized" 
-                description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently under maintenance or awaiting new technical nodes.`} 
+                description={`The ${activeCategoryData?.label?.toLowerCase() || 'selected'} mesh is currently quiescent.`} 
               />
             ) : (
               <Card className="border-none glass-card overflow-hidden">
@@ -864,11 +625,6 @@ function CMSArchitectContent() {
                               <div className="min-w-0">
                                  <p className="font-black text-sm group-hover:text-primary transition-colors truncate">{node.title}</p>
                                  <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
-                                 {node.approvedByEmail && (
-                                   <div className="flex items-center gap-2 mt-1.5 text-[8px] font-black uppercase text-green-600/60 tracking-tighter">
-                                      <ShieldCheck className="w-2.5 h-2.5" /> Approved by {node.approvedByEmail}
-                                   </div>
-                                 )}
                               </div>
                            </div>
                         </TableCell>
@@ -921,82 +677,10 @@ function CMSArchitectContent() {
                 </Table>
               </Card>
             )}
-
-            {activeTab === 'PORTFOLIO' && (
-              <div className="space-y-6 pt-12 animate-fade-in-up">
-                 <div className="flex items-center gap-3 ml-4">
-                    <ShieldCheck className="w-6 h-6 text-primary" />
-                    <h3 className="text-2xl font-black tracking-tight">Auto-Synced Mission Nodes</h3>
-                    <Badge variant="success" className="font-black">LIVE MESH</Badge>
-                 </div>
-                 <p className="text-sm font-medium text-muted-foreground ml-4 max-w-2xl">
-                    These partner identities are forensicially synchronized from the Project Desk. When a mission reaches stabilization (Published), its client logo is automatically projected into the reputation mesh.
-                 </p>
-                 
-                 <Card className="border-none glass-card overflow-hidden">
-                    <Table>
-                       <TableHeader>
-                          <TableRow>
-                             <TableHead>Partner Identity</TableHead>
-                             <TableHead>Mission Origin</TableHead>
-                             <TableHead>Visual Asset</TableHead>
-                             <TableHead className="text-right">Actions</TableHead>
-                          </TableRow>
-                       </TableHeader>
-                       <TableBody>
-                          {loadingSync ? (
-                            <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                          ) : syncedProjects.length === 0 ? (
-                            <TableRow><TableCell colSpan={4} className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No mission nodes currently synchronized.</TableCell></TableRow>
-                          ) : (
-                            syncedProjects.map(proj => (
-                              <TableRow key={proj.id} className="group hover:bg-primary/[0.02]">
-                                 <TableCell>
-                                    <div className="flex items-center gap-4">
-                                       <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-                                          <Users className="w-5 h-5 text-primary" />
-                                       </div>
-                                       <div>
-                                          <p className="font-black text-sm">{proj.clientName || 'Partner Entity'}</p>
-                                          <p className="text-[9px] font-mono text-muted-foreground uppercase">Linked Project</p>
-                                       </div>
-                                    </div>
-                                 </TableCell>
-                                 <TableCell>
-                                    <Badge variant="outline" className="text-[8px] uppercase tracking-widest font-black bg-secondary/10">
-                                       {proj.title}
-                                    </Badge>
-                                 </TableCell>
-                                 <TableCell>
-                                    <div className="relative w-12 h-8 rounded-lg overflow-hidden border border-border/50 bg-background/50">
-                                       <Image 
-                                          src={proj.showcaseMetadata?.clientLogo || proj.image || ''} 
-                                          alt="" 
-                                          fill 
-                                          className="object-contain" 
-                                       />
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="text-right">
-                                    <Link href={`/dashboard/projects/${proj.id}`}>
-                                       <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest h-9 rounded-xl">
-                                          Mission Hub <ArrowUpRight className="w-3.5 h-3.5" />
-                                       </Button>
-                                    </Link>
-                                 </TableCell>
-                              </TableRow>
-                            ))
-                          )}
-                       </TableBody>
-                    </Table>
-                 </Card>
-              </div>
-            )}
           </div>
         )}
       </div>
 
-      {/* Modular Node Architect Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -1005,16 +689,47 @@ function CMSArchitectContent() {
              </DialogTitle>
              <DialogDescription className="text-lg font-medium">Orchestrate clinical content attributes and technical metadata for the {activeCategoryData?.label} mesh.</DialogDescription>
           </DialogHeader>
-
           <div className="py-6 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-             <ModuleFieldMesh />
+             <div className="space-y-10 animate-fade-in-up">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
+                        <Input placeholder="Registry Name" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 font-bold" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
+                        <Input placeholder="unique-id" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
+                      </div>
+                   </div>
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
+                        <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="draft">DRAFT</SelectItem>
+                              <SelectItem value="published">PUBLISHED</SelectItem>
+                           </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Order</Label>
+                        <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} className="h-12 rounded-xl" />
+                      </div>
+                   </div>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Textarea placeholder="Narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+                </div>
+             </div>
           </div>
-
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Registry Node
+                Stabilize Node
              </Button>
           </DialogFooter>
         </DialogContent>
