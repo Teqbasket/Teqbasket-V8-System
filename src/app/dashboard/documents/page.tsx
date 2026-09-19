@@ -220,10 +220,10 @@ export default function DocumentCenter() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Documents
+            Documents Center
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Access project reports, agreements, and other technical documents.
+            Access project reports, agreements, and other clinical artifacts.
           </p>
         </div>
         {!isClient && hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) && (
@@ -238,14 +238,14 @@ export default function DocumentCenter() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             placeholder="Search documents by ID or Title..." 
-            className="pl-12 h-12 rounded-2xl"
+            className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         <div className="flex gap-4">
           <Button variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
-            <Filter className="w-4 h-4" /> Filter List
+            <Filter className="w-4 h-4" /> Filter Mesh
           </Button>
         </div>
       </div>
@@ -272,8 +272,8 @@ export default function DocumentCenter() {
           ) : filteredByTab.length === 0 ? (
             <EmptyState 
               icon={DOCUMENT_CATEGORIES.find(c => c.id === activeTab)?.icon || FileText} 
-              title="No Documents Found" 
-              description={`The ${DOCUMENT_CATEGORIES.find(c => c.id === activeTab)?.label.toLowerCase()} registry is currently empty.`}
+              title="No Documents Resolved" 
+              description={`The ${DOCUMENT_CATEGORIES.find(c => c.id === activeTab)?.label.toLowerCase()} mesh is currently quiescent.`}
             />
           ) : (
             <Card className="border-none glass-card overflow-hidden">
@@ -281,10 +281,10 @@ export default function DocumentCenter() {
                 <table className="w-full text-left">
                   <thead className="bg-secondary/5 border-b border-border/30">
                     <tr>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Name / ID</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">File Type</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Size</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Date</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Identity Node / ID</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Technical Type</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Weight</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stabilization</th>
                       <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
                     </tr>
                   </thead>
@@ -293,7 +293,7 @@ export default function DocumentCenter() {
                       <tr key={doc.id} className="group hover:bg-secondary/10 transition-all">
                         <td className="p-6">
                           <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
+                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110">
                               {(() => {
                                 const Icon = DOCUMENT_CATEGORIES.find(c => c.id === doc.category)?.icon || FileText;
                                 return <Icon className="w-5 h-5 text-primary" />;
@@ -306,13 +306,13 @@ export default function DocumentCenter() {
                           </div>
                         </td>
                         <td className="p-6">
-                          <Badge variant="outline" className="text-[8px] border-primary/20 text-primary/80 font-black">{doc.type || 'System Document'}</Badge>
+                          <Badge variant="outline" className="text-[8px] border-primary/20 text-primary/80 font-black">{doc.type || 'System Artifact'}</Badge>
                         </td>
                         <td className="p-6 text-sm font-bold opacity-60 text-center">
                           {doc.size || '-'}
                         </td>
                         <td className="p-6 text-xs font-bold text-muted-foreground uppercase">
-                          {doc.date ? format(doc.date, 'MMM dd, yyyy') : 'N/A'}
+                          {doc.date ? format(doc.date, 'MMM dd, yyyy') : 'Recently'}
                         </td>
                         <td className="p-6 text-right">
                           <div className="flex justify-end gap-2">
@@ -323,16 +323,16 @@ export default function DocumentCenter() {
                                <DropdownMenuTrigger asChild>
                                  <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9"><MoreVertical className="w-4 h-4" /></Button>
                                </DropdownMenuTrigger>
-                               <DropdownMenuContent align="end" className="w-48 glass-card rounded-2xl p-2">
-                                 <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Document Actions</DropdownMenuLabel>
-                                 <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-2">
-                                   <Download className="w-4 h-4" /> Download
+                               <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
+                                 <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Document Ops</DropdownMenuLabel>
+                                 <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 cursor-pointer">
+                                   <Download className="w-4 h-4" /> Download Node
                                  </DropdownMenuItem>
                                  {!isClient && (
                                    <>
                                      <DropdownMenuSeparator className="bg-border/50" />
-                                     <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-2 text-destructive">
-                                       <Trash2 className="w-4 h-4" /> Delete Document
+                                     <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive cursor-pointer">
+                                       <Trash2 className="w-4 h-4" /> Purge from Registry
                                      </DropdownMenuItem>
                                    </>
                                  )}
@@ -354,15 +354,15 @@ export default function DocumentCenter() {
       <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
-            <DialogTitle className="text-3xl font-black tracking-tight">Add Document</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Upload a new document node to the registry.</DialogDescription>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center">Initialize Document</DialogTitle>
+            <DialogDescription className="text-lg font-medium text-center">Orchestrate a new technical node in the registry.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-6 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Document Title</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Title</label>
               <Input 
-                placeholder="e.g. Infrastructure Blueprint" 
+                placeholder="e.g. Q4 Infrastructure Blueprint" 
                 value={form.title} 
                 onChange={e => setForm({...form, title: e.target.value})}
               />
@@ -370,23 +370,23 @@ export default function DocumentCenter() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Category</label>
                 <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
-                  <SelectTrigger className="rounded-2xl h-11">
+                  <SelectTrigger className="rounded-2xl h-12">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
                     {DOCUMENT_CATEGORIES.filter(c => !['AGREEMENT', 'INVOICE', 'RECEIPT'].includes(c.id)).map(cat => (
-                      <SelectItem key={cat.id} value={cat.id}>{cat.label}</SelectItem>
+                      <SelectItem key={cat.id} value={cat.id}>{cat.label.toUpperCase()}</SelectItem>
                     ))}
-                    <SelectItem value="OTHER">Other</SelectItem>
+                    <SelectItem value="OTHER">OTHER</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client</label>
+                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Connection</label>
                  <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                    <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                    <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                     <SelectContent className="rounded-xl">
                        {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                     </SelectContent>
@@ -395,12 +395,12 @@ export default function DocumentCenter() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Document URL</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Resource URL (Endpoint)</label>
               <div className="relative">
                  <Paperclip className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                  <Input 
-                  placeholder="https://..." 
-                  className="pl-12 h-12 rounded-2xl"
+                  placeholder="https://cloud.apnwebworks.ca/..." 
+                  className="pl-12 h-12 rounded-xl bg-secondary/10"
                   value={form.url}
                   onChange={e => setForm({...form, url: e.target.value})}
                  />
@@ -408,20 +408,20 @@ export default function DocumentCenter() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Optional)</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Association (Optional)</label>
               <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                 <SelectTrigger className="rounded-2xl h-11"><SelectValue placeholder="Link to Project" /></SelectTrigger>
+                 <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Link to Mission" /></SelectTrigger>
                  <SelectContent className="rounded-xl">
-                    <SelectItem value="NONE">No Project Link</SelectItem>
+                    <SelectItem value="NONE">NO MISSION LINK</SelectItem>
                     {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                  </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Tags</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Tags</label>
               <Input 
-                placeholder="TECHNICAL, ARCHIVE" 
+                placeholder="TECHNICAL, ARCHIVE, CORE" 
                 value={form.tags} 
                 onChange={e => setForm({...form, tags: e.target.value})}
               />
@@ -429,10 +429,10 @@ export default function DocumentCenter() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsUploadDialogOpen(false)} disabled={isProcessing}>Cancel</Button>
-            <Button onClick={handleUpload} disabled={isProcessing || !form.title || !form.url} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+            <Button variant="ghost" onClick={() => setIsUploadDialogOpen(false)} disabled={isProcessing}>Abort</Button>
+            <Button onClick={handleUpload} disabled={isProcessing || !form.title || !form.url} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-              Save Document
+              Stabilize Artifact
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -95,8 +95,7 @@ import { where } from 'firebase/firestore';
 
 /**
  * APN Reminders Hub
- * Simplified labels for better usability.
- * Restored missing Lucide and Permission references.
+ * Stay on top of mission-critical tasks and temporal terminii.
  */
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
@@ -197,7 +196,7 @@ export default function ReminderControlCenter() {
     try {
       const result = await processDueReminders(user.uid);
       if (result.success) {
-        toast({ title: "Sync Complete", description: `${result.processedCount} reminders checked.` });
+        toast({ title: "Mesh Synchronized", description: `${result.processedCount} reminders processed.` });
       }
     } finally {
       setIsSyncing(false);
@@ -210,7 +209,7 @@ export default function ReminderControlCenter() {
     try {
       const result = await stabilizeReminderNode(form);
       if (result.success) {
-        toast({ title: "Reminder Saved" });
+        toast({ title: "Reminder Synchronized" });
         setIsDialogOpen(false);
         setForm({
           title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
@@ -227,7 +226,7 @@ export default function ReminderControlCenter() {
     setIsProcessing(id);
     try {
       const res = await completeReminderInstance(id);
-      if (res.success) toast({ title: "Done" });
+      if (res.success) toast({ title: "Status Stabilized" });
     } finally {
       setIsProcessing(null);
     }
@@ -237,7 +236,7 @@ export default function ReminderControlCenter() {
     setIsProcessing(id);
     try {
       const res = await snoozeReminder(id, mins);
-      if (res.success) toast({ title: "Snoozed", description: `Delayed for ${mins}m.` });
+      if (res.success) toast({ title: "Node Snoozed", description: `Temporarily delayed for ${mins}m.` });
     } finally {
       setIsProcessing(null);
     }
@@ -269,13 +268,13 @@ export default function ReminderControlCenter() {
           
           <div className="grid grid-cols-2 gap-4">
              <div className="space-y-1">
-                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Time</p>
+                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Temporal Terminus</p>
                 <div className="flex items-center gap-2 font-bold text-[10px]">
                    <Clock className="w-3 h-3 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate(), 'MMM dd, HH:mm') : 'N/A'}
                 </div>
              </div>
              <div className="space-y-1">
-                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">How to notify</p>
+                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Propagation Channels</p>
                 <div className="flex items-center gap-2">
                    {rem.channels?.includes('IN_APP') && <Bell className="w-3 h-3 text-primary" />}
                    {rem.channels?.includes('EMAIL') && <Mail className="w-3 h-3 text-accent" />}
@@ -288,14 +287,14 @@ export default function ReminderControlCenter() {
              <div className="flex gap-1.5 flex-1">
                 <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 h-9 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest shadow-lg bg-primary text-white">
                    {isProcessing === rem.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-                   Done
+                   Settle
                 </Button>
                 <DropdownMenu>
                    <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-9 px-3 rounded-xl border-border/50"><Timer className="w-3 h-3" /></Button>
                    </DropdownMenuTrigger>
                    <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl">
-                      <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Snooze</DropdownMenuLabel>
+                      <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Snooze Node</DropdownMenuLabel>
                       {[15, 60, 240, 1440].map(m => (
                         <DropdownMenuItem key={m} onClick={() => handleSnooze(rem.id, m)} className="rounded-xl px-4 py-2 font-bold text-[10px]">
                            {m >= 60 ? `${m/60} Hour${m > 60 ? 's' : ''}` : `${m} Minutes`}
@@ -318,19 +317,19 @@ export default function ReminderControlCenter() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Reminders
+            Reminders Hub
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Stay on top of your work with task reminders and deadlines.
+            Stay synchronized with mission-critical tasks and temporal terminii.
           </p>
         </div>
         <div className="flex gap-4">
           <Button variant="outline" onClick={handleSyncMesh} disabled={isSyncing} className="gap-2 h-14 px-6 rounded-2xl border-primary/20 text-primary">
             {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
-            Refresh
+            Sync Mesh
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 px-10 rounded-[2rem] shadow-2xl shadow-primary/30">
-            <Plus className="w-5 h-5" /> New Reminder
+            <Plus className="w-5 h-5" /> Initialize Reminder
           </Button>
         </div>
       </div>
@@ -338,12 +337,12 @@ export default function ReminderControlCenter() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
            <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
-             <TabsTrigger value="pending" className="px-8 py-3 rounded-xl font-bold">Active</TabsTrigger>
-             <TabsTrigger value="completed" className="px-8 py-3 rounded-xl font-bold">Finished</TabsTrigger>
+             <TabsTrigger value="pending" className="px-8 py-3 rounded-xl font-bold">Active Mesh</TabsTrigger>
+             <TabsTrigger value="completed" className="px-8 py-3 rounded-xl font-bold">Registry Archive</TabsTrigger>
            </TabsList>
            <div className="relative w-full lg:max-w-md">
              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-             <Input placeholder="Search reminders..." className="pl-12 h-12" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+             <Input placeholder="Query registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
            </div>
         </div>
 
@@ -356,8 +355,8 @@ export default function ReminderControlCenter() {
                  <div className="space-y-6">
                     <div className="flex items-center gap-3">
                        <TriangleAlert className="w-5 h-5 text-destructive animate-pulse" />
-                       <h3 className="text-xl font-black uppercase tracking-tighter text-destructive">Overdue</h3>
-                       <Badge variant="destructive" className="rounded-full h-5 px-2">{categorizedReminders.overdue.length}</Badge>
+                       <h3 className="text-xl font-black uppercase tracking-tighter text-destructive">Mission Critical (Overdue)</h3>
+                       <Badge variant="destructive" className="rounded-full h-5 px-2 font-mono">{categorizedReminders.overdue.length}</Badge>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                        {categorizedReminders.overdue.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
@@ -368,22 +367,22 @@ export default function ReminderControlCenter() {
                <div className="space-y-6">
                   <div className="flex items-center gap-3">
                      <Target className="w-5 h-5 text-primary" />
-                     <h3 className="text-xl font-black uppercase tracking-tighter">Today</h3>
-                     <Badge variant="outline" className="rounded-full h-5 px-2">{categorizedReminders.today?.length || 0}</Badge>
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Current Cycle (Today)</h3>
+                     <Badge variant="outline" className="rounded-full h-5 px-2 font-mono">{categorizedReminders.today?.length || 0}</Badge>
                   </div>
                   {categorizedReminders.today && categorizedReminders.today.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                        {categorizedReminders.today.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
                     </div>
                   ) : (
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No reminders for today.</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No immediate reminders detected in this cycle.</p>
                   )}
                </div>
 
                <div className="space-y-6">
                   <div className="flex items-center gap-3">
                      <Calendar className="w-5 h-5 text-accent" />
-                     <h3 className="text-xl font-black uppercase tracking-tighter">Next 7 Days</h3>
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Propagation Window (7 Days)</h3>
                      <Badge variant="outline" className="rounded-full h-5 px-2 font-mono">{categorizedReminders.next7Days?.length || 0}</Badge>
                   </div>
                   {categorizedReminders.next7Days && categorizedReminders.next7Days.length > 0 ? (
@@ -391,14 +390,14 @@ export default function ReminderControlCenter() {
                        {categorizedReminders.next7Days.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
                     </div>
                   ) : (
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No reminders this week.</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No reminders scheduled for this window.</p>
                   )}
                </div>
 
                <div className="space-y-6">
                   <div className="flex items-center gap-3">
                      <Layers className="w-5 h-5 text-muted-foreground" />
-                     <h3 className="text-xl font-black uppercase tracking-tighter">Later</h3>
+                     <h3 className="text-xl font-black uppercase tracking-tighter">Future Terminii</h3>
                      <Badge variant="outline" className="rounded-full h-5 px-2 font-mono opacity-50">{categorizedReminders.upcoming?.length || 0}</Badge>
                   </div>
                   {categorizedReminders.upcoming && categorizedReminders.upcoming.length > 0 ? (
@@ -406,12 +405,12 @@ export default function ReminderControlCenter() {
                        {categorizedReminders.upcoming.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
                     </div>
                   ) : (
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No upcoming reminders.</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest italic ml-8 opacity-40">No future terminii resolved.</p>
                   )}
                </div>
 
                {Object.values(categorizedReminders).every(arr => !arr || arr.length === 0) && (
-                 <EmptyState icon={Bell} title="No Reminders" description="You're all caught up! No active reminders." />
+                 <EmptyState icon={Bell} title="Registry Quiescent" description="Your synchronization is complete. No active reminders resolved." />
                )}
              </div>
            )}
@@ -423,7 +422,7 @@ export default function ReminderControlCenter() {
                {categorizedReminders.completed.map(rem => <ReminderItem key={rem.id} rem={rem} />)}
              </div>
            ) : (
-             <EmptyState icon={Archive} title="No Finished Reminders" description="Finished reminders will show up here." />
+             <EmptyState icon={Archive} title="Archive Empty" description="Historical reminders will be clinically archived here upon completion." />
            )}
         </TabsContent>
       </Tabs>
@@ -435,34 +434,34 @@ export default function ReminderControlCenter() {
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20">
                 <Bell className="w-10 h-10 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center">Set a Reminder</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Never miss a project task again.</DialogDescription>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center">Initialize Reminder</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Orchestrate a new temporal alert for the ecosystem mesh.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-6">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reminder Title</Label>
-                   <Input placeholder="e.g. Call Client" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Identifier (Title)</Label>
+                   <Input placeholder="e.g. Technical Discovery Call" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Details (Optional)</Label>
-                   <Textarea placeholder="What's this about?..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px] rounded-2xl" />
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructional Narrative (Details)</Label>
+                   <Textarea placeholder="Define technical objectives for this alert..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px] rounded-2xl" />
                 </div>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Time</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Start Node</Label>
                    <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-2xl" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Repeat</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Recurrence Protocol</Label>
                    <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="ONE_TIME">Once</SelectItem>
-                         <SelectItem value="RECURRING">Regularly</SelectItem>
+                         <SelectItem value="ONE_TIME">SINGLE DISPATCH</SelectItem>
+                         <SelectItem value="RECURRING">RECURRING MESH</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>
@@ -470,10 +469,10 @@ export default function ReminderControlCenter() {
 
              {form.type === 'RECURRING' && (
                <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Repeat Settings</h4>
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Recurrence Architecture</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">How often</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Frequency</Label>
                         <Select value={form.recurrence?.frequency} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
                            <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                            <SelectContent className="rounded-xl">
@@ -482,14 +481,14 @@ export default function ReminderControlCenter() {
                         </Select>
                      </div>
                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Every X times</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Step Interval</Label>
                         <Input type="number" min={1} value={form.recurrence?.interval} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, interval: parseInt(e.target.value) || 1 }})} className="h-11 rounded-xl" />
                      </div>
                   </div>
 
                   {(form.recurrence?.frequency === 'WEEKLY' || form.recurrence?.frequency === 'CUSTOM') && (
                     <div className="space-y-3">
-                       <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Days</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Target Days</Label>
                        <div className="flex gap-2">
                           {DAYS_OF_WEEK.map(day => (
                             <button
@@ -512,21 +511,21 @@ export default function ReminderControlCenter() {
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client (Link)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Entity (Link)</Label>
                    <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="NONE">No Client</SelectItem>
+                         <SelectItem value="NONE">No Client Link</SelectItem>
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project (Link)</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Node (Link)</Label>
                    <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="NONE">No Project</SelectItem>
+                         <SelectItem value="NONE">No Project Link</SelectItem>
                          {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
@@ -536,7 +535,7 @@ export default function ReminderControlCenter() {
              {isStaffMember && staff.length > 0 && (
                <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                     <Users className="w-3.5 h-3.5" /> Who else is involved?
+                     <Users className="w-3.5 h-3.5" /> Personnel Mesh
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                      {staff.map((member: any) => (
@@ -565,14 +564,14 @@ export default function ReminderControlCenter() {
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-border/20 pt-8">
                 <div className="space-y-4">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visibility</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visibility Scope</Label>
                    <div className="flex items-center gap-4 bg-secondary/5 p-4 rounded-2xl border border-border/50">
                       <div className={cn("p-2 rounded-lg", form.visibility === 'PUBLIC' ? "bg-accent/10 text-accent" : "bg-primary/10 text-primary")}>
                          {form.visibility === 'PUBLIC' ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                       </div>
                       <div className="flex-1">
                          <p className="text-[10px] font-black uppercase tracking-widest">{form.visibility}</p>
-                         <p className="text-[8px] font-medium text-muted-foreground uppercase">{form.visibility === 'PUBLIC' ? 'Visible to Client' : 'Internal Only'}</p>
+                         <p className="text-[8px] font-medium text-muted-foreground uppercase">{form.visibility === 'PUBLIC' ? 'Shared with Client' : 'Internal Personnel'}</p>
                       </div>
                       <Switch 
                         checked={form.visibility === 'PUBLIC'} 
@@ -581,12 +580,12 @@ export default function ReminderControlCenter() {
                    </div>
                 </div>
                 <div className="space-y-4">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Notify me via</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Propagation Channels</Label>
                    <div className="flex gap-2">
                       {[
-                        { id: 'IN_APP', label: 'App', icon: Bell },
+                        { id: 'IN_APP', label: 'In-App', icon: Bell },
                         { id: 'EMAIL', label: 'Email', icon: Mail },
-                        { id: 'SMS', label: 'Text', icon: Smartphone },
+                        { id: 'SMS', label: 'SMS', icon: Smartphone },
                       ].map(ch => (
                         <button 
                           key={ch.id} 
@@ -608,13 +607,20 @@ export default function ReminderControlCenter() {
                    </div>
                 </div>
              </div>
+
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
+                <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                  Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.
+                </p>
+             </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Cancel</Button>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Save Reminder
+                Stabilize Reminder
              </Button>
           </DialogFooter>
         </DialogContent>
