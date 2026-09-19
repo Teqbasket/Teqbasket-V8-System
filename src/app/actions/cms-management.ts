@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -23,7 +22,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized access to CMS management.');
+    if (!isAuthorized) throw new Error('Unauthorized Access: Your identity node lacks CMS management privileges.');
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
@@ -94,7 +93,6 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       payload.status = data.status || 'draft';
       await ref.set(payload);
     } else {
-      // Avoid overwriting core fields if not present in partial update
       await ref.update(payload);
     }
 
@@ -217,7 +215,6 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     if (!adminDb) throw new Error('Database connection unavailable.');
 
     // --- COMPLIANCE INTEGRITY SENTINEL ---
-    // Before promoting any node to public, verify that required legal instruments are published.
     if (isPublic) {
       const { ready, missing } = await verifyLegalReadiness();
       if (!ready) {

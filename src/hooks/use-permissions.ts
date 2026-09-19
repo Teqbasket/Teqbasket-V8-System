@@ -27,22 +27,18 @@ export function usePermissions() {
     setLoading(true);
     
     // 1. Logic Node: Identity Registry Handshake
-    // Subscribe to real-time profile updates for reactive UI permissions
     const unsubscribe = onSnapshot(doc(db, 'users', user.uid), 
       (snap) => {
         if (snap.exists()) {
           setProfile(snap.data());
           setLoading(false);
         } else {
-          // If profile doc is missing but user exists, keep loading or handle as restricted
-          // This can happen briefly during the first bootstrap
           console.warn('[PERMISSIONS] Identity Node not yet stabilized in registry.');
           setLoading(false); 
         }
       },
       (err) => {
         console.error('[PERMISSIONS] Identity Mesh Sync Failure:', err.message);
-        // Terminate loading even on failure to prevent UI hang
         setLoading(false);
       }
     );
@@ -54,7 +50,7 @@ export function usePermissions() {
     if (!profile) return [];
     
     const permissions = new Set<string>();
-    const roles = (profile.roles || []) as string[];
+    const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
     const overrides = (profile.permissions || []) as string[];
     
     // 1. Master Override - Hardened to include ADMIN
@@ -75,6 +71,7 @@ export function usePermissions() {
   }, [profile]);
 
   const hasPermission = (permission: ApnPermission) => {
+    // If permissions are still syncing, we return false but don't treat it as a permanent denial
     return userPermissions.includes(permission);
   };
 
