@@ -635,7 +635,7 @@ function CMSArchitectContent() {
                    </div>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Description</Label>
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
              </div>

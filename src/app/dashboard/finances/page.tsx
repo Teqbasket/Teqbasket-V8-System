@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -128,7 +129,7 @@ const INCOME_CATEGORIES = [
   'Other'
 ];
 
-function FinanceOverview({ 
+function FinanceHubContent({ 
   income, expenses, invoices, projects, clients, user, hasPermission, financeCategories, standardCostItems, bookings 
 }: { 
   income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; user: any; hasPermission: any; financeCategories: string[]; standardCostItems: any[]; bookings: any[];
@@ -389,11 +390,11 @@ function FinanceOverview({
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Finances Hub</h1>
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Orchestrate capital stabilization and project expenditure telemetry.</p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="flex-1 md:flex-none rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
+        <div className="flex gap-4">
+          <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(true)} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-2xl">
             <FilePlus2 className="w-4 h-4" /> New Invoice
           </Button>
-          <Button onClick={() => setIsDialogOpen(true)} className="flex-1 md:flex-none inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl">
+          <Button onClick={() => setIsDialogOpen(true)} className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:scale-[1.02] transition-all text-sm font-bold gap-2 shadow-2xl">
             <Plus className="w-5 h-5" /> Add Transaction
           </Button>
         </div>
@@ -475,8 +476,8 @@ function FinanceOverview({
                      </TableCell>
                      <TableCell>
                         <div className="flex flex-col gap-1">
-                           {item.invoiceId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">INV: {invoices.find(i => i.id === item.invoiceId)?.displayId || 'Resolving...'}</Badge>}
-                           {item.projectId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">PRJ: {projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>}
+                           {item.invoiceId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">INV: {invoices.find((i: any) => i.id === item.invoiceId)?.displayId || 'Resolving...'}</Badge>}
+                           {item.projectId && <Badge variant="outline" className="text-[7px] font-black uppercase tracking-tighter w-fit">PRJ: {projects.find((p: any) => p.id === item.projectId)?.title || 'Project'}</Badge>}
                            {!item.invoiceId && !item.projectId && <span className="text-[10px] font-bold opacity-30">Standalone</span>}
                         </div>
                      </TableCell>
@@ -529,11 +530,11 @@ function FinanceOverview({
                      <TableCell>
                         <div className="flex flex-col gap-1">
                            {item.projectId ? (
-                              <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black w-fit">{projects.find(p => p.id === item.projectId)?.title || 'Project'}</Badge>
+                              <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black w-fit">{projects.find((p: any) => p.id === item.projectId)?.title || 'Project'}</Badge>
                            ) : (
                               <span className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">General Ops</span>
                            )}
-                           {item.bookingId && <Badge variant="outline" className="text-[7px] border-accent/20 text-accent uppercase font-black w-fit">BKG: {bookings.find(b => b.id === item.bookingId)?.displayId || 'Intake'}</Badge>}
+                           {item.bookingId && <Badge variant="outline" className="text-[7px] border-accent/20 text-accent uppercase font-black w-fit">BKG: {bookings.find((b: any) => b.id === item.bookingId)?.displayId || 'Intake'}</Badge>}
                         </div>
                      </TableCell>
                      <TableCell>
@@ -573,8 +574,8 @@ function FinanceOverview({
                  </TableHeader>
                  <TableBody>
                    {filteredInvoices.map((inv: any) => {
-                     const clientNode = clients.find(c => c.id === inv.clientId);
-                     const projectNode = projects.find(p => p.id === inv.projectId);
+                     const clientNode = clients.find((c: any) => c.id === inv.clientId);
+                     const projectNode = projects.find((p: any) => p.id === inv.projectId);
                      return (
                        <TableRow key={inv.id}>
                          <TableCell>
@@ -681,6 +682,7 @@ function FinanceOverview({
         </TabsContent>
       </Tabs>
 
+      {/* Initiation Dialog */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -1088,7 +1090,7 @@ export default function FinanceHub() {
 
   return (
     <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
-      <FinanceOverview 
+      <FinanceHubContent 
         income={income} 
         expenses={expenses} 
         invoices={invoices} 
