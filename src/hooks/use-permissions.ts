@@ -17,8 +17,10 @@ export function usePermissions() {
 
   useEffect(() => {
     if (!user || !db) {
-      setProfile(null);
-      setLoading(false);
+      if (!user) {
+        setProfile(null);
+        setLoading(false);
+      }
       return;
     }
 
@@ -32,8 +34,10 @@ export function usePermissions() {
           setProfile(snap.data());
           setLoading(false);
         } else {
-          // Keep loading true if profile doc is missing but user exists (propagation delay)
-          console.warn('[PERMISSIONS] Identity Node not found in registry. Retrying sync...');
+          // If profile doc is missing but user exists, keep loading or handle as restricted
+          // This can happen briefly during the first bootstrap
+          console.warn('[PERMISSIONS] Identity Node not yet stabilized in registry.');
+          setLoading(false); 
         }
       },
       (err) => {
@@ -53,8 +57,8 @@ export function usePermissions() {
     const roles = (profile.roles || []) as string[];
     const overrides = (profile.permissions || []) as string[];
     
-    // 1. Master Override
-    if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) {
+    // 1. Master Override - Hardened to include ADMIN
+    if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) {
       return Object.values(ROLE_PERMISSIONS.SUPER_ADMIN) as ApnPermission[];
     }
 

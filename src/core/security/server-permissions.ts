@@ -24,7 +24,7 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     // 2. Check role-based permissions
     const roles = (profile.roles || []) as string[];
     
-    // Master Authority Check
+    // Master Authority Check - Hardened to include ADMIN
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) return true;
 
     const hasRolePermission = roles.some(role => {
@@ -54,7 +54,8 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
     if (!profile) return false;
 
     const userRoles = (profile.roles || []) as string[];
-    if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('ADMIN')) return true;
+    // Master Authority Check - Hardened to include ADMIN
+    if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('OWNER') || userRoles.includes('ADMIN')) return true;
 
     return requiredRoles.some(role => userRoles.includes(role));
   } catch (error) {
