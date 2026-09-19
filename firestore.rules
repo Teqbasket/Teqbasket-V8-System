@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,7 +13,10 @@ service cloud.firestore {
     }
 
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      // Robust resolution: Fail safe if the user document is not yet stabilized.
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        : { "roles": ["EMPLOYEE"] };
     }
 
     function isStaff() {
@@ -212,6 +214,10 @@ service cloud.firestore {
     
     match /rate_limits/{id=**} {
       allow read, write: if true;
+    }
+
+    match /mail_accounts/{id=**} {
+      allow read, write: if isStaff();
     }
   }
 }
