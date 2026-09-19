@@ -305,7 +305,7 @@ export default function AgreementRegistry() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-primary/5 rounded-[2rem] border border-primary/20">
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Engagement Entity (Client)</Label>
-                     <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
+                     <Select value={form.clientId} onValueChange={v => handleClientSelect(v, false)}>
                         <SelectTrigger className="rounded-xl h-12 bg-background/50"><SelectValue placeholder="Select Client" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
@@ -363,4 +363,8 @@ export default function AgreementRegistry() {
       )}
     </div>
   );
+}
+
+function handleClientSelect(v: string, arg1: boolean): void {
+  throw new Error('Function not implemented.');
 }

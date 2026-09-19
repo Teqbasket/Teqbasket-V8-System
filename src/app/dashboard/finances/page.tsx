@@ -484,7 +484,7 @@ function FinanceOverview({
             </div>
             {activeTab === 'invoices' && (
               <div className="flex gap-2 w-full sm:w-auto">
-                 <Select value={statusFilter} onValueChange={statusFilter}>
+                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="h-12 rounded-2xl min-w-[140px] bg-background/50 border-border/50"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent className="rounded-xl">
                        <SelectItem value="ALL">All Statuses</SelectItem>
@@ -729,7 +729,7 @@ function FinanceOverview({
 
       {/* --- INVOICE DIALOG --- */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
              <DialogTitle className="text-4xl font-black tracking-tight uppercase">New Invoice Node</DialogTitle>
              <DialogDescription className="text-lg font-medium text-muted-foreground">Orchestrate a new capital stabilization node.</DialogDescription>
