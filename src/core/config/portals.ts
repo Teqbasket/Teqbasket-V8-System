@@ -1,8 +1,8 @@
 /**
  * APN Business OS - Portal Host Configuration
  * 
- * Defines the clinical mapping between corporate subdomains and internal routes.
- * Architected for zero-latency resolution across the Cloudflare-Lightsail mesh.
+ * Defines the clinical mapping between corporate portal contexts and internal routes.
+ * Recalibrated for unified path-based routing.
  */
 import { APN_PERMISSIONS, type ApnPermission } from '../security/permissions';
 
@@ -81,10 +81,9 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
     description: 'Identity-bound Client Access Node',
     requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
-  // Placeholder for individual team-member portals (Future Expansion)
   PERSONAL: {
     key: 'PERSONAL',
-    subdomain: '*', // Wildcard indicator
+    subdomain: '*', 
     targetRoute: '/dashboard/hr/[id]', 
     label: 'Personal Portal',
     description: 'Personal Professional Identity Node'
@@ -92,55 +91,13 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
 };
 
 /**
- * APN Host Normalization & Portal Detection Utility
+ * APN Host Normalization Utility
  * 
- * Forensicially extracts the active portal configuration from the request hostname.
- * Robust against reverse proxies (Nginx) and Cloudflare proxy headers.
+ * Simplified to support path-based routing on a single host node (Localhost or Apex).
  */
 export function getPortalByHostname(hostname: string | null, rootDomain: string): PortalConfig | null {
-  if (!hostname) return null;
-
-  // 1. Clinical Normalization: Lowercase and strip port identifiers (e.g. :3000, :6000)
-  const host = hostname.split(':')[0].toLowerCase();
-  
-  // 2. Root/Origin Node Detection (Support Apex, WWW, Localhost, and Cloud Workstations)
-  if (
-    host === rootDomain || 
-    host === `www.${rootDomain}` || 
-    host === 'localhost' || 
-    host === '127.0.0.1' || 
-    host === '0.0.0.0' ||
-    host.includes('cloudworkstations.dev')
-  ) {
-    return PORTALS.ROOT;
-  }
-
-  // 3. Subdomain Resolution Logic
-  // Support for production (sub.domain.com) and development (sub.localhost)
-  let subdomain = '';
-  
-  if (host.endsWith(`.${rootDomain}`)) {
-    subdomain = host.replace(`.${rootDomain}`, '');
-  } else if (host.endsWith('.localhost')) {
-    subdomain = host.replace('.localhost', '');
-  } else {
-    // Unknown or unauthorized host node (Direct IP access, etc.)
-    return null;
-  }
-
-  // 4. Portal Mapping Synchronization
-  const portal = Object.values(PORTALS).find(p => p.subdomain === subdomain);
-  
-  // --- FUTURE SUBDOMAIN EXPANSION NODE ---
-  // If no system portal matches, we assume a potential Personal Portal (employeeId.apn...)
-  if (!portal && subdomain.startsWith('apn-emp-')) {
-    return {
-      ...PORTALS.PERSONAL,
-      subdomain: subdomain
-    };
-  }
-  
-  return portal || null;
+  // Always return the root portal for standardized single-host navigation.
+  return PORTALS.ROOT;
 }
 
 /**

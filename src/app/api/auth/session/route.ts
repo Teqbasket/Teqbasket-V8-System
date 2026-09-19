@@ -1,7 +1,6 @@
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';
-import { env } from '@/core/config/env';
 import * as admin from 'firebase-admin';
 import { randomUUID } from 'crypto';
 
@@ -9,7 +8,7 @@ import { randomUUID } from 'crypto';
  * APN Business OS - Session Synchronization Node
  * 
  * Orchestrates the secure exchange of short-lived ID tokens for high-fidelity 
- * session cookies. Supports Localhost (HTTP) and Production (HTTPS) meshes.
+ * session cookies. Standardized for single-host path-based navigation.
  */
 export async function POST(request: Request) {
   try {
@@ -19,7 +18,6 @@ export async function POST(request: Request) {
     const headerList = await headers();
     const ip = headerList.get('x-forwarded-for') || 'unknown';
     const userAgent = headerList.get('user-agent') || 'unknown';
-    const host = headerList.get('host') || '';
     const protocol = headerList.get('x-forwarded-proto') || 'http';
     
     // 1. Forensic ID Token Verification
@@ -32,20 +30,9 @@ export async function POST(request: Request) {
       
       const cookieStore = await cookies();
       
-      /**
-       * LOCALHOST & DOMAIN STABILIZATION:
-       * We strictly follow the detected protocol. Using secure: true on HTTP 
-       * (even in prod mode on proxies) can cause browsers to drop the identity node.
-       */
-      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-      const isProd = process.env.NODE_ENV === 'production';
-      const isRootHost = host.includes(rootDomain);
-      
       // Clinical determination of security flags
+      // Subdomain-scoped cookies removed to standardize on single-host navigation.
       const isSecure = protocol === 'https';
-      const cookieDomain = (isProd && isRootHost) ? `.${rootDomain}` : undefined;
-
-      console.log(`[AUTH SESSION] Syncing Node: ${decodedToken.email} | Host: ${host} | Secure: ${isSecure} | Domain: ${cookieDomain || 'LOCAL'}`);
 
       // Primary Server-Side Token
       cookieStore.set('__session', sessionCookie, {
@@ -54,7 +41,7 @@ export async function POST(request: Request) {
         secure: isSecure, 
         path: '/',
         sameSite: 'lax',
-        domain: cookieDomain,
+        domain: undefined, // Default to current host
       });
 
       // Secondary Sync Flag (Prevents client-side fetch loops)
@@ -64,7 +51,7 @@ export async function POST(request: Request) {
         secure: isSecure,
         path: '/',
         sameSite: 'lax',
-        domain: cookieDomain,
+        domain: undefined,
       });
 
       // 3. Stabilize Session Registry
@@ -95,19 +82,12 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  const headerList = await headers();
-  const host = headerList.get('host') || '';
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-  const isProd = process.env.NODE_ENV === 'production';
-  const isRootHost = host.includes(rootDomain);
-  const cookieDomain = (isProd && isRootHost) ? `.${rootDomain}` : undefined;
-  
   const cookieStore = await cookies();
   
   // Clinical purge
-  cookieStore.delete({ name: '__session', domain: cookieDomain, path: '/' });
-  cookieStore.delete({ name: '__apn_session_active', domain: cookieDomain, path: '/' });
-  cookieStore.delete({ name: '__apn_mfa_verified', domain: cookieDomain, path: '/' });
+  cookieStore.delete({ name: '__session', path: '/' });
+  cookieStore.delete({ name: '__apn_session_active', path: '/' });
+  cookieStore.delete({ name: '__apn_mfa_verified', path: '/' });
   
   return NextResponse.json({ status: 'success' });
 }

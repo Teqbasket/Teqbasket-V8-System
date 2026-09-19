@@ -11,13 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
-import { env } from '@/core/config/env';
-import { getDefaultPortalForRoles } from '@/core/config/portals';
 import { isSafeRedirect } from '@/lib/portal-urls';
 
 /**
  * Sign In Page
- * Secure sign-in flow connected to global security settings.
+ * Recalibrated for unified path-based navigation to /dashboard.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -46,7 +44,7 @@ function LoginContent() {
       }
 
       setStatusMessage("Checking ID...");
-      // 2. Resolve account metadata and check security settings
+      // Resolve account metadata and check security settings
       const successData = await reportAuthSuccess(user.uid);
       
       if (!successData.success) {
@@ -54,28 +52,14 @@ function LoginContent() {
       }
 
       setStatusMessage("Opening App...");
-      const currentHost = window.location.hostname;
-      const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-      const isRoot = currentHost === rootDomain || currentHost === `www.${rootDomain}`;
-      const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
-      const isProd = process.env.NODE_ENV === 'production';
-
-      // 3. Resolve Target Route based on User Roles
-      const targetPortal = getDefaultPortalForRoles(successData.roles || []);
       
+      // Standardize on a single dashboard entry node.
+      // Subdomain-based role redirection has been decommissioned.
       let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
         ? redirectParam 
-        : targetPortal.targetRoute || '/dashboard';
+        : '/dashboard';
 
-      // Advanced Routing (Production)
-      if (isProd && useSubdomains && isRoot && (!redirectParam || redirectParam === '/dashboard')) {
-        if (targetPortal.key !== 'ROOT') {
-          const { protocol, host } = window.location;
-          finalRedirect = `${protocol}//${targetPortal.subdomain}.${host}${targetPortal.targetRoute}`;
-        }
-      }
-
-      // 4. Policy Check: MFA Enforcement
+      // Policy Check: MFA Enforcement
       const shouldChallengeMfa = successData.mfaEnforced || successData.mfaEnabled;
 
       if (shouldChallengeMfa) {

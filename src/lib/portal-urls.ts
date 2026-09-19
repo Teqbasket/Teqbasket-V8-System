@@ -4,63 +4,27 @@ import { PORTALS, PortalType } from '@/core/config/portals';
 /**
  * APN Business OS - Portal URL Intelligence
  * 
- * Clinical synthesis of absolute URLs across the corporate subdomain mesh.
- * Resolves protocols and hostnames for both production and local development.
+ * Standardized on path-based routing. Returns relative paths by default 
+ * to ensure stability on localhost without subdomain complexity.
  */
 
 export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): string {
   const portal = PORTALS[type];
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
   
-  // Protocol resolution: Production defaults to HTTPS
-  const isProd = process.env.NODE_ENV === 'production';
-  const protocol = isProd ? 'https:' : 'http:';
-
-  // Subdomain mode check
-  const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
-
-  // Host resolution: Standardize on current location for dev, root for prod
-  let host = rootDomain;
-  if (!isProd && typeof window !== 'undefined') {
-    host = window.location.host;
-  } else if (!isProd) {
-    host = 'localhost:3000';
+  // If the path is just root but it's a specific sub-portal, return its target route
+  if (path === '/' && portal.key !== 'ROOT') {
+    return portal.targetRoute;
   }
 
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-
-  // If subdomains are disabled, or it's the root portal, use path-based routing on current host
-  if (!useSubdomains || portal.key === 'ROOT' || !portal.subdomain) {
-    const targetPath = (path === '/' && portal.key !== 'ROOT') ? portal.targetRoute : cleanPath;
-    return `${protocol}//${host}${targetPath}`;
-  }
-
-  const subdomainPrefix = `${portal.subdomain}.`;
-  return `${protocol}//${subdomainPrefix}${host}${cleanPath}`;
+  // Return the path as-is (standard path-based routing)
+  return path.startsWith('/') ? path : `/${path}`;
 }
 
 /**
  * Personal Identity Propagation Node
  */
 export function getPersonalPortalUrl(employeeId: string, internalUid: string, path: string = '/'): string {
-  const isProd = process.env.NODE_ENV === 'production';
-  const protocol = isProd ? 'https:' : 'http:';
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
-  const useSubdomains = env.NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE === 'true';
-
-  let host = rootDomain;
-  if (!isProd && typeof window !== 'undefined') {
-    host = window.location.host;
-  } else if (!isProd) {
-    host = 'localhost:3000';
-  }
-
-  if (!useSubdomains) {
-    return `${protocol}//${host}/dashboard/hr/${internalUid}${path === '/' ? '' : path}`;
-  }
-
-  const subdomain = employeeId.toLowerCase();
-  return `${protocol}//${subdomain}.${host}${path}`;
+  return `/dashboard/hr/${internalUid}${path === '/' ? '' : path}`;
 }
 
 /**
@@ -102,8 +66,16 @@ export function isSafeRedirect(url: string | null): boolean {
  * Generates ActionCodeSettings for Firebase Auth emails
  */
 export function getAuthActionSettings(type: PortalType, path: string = '/') {
+  // Use absolute URL for email links (production only)
+  const isProd = process.env.NODE_ENV === 'production';
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const protocol = isProd ? 'https:' : 'http:';
+  const host = isProd ? rootDomain : 'localhost:3000';
+  
+  const targetPath = getAbsolutePortalUrl(type, path);
+
   return {
-    url: getAbsolutePortalUrl(type, path),
+    url: `${protocol}//${host}${targetPath}`,
     handleCodeInApp: true,
   };
 }
@@ -113,28 +85,27 @@ export function getAuthActionSettings(type: PortalType, path: string = '/') {
  */
 
 export function getInviteLink(token: string): string {
-  return getAbsolutePortalUrl('ROOT', `/auth/accept-invite?token=${token}`);
+  return `/auth/accept-invite?token=${token}`;
 }
 
 export function getProjectLink(projectId: string, isClient: boolean = false): string {
-  return getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CORETEAM', `/dashboard/projects/${projectId}`);
+  return `/dashboard/projects/${projectId}`;
 }
 
 export function getInvoiceLink(invoiceId: string, isClient: boolean = false): string {
-  return getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CFO', `/dashboard/finances/invoices/${invoiceId}`);
+  return `/dashboard/finances/invoices/${invoiceId}`;
 }
 
 export function getAgreementLink(agreementId: string, isClient: boolean = false): string {
-  return getAbsolutePortalUrl(isClient ? 'CLIENT' : 'ROOT', `/dashboard/agreements/${agreementId}`);
+  return `/dashboard/agreements/${agreementId}`;
 }
 
 export function getTaskLink(projectId: string, taskId: string, isClient: boolean = false): string {
-  return getAbsolutePortalUrl(isClient ? 'CLIENT' : 'CORETEAM', `/dashboard/projects/${projectId}`);
+  return `/dashboard/projects/${projectId}`;
 }
 
 export function getBookingUrl(params: { canceled?: boolean; success?: boolean; id?: string } = {}): string {
-  let path = '/bookings/new';
-  if (params.success) path = `/bookings/success?id=${params.id}`;
-  else if (params.canceled) path = '/bookings/new?canceled=true';
-  return getAbsolutePortalUrl('ROOT', path);
+  if (params.success) return `/bookings/success?id=${params.id}`;
+  if (params.canceled) return '/bookings/new?canceled=true';
+  return '/bookings/new';
 }
