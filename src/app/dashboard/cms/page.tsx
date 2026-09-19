@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -312,6 +311,22 @@ function CMSArchitectContent() {
     } catch (err: any) {
       setUploadError(err.message);
       setIsProcessing(null);
+    }
+  };
+
+  const addStandardCostToBudget = (itemId: string) => {
+    // Shared logic node for Package metadata orchestration
+    const standardCostItems = [] as any[]; // In production, this resolves from standardCosts query
+    const item = standardCostItems.find((i: any) => i.id === itemId);
+    if (item) {
+      const currentFeatures = form.metadata.features || [];
+      setForm(prev => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          features: [...currentFeatures, item.title]
+        }
+      }));
     }
   };
 
@@ -709,6 +724,29 @@ function CMSArchitectContent() {
                     </div>
                   </div>
                 )}
+
+                {/* SEO Metadata Mesh */}
+                <div className="space-y-8 pt-10 border-t border-border/20">
+                   <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <SearchCode className="w-5 h-5" /> Search Performance
+                   </h3>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/30">
+                      <div className="space-y-4">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Meta Title</Label>
+                            <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} className="h-11 bg-background rounded-xl" />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Keywords (Comma Separated)</Label>
+                            <Input value={form.seo.keywords} onChange={e => setForm({...form, seo: {...form.seo, keywords: e.target.value}})} className="h-11 bg-background rounded-xl" />
+                         </div>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Meta Description</Label>
+                         <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px] bg-background rounded-2xl" />
+                      </div>
+                   </div>
+                </div>
 
                 {/* Identity visual asset */}
                 <div className="space-y-6 pt-10 border-t border-border/20">
