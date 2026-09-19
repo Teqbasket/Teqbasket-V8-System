@@ -24,7 +24,7 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     // 2. Check role-based permissions with normalization
     const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
     
-    // Master Authority Check - Hardened to include ADMIN
+    // Master Authority Check - Hardened to include ADMIN for ecosystem-wide management
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) return true;
 
     const hasRolePermission = roles.some(role => {

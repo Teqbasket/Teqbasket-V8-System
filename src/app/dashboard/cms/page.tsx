@@ -626,9 +626,9 @@ function CMSArchitectContent() {
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
 
-                {/* MODULE-SPECIFIC MANAGEMENT MESH */}
+                {/* CATEGORY-SPECIFIC ATTRIBUTES MESH */}
                 
-                {/* 1. PACKAGES Protocol Attributes */}
+                {/* PACKAGES Protocol */}
                 {form.category === 'PACKAGES' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -664,7 +664,7 @@ function CMSArchitectContent() {
                   </div>
                 )}
 
-                {/* 2. TECHNOLOGY / TECH STACK Protocol Attributes */}
+                {/* TECHNOLOGY Protocol */}
                 {form.category === 'TECHNOLOGY' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -688,7 +688,7 @@ function CMSArchitectContent() {
                   </div>
                 )}
 
-                {/* 3. CUSTOM / BLOCK Layout Templates */}
+                {/* CUSTOM / BLOCK Protocol */}
                 {(form.category === 'CUSTOM' || form.category === 'BLOCK') && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">

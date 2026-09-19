@@ -162,7 +162,7 @@ export default function ProjectDesk() {
           setUploadProgress(0);
           setUploadError(null);
           toast({ title: "Image Uploaded", description: "Project image updated." });
-          URL.revokeObjectURL(localUrl);
+          URL.revokeObjectURL(localPreview);
         }
       );
     } catch (err: any) {

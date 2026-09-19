@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useEffect, useState } from 'react';
@@ -54,7 +53,7 @@ export function usePermissions() {
     const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
     const overrides = (profile.permissions || []) as string[];
     
-    // 1. Master Override - Hardened to include ADMIN
+    // 1. Master Override - Hardened for APN Administrative identities
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) {
       const allPerms = Object.values(ROLE_PERMISSIONS.SUPER_ADMIN) as ApnPermission[];
       return allPerms;
