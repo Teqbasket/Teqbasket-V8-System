@@ -55,7 +55,8 @@ export function usePermissions() {
     
     // 1. Master Override - Hardened to include ADMIN
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) {
-      return Object.values(ROLE_PERMISSIONS.SUPER_ADMIN) as ApnPermission[];
+      const allPerms = Object.values(ROLE_PERMISSIONS.SUPER_ADMIN) as ApnPermission[];
+      return allPerms;
     }
 
     // 2. Role-based Mapping
@@ -71,7 +72,6 @@ export function usePermissions() {
   }, [profile]);
 
   const hasPermission = (permission: ApnPermission) => {
-    // If permissions are still syncing, we return false but don't treat it as a permanent denial
     return userPermissions.includes(permission);
   };
 
