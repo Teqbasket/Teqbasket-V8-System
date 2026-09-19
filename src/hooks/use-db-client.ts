@@ -162,7 +162,7 @@ export function useFetchMesh<T>(
         const q = query(collection(db, collectionName), ...queryConstraints);
         const snapshot = await getDocs(q);
         const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-        setData(items);
+        if (items) setData(items);
         setError(null);
       } catch (err: any) {
         if (err.code === 'permission-denied') {

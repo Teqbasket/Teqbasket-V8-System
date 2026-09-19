@@ -164,8 +164,8 @@ function FinanceHubContent() {
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
-  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
+  const { data: incomeList, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
+  const { data: expensesList, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', incomeConstraints);
   
@@ -211,7 +211,7 @@ function FinanceHubContent() {
 
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
-    const totalSpent = expenses.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
+    const totalSpent = expensesList.filter(e => e.status === 'APPROVED').reduce((acc, e) => acc + (e.amount || 0), 0);
     
     const catBudgets: Record<string, { allocated: number, spent: number }> = {};
     FINANCE_CATEGORIES.forEach(cat => catBudgets[cat] = { allocated: 0, spent: 0 });
@@ -224,12 +224,12 @@ function FinanceHubContent() {
       }
     });
 
-    expenses.filter(e => e.status === 'APPROVED').forEach(e => {
+    expensesList.filter(e => e.status === 'APPROVED').forEach(e => {
       if (catBudgets[e.category]) catBudgets[e.category].spent += (e.amount || 0);
     });
 
     return { totalAllocated, totalSpent, catBudgets };
-  }, [projects, expenses, FINANCE_CATEGORIES]);
+  }, [projects, expensesList, FINANCE_CATEGORIES]);
 
   const availableProjects = useMemo(() => {
     if (!invoiceForm.clientId) return projects;
@@ -384,10 +384,10 @@ function FinanceHubContent() {
   };
 
   const totals = useMemo(() => {
-    const revenueValue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
-    const operationalSpend = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
+    const revenueValue = incomeList.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
+    const operationalSpend = expensesList.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
     return { revenue: revenueValue, expenses: operationalSpend, net: revenueValue - operationalSpend };
-  }, [income, expenses]);
+  }, [incomeList, expensesList]);
 
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
@@ -404,7 +404,7 @@ function FinanceHubContent() {
   }, [invoices, clients, projects, searchQuery, statusFilter, clientFilter]);
 
   const filteredEntries = useMemo(() => {
-    const list = activeTab === 'income' ? income : expenses;
+    const list = activeTab === 'income' ? incomeList : expensesList;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return list.filter(item => 
@@ -416,7 +416,7 @@ function FinanceHubContent() {
       );
     }
     return list;
-  }, [income, expenses, activeTab, searchQuery]);
+  }, [incomeList, expensesList, activeTab, searchQuery]);
 
   const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
 
@@ -471,7 +471,7 @@ function FinanceHubContent() {
         </Card>
         <Card className="border-none glass-card p-6 md:p-8">
           <DollarSign className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 text-accent" />
-          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0).toLocaleString()}</p>
+          <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${incomeList.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.taxAmount || 0), 0).toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Tax Liability</p>
         </Card>
       </div>
