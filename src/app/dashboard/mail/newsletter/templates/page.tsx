@@ -42,7 +42,7 @@ import { highlight, languages } from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/themes/prism-tomorrow.css';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -282,7 +282,7 @@ export default function NewsletterTemplateHub() {
       
       {/* 1. Sidebar: Blueprint Registry */}
       <Card className={cn(
-        "w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
+        "w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden",
         activeTemplateId ? "hidden md:flex" : "flex"
       )}>
         <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
