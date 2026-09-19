@@ -143,12 +143,11 @@ export default function ReminderControlCenter() {
     !!user && permissionsLoaded
   );
   
-  // Guarded queries for form selection to prevent wide-read denials
   const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
   
   const clientConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)]; // Restricted list for clients
+    if (isClient) return [where('clientId', '==', user.uid)];
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 

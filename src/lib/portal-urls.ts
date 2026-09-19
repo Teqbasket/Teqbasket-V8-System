@@ -4,19 +4,12 @@ import { PORTALS, PortalType } from '@/core/config/portals';
 /**
  * APN Business OS - Portal URL Intelligence
  * 
- * Standardized on path-based routing. Returns relative paths by default 
+ * Standardized on path-based routing. Returns relative paths exclusively 
  * to ensure stability on localhost without subdomain complexity.
  */
 
 export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): string {
-  const portal = PORTALS[type];
-  
-  // If the path is just root but it's a specific sub-portal, return its target route
-  if (path === '/' && portal.key !== 'ROOT') {
-    return portal.targetRoute;
-  }
-
-  // Return the path as-is (standard path-based routing)
+  // We ignore the PortalType config's subdomain mapping to enforce path-based routing.
   return path.startsWith('/') ? path : `/${path}`;
 }
 
@@ -40,7 +33,6 @@ export function isSafeRedirect(url: string | null): boolean {
     const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
     const hostname = parsed.hostname.toLowerCase();
     
-    // In development, we allow local variations and workstation proxy nodes
     if (process.env.NODE_ENV !== 'production') {
       return (
         hostname === 'localhost' || 
@@ -66,23 +58,16 @@ export function isSafeRedirect(url: string | null): boolean {
  * Generates ActionCodeSettings for Firebase Auth emails
  */
 export function getAuthActionSettings(type: PortalType, path: string = '/') {
-  // Use absolute URL for email links (production only)
   const isProd = process.env.NODE_ENV === 'production';
   const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
   const protocol = isProd ? 'https:' : 'http:';
   const host = isProd ? rootDomain : 'localhost:3000';
   
-  const targetPath = getAbsolutePortalUrl(type, path);
-
   return {
-    url: `${protocol}//${host}${targetPath}`,
+    url: `${protocol}//${host}${path}`,
     handleCodeInApp: true,
   };
 }
-
-/**
- * Specific identity-aware link generators
- */
 
 export function getInviteLink(token: string): string {
   return `/auth/accept-invite?token=${token}`;

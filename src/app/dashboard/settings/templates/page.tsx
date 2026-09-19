@@ -67,6 +67,7 @@ import { getSampleTemplateContext, parseTemplate } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const MERGE_VARIABLES = [
   { key: 'name', label: 'Recipient Name' },
@@ -373,7 +374,7 @@ export default function TemplateManager() {
                       
                       <div className="space-y-6">
                          <div className="bg-white rounded-[2.5rem] border border-border/30 overflow-hidden shadow-2xl relative">
-                            <div className="bg-secondary/5 p-4 border-b border-border/30 flex items-center gap-3">
+                            <div className="bg-background/80 p-4 border-b border-border/50 flex items-center gap-3">
                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                                   <Monitor className="w-4 h-4 text-primary" />
                                 </div>

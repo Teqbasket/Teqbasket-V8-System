@@ -2,7 +2,7 @@
  * APN Business OS - Portal Host Configuration
  * 
  * Defines the clinical mapping between corporate portal contexts and internal routes.
- * Recalibrated for unified path-based routing.
+ * Standardized for unified single-host path-based navigation.
  */
 import { APN_PERMISSIONS, type ApnPermission } from '../security/permissions';
 
@@ -17,6 +17,10 @@ export interface PortalConfig {
   requiredPermission?: ApnPermission;
 }
 
+/**
+ * Standardized Registry: All sub-portals now resolve to the unified dashboard node
+ * to comply with single-host path-based navigation requirements.
+ */
 export const PORTALS: Record<PortalType, PortalConfig> = {
   ROOT: { 
     key: 'ROOT',
@@ -27,55 +31,55 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
   },
   ADMIN: { 
     key: 'ADMIN',
-    subdomain: 'admin', 
-    targetRoute: '/dashboard/settings', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Systems Control',
     description: 'Admin Settings & User Management',
     requiredPermission: APN_PERMISSIONS.USERS_READ
   },
   CEO: { 
     key: 'CEO',
-    subdomain: 'ceo', 
-    targetRoute: '/dashboard/reports', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Reports',
     description: 'Executive Synthesis & Intelligence',
     requiredPermission: APN_PERMISSIONS.REPORTS_READ
   },
   CTO: { 
     key: 'CTO',
-    subdomain: 'cto', 
-    targetRoute: '/dashboard/monitor', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Website Monitor',
     description: 'Infrastructure Monitoring & Technical Operations',
     requiredPermission: APN_PERMISSIONS.DEVOPS_READ
   },
   CFO: { 
     key: 'CFO',
-    subdomain: 'cfo', 
-    targetRoute: '/dashboard/finances', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Money & Invoices',
     description: 'Capital Orchestration & Financial Mesh',
     requiredPermission: APN_PERMISSIONS.FINANCE_READ
   },
   COO: { 
     key: 'COO',
-    subdomain: 'coo', 
-    targetRoute: '/dashboard/crm', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Clients & Leads',
     description: 'CRM, Leads & Relationship Management',
     requiredPermission: APN_PERMISSIONS.CLIENTS_READ
   },
   CORETEAM: { 
     key: 'CORETEAM',
-    subdomain: 'coreteam', 
-    targetRoute: '/dashboard/projects', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Project Desk',
     description: 'Project Desk & Production Mesh',
     requiredPermission: APN_PERMISSIONS.PROJECTS_READ
   },
   CLIENT: { 
     key: 'CLIENT',
-    subdomain: 'client', 
+    subdomain: '', 
     targetRoute: '/dashboard', 
     label: 'Client Portal',
     description: 'Identity-bound Client Access Node',
@@ -83,8 +87,8 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
   },
   PERSONAL: {
     key: 'PERSONAL',
-    subdomain: '*', 
-    targetRoute: '/dashboard/hr/[id]', 
+    subdomain: '', 
+    targetRoute: '/dashboard', 
     label: 'Personal Portal',
     description: 'Personal Professional Identity Node'
   }
@@ -93,23 +97,16 @@ export const PORTALS: Record<PortalType, PortalConfig> = {
 /**
  * APN Host Normalization Utility
  * 
- * Simplified to support path-based routing on a single host node (Localhost or Apex).
+ * Simplified to return ROOT for all scenarios, enforcing path-based routing.
  */
 export function getPortalByHostname(hostname: string | null, rootDomain: string): PortalConfig | null {
-  // Always return the root portal for standardized single-host navigation.
   return PORTALS.ROOT;
 }
 
 /**
- * Proactively determines the most appropriate portal for a user based on their roles.
+ * Proactively determines the default dashboard path.
+ * Updated to always return the unified dashboard node.
  */
 export function getDefaultPortalForRoles(roles: string[]): PortalConfig {
-  if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER')) return PORTALS.ADMIN;
-  if (roles.includes('CEO')) return PORTALS.CEO;
-  if (roles.includes('CTO')) return PORTALS.CTO;
-  if (roles.includes('CFO')) return PORTALS.CFO;
-  if (roles.includes('COO')) return PORTALS.COO;
-  if (roles.includes('CORE_TEAM')) return PORTALS.CORETEAM;
-  if (roles.includes('CLIENT')) return PORTALS.CLIENT;
-  return PORTALS.ROOT;
+  return PORTALS.ADMIN; // Resolves to /dashboard for all roles
 }

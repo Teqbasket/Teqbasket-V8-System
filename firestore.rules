@@ -13,12 +13,10 @@ service cloud.firestore {
     }
 
     function getUserData() {
-      // SAFE IDENTITY RESOLUTION: Access data property directly. If null, rule terminates.
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     function isStaff() {
-      // Identity check: Ensure role exists and is NOT client
       return isSignedIn() && getUserData().roles.hasAny([
         'OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
         'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
@@ -60,7 +58,7 @@ service cloud.firestore {
     }
 
     match /staff_members/{userId} {
-      allow read: if true; // Allowed for public discovery
+      allow read: if true; 
       allow write: if isAdmin() || isOwner(userId);
     }
 
@@ -133,7 +131,7 @@ service cloud.firestore {
 
     match /bookings/{id=**} {
       allow read: if isStaff();
-      allow create: if true; // Public intake
+      allow create: if true; 
       allow update: if isStaff();
     }
 
@@ -188,8 +186,7 @@ service cloud.firestore {
     }
 
     match /notificationTemplates/{id=**} {
-      allow read: if isStaff();
-      allow write: if isStaff();
+      allow read, write: if isStaff();
     }
 
     match /auditLogs/{id=**} {
@@ -198,12 +195,9 @@ service cloud.firestore {
     }
 
     match /reminders/{reminderId} {
-      // Allow creation for any signed-in user
       allow create: if isSignedIn();
-      // Allow read/update if the user is a participant or a staff member
       allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
-      // Only the creator or admin can purge
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
