@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useState, useEffect, useRef } from 'react';
@@ -63,7 +62,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     
     return () => {
       isMounted = false;
-      if (unsub) {
+      if (unsub && typeof unsub === 'function') {
         try {
           unsub();
         } catch (e) {

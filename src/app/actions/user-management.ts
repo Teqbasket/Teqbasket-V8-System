@@ -13,7 +13,7 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - PRIVACY HARDENED v12.1
+ * User Management Actions - PRIVACY HARDENED v12.2
  * Handles team invitations, approval, and account settings.
  */
 
@@ -107,14 +107,15 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
 export async function inviteTeamMember(adminUid: string, data: { email: string; name: string; designation: string; roles: string[] }) {
   const verifiedAdminUid = await getVerifiedUid();
-  if (!verifiedAdminUid) throw new Error('Not signed in.');
+  if (!verifiedAdminUid) throw new Error('Unauthenticated: Access session missing or expired.');
+  
   const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
-  if (!isAuthorized) throw new Error('Access denied.');
+  if (!isAuthorized) throw new Error('Authorization Refused: Your identity node lacks USERS_CREATE privileges.');
 
   const actorEmail = await getActorEmail(verifiedAdminUid);
   
   try {
-    if (!adminDb) throw new Error('Database offline.');
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     const cleanEmail = data.email.toLowerCase().trim();
     const token = crypto.randomBytes(32).toString('hex');
