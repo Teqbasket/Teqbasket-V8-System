@@ -819,7 +819,7 @@ export default function ProjectDesk() {
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
             <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} className="flex-1 h-12 rounded-xl">Cancel</Button>
             <Button onClick={handleUpdateTeam} disabled={isProcessing} className="flex-1 h-12 rounded-xl shadow-2xl bg-primary text-white font-black uppercase text-[10px]">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Update Registry
             </Button>
           </DialogFooter>
