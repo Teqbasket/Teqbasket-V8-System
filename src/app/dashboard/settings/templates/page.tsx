@@ -276,7 +276,7 @@ export default function TemplateManager() {
                     key={event}
                     onClick={() => setSelectedEvent(event)}
                     className={cn(
-                      "w-full text-left px-4 py-3 rounded-xl transition-all flex items-center justify-between group",
+                      "w-full text-left px-4 py-3 rounded-xl transition-all duration-300 flex items-center justify-between group",
                       isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-secondary/10"
                     )}
                   >

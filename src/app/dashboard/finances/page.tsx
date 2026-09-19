@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, Suspense } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -139,9 +139,9 @@ const INCOME_CATEGORIES = [
 ];
 
 function FinanceOverview({ 
-  income, expenses, invoices, projects, clients, services, packages, bookings, user, hasPermission, financeCategories 
+  income, expenses, invoices, projects, clients, services, packages, bookings, user, hasPermission, financeCategories, standardCostItems 
 }: { 
-  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; bookings: any[]; user: any; hasPermission: any; financeCategories: string[] 
+  income: any[]; expenses: any[]; invoices: any[]; projects: any[]; clients: any[]; services: any[]; packages: any[]; bookings: any[]; user: any; hasPermission: any; financeCategories: string[]; standardCostItems: any[];
 }) {
   const [activeTab, setActiveTab] = useState('income');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -182,9 +182,6 @@ function FinanceOverview({
     currency: 'USD', discount: '0', taxRate: '13', notes: '', terms: 'Standard service terms apply.',
     lineItems: [{ description: '', quantity: 1, unitPrice: '' }]
   });
-
-  // Reusable Cost Items Sync
-  const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')]);
 
   const budgetAnalytics = useMemo(() => {
     const totalAllocated = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
@@ -1013,7 +1010,7 @@ function FinanceOverview({
 
                     {form.type === 'INCOME' && (
                       <div className="space-y-2 animate-fade-in-up">
-                        <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Invoice Node</Label>
+                        <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Invoice Node</Label>
                         <Select value={form.invoiceId} onValueChange={v => setForm({...form, invoiceId: v})}>
                             <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Invoice" /></SelectTrigger>
                             <SelectContent className="rounded-xl">
@@ -1122,102 +1119,6 @@ function FinanceOverview({
   );
 }
 
-export default function FinanceHub() {
-  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
-  const { user, loading: userLoading } = useUser();
-  
-  const isClient = profile?.roles?.includes('CLIENT');
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
-
-  // --- IDENTITY ISOLATION MESH ---
-  const incomeConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  const expenseConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user || !isStaffMember) return [where('isDeleted', '==', true)];
-    return [];
-  }, [isStaffMember, user?.uid, permissionsLoaded]);
-
-  const invoiceConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  const projectConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
-
-  // Unified Registry Hub Synchronizers
-  const { data: incomeData, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expensesData, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
-  const { data: invoicesData, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
-  const { data: projectsData, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints);
-  
-  // Auxiliary Metadata (One-time fetches for dropdowns)
-  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
-  const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);
-  
-  const { data: services } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'SERVICE'),
-    where('status', '==', 'published')
-  ]);
-  const { data: packages } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'PACKAGES'),
-    where('status', '==', 'published')
-  ]);
-
-  const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
-  
-  const FINANCE_CATEGORIES = useMemo(() => {
-    if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
-    return FALLBACK_BUDGET_CATEGORIES;
-  }, [catNodes]);
-
-  const isLoading = userLoading || !permissionsLoaded || !profile || loadingIncome || loadingExpenses || loadingInvoices || loadingProjects || loadingCats;
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 gap-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
-      </div>
-    );
-  }
-
-  if (isClient) {
-    return (
-      <ClientBillingPortal 
-        invoices={invoicesData} 
-        income={incomeData}
-        projects={projectsData}
-      />
-    );
-  }
-
-  return (
-    <FinanceOverview 
-      income={incomeData} 
-      expenses={expensesData} 
-      invoices={invoicesData} 
-      projects={projectsData} 
-      clients={clients} 
-      services={services} 
-      packages={packages} 
-      bookings={bookings}
-      user={user} 
-      hasPermission={hasPermission} 
-      financeCategories={FINANCE_CATEGORIES}
-    />
-  );
-}
-
 // --- CLIENT BILLING PORTAL (LOCAL SUB-COMPONENT) ---
 function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], income: any[], projects: any[] }) {
   const [activeTab, setActiveTab] = useState('pending');
@@ -1251,6 +1152,8 @@ function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], 
   }, [income, searchQuery]);
 
   const handlePrintReceipt = () => window.print();
+
+  const currencySymbol = '$'; // Fallback to dollar symbol
 
   return (
     <div className="space-y-8 md:space-y-12 pb-24">
@@ -1432,7 +1335,7 @@ function ClientBillingPortal({ invoices, income, projects }: { invoices: any[], 
                         <p className="text-[10px] font-medium opacity-60 mt-1">Transaction Ref: {selectedReceipt.transactionRef?.slice(0, 16)}...</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-3xl font-black tracking-tighter">${selectedReceipt.amount.toLocaleString()}</p>
+                        <p className="text-3xl font-black tracking-tighter">{currencySymbol}{selectedReceipt.amount.toLocaleString()}</p>
                         <p className="text-[9px] font-black uppercase text-green-600 tracking-widest">Amount Verified</p>
                       </div>
                    </div>
@@ -1512,6 +1415,7 @@ function FinanceHubContent() {
   ]);
 
   const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
+  const { data: standardCostItems } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && isStaffMember);
   
   const FINANCE_CATEGORIES = useMemo(() => {
     if (catNodes.length > 0) return catNodes.map(n => n.title).sort();
@@ -1522,7 +1426,7 @@ function FinanceHubContent() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-24 gap-4">
+      <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Financial Registry...</p>
       </div>
@@ -1552,11 +1456,12 @@ function FinanceHubContent() {
       user={user} 
       hasPermission={hasPermission} 
       financeCategories={FINANCE_CATEGORIES}
+      standardCostItems={standardCostItems}
     />
   );
 }
 
-export function FinanceHub() {
+export default function FinanceHub() {
   return (
     <Suspense fallback={<div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>}>
       <FinanceHubContent />
