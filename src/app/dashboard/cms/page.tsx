@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -636,6 +637,32 @@ function CMSArchitectContent() {
 
                 {/* CATEGORY-SPECIFIC ATTRIBUTES MESH */}
 
+                {/* SYSTEM Protocol */}
+                {form.category === 'SYSTEM' && (
+                  <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                      <Cpu className="w-5 h-5" /> System Architecture Mesh
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">System Icon</Label>
+                        <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
+                          <SelectTrigger className="bg-background rounded-xl h-11"><SelectValue placeholder="Select Icon" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            {['Cpu', 'Layers', 'Database', 'Briefcase', 'MessageSquare', 'Layout', 'FileText', 'Zap', 'ShieldCheck'].map(icon => (
+                              <SelectItem key={icon} value={icon}>{icon.toUpperCase()}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Registry Category</Label>
+                         <Input placeholder="e.g. Enterprise ERP" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="bg-background rounded-xl h-11" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* SERVICE Protocol */}
                 {form.category === 'SERVICE' && (
                   <div className="space-y-8 pt-10 border-t border-border/20 animate-fade-in-up">
@@ -796,7 +823,7 @@ function CMSArchitectContent() {
                           >
                             <Upload className="w-4 h-4" />
                           </button>
-                          <input type="file" logoInputRef={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
                       </div>
                       <div className="flex-1 space-y-4">
                           <div className="space-y-1">
