@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -23,6 +24,8 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized access to CMS management.');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     // --- TECHNICAL VALIDATION MESH ---
     
@@ -123,6 +126,8 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const userDoc = await adminDb.collection('users').doc(adminUid).get();
     const authorEmail = userDoc.data()?.email || 'system-admin';
 
@@ -171,6 +176,8 @@ export async function rollbackNode(nodeId: string, versionId: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
     const versionDoc = await adminDb.collection('managed_content').doc(nodeId).collection('history').doc(versionId).get();
     if (!versionDoc.exists) throw new Error('Version node not found in registry history.');
 
@@ -206,6 +213,8 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for public propagation.');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     // --- COMPLIANCE INTEGRITY SENTINEL ---
     // Before promoting any node to public, verify that required legal instruments are published.
@@ -249,6 +258,8 @@ export async function purgeManagedNode(id: string) {
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
 
     await adminDb.collection('managed_content').doc(id).update({
       isDeleted: true,

@@ -1,10 +1,11 @@
+
 'use client';
 
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import type { AudioPreferences } from '@/types/domain';
 import { useUser } from '@/hooks/use-user';
 import { db } from '@/core/firebase/client';
-import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 /**
  * APN Audio Orchestration Mesh
@@ -45,18 +46,31 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user || !db) return;
     
+    let isMounted = true;
+    let unsub: (() => void) | undefined;
+
     try {
-      const unsub = onSnapshot(doc(db, 'users', user.uid), (snap) => {
-        if (snap.exists() && snap.data().audioPreferences) {
+      unsub = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+        if (isMounted && snap.exists() && snap.data().audioPreferences) {
           setPreferences(snap.data().audioPreferences);
         }
       }, (err) => {
         console.warn('[AUDIO MESH] Registry sync interrupted', err.message);
       });
-      return () => unsub();
     } catch (e) {
       console.error('[AUDIO MESH] Initialization failure', e);
     }
+    
+    return () => {
+      isMounted = false;
+      if (unsub) {
+        try {
+          unsub();
+        } catch (e) {
+          // ignore ca9 assertions during cleanup
+        }
+      }
+    };
   }, [user]);
 
   // 2. Initialize Audio Elements
@@ -88,6 +102,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     setPreferences(updated);
     if (user && db) {
       try {
+        const { updateDoc } = await import('firebase/firestore');
         await updateDoc(doc(db, 'users', user.uid), {
           audioPreferences: updated,
           updatedAt: new Date()

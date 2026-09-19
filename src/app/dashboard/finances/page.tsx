@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -839,7 +840,7 @@ function FinanceHubContent() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
                        <TagsIcon className="w-3 h-3" /> Cost Template
                     </Label>
-                    <Select onValueChange={addStandardCostToBudget}>
+                    <Select onValueChange={handleCostItemSelect}>
                       <SelectTrigger className="h-12 rounded-xl border-accent/20 bg-accent/5">
                         <SelectValue placeholder="Add standard item" />
                       </SelectTrigger>

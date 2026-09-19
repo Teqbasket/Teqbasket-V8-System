@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -60,7 +61,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
 import { format, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
-import { where, orderBy } from 'firebase/firestore';
+import { where } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { storage } from '@/core/firebase/client';

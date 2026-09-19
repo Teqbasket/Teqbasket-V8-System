@@ -1,3 +1,4 @@
+
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';

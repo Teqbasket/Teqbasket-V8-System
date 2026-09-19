@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -115,7 +116,11 @@ export function useQueryMesh<T>(
 
     return () => {
       isMounted = false;
-      unsubscribe();
+      try {
+        unsubscribe();
+      } catch (e) {
+        // ignore ca9 assertion on cleanup
+      }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
@@ -223,7 +228,11 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
 
     return () => {
       isMounted = false;
-      unsubscribe();
+      try {
+        unsubscribe();
+      } catch (e) {
+        // ignore ca9 assertion on cleanup
+      }
     };
   }, [collectionName, docId]);
 
