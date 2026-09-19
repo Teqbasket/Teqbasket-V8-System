@@ -371,26 +371,27 @@ export default function DocumentCenter() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Category</label>
-                <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
-                  <SelectTrigger className="rounded-2xl h-12">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {DOCUMENT_CATEGORIES.filter(c => !['AGREEMENT', 'INVOICE', 'RECEIPT'].includes(c.id)).map(cat => (
-                      <SelectItem key={cat.id} value={cat.id}>{cat.label.toUpperCase()}</SelectItem>
-                    ))}
-                    <SelectItem value="OTHER">OTHER</SelectItem>
-                  </SelectContent>
-                </Select>
+                <select 
+                  className="flex h-12 w-full items-center justify-between rounded-2xl border-2 border-border/40 bg-secondary/20 px-6 py-2 text-sm font-bold text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50"
+                  value={form.category} 
+                  onChange={e => setForm({...form, category: e.target.value})}
+                >
+                  {DOCUMENT_CATEGORIES.filter(c => !['AGREEMENT', 'INVOICE', 'RECEIPT'].includes(c.id)).map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.label.toUpperCase()}</option>
+                  ))}
+                  <option value="OTHER">OTHER</option>
+                </select>
               </div>
               <div className="space-y-2">
                  <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Connection</label>
-                 <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                    <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                       {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
-                    </SelectContent>
-                 </Select>
+                 <select 
+                  className="flex h-12 w-full items-center justify-between rounded-2xl border-2 border-border/40 bg-secondary/20 px-6 py-2 text-sm font-bold text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50"
+                  value={form.clientId} 
+                  onChange={e => setForm({...form, clientId: e.target.value})}
+                 >
+                    <option value="">Select Client</option>
+                    {clients.map((c: any) => <option key={c.id} value={c.id}>{c.company}</option>)}
+                 </select>
               </div>
             </div>
 
@@ -409,13 +410,15 @@ export default function DocumentCenter() {
 
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Association (Optional)</label>
-              <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                 <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Link to Mission" /></SelectTrigger>
-                 <SelectContent className="rounded-xl">
-                    <SelectItem value="NONE">NO MISSION LINK</SelectItem>
-                    {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-                 </SelectContent>
-              </Select>
+              <select 
+                className="flex h-12 w-full items-center justify-between rounded-2xl border-2 border-border/40 bg-secondary/20 px-6 py-2 text-sm font-bold text-foreground focus:outline-none focus:ring-4 focus:ring-primary/15 focus:border-primary/50"
+                value={form.projectId} 
+                onChange={e => setForm({...form, projectId: e.target.value})}
+              >
+                 <option value="">Link to Mission</option>
+                 <option value="NONE">NO MISSION LINK</option>
+                 {projects.map((p: any) => <option key={p.id} value={p.id}>{p.title}</option>)}
+              </select>
             </div>
 
             <div className="space-y-2">

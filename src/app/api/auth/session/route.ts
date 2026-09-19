@@ -8,7 +8,7 @@ import { randomUUID } from 'crypto';
  * APN Business OS - Session Synchronization Node
  * 
  * Orchestrates the secure exchange of short-lived ID tokens for high-fidelity 
- * session cookies. Standardized for single-host path-based navigation.
+ * session cookies. Standardized for preview environment persistence.
  */
 export async function POST(request: Request) {
   try {
@@ -18,7 +18,6 @@ export async function POST(request: Request) {
     const headerList = await headers();
     const ip = headerList.get('x-forwarded-for') || 'unknown';
     const userAgent = headerList.get('user-agent') || 'unknown';
-    const protocol = headerList.get('x-forwarded-proto') || 'http';
     
     // 1. Forensic ID Token Verification
     const decodedToken = await adminAuth.verifyIdToken(idToken);
@@ -30,27 +29,24 @@ export async function POST(request: Request) {
       
       const cookieStore = await cookies();
       
-      // Clinical determination of security flags
-      // Subdomain-scoped cookies removed to standardize on single-host navigation.
-      const isSecure = protocol === 'https';
-
-      // Primary Server-Side Token
+      // Clinical determination of security flags for preview environments
+      // We use SameSite: None + Secure to ensure cookie propagation across proxies
       cookieStore.set('__session', sessionCookie, {
         maxAge: expiresIn / 1000,
         httpOnly: true,
-        secure: isSecure, 
+        secure: true, 
         path: '/',
-        sameSite: 'lax',
-        domain: undefined, // Default to current host
+        sameSite: 'none',
+        domain: undefined, 
       });
 
       // Secondary Sync Flag (Prevents client-side fetch loops)
       cookieStore.set('__apn_session_active', 'true', {
         maxAge: expiresIn / 1000,
         httpOnly: false, 
-        secure: isSecure,
+        secure: true,
         path: '/',
-        sameSite: 'lax',
+        sameSite: 'none',
         domain: undefined,
       });
 

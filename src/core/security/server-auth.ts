@@ -12,7 +12,10 @@ export async function getVerifiedUid(): Promise<string | null> {
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get('__session')?.value;
 
-    if (!sessionCookie) return null;
+    if (!sessionCookie) {
+      console.warn('[SECURITY KERNEL] No session cookie resolved from request.');
+      return null;
+    }
 
     if (!adminAuth) {
       console.warn('[SECURITY KERNEL] Admin Auth Offline. UID resolution impossible.');
@@ -26,8 +29,8 @@ export async function getVerifiedUid(): Promise<string | null> {
      */
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, false);
     return decodedClaims.uid;
-  } catch (error) {
-    console.error('[SECURITY KERNEL] UID Resolution Failure:', error);
+  } catch (error: any) {
+    console.error('[SECURITY KERNEL] UID Resolution Failure:', error.message);
     return null;
   }
 }
