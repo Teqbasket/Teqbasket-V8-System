@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -720,15 +719,15 @@ function FinanceOverview({
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Issue Terminus</Label>
-                   <Input type="date" value={invoiceForm.issueDate} onChange={e => setForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-xl" />
+                   <Input type="date" value={invoiceForm.issueDate} onChange={e => setInvoiceForm({...invoiceForm, issueDate: e.target.value})} className="h-12 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                   <Input type="date" value={invoiceForm.dueDate} onChange={e => setForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-xl" />
+                   <Input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="h-12 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Unit (Currency)</Label>
-                   <Select value={invoiceForm.currency} onValueChange={v => setForm({...invoiceForm, currency: v})}>
+                   <Select value={invoiceForm.currency} onValueChange={v => setInvoiceForm({...invoiceForm, currency: v})}>
                       <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}

@@ -385,10 +385,10 @@ export default function NewsletterTemplateHub() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-56 glass-card p-2 rounded-2xl" align="end">
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2 opacity-60">Mission Actions</DropdownMenuLabel>
-                         <DropdownMenuItem onClick={() => handleDuplicate(activeTemplateId)} className="rounded-xl gap-3 font-bold text-xs"><Copy className="w-4 h-4" /> Duplicate Node</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handleDuplicate(activeTemplateId!)} className="rounded-xl gap-3 font-bold text-xs"><Copy className="w-4 h-4" /> Duplicate Node</DropdownMenuItem>
                          <DropdownMenuItem onClick={handleTestSend} className="rounded-xl gap-3 font-bold text-xs"><Send className="w-4 h-4" /> Test Handshake</DropdownMenuItem>
                          <DropdownMenuSeparator className="bg-border/30" />
-                         <DropdownMenuItem onClick={() => handlePurge(activeTemplateId)} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Archive className="w-4 h-4" /> Archive Blueprint</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handlePurge(activeTemplateId!)} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Archive className="w-4 h-4" /> Archive Blueprint</DropdownMenuItem>
                       </DropdownMenuContent>
                    </DropdownMenu>
                  )}
