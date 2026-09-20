@@ -33,10 +33,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.2
+ * APN About Us - Dynamic Orchestration v3.3
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Recalibrated for Light Mode visibility and high-fidelity image propagation.
+ * Recalibrated for Light Mode visibility and fixed brand-aligned hero background.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -51,8 +51,7 @@ export default function AboutPage() {
   const hero = meta.aboutHero || { 
     badge: 'ABOUT US', 
     title: 'More Than a \nDevelopment Company', 
-    subtitle: 'APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions.',
-    bgImage: images['about-hero-bg'].url 
+    subtitle: 'APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions.'
   };
   
   const stats = meta.aboutStats || [
@@ -123,11 +122,11 @@ export default function AboutPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION - RECALIBRATED FOR LIGHT MODE */}
+        {/* PHASE 1: HERO SECTION - FIXED BRAND BACKGROUND */}
         <section className="relative h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
-              src={hero.bgImage || images['about-hero-bg'].url} 
+              src={images['about-hero-bg'].url} 
               alt="" 
               fill 
               className="object-cover brightness-[0.4]"

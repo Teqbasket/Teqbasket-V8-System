@@ -162,7 +162,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       internalBudgetItems: [],
       financeCategory: '',
       // About Page Extensions
-      aboutHero: { badge: 'ABOUT US', title: '', subtitle: '', bgImage: '' },
+      aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
       aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
       whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
       journey: [{ year: '', title: '' }],
@@ -279,7 +279,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           internalBudgetItems: [],
           financeCategory: '',
           // About Defaults
-          aboutHero: { badge: 'ABOUT US', title: '', subtitle: '', bgImage: '' },
+          aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
           aboutStats: [
             { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
             { label: 'Happy Clients', value: '50+', icon: 'Users' },
@@ -664,14 +664,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="space-y-2">
                           <Label className="text-[10px] uppercase font-black opacity-60">Hero Subtitle</Label>
                           <Textarea value={form.metadata.aboutHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, subtitle: e.target.value}}})} />
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] uppercase font-black opacity-60">Hero Background Image</Label>
-                          <div className="flex gap-4 items-center">
-                             <Input value={form.metadata.aboutHero?.bgImage} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, bgImage: e.target.value}}})} className="font-mono text-xs" />
-                             <Button onClick={() => logoInputRef.current?.click()} variant="outline"><Upload className="w-4 h-4" /></Button>
-                             <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.aboutHero.bgImage')} />
-                          </div>
                        </div>
                     </TabsContent>
 
