@@ -33,10 +33,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.1
+ * APN About Us - Dynamic Orchestration v3.2
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Recalibrated for Light Mode visibility and geometric block isolation.
+ * Recalibrated for Light Mode visibility and high-fidelity image propagation.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -86,6 +86,7 @@ export default function AboutPage() {
   const globalPresence = meta.globalPresence || {
     title: 'Working with Clients Worldwide',
     description: "From local businesses to international brands, we're proud to support clients across the globe.",
+    bgImage: '',
     locations: [
       { country: 'Canada', count: '40+', flag: '🇨🇦' },
       { country: 'USA', count: '25+', flag: '🇺🇸' },
@@ -147,7 +148,7 @@ export default function AboutPage() {
               <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl">
                 {hero.title}
               </h1>
-              <p className="text-lg text-white/90 font-medium max-w-xl leading-relaxed drop-shadow-md">
+              <p className="text-lg text-white/90 font-medium max-xl leading-relaxed drop-shadow-md">
                 {hero.subtitle}
               </p>
               <div className="flex flex-wrap items-center gap-8 pt-4">
@@ -335,8 +336,12 @@ export default function AboutPage() {
 
               <div className="relative">
                  <div className="aspect-[4/3] w-full rounded-[3rem] overflow-hidden border border-border/50 relative bg-background/40 backdrop-blur-3xl p-12">
-                    {/* Simulated World Map Points */}
-                    <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+                    {/* Dynamic Background Image Support */}
+                    {globalPresence.bgImage ? (
+                      <Image src={globalPresence.bgImage} alt="" fill className="object-cover opacity-20" unoptimized />
+                    ) : (
+                      <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+                    )}
                     <div className="relative h-full flex items-center justify-center">
                        <Globe className="w-48 h-48 text-primary opacity-5" />
                        

@@ -166,7 +166,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
       whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
       journey: [{ year: '', title: '' }],
-      globalPresence: { title: '', description: '', locations: [] }
+      globalPresence: { title: '', description: '', bgImage: '', locations: [] }
     } as any
   });
 
@@ -308,6 +308,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           globalPresence: { 
             title: 'Working with Clients Worldwide', 
             description: '', 
+            bgImage: '',
             locations: [
               { country: 'Canada', count: '40+', flag: '🇨🇦' },
               { country: 'USA', count: '25+', flag: '🇺🇸' },
@@ -385,12 +386,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     
     // UI Local Sync
     if (field.includes('.')) {
-      const [parent, child] = field.split('.');
-      setForm(prev => ({ ...prev, [parent]: { ...(prev as any)[parent], [child]: localUrl } }));
-    } else if (field.startsWith('meta.')) {
       const parts = field.split('.');
-      if (parts.length === 3) {
-         setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [parts[1]]: { ...prev.metadata[parts[1]], [parts[2]]: localUrl } } }));
+      if (parts.length === 2) {
+        const [parent, child] = parts;
+        setForm(prev => ({ ...prev, [parent]: { ...(prev as any)[parent], [child]: localUrl } }));
+      } else if (parts.length === 3 && parts[0] === 'meta') {
+        const [_, section, child] = parts;
+        setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [section]: { ...prev.metadata[section], [child]: localUrl } } }));
       }
     } else {
       setForm(prev => ({ ...prev, [field]: localUrl }));
@@ -399,7 +401,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
-      const storagePath = `cms/assets/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const baseName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const storagePath = `cms/assets/${timestamp}_${baseName}.webp`;
       const storageRef = ref(storage, storagePath);
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
       uploadTask.on('state_changed', 
@@ -409,13 +412,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           
           if (field.includes('.')) {
-             const [p, c] = field.split('.');
-             setForm(prev => ({ ...prev, [p]: { ...(prev as any)[p], [c]: url } }));
-          } else if (field.startsWith('meta.')) {
-            const parts = field.split('.');
-            if (parts.length === 3) {
-               setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [parts[1]]: { ...prev.metadata[parts[1]], [parts[2]]: url } } }));
-            }
+             const parts = field.split('.');
+             if (parts.length === 2) {
+                const [p, c] = parts;
+                setForm(prev => ({ ...prev, [p]: { ...(prev as any)[p], [c]: url } }));
+             } else if (parts.length === 3 && parts[0] === 'meta') {
+                const [_, section, child] = parts;
+                setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [section]: { ...prev.metadata[section], [child]: url } } }));
+             }
           } else {
              setForm(prev => ({ ...prev, [field]: url }));
           }
@@ -702,22 +706,33 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </TabsContent>
 
                     <TabsContent value="who" className="space-y-6">
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60">Main Image</Label>
-                             <Input value={form.metadata.whoWeAre?.imageMain} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, imageMain: e.target.value}}})} />
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                          <div className="space-y-4">
+                             <Label className="text-[10px] font-black uppercase opacity-60">Main Narrative Image</Label>
+                             <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
+                                <div className="w-16 h-16 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
+                                   {form.metadata.whoWeAre?.imageMain ? <Image src={form.metadata.whoWeAre.imageMain} alt="" width={64} height={64} className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                                </div>
+                                <Button onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} variant="outline" size="sm" className="text-[10px] font-black uppercase"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
+                                <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.whoWeAre.imageMain')} />
+                             </div>
                           </div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60">Secondary Image</Label>
-                             <Input value={form.metadata.whoWeAre?.imageSecondary} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, imageSecondary: e.target.value}}})} />
+                          <div className="space-y-4">
+                             <Label className="text-[10px] font-black uppercase opacity-60">Secondary Montage Image</Label>
+                             <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
+                                <div className="w-16 h-16 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
+                                   {form.metadata.whoWeAre?.imageSecondary ? <Image src={form.metadata.whoWeAre.imageSecondary} alt="" width={64} height={64} className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                                </div>
+                                <Button onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} variant="outline" size="sm" className="text-[10px] font-black uppercase"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
+                             </div>
                           </div>
                        </div>
                        <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase opacity-60">Description</Label>
+                          <Label className="text-[10px] font-black uppercase opacity-60">Narrative Description</Label>
                           <Textarea value={form.metadata.whoWeAre?.description} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, description: e.target.value}}})} />
                        </div>
                        <div className="space-y-4">
-                          <Label className="text-[10px] uppercase font-black">Pillars</Label>
+                          <Label className="text-[10px] uppercase font-black">Strategic Pillars</Label>
                           {form.metadata.whoWeAre?.pillars?.map((p: any, i: number) => (
                             <div key={i} className="p-4 bg-background/50 rounded-xl space-y-2 border border-border/50">
                                <Input value={p.title} onChange={e => {
@@ -753,6 +768,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </TabsContent>
 
                     <TabsContent value="global" className="space-y-6">
+                        <div className="space-y-4">
+                           <Label className="text-[10px] font-black uppercase opacity-60">Section Background Image (Clients in 10+ Countries)</Label>
+                           <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
+                              <div className="w-20 h-12 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
+                                 {form.metadata.globalPresence?.bgImage ? <Image src={form.metadata.globalPresence.bgImage} alt="" width={80} height={48} className="object-cover" unoptimized /> : <ImageIcon className="w-5 h-5 opacity-20" />}
+                              </div>
+                              <Input placeholder="Registry Endpoint URL" value={form.metadata.globalPresence?.bgImage} onChange={e => setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, bgImage: e.target.value}}})} className="text-[10px] flex-1 font-mono" />
+                              <Button onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} variant="outline" size="sm" className="text-[10px] font-black uppercase"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
+                              <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.globalPresence.bgImage')} />
+                           </div>
+                        </div>
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase opacity-60">Presence Description</Label>
                            <Textarea value={form.metadata.globalPresence?.description} onChange={e => setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, description: e.target.value}}})} />
@@ -808,7 +834,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><PackageIcon className="w-5 h-5" /> Package Capital Parameters</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Price</Label>
+                           <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Base Price</Label>
                            <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 rounded-xl bg-background font-black" />
                         </div>
                         <div className="space-y-2">
@@ -958,7 +984,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Layout Blueprint</Label>
                         <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
-                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select Layout" /></SelectTrigger>
+                           <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue placeholder="Select Layout" /></SelectTrigger>
                            <SelectContent>{layoutBlueprints.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
@@ -978,7 +1004,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             {form.image ? <Image src={form.image} alt="" fill className="object-contain" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
                             {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center z-20"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                           </div>
-                          <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl"><Upload className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl"><Upload className="w-4 h-4" /></button>
                           <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                       </div>
                       <div className="flex-1 space-y-4">
