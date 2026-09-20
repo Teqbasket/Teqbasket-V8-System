@@ -16,19 +16,22 @@ import {
   Trophy,
   ShieldCheck,
   Zap,
-  ExternalLink
+  ExternalLink,
+  ChevronRight
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN About Architecture Node - EXACT MATCH v2.0
+ * APN About Architecture Node - EXACT MATCH v2.1
  * 
  * High-fidelity reconstruction based on the provided reference design.
  * Orchestrates technical discovery across 6 core sections.
+ * Optimized imports and navigation mesh.
  */
 export default function AboutPage() {
   const stats = [
@@ -277,7 +280,7 @@ export default function AboutPage() {
                     {/* Simulated World Map Points */}
                     <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
                     <div className="relative h-full flex items-center justify-center">
-                       <Globe className="w-48 h-48 text-primary opacity-5 animate-spin-slow" />
+                       <Globe className="w-48 h-48 text-primary opacity-5" />
                        
                        {/* Floating Stats Badge */}
                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background p-8 rounded-[2.5rem] border border-primary/20 shadow-3xl text-center space-y-4">
@@ -307,4 +310,3 @@ export default function AboutPage() {
     </PublicLayoutShell>
   );
 }
-
