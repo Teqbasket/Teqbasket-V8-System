@@ -59,7 +59,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/components/prism-clike';
@@ -352,8 +352,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           toast({ title: "Asset Synchronized" });
         }
       );
-    } finally {
-      // Local preview cleanup
+    } catch (err: any) {
+       setUploadError(err.message);
+       setUploadProgress(0);
     }
   };
 

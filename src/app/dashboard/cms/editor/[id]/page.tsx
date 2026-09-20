@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -34,7 +33,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/components/prism-clike';
@@ -341,7 +340,7 @@ export default function NodeArchitectEditor() {
                        <Editor
                           value={body.html}
                           onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
-                          highlight={code => highlight(code, languages.markup, 'markup')}
+                          highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                           padding={30}
                           className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
                           textareaClassName="focus:outline-none"
@@ -355,7 +354,7 @@ export default function NodeArchitectEditor() {
                        <Editor
                           value={body.css}
                           onValueChange={code => setBody(prev => ({ ...prev, css: code }))}
-                          highlight={code => highlight(code, languages.css, 'css')}
+                          highlight={code => Prism.highlight(code, Prism.languages.css, 'css')}
                           padding={30}
                           className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
                           textareaClassName="focus:outline-none"
@@ -380,9 +379,9 @@ export default function NodeArchitectEditor() {
                           value={activeLang === 'html' ? body.html : activeLang === 'css' ? body.css : body.js}
                           onValueChange={code => setBody(prev => ({ ...prev, [activeLang]: code }))}
                           highlight={code => {
-                            if (activeLang === 'html') return highlight(code, languages.markup, 'markup');
-                            if (activeLang === 'css') return highlight(code, languages.css, 'css');
-                            return highlight(code, languages.javascript, 'javascript');
+                            if (activeLang === 'html') return Prism.highlight(code, Prism.languages.markup, 'markup');
+                            if (activeLang === 'css') return Prism.highlight(code, Prism.languages.css, 'css');
+                            return Prism.highlight(code, Prism.languages.javascript, 'javascript');
                           }}
                           padding={40}
                           className="font-mono text-[13px] leading-relaxed text-gray-100 min-h-full"
