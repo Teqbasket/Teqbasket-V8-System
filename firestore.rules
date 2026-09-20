@@ -13,50 +13,45 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      // MASTER ADMIN OVERRIDE: Immediate recognition for the root identity node
-      if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
-        return true;
-      }
-      // Check Custom Claims (High performance, prevents circular dependency)
-      if (isSignedIn() && request.auth.token.role != null && request.auth.token.role != 'CLIENT') {
-        return true;
-      }
-      // Fallback for sessions where claims aren't yet propagated
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
-               'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
-               'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
-             ]);
+      // MASTER ADMIN OVERRIDE & CUSTOM CLAIMS & FALLBACK (Consolidated Boolean Mesh)
+      return isSignedIn() && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        (request.auth.token.role != null && request.auth.token.role != 'CLIENT') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
+           'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
+           'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
+         ]))
+      );
     }
 
     function isAdmin() {
-      // MASTER ADMIN OVERRIDE
-      if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
-        return true;
-      }
-      // Check Custom Claims
-      if (isSignedIn() && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) {
-        return true;
-      }
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
-               'OWNER', 'SUPER_ADMIN', 'ADMIN'
-             ]);
+      // MASTER ADMIN OVERRIDE & CUSTOM CLAIMS & FALLBACK (Consolidated Boolean Mesh)
+      return isSignedIn() && (
+        request.auth.token.email == 'teqbasketcanada@gmail.com' ||
+        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
+           'OWNER', 'SUPER_ADMIN', 'ADMIN'
+         ]))
+      );
     }
 
     function isExecutive() {
       return isStaff() && (
         isAdmin() || 
-        (request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO'])
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO']))
       );
     }
 
     function canManageCMS() {
       return isStaff() && (
         isAdmin() ||
-        (request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']) ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']))
       );
     }
 
@@ -65,7 +60,8 @@ service cloud.firestore {
       return isExecutive() || 
              resourceData.ownerId == request.auth.uid || 
              request.auth.uid in resourceData.sharedWithUids ||
-             (isStaff() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(resourceData.sharedWithRoles));
+             (isStaff() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(resourceData.sharedWithRoles));
     }
 
     // --- GLOBAL DENY BY DEFAULT ---
@@ -223,6 +219,22 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
+    // --- SECURITY MESH ---
+
+    match /sessions/{sessionId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /securityEvents/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /rate_limits/{id=**} {
+      allow read, write: if true;
+    }
+
     // --- SYSTEM & AUTOMATION MESH ---
 
     match /automationRules/{id=**} {
@@ -239,10 +251,6 @@ service cloud.firestore {
       allow write: if isStaff();
     }
     
-    match /rate_limits/{id=**} {
-      allow read, write: if true;
-    }
-
     match /mail_accounts/{id=**} {
       allow read, write: if isStaff();
     }

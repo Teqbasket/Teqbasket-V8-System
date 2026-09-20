@@ -21,18 +21,35 @@ import { Button } from '@/components/ui/button';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { revokeSession, clearAllUserSessions } from '@/app/actions/session-management';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
+import { EmptyState } from '@/components/shared/empty-state';
 
+/**
+ * APN Security Center - Active Session Monitor
+ * Recalibrated with role-based identity guarding.
+ */
 export default function SecurityCenter() {
   const { user: currentUser } = useUser();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+  // --- IDENTITY GUARD ---
+  // Strictly only allow authorized personnel to resolve the session mesh.
+  const canReadAudit = hasPermission(APN_PERMISSIONS.SECURITY_AUDIT_READ);
+
   // Synchronize with the Session List
-  const { data: sessions, loading } = useQueryMesh<any>('sessions');
+  const { data: sessions, loading } = useQueryMesh<any>(
+    'sessions', 
+    [], 
+    50, 
+    permissionsLoaded && canReadAudit
+  );
 
   const handleRevoke = async (sessionId: string) => {
     if (!currentUser) return;
@@ -50,6 +67,10 @@ export default function SecurityCenter() {
       setIsProcessing(null);
     }
   };
+
+  if (permissionsLoaded && !canReadAudit) {
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks the SECURITY_AUDIT_READ privilege level." />;
+  }
 
   return (
     <div className="space-y-12 pb-32">
