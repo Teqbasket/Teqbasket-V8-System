@@ -49,10 +49,10 @@ import type { Project } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - HIGH DENSITY RECALIBRATION v13.0
+ * APN Portfolio Registry - HIGH DENSITY RECALIBRATION v13.5
  * 
- * Clinical viewport optimized for "small length" card geometry.
- * Reduces vertical footprint while maintaining technical discovery fidelity.
+ * Clinical viewport optimized for "small length" vertical footprint.
+ * Tightened both project cards and featured case study modules.
  */
 
 const STATS = [
@@ -172,7 +172,7 @@ export default function PortfolioPage() {
               </div>
               <div className="flex flex-wrap gap-4">
                  <Link href="/bookings/new">
-                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center gap-3 shadow-2xl hover:-translate-y-1 transition-all">
+                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-3 shadow-2xl hover:-translate-y-1 transition-all">
                       Start Your Project <ArrowRight className="w-4 h-4" />
                    </button>
                  </Link>
@@ -309,68 +309,68 @@ export default function PortfolioPage() {
            </div>
         </section>
 
-        {/* PHASE 5: STRATEGIC CASE STUDY */}
-        <section className="py-12 px-6">
+        {/* PHASE 5: STRATEGIC CASE STUDY - HIGH DENSITY OPTIMIZED */}
+        <section className="py-8 px-6">
            <div className="max-w-7xl mx-auto">
-              <Card className="bg-[#051426] border-none rounded-[3rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)] relative">
+              <Card className="bg-[#051426] border-none rounded-[2.5rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(0,0,0,0.4)] relative">
                  <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-apn-cyan/20 to-transparent pointer-events-none" />
                  
                  <div className="grid grid-cols-1 lg:grid-cols-2 items-center relative z-10">
-                    <div className="p-10 md:p-16 space-y-10">
-                       <div className="space-y-4">
-                          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
-                          <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase leading-none">
+                    <div className="p-8 md:p-10 space-y-6">
+                       <div className="space-y-3">
+                          <p className="text-[9px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
+                          <h2 className="text-3xl md:text-4xl font-black text-white tracking-tighter uppercase leading-none">
                             From Local Store to <br/><span className="text-gradient">Global Brand</span>
                           </h2>
-                          <p className="text-white/60 font-medium text-lg leading-relaxed max-w-lg">
+                          <p className="text-white/60 font-medium text-base leading-relaxed max-w-lg">
                             See how we transformed MG Jewels with a modern e-commerce platform, increasing sales and customer engagement worldwide.
                           </p>
                        </div>
 
-                       <div className="grid grid-cols-3 gap-8 pt-6 border-t border-white/10">
+                       <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
                           <div>
-                             <p className="text-3xl font-black text-apn-lime tracking-tighter">+280%</p>
-                             <p className="text-[9px] font-black uppercase text-white/40 tracking-widest mt-1">Increased Online Sales</p>
+                             <p className="text-2xl font-black text-apn-lime tracking-tighter">+280%</p>
+                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">Increased Sales</p>
                           </div>
                           <div>
-                             <p className="text-3xl font-black text-apn-cyan tracking-tighter">3.5x</p>
-                             <p className="text-[9px] font-black uppercase text-white/40 tracking-widest mt-1">More Website Traffic</p>
+                             <p className="text-2xl font-black text-apn-cyan tracking-tighter">3.5x</p>
+                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">More Traffic</p>
                           </div>
                           <div>
-                             <p className="text-3xl font-black text-white tracking-tighter">60%</p>
-                             <p className="text-[9px] font-black uppercase text-white/40 tracking-widest mt-1">Higher Retention</p>
+                             <p className="text-2xl font-black text-white tracking-tighter">60%</p>
+                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">Retention</p>
                           </div>
                        </div>
 
-                       <div className="flex flex-col sm:flex-row items-center gap-6">
-                          <button className="w-full sm:w-auto px-10 h-14 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-3 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
-                             View Case Study <ArrowRight className="w-4 h-4" />
+                       <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <button className="w-full sm:w-auto px-8 h-12 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-3 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
+                             View Case Study <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                           
-                          <div className="flex items-center gap-4 group cursor-pointer">
-                             <Avatar className="h-12 w-12 border-2 border-white/20">
+                          <div className="flex items-center gap-3 group cursor-pointer">
+                             <Avatar className="h-10 w-10 border-2 border-white/20">
                                 <AvatarImage src="https://picsum.photos/seed/person/200/200" className="object-cover" />
-                                <AvatarFallback className="bg-white/10 text-white font-black text-sm">N</AvatarFallback>
+                                <AvatarFallback className="bg-white/10 text-white font-black text-xs">N</AvatarFallback>
                              </Avatar>
                              <div className="text-left">
-                                <p className="text-[10px] font-black text-white uppercase tracking-widest">Neeraj G.</p>
-                                <p className="text-[8px] font-bold text-white/40 uppercase">Founder, MG Jewels</p>
+                                <p className="text-[9px] font-black text-white uppercase tracking-widest">Neeraj G.</p>
+                                <p className="text-[7px] font-bold text-white/40 uppercase">Founder, MG Jewels</p>
                              </div>
                           </div>
                        </div>
                     </div>
 
-                    <div className="relative h-full min-h-[400px] overflow-hidden hidden lg:block">
+                    <div className="relative h-full min-h-[320px] overflow-hidden hidden lg:block">
                        <Image src={images['partner-ganesha'].url} alt="" fill className="object-cover opacity-80" unoptimized />
                        <div className="absolute inset-0 bg-gradient-to-r from-[#051426] via-transparent to-transparent" />
                        
-                       <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl">
-                          <Quote className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
-                          <p className="text-white font-bold italic leading-relaxed text-sm">
+                       <div className="absolute bottom-8 right-8 p-6 glass-card border-white/20 rounded-[2rem] max-w-xs backdrop-blur-3xl">
+                          <Quote className="w-8 h-8 text-apn-lime mb-3 opacity-50" />
+                          <p className="text-white font-bold italic leading-relaxed text-xs">
                             "Professional, creative and always supportive! The technical mesh established by APN WebWorks changed our business trajectory."
                           </p>
-                          <div className="flex gap-1 mt-6">
-                             {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-3 h-3 text-yellow-400 fill-yellow-400" />)}
+                          <div className="flex gap-0.5 mt-4">
+                             {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-2.5 h-2.5 text-yellow-400 fill-yellow-400" />)}
                           </div>
                        </div>
                     </div>
