@@ -34,6 +34,15 @@ import {
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
+
+// --- PRISM GLOBAL STABILIZATION ---
+if (typeof window !== 'undefined') {
+  window.Prism = window.Prism || Prism;
+}
+
+import 'prismjs/components/prism-markup';
+import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-javascript';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

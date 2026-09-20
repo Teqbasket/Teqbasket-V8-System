@@ -101,7 +101,7 @@ export function useQueryMesh<T>(
           setLoading(false);
           setError(null);
         } catch (mapErr: any) {
-          console.error('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
+          console.warn('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
           setError(mapErr);
           setLoading(false);
         }
@@ -117,7 +117,7 @@ export function useQueryMesh<T>(
             operation: 'list',
           }));
         } else {
-          // If the error indicates a missing index, we log it for developer visibility.
+          // If the error indicates a missing index, we log it for developer visibility as a warning.
           // Note: In production, these should already be stabilized in firestore.indexes.json
           console.warn(`[REGISTRY SYNC] Query Mesh Performance Warning (${collectionName}):`, err.message);
         }

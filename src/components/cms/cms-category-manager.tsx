@@ -74,6 +74,12 @@ import {
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
+
+// --- PRISM GLOBAL STABILIZATION ---
+if (typeof window !== 'undefined') {
+  window.Prism = window.Prism || Prism;
+}
+
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -112,7 +118,6 @@ import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
-import { CMS_REGISTRY } from '@/lib/cms-registry';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
@@ -640,7 +645,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
           <DialogFooter className="pt-8 border-t border-border/30">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Registry Node
              </Button>
           </DialogFooter>

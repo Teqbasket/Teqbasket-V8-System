@@ -38,7 +38,13 @@ import {
   ShieldX
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
+
+// --- PRISM GLOBAL STABILIZATION ---
+if (typeof window !== 'undefined') {
+  window.Prism = window.Prism || Prism;
+}
+
 import 'prismjs/components/prism-markup';
 import 'prismjs/themes/prism-tomorrow.css';
 
@@ -234,6 +240,8 @@ export default function NewsletterTemplateHub() {
       const result = await testNewsletterDispatch(user.uid, activeTemplateId, user.email!);
       if (result.success) {
         toast({ title: "Handshake Dispatched", description: `Test email sent to ${user.email}.` });
+      } else {
+        toast({ variant: "destructive", title: "Test Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -428,7 +436,7 @@ export default function NewsletterTemplateHub() {
                         <Editor
                           value={form.htmlContent}
                           onValueChange={code => setForm(f => ({ ...f, htmlContent: code }))}
-                          highlight={code => highlight(code, languages.markup, 'markup')}
+                          highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                           padding={0}
                           className="font-mono text-sm leading-relaxed text-gray-300 focus:outline-none"
                           textareaClassName="focus:outline-none"
