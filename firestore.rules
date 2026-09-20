@@ -17,7 +17,7 @@ service cloud.firestore {
       if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
         return true;
       }
-      // Check Custom Claims (High performance)
+      // Check Custom Claims (High performance, prevents circular dependency)
       if (isSignedIn() && request.auth.token.role != null && request.auth.token.role != 'CLIENT') {
         return true;
       }
@@ -34,6 +34,7 @@ service cloud.firestore {
       if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
         return true;
       }
+      // Check Custom Claims
       if (isSignedIn() && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) {
         return true;
       }
@@ -75,7 +76,6 @@ service cloud.firestore {
     // --- IDENTITY MESH ---
 
     match /users/{userId} {
-      // isOwner(userId) provides the base read path for permissions
       allow read: if isOwner(userId) || isStaff();
       allow write: if isAdmin() || isOwner(userId);
     }
