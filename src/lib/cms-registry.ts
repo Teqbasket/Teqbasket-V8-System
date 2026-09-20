@@ -2,7 +2,7 @@ import {
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
   FileText, Shield, CreditCard, ListTree, Box, Rocket,
-  Paintbrush
+  Paintbrush, Info
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -31,6 +31,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'BLOCK', label: 'Blocks', icon: Layers, desc: 'Reusable high-fidelity UI components.', group: 'CONTENT' },
   { id: 'LAYOUT_TEMPLATE', label: 'Layout Blueprints', icon: Paintbrush, desc: 'Reusable structural templates for blocks and pages.', group: 'CONTENT' },
   { id: 'CUSTOM', label: 'Custom', icon: Layout, desc: 'Bespoke operational landing nodes.', group: 'CONTENT' },
+  { id: 'ABOUT', label: 'About Page', icon: Info, desc: 'High-fidelity About Us content orchestration.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
   { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.', group: 'BUSINESS' },

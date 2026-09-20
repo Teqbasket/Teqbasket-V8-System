@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -17,29 +16,83 @@ import {
   ShieldCheck,
   Zap,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { where, limit } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 
+const ICON_MAP: Record<string, any> = {
+  Briefcase, Users, Trophy, ShieldCheck, Target, Eye, Heart, Zap, Globe
+};
+
 /**
- * APN About Architecture Node - EXACT MATCH v2.1
+ * APN About Us - Dynamic Orchestration v3.0
  * 
- * High-fidelity reconstruction based on the provided reference design.
- * Orchestrates technical discovery across 6 core sections.
- * Optimized imports and navigation mesh.
+ * Clinical public viewport synchronized with the CMS About Registry.
+ * Maintains the premium high-fidelity layout while resolving dynamic narrative nodes.
  */
 export default function AboutPage() {
-  const stats = [
-    { label: 'Projects Delivered', value: '100+', icon: Briefcase },
-    { label: 'Happy Clients', value: '50+', icon: Users },
-    { label: 'Years Experience', value: '5+', icon: Trophy },
-    { label: 'Client Satisfaction', value: '99.9%', icon: ShieldCheck },
+  const { data: nodes, loading } = useQueryMesh<any>(
+    'managed_content',
+    [where('category', '==', 'ABOUT'), where('status', '==', 'published'), limit(1)]
+  );
+
+  const aboutNode = nodes[0];
+  const meta = aboutNode?.metadata || {};
+
+  // Fallback defaults if no registry node is resolved
+  const hero = meta.aboutHero || { 
+    badge: 'ABOUT US', 
+    title: 'More Than a \nDevelopment Company', 
+    subtitle: 'APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions.',
+    bgImage: images['about-hero-bg'].url 
+  };
+  
+  const stats = meta.aboutStats || [
+    { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
+    { label: 'Happy Clients', value: '50+', icon: 'Users' },
+    { label: 'Years Experience', value: '5+', icon: 'Trophy' },
+    { label: 'Client Satisfaction', value: '99.9%', icon: 'ShieldCheck' },
   ];
+
+  const who = meta.whoWeAre || {
+    badge: '+ WHO WE ARE',
+    title: 'Building Digital Solutions for a Better Tomorrow',
+    description: 'APN WebWorks is a full-service IT solutions company focused on web development, mobile apps, ERP systems and digital growth solutions.',
+    imageMain: images['about-office'].url,
+    imageSecondary: images['about-team-work'].url,
+    pillars: [
+      { title: 'Our Mission', desc: 'To empower businesses with reliable and innovative technology solutions.', icon: 'Target' },
+      { title: 'Our Vision', desc: 'To be a global leader in digital transformation for businesses of all sizes.', icon: 'Eye' },
+      { title: 'Our Values', desc: 'Integrity, quality, innovation and long-term partnerships.', icon: 'Heart' },
+    ]
+  };
+
+  const timeline = meta.journey || [
+    { year: '2020', title: 'Started with a vision to help businesses go digital!' },
+    { year: '2021', title: 'Delivered our first major projects' },
+    { year: '2022', title: 'Expanded our team and services' },
+    { year: '2024', title: 'Worked with clients across multiple countries' },
+    { year: '2026', title: 'Continuing to build a smarter, more connected future' },
+  ];
+
+  const globalPresence = meta.globalPresence || {
+    title: 'Working with Clients Worldwide',
+    description: "From local businesses to international brands, we're proud to support clients across the globe.",
+    locations: [
+      { country: 'Canada', count: '40+', flag: '🇨🇦' },
+      { country: 'USA', count: '25+', flag: '🇺🇸' },
+      { country: 'UK', count: '15+', flag: '🇬🇧' },
+      { country: 'Other Regions', count: '20+', flag: '🌐' },
+    ]
+  };
 
   const techStack = [
     { name: 'Next.js', img: images['tech-nextjs'] },
@@ -54,13 +107,16 @@ export default function AboutPage() {
     { name: 'Docker', img: images['tech-docker'] },
   ];
 
-  const timeline = [
-    { year: '2020', title: 'Started with a vision to help businesses go digital!' },
-    { year: '2021', title: 'Delivered our first major projects' },
-    { year: '2022', title: 'Expanded our team and services' },
-    { year: '2024', title: 'Worked with clients across multiple countries' },
-    { year: '2026', title: 'Continuing to build a smarter, more connected future' },
-  ];
+  if (loading) {
+    return (
+      <PublicLayoutShell>
+        <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
+           <Loader2 className="w-12 h-12 text-primary animate-spin" />
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing About Mesh...</p>
+        </div>
+      </PublicLayoutShell>
+    );
+  }
 
   return (
     <PublicLayoutShell>
@@ -70,12 +126,13 @@ export default function AboutPage() {
         <section className="relative h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
-              src={images['about-hero-bg'].url} 
+              src={hero.bgImage || images['about-hero-bg'].url} 
               alt="" 
               fill 
               className="object-cover brightness-50"
               priority
               data-ai-hint="night city"
+              unoptimized
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/20 to-background" />
           </div>
@@ -83,14 +140,13 @@ export default function AboutPage() {
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-end pb-20">
             <div className="max-w-2xl space-y-6 text-left">
               <Badge variant="outline" className="bg-primary/5 text-apn-lime border-apn-lime/30 text-[10px] uppercase font-black tracking-widest px-4 h-8">
-                ABOUT US
+                {hero.badge}
               </Badge>
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none">
-                More Than a <br />
-                <span className="text-apn-cyan">Development Company</span>
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap">
+                {hero.title}
               </h1>
               <p className="text-lg text-white/80 font-medium max-w-xl leading-relaxed">
-                APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions. We design, develop and support digital products that create real value and long-term growth.
+                {hero.subtitle}
               </p>
               <div className="flex flex-wrap items-center gap-8 pt-4">
                 <button className="flex items-center gap-4 text-white hover:text-apn-cyan transition-colors group">
@@ -120,17 +176,20 @@ export default function AboutPage() {
         {/* PHASE 2: STATS BAR */}
         <section className="bg-background py-10 border-y border-border/40 relative z-20 -mt-10">
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat, i) => (
-              <div key={i} className="flex items-center gap-5 group">
-                <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
-                  <stat.icon className="w-6 h-6 text-primary group-hover:text-white transition-colors" />
+            {stats.map((stat: any, i: number) => {
+              const Icon = ICON_MAP[stat.icon] || Briefcase;
+              return (
+                <div key={i} className="flex items-center gap-5 group">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
+                    <Icon className="w-6 h-6 text-primary group-hover:text-white transition-colors" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-2xl font-black tracking-tighter text-foreground">{stat.value}</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-80">{stat.label}</p>
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <p className="text-2xl font-black tracking-tighter text-foreground">{stat.value}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-80">{stat.label}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -138,10 +197,10 @@ export default function AboutPage() {
         <section className="py-24 px-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
           <div className="relative group">
              <div className="relative aspect-[4/5] w-full rounded-[3rem] overflow-hidden shadow-2xl border-8 border-background z-10">
-                <Image src={images['about-office'].url} alt="" fill className="object-cover" data-ai-hint="office interior" />
+                <Image src={who.imageMain || images['about-office'].url} alt="" fill className="object-cover" data-ai-hint="office interior" unoptimized />
              </div>
              <div className="absolute -bottom-10 -right-10 aspect-square w-2/3 rounded-[3rem] overflow-hidden shadow-3xl border-8 border-background z-20 hidden md:block">
-                <Image src={images['about-team-work'].url} alt="" fill className="object-cover" data-ai-hint="team collaborating" />
+                <Image src={who.imageSecondary || images['about-team-work'].url} alt="" fill className="object-cover" data-ai-hint="team collaborating" unoptimized />
              </div>
              <div className="absolute bottom-6 left-6 z-30 bg-background/90 backdrop-blur-xl p-6 rounded-3xl border border-border/50 shadow-2xl flex items-center gap-4">
                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
@@ -156,30 +215,32 @@ export default function AboutPage() {
 
           <div className="space-y-10">
              <div className="space-y-4">
-                <Badge variant="outline" className="text-apn-lime border-apn-lime/20 uppercase font-black px-4 h-7 text-[9px]">+ WHO WE ARE</Badge>
+                <Badge variant="outline" className="text-apn-lime border-apn-lime/20 uppercase font-black px-4 h-7 text-[9px]">{who.badge}</Badge>
                 <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground leading-none">
-                   Building Digital Solutions <br />
-                   for a <span className="text-apn-cyan">Better Tomorrow</span>
+                   {who.title.split('for a').map((part: string, i: number) => (
+                     <React.Fragment key={i}>
+                       {i === 0 ? part : <><br />for a <span className="text-apn-cyan">{part.trim()}</span></>}
+                     </React.Fragment>
+                   ))}
                 </h2>
                 <p className="text-sm md:text-base text-muted-foreground font-medium leading-relaxed">
-                   APN WebWorks is a full-service IT solutions company focused on web development, mobile apps, ERP systems and digital growth solutions. We combine creativity, technology and strategy to help businesses work smarter, reach more customers and achieve their goals.
+                   {who.description}
                 </p>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-6">
-                {[
-                  { title: 'Our Mission', desc: 'To empower businesses with reliable and innovative technology solutions.', icon: Target },
-                  { title: 'Our Vision', desc: 'To be a global leader in digital transformation for businesses of all sizes.', icon: Eye },
-                  { title: 'Our Values', desc: 'Integrity, quality, innovation and long-term partnerships.', icon: Heart },
-                ].map((pillar, i) => (
-                  <div key={i} className="space-y-4 text-center md:text-left">
-                     <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10 mx-auto md:mx-0">
-                        <pillar.icon className="w-5 h-5 text-primary" />
-                     </div>
-                     <h4 className="text-sm font-black uppercase tracking-widest">{pillar.title}</h4>
-                     <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">{pillar.desc}</p>
-                  </div>
-                ))}
+                {who.pillars.map((pillar: any, i: number) => {
+                  const Icon = ICON_MAP[pillar.icon] || Target;
+                  return (
+                    <div key={i} className="space-y-4 text-center md:text-left">
+                       <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10 mx-auto md:mx-0">
+                          <Icon className="w-5 h-5 text-primary" />
+                       </div>
+                       <h4 className="text-sm font-black uppercase tracking-widest">{pillar.title}</h4>
+                       <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">{pillar.desc}</p>
+                    </div>
+                  );
+                })}
              </div>
           </div>
         </section>
@@ -204,7 +265,7 @@ export default function AboutPage() {
              <div className="relative pt-12">
                 <div className="absolute top-[52px] left-0 right-0 h-[2px] bg-white/10" />
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-12 relative z-10">
-                   {timeline.map((item, i) => (
+                   {timeline.map((item: any, i: number) => (
                      <div key={i} className="space-y-8 group">
                         <div className="flex flex-col items-center md:items-start gap-4">
                            <div className="w-6 h-6 rounded-full bg-apn-lime border-4 border-primary shadow-[0_0_20px_rgba(var(--apn-lime),0.5)] group-hover:scale-125 transition-transform" />
@@ -251,19 +312,14 @@ export default function AboutPage() {
               <div className="space-y-10">
                  <div className="space-y-4">
                     <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">+ OUR GLOBAL PRESENCE</p>
-                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">Working with Clients Worldwide</h2>
+                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">{globalPresence.title}</h2>
                     <p className="text-muted-foreground text-lg font-medium leading-relaxed">
-                       From local businesses to international brands, we're proud to support clients across the globe.
+                       {globalPresence.description}
                     </p>
                  </div>
 
                  <div className="grid grid-cols-2 gap-8">
-                    {[
-                      { country: 'Canada', count: '40+', flag: '🇨🇦' },
-                      { country: 'USA', count: '25+', flag: '🇺🇸' },
-                      { country: 'UK', count: '15+', flag: '🇬🇧' },
-                      { country: 'Other Regions', count: '20+', flag: '🌐' },
-                    ].map((loc, i) => (
+                    {globalPresence.locations.map((loc: any, i: number) => (
                       <div key={i} className="flex items-center gap-4">
                          <span className="text-3xl">{loc.flag}</span>
                          <div>

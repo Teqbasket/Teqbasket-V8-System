@@ -56,12 +56,16 @@ import {
   Tags,
   GraduationCap,
   Paintbrush,
-  ArrowLeft
+  ArrowLeft,
+  Heart,
+  Target,
+  Trophy,
+  ShieldCheck,
+  Play,
+  Users
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
-// Base Prism includes Markup, CSS, C-like and JavaScript by default.
-// Removed sub-imports that were causing ReferenceErrors in the client environment.
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -81,6 +85,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -155,7 +160,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       assignedPages: [] as string[],
       serviceType: '',
       internalBudgetItems: [],
-      financeCategory: ''
+      financeCategory: '',
+      // About Page Extensions
+      aboutHero: { badge: 'ABOUT US', title: '', subtitle: '', bgImage: '' },
+      aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
+      whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
+      journey: [{ year: '', title: '' }],
+      globalPresence: { title: '', description: '', locations: [] }
     } as any
   });
 
@@ -266,7 +277,44 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           assignedPages: [],
           serviceType: '',
           internalBudgetItems: [],
-          financeCategory: ''
+          financeCategory: '',
+          // About Defaults
+          aboutHero: { badge: 'ABOUT US', title: '', subtitle: '', bgImage: '' },
+          aboutStats: [
+            { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
+            { label: 'Happy Clients', value: '50+', icon: 'Users' },
+            { label: 'Years Experience', value: '5+', icon: 'Trophy' },
+            { label: 'Client Satisfaction', value: '99.9%', icon: 'ShieldCheck' }
+          ],
+          whoWeAre: { 
+            badge: 'WHO WE ARE', 
+            title: 'Building Digital Solutions for a Better Tomorrow', 
+            description: '', 
+            imageMain: '', 
+            imageSecondary: '', 
+            pillars: [
+              { title: 'Our Mission', desc: '', icon: 'Target' },
+              { title: 'Our Vision', desc: '', icon: 'Eye' },
+              { title: 'Our Values', desc: '', icon: 'Heart' }
+            ]
+          },
+          journey: [
+            { year: '2020', title: '' },
+            { year: '2021', title: '' },
+            { year: '2022', title: '' },
+            { year: '2024', title: '' },
+            { year: '2026', title: '' }
+          ],
+          globalPresence: { 
+            title: 'Working with Clients Worldwide', 
+            description: '', 
+            locations: [
+              { country: 'Canada', count: '40+', flag: '🇨🇦' },
+              { country: 'USA', count: '25+', flag: '🇺🇸' },
+              { country: 'UK', count: '15+', flag: '🇬🇧' },
+              { country: 'Other Regions', count: '20+', flag: '🌐' }
+            ]
+          }
         } as any
       });
     }
@@ -328,13 +376,26 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
-  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     setUploadError(null);
     setUploadProgress(1);
     const localUrl = URL.createObjectURL(file);
-    setForm(prev => ({ ...prev, image: localUrl }));
+    
+    // UI Local Sync
+    if (field.includes('.')) {
+      const [parent, child] = field.split('.');
+      setForm(prev => ({ ...prev, [parent]: { ...(prev as any)[parent], [child]: localUrl } }));
+    } else if (field.startsWith('meta.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+         setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [parts[1]]: { ...prev.metadata[parts[1]], [parts[2]]: localUrl } } }));
+      }
+    } else {
+      setForm(prev => ({ ...prev, [field]: localUrl }));
+    }
+
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
@@ -346,7 +407,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         (error) => { setUploadError(error.message); setUploadProgress(0); },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setForm(prev => ({ ...prev, image: url }));
+          
+          if (field.includes('.')) {
+             const [p, c] = field.split('.');
+             setForm(prev => ({ ...prev, [p]: { ...(prev as any)[p], [c]: url } }));
+          } else if (field.startsWith('meta.')) {
+            const parts = field.split('.');
+            if (parts.length === 3) {
+               setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [parts[1]]: { ...prev.metadata[parts[1]], [parts[2]]: url } } }));
+            }
+          } else {
+             setForm(prev => ({ ...prev, [field]: url }));
+          }
+          
           setUploadProgress(0);
           toast({ title: "Asset Synchronized" });
         }
@@ -565,6 +638,150 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    </div>
                 </div>
 
+                {form.category === 'ABOUT' && (
+                  <Tabs defaultValue="hero" className="space-y-8 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <TabsList className="bg-background/50 p-1.5 rounded-xl flex overflow-x-auto">
+                      <TabsTrigger value="hero" className="text-[9px] uppercase font-black">Hero</TabsTrigger>
+                      <TabsTrigger value="stats" className="text-[9px] uppercase font-black">Stats</TabsTrigger>
+                      <TabsTrigger value="who" className="text-[9px] uppercase font-black">Who We Are</TabsTrigger>
+                      <TabsTrigger value="journey" className="text-[9px] uppercase font-black">Journey</TabsTrigger>
+                      <TabsTrigger value="global" className="text-[9px] uppercase font-black">Global</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="hero" className="space-y-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Hero Badge</Label>
+                          <Input value={form.metadata.aboutHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, badge: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Hero Title</Label>
+                          <Input value={form.metadata.aboutHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, title: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Hero Subtitle</Label>
+                          <Textarea value={form.metadata.aboutHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, subtitle: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Hero Background Image</Label>
+                          <div className="flex gap-4 items-center">
+                             <Input value={form.metadata.aboutHero?.bgImage} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, bgImage: e.target.value}}})} className="font-mono text-xs" />
+                             <Button onClick={() => logoInputRef.current?.click()} variant="outline"><Upload className="w-4 h-4" /></Button>
+                             <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.aboutHero.bgImage')} />
+                          </div>
+                       </div>
+                    </TabsContent>
+
+                    <TabsContent value="stats" className="space-y-4">
+                       {form.metadata.aboutStats?.map((stat: any, i: number) => (
+                         <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
+                            <Input placeholder="Label" value={stat.label} onChange={e => {
+                               const s = [...form.metadata.aboutStats];
+                               s[i].label = e.target.value;
+                               setForm({...form, metadata: {...form.metadata, aboutStats: s}});
+                            }} />
+                            <Input placeholder="Value" value={stat.value} onChange={e => {
+                               const s = [...form.metadata.aboutStats];
+                               s[i].value = e.target.value;
+                               setForm({...form, metadata: {...form.metadata, aboutStats: s}});
+                            }} />
+                            <Select value={stat.icon} onValueChange={v => {
+                               const s = [...form.metadata.aboutStats];
+                               s[i].icon = v;
+                               setForm({...form, metadata: {...form.metadata, aboutStats: s}});
+                            }}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>
+                                  <SelectItem value="Briefcase">Briefcase</SelectItem>
+                                  <SelectItem value="Users">Users</SelectItem>
+                                  <SelectItem value="Trophy">Trophy</SelectItem>
+                                  <SelectItem value="ShieldCheck">Shield</SelectItem>
+                               </SelectContent>
+                            </Select>
+                         </div>
+                       ))}
+                    </TabsContent>
+
+                    <TabsContent value="who" className="space-y-6">
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60">Main Image</Label>
+                             <Input value={form.metadata.whoWeAre?.imageMain} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, imageMain: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60">Secondary Image</Label>
+                             <Input value={form.metadata.whoWeAre?.imageSecondary} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, imageSecondary: e.target.value}}})} />
+                          </div>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase opacity-60">Description</Label>
+                          <Textarea value={form.metadata.whoWeAre?.description} onChange={e => setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, description: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-4">
+                          <Label className="text-[10px] uppercase font-black">Pillars</Label>
+                          {form.metadata.whoWeAre?.pillars?.map((p: any, i: number) => (
+                            <div key={i} className="p-4 bg-background/50 rounded-xl space-y-2 border border-border/50">
+                               <Input value={p.title} onChange={e => {
+                                  const pillars = [...form.metadata.whoWeAre.pillars];
+                                  pillars[i].title = e.target.value;
+                                  setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, pillars}}});
+                               }} />
+                               <Textarea value={p.desc} onChange={e => {
+                                  const pillars = [...form.metadata.whoWeAre.pillars];
+                                  pillars[i].desc = e.target.value;
+                                  setForm({...form, metadata: {...form.metadata, whoWeAre: {...form.metadata.whoWeAre, pillars}}});
+                               }} />
+                            </div>
+                          ))}
+                       </div>
+                    </TabsContent>
+
+                    <TabsContent value="journey" className="space-y-4">
+                        {form.metadata.journey?.map((j: any, i: number) => (
+                          <div key={i} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
+                             <Input value={j.year} onChange={e => {
+                                const jn = [...form.metadata.journey];
+                                jn[i].year = e.target.value;
+                                setForm({...form, metadata: {...form.metadata, journey: jn}});
+                             }} />
+                             <Input className="md:col-span-3" value={j.title} onChange={e => {
+                                const jn = [...form.metadata.journey];
+                                jn[i].title = e.target.value;
+                                setForm({...form, metadata: {...form.metadata, journey: jn}});
+                             }} />
+                          </div>
+                        ))}
+                    </TabsContent>
+
+                    <TabsContent value="global" className="space-y-6">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase opacity-60">Presence Description</Label>
+                           <Textarea value={form.metadata.globalPresence?.description} onChange={e => setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, description: e.target.value}}})} />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           {form.metadata.globalPresence?.locations?.map((l: any, i: number) => (
+                             <div key={i} className="p-4 bg-background/50 rounded-xl grid grid-cols-3 gap-2 border border-border/50">
+                                <Input value={l.country} onChange={e => {
+                                   const loc = [...form.metadata.globalPresence.locations];
+                                   loc[i].country = e.target.value;
+                                   setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, locations: loc}}});
+                                }} />
+                                <Input value={l.count} onChange={e => {
+                                   const loc = [...form.metadata.globalPresence.locations];
+                                   loc[i].count = e.target.value;
+                                   setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, locations: loc}}});
+                                }} />
+                                <Input value={l.flag} onChange={e => {
+                                   const loc = [...form.metadata.globalPresence.locations];
+                                   loc[i].flag = e.target.value;
+                                   setForm({...form, metadata: {...form.metadata, globalPresence: {...form.metadata.globalPresence, locations: loc}}});
+                                }} />
+                             </div>
+                           ))}
+                        </div>
+                    </TabsContent>
+                  </Tabs>
+                )}
+
                 {(form.category === 'SYSTEM' || form.category === 'SERVICE' || form.category === 'SOLUTION' || form.category === 'INDUSTRY' || form.category === 'COURSE_CATEGORY') && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -762,7 +979,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center z-20"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                           </div>
                           <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl"><Upload className="w-4 h-4" /></button>
-                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                       </div>
                       <div className="flex-1 space-y-4">
                           <div className="space-y-1">

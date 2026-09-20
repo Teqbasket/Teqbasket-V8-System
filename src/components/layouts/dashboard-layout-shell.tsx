@@ -70,7 +70,8 @@ import {
   Lock,
   Building2,
   RotateCcw,
-  Paintbrush
+  Paintbrush,
+  Info
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -164,6 +165,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
             { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
+            { label: 'About Page', href: '/dashboard/cms/about', icon: Info },
             { label: 'Systems', href: '/dashboard/cms/systems', icon: Cpu },
             { label: 'Tech Stack', href: '/dashboard/cms/tech-stack', icon: Binary },
             { label: 'Services', href: '/dashboard/cms/services', icon: Zap },
