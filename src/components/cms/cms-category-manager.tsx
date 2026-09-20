@@ -62,7 +62,9 @@ import {
   Trophy,
   ShieldCheck,
   Play,
-  Users
+  Users,
+  Scale,
+  TrendingUp
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -166,7 +168,16 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
       whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
       journey: [{ year: '', title: '' }],
-      globalPresence: { title: '', description: '', bgImage: '', locations: [] }
+      globalPresence: { title: '', description: '', bgImage: '', locations: [] },
+      // Team Page Extensions
+      teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
+      teamStats: [
+        { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
+        { label: 'Years Together', value: '5+', icon: 'ShieldCheck', color: 'text-green-500', bg: 'bg-green-500/10' },
+        { label: 'Passionate', value: '100%', icon: 'Heart', color: 'text-red-500', bg: 'bg-red-500/10' },
+        { label: 'A Smarter Tomorrow', value: '1 Goal', icon: 'TrendingUp', color: 'text-apn-cyan', bg: 'bg-apn-cyan/10' }
+      ],
+      teamCulture: { title: 'Our Culture', subtitle: '', image: '', values: [] }
     } as any
   });
 
@@ -252,7 +263,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         metadata: { 
           ...node.metadata,
           internalBudgetItems: node.metadata?.internalBudgetItems || [],
-          features: node.metadata?.features || []
+          features: node.metadata?.features || [],
+          teamStats: node.metadata?.teamStats || form.metadata.teamStats
         } as any
       });
     } else {
@@ -315,6 +327,25 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               { country: 'UK', count: '15+', flag: '🇬🇧' },
               { country: 'Other Regions', count: '20+', flag: '🌐' }
             ]
+          },
+          // Team Defaults
+          teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
+          teamStats: [
+            { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
+            { label: 'Years Together', value: '5+', icon: 'ShieldCheck', color: 'text-green-500', bg: 'bg-green-500/10' },
+            { label: 'Passionate', value: '100%', icon: 'Heart', color: 'text-red-500', bg: 'bg-red-500/10' },
+            { label: 'A Smarter Tomorrow', value: '1 Goal', icon: 'TrendingUp', color: 'text-apn-cyan', bg: 'bg-apn-cyan/10' }
+          ],
+          teamCulture: { 
+            title: 'Our Culture', 
+            subtitle: 'A positive, creative and growth-driven environment.', 
+            image: '', 
+            values: [
+              { title: 'Collaborative', desc: 'We support and grow together.', icon: 'Users', color: 'text-blue-500' },
+              { title: 'Innovative', desc: 'We embrace new ideas.', icon: 'Lightbulb', color: 'text-green-500' },
+              { title: 'Balanced', desc: 'We value work and life.', icon: 'Scale', color: 'text-primary' },
+              { title: 'Impact Driven', desc: 'We create real value.', icon: 'Target', color: 'text-accent' }
+            ] 
           }
         } as any
       });
@@ -796,6 +827,92 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                              </div>
                            ))}
                         </div>
+                    </TabsContent>
+                  </Tabs>
+                )}
+
+                {form.category === 'TEAM' && (
+                  <Tabs defaultValue="hero" className="space-y-8 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <TabsList className="bg-background/50 p-1.5 rounded-xl flex">
+                      <TabsTrigger value="hero" className="text-[9px] uppercase font-black flex-1">Hero</TabsTrigger>
+                      <TabsTrigger value="stats" className="text-[9px] uppercase font-black flex-1">Stats</TabsTrigger>
+                      <TabsTrigger value="culture" className="text-[9px] uppercase font-black flex-1">Culture</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="hero" className="space-y-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Badge Text</Label>
+                          <Input value={form.metadata.teamHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, teamHero: {...form.metadata.teamHero, badge: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Main Title</Label>
+                          <Input value={form.metadata.teamHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, teamHero: {...form.metadata.teamHero, title: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Handwritten Narrative</Label>
+                          <Input value={form.metadata.teamHero?.handwritten} onChange={e => setForm({...form, metadata: {...form.metadata, teamHero: {...form.metadata.teamHero, handwritten: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-4">
+                           <Label className="text-[10px] font-black uppercase opacity-60">Hero Background Asset</Label>
+                           <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
+                              <div className="w-16 h-16 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
+                                 {form.metadata.teamHero?.bgImage ? <Image src={form.metadata.teamHero.bgImage} alt="" width={64} height={64} className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                              </div>
+                              <Button onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} variant="outline" size="sm" className="text-[10px] font-black uppercase"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
+                              <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.teamHero.bgImage')} />
+                           </div>
+                       </div>
+                    </TabsContent>
+
+                    <TabsContent value="stats" className="space-y-4">
+                       {form.metadata.teamStats?.map((stat: any, i: number) => (
+                         <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
+                            <Input placeholder="Label" value={stat.label} onChange={e => {
+                               const s = [...form.metadata.teamStats];
+                               s[i].label = e.target.value;
+                               setForm({...form, metadata: {...form.metadata, teamStats: s}});
+                            }} />
+                            <Input placeholder="Value" value={stat.value} onChange={e => {
+                               const s = [...form.metadata.teamStats];
+                               s[i].value = e.target.value;
+                               setForm({...form, metadata: {...form.metadata, teamStats: s}});
+                            }} />
+                         </div>
+                       ))}
+                    </TabsContent>
+
+                    <TabsContent value="culture" className="space-y-6">
+                       <div className="space-y-4">
+                          <Label className="text-[10px] font-black uppercase opacity-60">Culture Image</Label>
+                          <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
+                             <div className="w-16 h-16 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
+                                {form.metadata.teamCulture?.image ? <Image src={form.metadata.teamCulture.image} alt="" width={64} height={64} className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                             </div>
+                             <Button onClick={() => { setSelectedNode(null); logoInputRef.current?.click(); }} variant="outline" size="sm" className="text-[10px] font-black uppercase"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
+                             <input type="file" ref={logoInputRef} className="hidden" onChange={e => handleAssetUpload(e, 'meta.teamCulture.image')} />
+                          </div>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] uppercase font-black opacity-60">Culture Title</Label>
+                          <Input value={form.metadata.teamCulture?.title} onChange={e => setForm({...form, metadata: {...form.metadata, teamCulture: {...form.metadata.teamCulture, title: e.target.value}}})} />
+                       </div>
+                       <div className="space-y-4">
+                          <Label className="text-[10px] uppercase font-black">Culture Grid Items</dt>
+                          {form.metadata.teamCulture?.values?.map((v: any, i: number) => (
+                             <div key={i} className="p-4 bg-background/50 rounded-xl space-y-2 border border-border/50">
+                                <Input value={v.title} onChange={e => {
+                                   const values = [...form.metadata.teamCulture.values];
+                                   values[i].title = e.target.value;
+                                   setForm({...form, metadata: {...form.metadata, teamCulture: {...form.metadata.teamCulture, values}}});
+                                }} />
+                                <Textarea value={v.desc} onChange={e => {
+                                   const values = [...form.metadata.teamCulture.values];
+                                   values[i].desc = e.target.value;
+                                   setForm({...form, metadata: {...form.metadata, teamCulture: {...form.metadata.teamCulture, values}}});
+                                }} className="h-16" />
+                             </div>
+                          ))}
+                       </div>
                     </TabsContent>
                   </Tabs>
                 )}

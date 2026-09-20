@@ -166,6 +166,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           subItems: [
             { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
             { label: 'About Page', href: '/dashboard/cms/about', icon: Info },
+            { label: 'Team Page', href: '/dashboard/cms/team', icon: Users },
             { label: 'Systems', href: '/dashboard/cms/systems', icon: Cpu },
             { label: 'Tech Stack', href: '/dashboard/cms/tech-stack', icon: Binary },
             { label: 'Services', href: '/dashboard/cms/services', icon: Zap },

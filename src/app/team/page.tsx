@@ -1,7 +1,6 @@
-
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -23,77 +22,92 @@ import {
   MousePointer2,
   ChevronRight,
   TrendingUp,
-  Scale
+  Scale,
+  Loader2
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Team Registry - HIGH FIDELITY REPLICA v9.2
+ * APN Team Registry - DYNAMIC v10.0
  * 
- * Clinical reconstruction based on visual architecture.
- * Optimized for high density, minimal spacing, and exact content synchronization.
+ * Clinical reconstruction synchronized with the TEAM CMS registry and staff_members collection.
  */
 export default function TeamPage() {
-  const founders = [
-    {
-      name: "Anujan Nagaratnam",
-      role: "CEO & Founder",
-      quote: "Turning ideas into innovative digital solutions.",
-      image: images['founder-1'].url,
-      socials: { li: '#', mail: '#', web: '#' }
-    },
-    {
-      name: "Kishan Nagaratnam",
-      role: "CTO & Co-Founder",
-      quote: "Technology today for a smarter tomorrow.",
-      image: images['founder-2'].url,
-      socials: { li: '#', mail: '#', web: '#' }
-    },
-    {
-      name: "Pratheep Nagaratnam",
-      role: "COO & Co-Founder",
-      quote: "People, process and partnerships for lasting growth.",
-      image: images['founder-3'].url,
-      socials: { li: '#', mail: '#', web: '#' }
-    }
+  // --- REGISTRY SYNC MESH ---
+  const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
+    'managed_content',
+    [where('category', '==', 'TEAM'), where('status', '==', 'published')],
+    1
+  );
+
+  const { data: staff, loading: loadingStaff } = useQueryMesh<any>(
+    'staff_members',
+    [where('isPublic', '==', true), orderBy('displayOrder', 'asc')]
+  );
+
+  const config = configNodes[0]?.metadata || {};
+
+  const hero = config.teamHero || {
+    badge: "OUR PEOPLE. OUR STRENGTH.",
+    title: "Meet the Team Behind \nAPN WebWorks",
+    subtitle: "A passionate team of creators, developers, strategists and problem-solvers working together to turn ideas into real results.",
+    handwritten: "Great People Build Great Things",
+    bgImage: images['team-hero'].url
+  };
+
+  const stats = config.teamStats || [
+    { icon: 'Users', label: "Team Members", value: "15+", color: "text-blue-500", bg: "bg-blue-500/10" },
+    { icon: 'ShieldCheck', label: "Years Together", value: "5+", color: "text-green-500", bg: "bg-green-500/10" },
+    { icon: 'Heart', label: "Passionate", value: "100%", color: "text-red-500", bg: "bg-red-500/10" },
+    { icon: 'TrendingUp', label: "A Smarter Tomorrow", value: "1 Goal", color: "text-apn-cyan", bg: "bg-apn-cyan/10" }
   ];
 
-  const coreTeam = [
-    { name: "Tharahini K.", role: "Project Manager", image: images['core-1'].url },
-    { name: "Dinush S.", role: "Senior Developer", image: images['core-2'].url },
-    { name: "Yogashini M.", role: "UI/UX Designer", image: images['core-3'].url },
-    { name: "Viknesh R.", role: "DevOps Engineer", image: images['core-4'].url },
-    { name: "Sanjana P.", role: "Digital Marketing", image: images['core-5'].url },
-    { name: "Harikaran T.", role: "Support Specialist", image: images['core-6'].url }
-  ];
+  const culture = config.teamCulture || {
+    title: "Our Culture",
+    subtitle: "A positive, creative and growth-driven environment.",
+    image: images['team-culture'].url,
+    values: [
+      { icon: 'Users', title: "Collaborative", desc: "We support and grow together.", color: "text-blue-500" },
+      { icon: 'Lightbulb', title: "Innovative", desc: "We embrace new ideas.", color: "text-green-500" },
+      { icon: 'Scale', title: "Balanced", desc: "We value work and life.", color: "text-primary" },
+      { icon: 'Target', title: "Impact Driven", desc: "We create real value.", color: "text-accent" }
+    ]
+  };
 
-  const stats = [
-    { icon: Users, label: "Team Members", value: "15+", color: "text-blue-500", bg: "bg-blue-500/10" },
-    { icon: ShieldCheck, label: "Years Together", value: "5+", color: "text-green-500", bg: "bg-green-500/10" },
-    { icon: Heart, label: "Passionate", value: "100%", color: "text-red-500", bg: "bg-red-500/10" },
-    { icon: TrendingUp, label: "A Smarter Tomorrow", value: "1 Goal", color: "text-apn-cyan", bg: "bg-apn-cyan/10" }
-  ];
+  const founders = useMemo(() => staff.filter((s: any) => s.category === 'leadership'), [staff]);
+  const coreTeam = useMemo(() => staff.filter((s: any) => s.category !== 'leadership'), [staff]);
 
-  const cultureValues = [
-    { icon: Users, title: "Collaborative", desc: "We support and grow together.", color: "text-blue-500" },
-    { icon: Lightbulb, title: "Innovative", desc: "We embrace new ideas.", color: "text-green-500" },
-    { icon: Scale, title: "Balanced", desc: "We value work and life.", color: "text-primary" },
-    { icon: Target, title: "Impact Driven", desc: "We create real value.", color: "text-accent" }
-  ];
+  const ICON_MAP: Record<string, any> = {
+    Users, ShieldCheck, Heart, TrendingUp, Lightbulb, Scale, Target, Briefcase, Mail, Globe, Linkedin
+  };
+
+  if (loadingConfig || loadingStaff) {
+    return (
+      <PublicLayoutShell>
+        <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
+           <Loader2 className="w-12 h-12 text-primary animate-spin" />
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Team Registry...</p>
+        </div>
+      </PublicLayoutShell>
+    );
+  }
 
   return (
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION - RECALIBRATED FOR FIDELITY */}
+        {/* PHASE 1: HERO SECTION */}
         <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
-              src={images['team-hero'].url} 
+              src={hero.bgImage || images['team-hero'].url} 
               alt="" 
               fill 
               className="object-cover brightness-[0.25]"
@@ -105,13 +119,12 @@ export default function TeamPage() {
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
             <div className="lg:col-span-7 space-y-6 animate-fade-in-up">
-              <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">OUR PEOPLE. OUR STRENGTH.</p>
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.9]">
-                Meet the Team Behind <br />
-                <span className="text-gradient">APN WebWorks</span>
+              <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.9] whitespace-pre-wrap">
+                {hero.title}
               </h1>
               <p className="text-xs md:text-sm text-white/60 font-medium max-w-lg leading-relaxed">
-                A passionate team of creators, developers, strategists and problem-solvers working together to turn ideas into real results.
+                {hero.subtitle}
               </p>
               <div className="flex flex-wrap gap-4 pt-2">
                 <Link href="/bookings/new">
@@ -128,25 +141,20 @@ export default function TeamPage() {
               </div>
             </div>
 
-            {/* Handwritten overlay & Vertical text */}
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
                <div className="relative transform rotate-[-12deg] mb-12">
                   <p className="font-headline italic text-4xl text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
-                    Great People<br/>Build<br/>Great Things
+                    {hero.handwritten}
                   </p>
                </div>
-               
                <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-white/20 select-none">
-                  <p>IDEAS</p>
-                  <p>PEOPLE</p>
-                  <p>TECHNOLOGY</p>
-                  <p>GROWTH</p>
+                  <p>IDEAS</p><p>PEOPLE</p><p>TECHNOLOGY</p><p>GROWTH</p>
                </div>
             </div>
           </div>
         </section>
 
-        {/* PHASE 2: OUR FOUNDERS - REDUCED SPACING */}
+        {/* PHASE 2: OUR FOUNDERS */}
         <section className="py-12 px-6">
           <div className="max-w-7xl mx-auto space-y-12">
              <div className="text-center space-y-2">
@@ -159,18 +167,21 @@ export default function TeamPage() {
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {founders.map((founder, i) => (
+                {founders.map((founder: any, i: number) => (
                   <GlassCard key={i} className="p-0 border-border/40 hover:border-primary/30 transition-all duration-500 overflow-hidden flex flex-col group rounded-[2rem] bg-card/60 shadow-xl">
                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary/20">
-                        <Image src={founder.image} alt={founder.name} fill className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" unoptimized />
+                        <Avatar className="h-full w-full rounded-none">
+                           <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" />
+                           <AvatarFallback className="text-6xl font-black bg-primary/10 text-primary">{founder.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
                         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
                      </div>
                      <div className="p-8 space-y-4 -mt-16 relative z-10 bg-background/90 backdrop-blur-xl mx-4 mb-4 rounded-3xl border border-white/10 shadow-2xl">
                         <div className="space-y-1">
                            <h3 className="text-xl font-black tracking-tight uppercase leading-none">{founder.name}</h3>
-                           <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.role}</p>
+                           <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
                         </div>
-                        <p className="text-xs font-medium text-muted-foreground italic leading-relaxed">"{founder.quote}"</p>
+                        <p className="text-xs font-medium text-muted-foreground italic leading-relaxed">"{founder.bio}"</p>
                         <div className="flex gap-2.5 pt-2">
                            <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Linkedin className="w-4 h-4" /></button>
                            <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Mail className="w-4 h-4" /></button>
@@ -183,7 +194,7 @@ export default function TeamPage() {
           </div>
         </section>
 
-        {/* PHASE 3: CORE TEAM - HIGH DENSITY */}
+        {/* PHASE 3: CORE TEAM */}
         <section className="py-12 px-6 bg-secondary/5 border-y border-border/30">
           <div className="max-w-7xl mx-auto space-y-10">
              <div className="text-center space-y-2">
@@ -196,14 +207,17 @@ export default function TeamPage() {
              </div>
 
              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
-                {coreTeam.map((member, i) => (
+                {coreTeam.map((member: any, i: number) => (
                   <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
-                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner">
-                        <Image src={member.image} alt={member.name} fill className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" unoptimized />
+                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
+                        <Avatar className="h-full w-full rounded-none">
+                           <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                           <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
                      </div>
                      <div className="space-y-1">
                         <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
-                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.role}</p>
+                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
                      </div>
                      <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
                         <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Linkedin className="w-3.5 h-3.5" /></button>
@@ -218,17 +232,20 @@ export default function TeamPage() {
         {/* PHASE 4: STATS BAR */}
         <section className="py-10 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
-              {stats.map((stat, i) => (
-                <div key={i} className="flex items-center gap-4 group justify-center sm:justify-start">
-                   <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border group-hover:scale-110 transition-transform shadow-inner shrink-0", stat.bg, "border-white/10")}>
-                      <stat.icon className={cn("w-6 h-6", stat.color)} />
-                   </div>
-                   <div>
-                      <p className="text-2xl font-black tracking-tighter text-foreground leading-none">{stat.value}</p>
-                      <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 opacity-60 leading-none">{stat.label}</p>
-                   </div>
-                </div>
-              ))}
+              {stats.map((stat: any, i: number) => {
+                const Icon = ICON_MAP[stat.icon] || Users;
+                return (
+                  <div key={i} className="flex items-center gap-4 group justify-center sm:justify-start">
+                     <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border group-hover:scale-110 transition-transform shadow-inner shrink-0 bg-primary/5 border-white/10")}>
+                        <Icon className={cn("w-6 h-6 text-primary")} />
+                     </div>
+                     <div>
+                        <p className="text-2xl font-black tracking-tighter text-foreground leading-none">{stat.value}</p>
+                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 opacity-60 leading-none">{stat.label}</p>
+                     </div>
+                  </div>
+                );
+              })}
            </div>
         </section>
 
@@ -237,7 +254,7 @@ export default function TeamPage() {
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
              <div className="relative group">
                 <div className="relative aspect-[16/10] rounded-[3rem] overflow-hidden shadow-3xl border border-border/40">
-                   <Image src={images['team-culture'].url} alt="" fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
+                   <Image src={culture.image || images['team-culture'].url} alt="" fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
                    <div className="absolute inset-0 bg-black/40" />
                    <div className="absolute inset-0 flex items-center justify-center p-8">
                       <p className="text-3xl md:text-5xl font-black text-white italic tracking-tighter leading-tight uppercase font-headline -rotate-3 text-center">
@@ -250,24 +267,27 @@ export default function TeamPage() {
              <div className="space-y-10">
                 <div className="space-y-4">
                    <div className="flex items-center gap-4">
-                      <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">Our Culture</h2>
+                      <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">{culture.title}</h2>
                       <div className="h-px w-12 bg-primary/30" />
                    </div>
-                   <p className="text-sm font-medium text-muted-foreground">A positive, creative and growth-driven environment.</p>
+                   <p className="text-sm font-medium text-muted-foreground">{culture.subtitle}</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                   {cultureValues.map((val, i) => (
-                     <div key={i} className="flex gap-4 group">
-                        <div className={cn("w-11 h-11 rounded-2xl bg-secondary/30 flex items-center justify-center border border-border/40 shrink-0 transition-all group-hover:bg-background group-hover:shadow-xl", val.color)}>
-                           <val.icon className="w-5 h-5" />
-                        </div>
-                        <div className="space-y-1">
-                           <h4 className="font-black text-xs uppercase tracking-tight">{val.title}</h4>
-                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{val.desc}</p>
-                        </div>
-                     </div>
-                   ))}
+                   {culture.values?.map((val: any, i: number) => {
+                     const Icon = ICON_MAP[val.icon] || Users;
+                     return (
+                       <div key={i} className="flex gap-4 group">
+                          <div className={cn("w-11 h-11 rounded-2xl bg-secondary/30 flex items-center justify-center border border-border/40 shrink-0 transition-all group-hover:bg-background group-hover:shadow-xl", val.color || "text-primary")}>
+                             <Icon className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-1">
+                             <h4 className="font-black text-xs uppercase tracking-tight">{val.title}</h4>
+                             <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{val.desc}</p>
+                          </div>
+                       </div>
+                     );
+                   })}
                 </div>
              </div>
           </div>
