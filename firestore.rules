@@ -86,6 +86,11 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    match /identityVerifications/{id=**} {
+      allow read: if isStaff() || isOwner(id);
+      allow write: if isStaff() || isOwner(id);
+    }
+
     // --- HR & PERSONNEL MESH ---
 
     match /hr_employees/{userId} {
