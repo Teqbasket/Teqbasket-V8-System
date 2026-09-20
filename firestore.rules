@@ -236,5 +236,32 @@ service cloud.firestore {
     match /mail_accounts/{id=**} {
       allow read, write: if isStaff();
     }
+
+    // --- NEWSLETTER & AUTOMATION MESH ---
+
+    match /newsletter_contacts/{email} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_suppressions/{email} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletterTemplates/{id} {
+      allow read, write: if isStaff();
+    }
+
+    match /newsletter_campaigns/{id} {
+      allow read: if isStaff();
+      allow write: if canManageCMS();
+
+      match /dispatches/{dispatchId} {
+        allow read, write: if isStaff();
+      }
+    }
+
+    match /newsletter_automation_ledger/{id} {
+      allow read, write: if isStaff();
+    }
   }
 }
