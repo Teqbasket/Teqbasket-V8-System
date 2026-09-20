@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -44,7 +43,15 @@ import {
   TrendingUp,
   Mail,
   Linkedin,
-  Play
+  Play,
+  Send,
+  Building2,
+  Headset,
+  UserCheck2,
+  Edit3,
+  Palette,
+  History,
+  FileText
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -64,7 +71,7 @@ import { useCurrency } from '@/components/currency-context';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.0
+ * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.1
  * 
  * Clinical viewport for strategic investment nodes.
  * Matches user reference image with high-density "small length" layout.
@@ -167,7 +174,7 @@ export default function PricingPage() {
           </div>
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
-            <div className="lg:col-span-7 space-y-4 animate-fade-in-up">
+            <div className="lg:col-span-7 space-y-4 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[9px] font-black uppercase tracking-[0.4em]">PRICING PLANS</p>
               <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground uppercase leading-[0.95] font-headline">
                 Flexible Plans for <br /><span className="text-gradient">Every Business</span>
@@ -403,7 +410,7 @@ export default function PricingPage() {
                                        )}
                                     </TableCell>
                                   ))}
-                               </TableRow>
+                                </TableRow>
                              ))}
                           </TableBody>
                        </Table>
