@@ -18,6 +18,7 @@ import {
   Smartphone,
   Globe,
   Settings,
+  Settings2,
   Cpu,
   Layers,
   Search,
