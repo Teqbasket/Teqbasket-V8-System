@@ -58,6 +58,14 @@ import {
   Paintbrush,
   ArrowLeft
 } from 'lucide-react';
+import Editor from 'react-simple-code-editor';
+import { highlight, languages } from 'prismjs';
+import 'prismjs/components/prism-markup';
+import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-clike';
+import 'prismjs/components/prism-javascript';
+import 'prismjs/themes/prism-tomorrow.css';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -147,7 +155,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       blockType: 'HERO',
       assignedPages: [] as string[],
       serviceType: '',
-      internalBudgetItems: [] as any[]
+      internalBudgetItems: [],
+      financeCategory: ''
     } as any
   });
 
@@ -155,6 +164,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
     return [
       where('category', '==', activeTab),
+      orderBy('isDeleted', 'asc'),
+      orderBy('status', 'asc'),
       orderBy('displayOrder', 'asc')
     ];
   }, [activeTab]);
@@ -163,6 +174,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded);
+  const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
 
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -254,7 +266,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           blockType: 'HERO',
           assignedPages: [],
           serviceType: '',
-          internalBudgetItems: []
+          internalBudgetItems: [],
+          financeCategory: ''
         } as any
       });
     }
@@ -552,11 +565,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    </div>
                 </div>
 
-                {(form.category === 'SYSTEM' || form.category === 'SERVICE' || form.category === 'SOLUTION') && (
+                {(form.category === 'SYSTEM' || form.category === 'SERVICE' || form.category === 'SOLUTION' || form.category === 'INDUSTRY' || form.category === 'COURSE_CATEGORY') && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                       {form.category === 'SYSTEM' ? <Cpu className="w-5 h-5" /> : form.category === 'SERVICE' ? <Zap className="w-5 h-5" /> : <Lightbulb className="w-5 h-5" />} 
-                       {form.category} Mesh
+                       <Zap className="w-5 h-5" /> {form.category} Parameters
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-2">
@@ -690,6 +702,48 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Documentation Endpoint</Label>
                          <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} className="h-11 rounded-xl bg-background" />
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'PORTFOLIO' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><BadgeCheck className="w-5 h-5" /> Partner Registry</h3>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">External Portfolio Link</Label>
+                       <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} className="h-11 rounded-xl bg-background" />
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'EXPENSE_ITEM' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Tags className="w-5 h-5" /> Standard Cost Attributes</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Base Production Cost</Label>
+                          <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-11 rounded-xl bg-background" />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Finance Category</Label>
+                          <Select value={form.metadata.financeCategory} onValueChange={v => setForm({...form, metadata: {...form.metadata, financeCategory: v}})}>
+                             <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                             <SelectContent>{financeCategories.map((c: any) => <SelectItem key={c.id} value={c.title}>{c.title}</SelectItem>)}</SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'CUSTOM' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layout className="w-5 h-5" /> Custom Logic Node</h3>
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Layout Blueprint</Label>
+                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
+                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select Layout" /></SelectTrigger>
+                           <SelectContent>{layoutBlueprints.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}</SelectContent>
+                        </Select>
                     </div>
                   </div>
                 )}
