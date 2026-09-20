@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -517,20 +516,23 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    </div>
                 </div>
 
-                {form.category === 'SYSTEM' && (
+                {(form.category === 'SYSTEM' || form.category === 'SERVICE' || form.category === 'SOLUTION') && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Cpu className="w-5 h-5" /> System Mesh</h3>
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                       {form.category === 'SYSTEM' ? <Cpu className="w-5 h-5" /> : form.category === 'SERVICE' ? <Zap className="w-5 h-5" /> : <Lightbulb className="w-5 h-5" />} 
+                       {form.category} Mesh
+                    </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">System Icon</Label>
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Technical Icon</Label>
                         <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
                           <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue /></SelectTrigger>
                           <SelectContent className="max-h-64">{SERVICE_ICONS.map(i => <SelectItem key={i} value={i}>{i.toUpperCase()}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Registry Category</Label>
-                         <Input placeholder="e.g. ERP" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="h-11 rounded-xl bg-background" />
+                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Registry Category (Reference)</Label>
+                         <Input placeholder="e.g. ERP, Frontend, Strategy" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="h-11 rounded-xl bg-background" />
                       </div>
                     </div>
                   </div>
@@ -594,8 +596,27 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 )}
 
+                {form.category === 'TECHNOLOGY' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Binary className="w-5 h-5" /> Technology Specs</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Tool Category</Label>
+                        <Select value={form.toolCategory} onValueChange={(v: ToolCategory) => setForm({...form, toolCategory: v})}>
+                          <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue /></SelectTrigger>
+                          <SelectContent className="max-h-64">{TOOL_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Documentation Endpoint</Label>
+                         <Input placeholder="https://..." value={form.websiteUrl} onChange={e => setForm({...form, websiteUrl: e.target.value})} className="h-11 rounded-xl bg-background" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Narrative (Description)</Label>
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
 
@@ -616,6 +637,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <Input placeholder="https://..." value={form.image} onChange={e => setForm({...form, image: e.target.value})} className="h-10 text-[10px]" />
                           </div>
                       </div>
+                  </div>
+                </div>
+
+                <div className="space-y-8 pt-10 border-t border-border/20">
+                  <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><SearchCode className="w-5 h-5" /> Search Intelligence (SEO)</h3>
+                  <div className="grid grid-cols-1 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Meta Title Override</Label>
+                       <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Meta Description</Label>
+                       <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[80px]" />
+                    </div>
                   </div>
                 </div>
           </div>
