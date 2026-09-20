@@ -42,7 +42,6 @@ import {
   Tags,
   LayoutTemplate,
   Monitor,
-  LayoutDashboard as SiteIcon,
   AtSign,
   AlertCircle,
   RotateCcw,
@@ -51,7 +50,8 @@ import {
   Binary,
   Layers,
   Sparkles,
-  Paintbrush
+  Paintbrush,
+  BadgeCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
