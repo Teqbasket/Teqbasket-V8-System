@@ -1,0 +1,553 @@
+'use client';
+
+import React, { useState, useMemo, useRef } from 'react';
+import Image from 'next/image';
+import { 
+  FileText, 
+  Plus, 
+  Search, 
+  Edit3, 
+  Layout, 
+  Zap, 
+  Loader2, 
+  Globe, 
+  Briefcase, 
+  FileCode, 
+  Code, 
+  Cpu, 
+  Lightbulb, 
+  Binary, 
+  Link as LinkIcon, 
+  Eye, 
+  ImageIcon, 
+  Sparkles, 
+  Save, 
+  Rocket, 
+  BadgeCheck, 
+  X, 
+  RefreshCcw, 
+  Upload,
+  Layers,
+  Move,
+  Package as PackageIcon,
+  ChevronRight,
+  SearchCode,
+  ShieldAlert,
+  ArrowRight,
+  Terminal,
+  Database,
+  Smartphone,
+  Trash2,
+  ListOrdered,
+  CheckCircle2,
+  PlusCircle,
+  Star,
+  DollarSign,
+  Share2,
+  Banknote,
+  Box,
+  LayoutTemplate,
+  Monitor,
+  LayoutDashboard,
+  AtSign,
+  AlertCircle,
+  RotateCcw,
+  Tags,
+  GraduationCap,
+  Paintbrush
+} from 'lucide-react';
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { useToast } from '@/hooks/use-toast';
+import { StatusIndicator } from '@/components/shared/status-indicator';
+import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
+import { useUser } from '@/hooks/use-user';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
+import { EmptyState } from '@/components/shared/empty-state';
+import { HeroAnimation } from '@/components/sections/hero-animations';
+import { db, storage } from '@/core/firebase/client';
+import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
+import { cn } from '@/lib/utils';
+import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
+import { CMS_REGISTRY } from '@/lib/cms-registry';
+
+const TOOL_CATEGORIES: ToolCategory[] = [
+  'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
+];
+
+const SERVICE_ICONS = [
+  'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
+  'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
+  'MessageSquare', 'FileText', 'Zap', 'Target', 'Lightbulb'
+];
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+interface CMSCategoryManagerProps {
+  category: ManagedCategory | 'HERO';
+}
+
+export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerProps) {
+  const { toast } = useToast();
+  const { user } = useUser();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const router = useRouter();
+  
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+
+  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
+  
+  const [form, setForm] = useState({
+    title: '', slug: '', description: '', category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
+    toolCategory: 'Frontend' as ToolCategory,
+    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
+    seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
+    body: { html: '', css: '' }, 
+    metadata: {
+      templateId: '',
+      templateFields: {} as Record<string, string>,
+      basePrice: '',
+      baseCurrency: 'USD',
+      features: [] as string[],
+      isPopular: false,
+      ctaText: 'Initialize Discovery',
+      blockType: 'HERO',
+      assignedPages: [] as string[],
+      serviceType: ''
+    } as any
+  });
+
+  const constraints = useMemo(() => {
+    if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
+    return [
+      where('category', '==', activeTab),
+      orderBy('displayOrder', 'asc')
+    ];
+  }, [activeTab]);
+
+  const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
+  const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
+  const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
+  const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded);
+
+  const [heroForm, setHeroForm] = useState({
+    badge: "Operational Intelligence Mesh V8.0",
+    title: "Accelerate Scale. \nCommand Success.",
+    subtitle: "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
+    primaryCtaText: "Initialize Protocol", primaryCtaLink: "/dashboard",
+    secondaryCtaText: "The Collective", secondaryCtaLink: "/team",
+    animationPreset: "BRAND_VISUAL" as HeroAnimationPreset,
+    animationSpeed: 1.0,
+    animationScale: 1.0,
+    isVisible: true,
+    customCanvasCode: ''
+  });
+
+  useEffect(() => {
+    if (heroDoc) {
+      setHeroForm({
+        badge: heroDoc.badge || "Operational Intelligence Mesh V8.0",
+        title: heroDoc.title || "Accelerate Scale. \nCommand Success.",
+        subtitle: heroDoc.subtitle || "The definitive integrated ecosystem for global enterprise management and mission-critical production.",
+        primaryCtaText: heroDoc.primaryCtaText || "Initialize Protocol",
+        primaryCtaLink: heroDoc.primaryCtaLink || "/dashboard",
+        secondaryCtaText: heroDoc.secondaryCtaText || "The Collective",
+        secondaryCtaLink: heroDoc.secondaryCtaLink || "/team",
+        animationPreset: heroDoc.animationPreset || 'BRAND_VISUAL',
+        animationSpeed: heroDoc.animationSpeed || 1.0,
+        animationScale: heroDoc.animationScale || 1.0,
+        isVisible: heroDoc.isVisible ?? true,
+        customCanvasCode: heroDoc.customCanvasCode || ''
+      });
+    }
+  }, [heroDoc]);
+
+  const handleOpenDialog = (node: ManagedContentNode | null = null) => {
+    setUploadProgress(0);
+    setUploadError(null);
+    const category = activeTab === 'HERO' ? 'SYSTEM' : activeTab as ManagedCategory;
+    
+    if (node) {
+      setSelectedNode(node);
+      setForm({
+        title: node.title, slug: node.slug, description: node.description, category: node.category,
+        toolCategory: node.toolCategory || 'Frontend',
+        status: node.status, displayOrder: node.displayOrder || 0, icon: node.icon || 'Cpu', image: node.image || '',
+        websiteUrl: node.websiteUrl || '', isPublic: node.isPublic ?? true,
+        seo: { 
+          title: node.seo?.title || '', 
+          description: node.seo?.description || '', 
+          keywords: Array.isArray(node.seo?.keywords) ? node.seo.keywords.join(', ') : '',
+          canonicalUrl: node.seo?.canonicalUrl || '',
+          ogImage: node.seo?.ogImage || '',
+          robotsIndex: node.seo?.robotsIndex ?? true
+        },
+        body: node.body || { html: '', css: '' }, 
+        metadata: { ...node.metadata } as any
+      });
+    } else {
+      setSelectedNode(null);
+      setForm({ 
+        title: '', slug: '', description: '', 
+        category, 
+        toolCategory: 'Frontend',
+        status: 'draft', 
+        displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
+        seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
+        body: { html: '', css: '' }, 
+        metadata: {
+          templateId: '',
+          templateFields: {},
+          basePrice: '',
+          baseCurrency: 'USD',
+          features: [],
+          isPopular: false,
+          ctaText: 'Initialize Discovery',
+          blockType: 'HERO',
+          assignedPages: [],
+          serviceType: ''
+        } as any
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setUploadError(null);
+    setUploadProgress(1);
+    const localUrl = URL.createObjectURL(file);
+    setForm(prev => ({ ...prev, image: localUrl }));
+    try {
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const timestamp = Date.now();
+      const storagePath = `cms/assets/${timestamp}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}.webp`;
+      const storageRef = ref(storage, storagePath);
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+      uploadTask.on('state_changed', 
+        (snapshot) => setUploadProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100),
+        (error) => { setUploadError(error.message); setUploadProgress(0); },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setForm(prev => ({ ...prev, image: url }));
+          setUploadProgress(0);
+          toast({ title: "Asset Synchronized" });
+        }
+      );
+    } catch (err: any) { setUploadError(err.message); }
+  };
+
+  const handleSaveNode = async () => {
+    if (!user) return;
+    setIsProcessing('save');
+    try {
+      const result = await stabilizeManagedNode({
+        ...form,
+        seo: {
+          ...form.seo,
+          keywords: typeof form.seo.keywords === 'string' ? form.seo.keywords.split(',').map(k => k.trim()).filter(Boolean) : form.seo.keywords
+        } as any,
+        id: selectedNode?.id
+      });
+      if (result.success) {
+        toast({ title: "Registry Node Stabilized" });
+        setIsDialogOpen(false);
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleSaveHero = async () => {
+    if (!user) return;
+    setIsProcessing('hero');
+    try {
+      await setDoc(doc(db, 'managed_content', 'hero-configuration'), {
+        ...heroForm,
+        id: 'hero-configuration',
+        category: 'HERO',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      toast({ title: "Hero Mesh Stabilized" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePurge = async (id: string) => {
+    if (!confirm('Execute clinical purge?')) return;
+    setIsProcessing(id);
+    try {
+      const result = await purgeManagedNode(id);
+      if (result.success) toast({ title: "Node Purged" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const activeCategoryData = CMS_REGISTRY.find(c => c.id === activeTab);
+
+  const filteredNodes = useMemo(() => {
+    return catNodes.filter(n => 
+      n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      n.slug.toLowerCase().includes(searchQuery.toLowerCase())
+    ).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [catNodes, searchQuery]);
+
+  return (
+    <div className="space-y-12 pb-32">
+      {activeTab === 'HERO' ? (
+        <div className="animate-fade-in-up space-y-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+                <Card className="border-none glass-card p-10 space-y-8">
+                  <div className="flex justify-between items-start">
+                      <div className="space-y-2">
+                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline">
+                            <Rocket className="w-6 h-6 text-primary" /> Hero Configuration
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
+                          <Label htmlFor="hero-visibility" className="text-[10px] font-black uppercase tracking-widest">Public Visibility</Label>
+                          <Switch id="hero-visibility" disabled={!canManage} checked={heroForm.isVisible} onCheckedChange={(c) => setHeroForm({...heroForm, isVisible: c})} />
+                      </div>
+                  </div>
+
+                  <div className="space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar pr-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
+                        <Input disabled={!canManage} value={heroForm.badge} onChange={e => setHeroForm({...heroForm, badge: e.target.value})} className="h-12 rounded-xl" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main H1 Narrative</Label>
+                        <Textarea disabled={!canManage} value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="h-24 text-xl font-black rounded-2xl" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Supporting Copy</Label>
+                        <Textarea disabled={!canManage} value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} className="h-24 rounded-2xl" />
+                      </div>
+                      <div className="space-y-4 pt-6 border-t border-border/20">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Sparkles className="w-4 h-4" /> Hero Animation</h4>
+                        <Select disabled={!canManage} value={heroForm.animationPreset} onValueChange={(v: HeroAnimationPreset) => setHeroForm({...heroForm, animationPreset: v})}>
+                          <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">{HERO_ANIMATIONS.map(opt => <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}><div className="flex flex-col py-1"><span className="font-bold">{opt.name}</span><span className="text-[9px] font-medium opacity-60 uppercase">{opt.description}</span></div></SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                  </div>
+                  {canManage && (
+                    <div className="pt-8 border-t border-border/20 flex justify-end">
+                        <Button onClick={handleSaveHero} disabled={isProcessing === 'hero'} className="h-14 px-12 rounded-2xl gap-3 shadow-2xl">
+                          {isProcessing === 'hero' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
+                          Stabilize Hero Mesh
+                        </Button>
+                    </div>
+                  )}
+                </Card>
+                <div className="space-y-8">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4"><Eye className="w-4 h-4" /> Live Projection</h4>
+                  <div className="bg-background rounded-[3rem] border border-border/50 shadow-2xl overflow-hidden min-h-[600px] relative flex flex-col justify-center p-12">
+                      <div className="absolute inset-0 -z-10 liquid-mesh opacity-20" />
+                      <div className="h-[250px] relative">
+                          <HeroAnimation preset={heroForm.animationPreset} speed={heroForm.animationSpeed} intensity={heroForm.animationScale} customCode={heroForm.customCanvasCode} />
+                      </div>
+                  </div>
+                </div>
+            </div>
+          </div>
+      ) : (
+        <div className="animate-fade-in-up space-y-12">
+          <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-secondary/10 p-6 rounded-[2.5rem] border border-border/50">
+             <div className="relative flex-1 w-full sm:max-w-md">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input placeholder="Filter Registry..." className="pl-12 h-12 rounded-2xl bg-background/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+             </div>
+             {canManage && (
+               <Button onClick={() => handleOpenDialog()} className="h-12 rounded-2xl gap-2 shadow-2xl px-8 font-black uppercase text-xs">
+                  <Plus className="w-5 h-5" /> New {activeCategoryData?.label || 'Node'}
+               </Button>
+             )}
+          </div>
+
+          {loadingNodes ? (
+            <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+          ) : filteredNodes.length === 0 ? (
+            <EmptyState icon={activeCategoryData?.icon || Layout} title="Registry Quiescent" description="No nodes resolved." />
+          ) : (
+            <Card className="border-none glass-card overflow-hidden">
+              <Table>
+                <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Order</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {filteredNodes.map(node => (
+                    <TableRow key={node.id} className="group hover:bg-primary/[0.02]">
+                      <TableCell>
+                         <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 overflow-hidden">
+                               {node.image ? <Image src={node.image} alt="" width={32} height={32} className="object-contain" /> : <FileText className="w-5 h-5 text-primary" />}
+                            </div>
+                            <div>
+                               <p className="font-black text-sm group-hover:text-primary transition-colors">{node.title}</p>
+                               <p className="text-[9px] font-mono text-muted-foreground uppercase">/{node.slug}</p>
+                            </div>
+                         </div>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-black text-primary/60">{node.displayOrder || 0}</TableCell>
+                      <TableCell><StatusIndicator status={node.status} label={node.status} /></TableCell>
+                      <TableCell className="text-right">
+                         <div className="flex justify-end gap-2">
+                            {canManage && (
+                              <>
+                                <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(node)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-secondary/50 hover:bg-primary/5 hover:text-primary transition-all"><Edit3 className="w-3.5 h-3.5" /> Edit</Button>
+                                <Link href={`/dashboard/cms/editor/${node.id}`}><Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary"><Code className="w-3.5 h-3.5" /> Architect</Button></Link>
+                                <Button variant="ghost" size="icon" onClick={() => handlePurge(node.id)} disabled={isProcessing === node.id} className="h-9 w-9 text-destructive"><Trash2 className="w-3.5 h-3.5" /></Button>
+                              </>
+                            )}
+                         </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          )}
+        </div>
+      )}
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black tracking-tight">{selectedNode ? 'Synchronize Node' : 'Initialize Node'}</DialogTitle>
+          </DialogHeader>
+          <div className="py-6 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4 space-y-10">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
+                        <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 font-bold" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
+                        <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="h-12 font-mono" />
+                      </div>
+                   </div>
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Status</Label>
+                        <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                           <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectContent><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem></SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Order</Label>
+                        <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} className="h-12 rounded-xl" />
+                      </div>
+                   </div>
+                </div>
+
+                {form.category === 'SYSTEM' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Cpu className="w-5 h-5" /> System Mesh</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">System Icon</Label>
+                        <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
+                          <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue /></SelectTrigger>
+                          <SelectContent className="max-h-64">{SERVICE_ICONS.map(i => <SelectItem key={i} value={i}>{i.toUpperCase()}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Registry Category</Label>
+                         <Input placeholder="e.g. ERP" value={form.metadata?.serviceType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, serviceType: e.target.value}})} className="h-11 rounded-xl bg-background" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'BLOCK' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-5 h-5" /> Block Architecture</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Block Type</Label>
+                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: {...form.metadata, blockType: v}})}>
+                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                           <SelectContent><SelectItem value="HERO">Hero Node</SelectItem><SelectItem value="TEXT">Text Narrative</SelectItem><SelectItem value="CTA">Action Node</SelectItem><SelectItem value="FEATURES">Features Mesh</SelectItem></SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Blueprint Template</Label>
+                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
+                          <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
+                          <SelectContent>{layoutBlueprints.map(bp => <SelectItem key={bp.id} value={bp.id}>{bp.title}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                   <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+                </div>
+
+                <div className="space-y-6 pt-10 border-t border-border/20">
+                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Identity Visual</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                      <div className="relative group shrink-0 mx-auto md:mx-0">
+                          <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                            {form.image ? <Image src={form.image} alt="" fill className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                            {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center z-20"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+                          </div>
+                          <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl"><Upload className="w-4 h-4" /></button>
+                          <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleAssetUpload} />
+                      </div>
+                      <div className="flex-1 space-y-4">
+                          <div className="space-y-1">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Visual Registry Endpoint</Label>
+                            <Input placeholder="https://..." value={form.image} onChange={e => setForm({...form, image: e.target.value})} className="h-10 text-[10px]" />
+                          </div>
+                      </div>
+                  </div>
+                </div>
+          </div>
+          <DialogFooter className="pt-8 border-t border-border/20">
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Stabilize Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

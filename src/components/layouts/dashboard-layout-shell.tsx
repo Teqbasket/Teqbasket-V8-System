@@ -69,7 +69,8 @@ import {
   History,
   Lock,
   Building2,
-  RotateCcw
+  RotateCcw,
+  Paintbrush
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -154,7 +155,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: "Business Management",
+      label: "Production Architect",
       items: [
         { 
           icon: Code, 
@@ -162,23 +163,34 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Hero Section', href: '/dashboard/cms?cat=HERO', icon: Rocket },
-            ...CMS_REGISTRY.filter(c => c.group === 'CONTENT').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
+            { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
+            { label: 'Systems', href: '/dashboard/cms/systems', icon: Cpu },
+            { label: 'Tech Stack', href: '/dashboard/cms/tech-stack', icon: Binary },
+            { label: 'Services', href: '/dashboard/cms/services', icon: Zap },
+            { label: 'Solutions', href: '/dashboard/cms/solutions', icon: Lightbulb },
+            { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
+            { label: 'Course Category', href: '/dashboard/cms/course-category', icon: GraduationCap },
+            { label: 'Blocks', href: '/dashboard/cms/blocks', icon: Layers },
+            { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },
+            { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: Layout }
           ]
         },
         {
-          icon: Briefcase,
-          label: 'Market Solutions',
+          icon: PackageIcon,
+          label: 'Product Mesh',
           href: '#',
           permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: CMS_REGISTRY.filter(c => c.group === 'BUSINESS').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
+          subItems: [
+            { label: 'Packages', href: '/dashboard/cms?cat=PACKAGES', icon: PackageIcon },
+            { label: 'Standard Costs', href: '/dashboard/cms?cat=EXPENSE_ITEM', icon: Tags },
+            { label: 'Partner Merge', href: '/dashboard/cms?cat=PORTFOLIO', icon: BadgeCheck }
+          ]
         },
         {
           icon: Shield,
           label: 'Legal Policies',
-          href: '#',
-          permission: APN_PERMISSIONS.CMS_MANAGE,
-          subItems: CMS_REGISTRY.filter(c => c.group === 'PUBLISHING').map(c => ({ label: c.label, href: `/dashboard/cms?cat=${c.id}`, icon: c.icon }))
+          href: '/dashboard/settings/legal',
+          permission: APN_PERMISSIONS.CMS_MANAGE
         },
         {
           icon: RotateCcw,
@@ -309,10 +321,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => {
-            // --- CORE_TEAM EXCLUSION LOGIC ---
-            // Hide 'Projects' specifically for the CORE_TEAM role as requested.
             if (isCoreTeam && item.label === 'Projects') return false;
-
             return !item.permission || hasPermission(item.permission as any);
           });
           if (visibleItems.length === 0) return null;
