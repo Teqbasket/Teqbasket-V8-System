@@ -44,10 +44,11 @@ import { cn } from '@/lib/utils';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Services Hub - REGISTRY SYNCHRONIZED v2.5
+ * APN Services Hub - REGISTRY SYNCHRONIZED v2.6
  * 
  * High-fidelity clinical viewport synchronized with the CMS services-configuration.
  * Recalibrated for absolute real-time orchestration.
+ * FIX: Increased hero height to prevent stats clipping.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -99,8 +100,8 @@ export default function ServicesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HIGH-FIDELITY HERO */}
-        <section className="relative h-[480px] md:h-[550px] flex items-center overflow-hidden">
+        {/* PHASE 1: HIGH-FIDELITY HERO - RECALIBRATED HEIGHT */}
+        <section className="relative min-h-[600px] lg:h-[750px] flex items-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
               src={hero.bgImage || images['services-hero'].url} 
@@ -113,7 +114,7 @@ export default function ServicesPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
           </div>
           
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-20">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-32 pb-20">
             <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground whitespace-pre-wrap">
