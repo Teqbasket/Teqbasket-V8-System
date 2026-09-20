@@ -64,6 +64,27 @@
     "h": 400,
     "hint": "team working on computers"
   },
+  "team-hero": {
+    "url": "https://picsum.photos/seed/teamhero/1920/800",
+    "w": 1920,
+    "h": 800,
+    "hint": "corporate office hallway"
+  },
+  "team-culture": {
+    "url": "https://picsum.photos/seed/culture/800/600",
+    "w": 800,
+    "h": 600,
+    "hint": "team meeting collaborating"
+  },
+  "founder-1": { "url": "https://picsum.photos/seed/f1/400/500", "w": 400, "h": 500, "hint": "male professional portrait" },
+  "founder-2": { "url": "https://picsum.photos/seed/f2/400/500", "w": 400, "h": 500, "hint": "male professional portrait 2" },
+  "founder-3": { "url": "https://picsum.photos/seed/f3/400/500", "w": 400, "h": 500, "hint": "male professional portrait 3" },
+  "core-1": { "url": "https://picsum.photos/seed/c1/300/350", "w": 300, "h": 350, "hint": "female professional" },
+  "core-2": { "url": "https://picsum.photos/seed/c2/300/350", "w": 300, "h": 350, "hint": "male professional" },
+  "core-3": { "url": "https://picsum.photos/seed/c3/300/350", "w": 300, "h": 350, "hint": "female professional 2" },
+  "core-4": { "url": "https://picsum.photos/seed/c4/300/350", "w": 300, "h": 350, "hint": "male professional 2" },
+  "core-5": { "url": "https://picsum.photos/seed/c5/300/350", "w": 300, "h": 350, "hint": "female professional 3" },
+  "core-6": { "url": "https://picsum.photos/seed/c6/300/350", "w": 300, "h": 350, "hint": "male professional 3" },
   "tech-nextjs": { "url": "https://placehold.co/100x100/000000/FFFFFF?text=NextJS", "w": 100, "h": 100, "hint": "nextjs logo" },
   "tech-react": { "url": "https://placehold.co/100x100/20232a/61dafb?text=React", "w": 100, "h": 100, "hint": "react logo" },
   "tech-nodejs": { "url": "https://placehold.co/100x100/333333/68a063?text=NodeJS", "w": 100, "h": 100, "hint": "nodejs logo" },

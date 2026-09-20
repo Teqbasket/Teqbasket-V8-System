@@ -1,159 +1,285 @@
+
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { 
   Linkedin, 
-  Twitter, 
-  Github, 
-  Facebook,
-  Instagram,
-  Mail,
-  Loader2,
+  Mail, 
+  Globe, 
+  Play, 
   ArrowRight,
-  Phone
+  ShieldCheck,
+  CheckCircle2,
+  Users,
+  Target,
+  Zap,
+  Cpu,
+  Trophy,
+  Heart,
+  Lightbulb,
+  MousePointer2,
+  ChevronRight,
+  TrendingUp,
+  Scale
 } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import type { SocialMesh } from '@/types/domain';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { Badge } from '@/components/ui/badge';
+import images from '@/app/lib/placeholder-images.json';
+import { cn } from '@/lib/utils';
 
-const WhatsAppIcon = ({ className }: { className?: string }) => (
-  <svg 
-    viewBox="0 0 24 24" 
-    fill="currentColor" 
-    className={className}
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.353-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.131.574-.072 1.758-.718 2.006-1.412.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-2.578l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.446 4.432-9.877 9.888-9.877 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.877-9.885 9.877m8.415-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.187-1.622c1.736.946 3.7 1.445 5.703 1.446h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-  </svg>
-);
-
-const SOCIAL_ICONS: Record<string, any> = {
-  linkedin: Linkedin,
-  github: Github,
-  facebook: Facebook,
-  instagram: Instagram,
-  whatsapp: WhatsAppIcon,
-  twitter: Twitter
-};
-
-export default function PublicTeamPage() {
-  const { data: team, loading } = useQueryMesh<any>(
-    'staff_members',
-    [
-      where('isPublic', '==', true),
-      where('status', '==', 'active')
-    ]
-  );
-
-  const categories = [
-    { id: 'leadership', label: 'Leadership' },
-    { id: 'core-team', label: 'Core Team' },
-    { id: 'advisory', label: 'Advisory' }
+/**
+ * APN Team Registry - HIGH FIDELITY REPLICA v9.2
+ * 
+ * Clinical reconstruction based on visual architecture.
+ * Optimized for high density, minimal spacing, and exact content synchronization.
+ */
+export default function TeamPage() {
+  const founders = [
+    {
+      name: "Anujan Nagaratnam",
+      role: "CEO & Founder",
+      quote: "Turning ideas into innovative digital solutions.",
+      image: images['founder-1'].url,
+      socials: { li: '#', mail: '#', web: '#' }
+    },
+    {
+      name: "Kishan Nagaratnam",
+      role: "CTO & Co-Founder",
+      quote: "Technology today for a smarter tomorrow.",
+      image: images['founder-2'].url,
+      socials: { li: '#', mail: '#', web: '#' }
+    },
+    {
+      name: "Pratheep Nagaratnam",
+      role: "COO & Co-Founder",
+      quote: "People, process and partnerships for lasting growth.",
+      image: images['founder-3'].url,
+      socials: { li: '#', mail: '#', web: '#' }
+    }
   ];
 
-  const renderSocialMesh = (mesh: SocialMesh = {}) => {
-    return Object.entries(mesh)
-      .filter(([_, link]) => link.isVisible && link.url)
-      .map(([key, link]) => {
-        const Icon = SOCIAL_ICONS[key];
-        if (!Icon) return null;
-        return (
-          <Link 
-            key={key} 
-            href={link.url} 
-            target="_blank" 
-            className="p-3 bg-white/20 backdrop-blur-3xl rounded-2xl hover:bg-white hover:text-primary transition-all shadow-xl"
-          >
-            <Icon className="w-5 h-5" />
-          </Link>
-        );
-      });
-  };
+  const coreTeam = [
+    { name: "Tharahini K.", role: "Project Manager", image: images['core-1'].url },
+    { name: "Dinush S.", role: "Senior Developer", image: images['core-2'].url },
+    { name: "Yogashini M.", role: "UI/UX Designer", image: images['core-3'].url },
+    { name: "Viknesh R.", role: "DevOps Engineer", image: images['core-4'].url },
+    { name: "Sanjana P.", role: "Digital Marketing", image: images['core-5'].url },
+    { name: "Harikaran T.", role: "Support Specialist", image: images['core-6'].url }
+  ];
+
+  const stats = [
+    { icon: Users, label: "Team Members", value: "15+", color: "text-blue-500", bg: "bg-blue-500/10" },
+    { icon: ShieldCheck, label: "Years Together", value: "5+", color: "text-green-500", bg: "bg-green-500/10" },
+    { icon: Heart, label: "Passionate", value: "100%", color: "text-red-500", bg: "bg-red-500/10" },
+    { icon: TrendingUp, label: "A Smarter Tomorrow", value: "1 Goal", color: "text-apn-cyan", bg: "bg-apn-cyan/10" }
+  ];
+
+  const cultureValues = [
+    { icon: Users, title: "Collaborative", desc: "We support and grow together.", color: "text-blue-500" },
+    { icon: Lightbulb, title: "Innovative", desc: "We embrace new ideas.", color: "text-green-500" },
+    { icon: Scale, title: "Balanced", desc: "We value work and life.", color: "text-primary" },
+    { icon: Target, title: "Impact Driven", desc: "We create real value.", color: "text-accent" }
+  ];
 
   return (
     <PublicLayoutShell>
-      <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
-        <section className="text-center space-y-10 animate-fade-in-up">
-          <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
-            The Neural Collective
+      <main className="flex flex-col bg-background">
+        
+        {/* PHASE 1: HERO SECTION - RECALIBRATED FOR FIDELITY */}
+        <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
+          <div className="absolute inset-0">
+            <Image 
+              src={images['team-hero'].url} 
+              alt="" 
+              fill 
+              className="object-cover brightness-[0.25]"
+              priority
+              unoptimized
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent" />
           </div>
-          <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-gradient leading-[0.85]">
-            High-Fidelity Talent.
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto font-medium leading-relaxed">
-            The elite orchestrators defining the future of global operational intelligence and planetary-scale production.
-          </p>
+          
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
+            <div className="lg:col-span-7 space-y-6 animate-fade-in-up">
+              <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">OUR PEOPLE. OUR STRENGTH.</p>
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.9]">
+                Meet the Team Behind <br />
+                <span className="text-gradient">APN WebWorks</span>
+              </h1>
+              <p className="text-xs md:text-sm text-white/60 font-medium max-w-lg leading-relaxed">
+                A passionate team of creators, developers, strategists and problem-solvers working together to turn ideas into real results.
+              </p>
+              <div className="flex flex-wrap gap-4 pt-2">
+                <Link href="/bookings/new">
+                   <button className="px-10 h-11 bg-gradient-to-r from-blue-600 to-green-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-3 shadow-2xl hover:scale-105 transition-all">
+                      Join Our Team <ArrowRight className="w-4 h-4" />
+                   </button>
+                </Link>
+                <button className="flex items-center gap-3 px-6 h-11 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all">
+                   <div className="w-8 h-8 rounded-full border border-white/40 flex items-center justify-center">
+                      <Play className="w-3 h-3 fill-current ml-0.5" />
+                   </div>
+                   <span className="text-[10px] font-black uppercase tracking-widest">Our Team Story</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Handwritten overlay & Vertical text */}
+            <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
+               <div className="relative transform rotate-[-12deg] mb-12">
+                  <p className="font-headline italic text-4xl text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+                    Great People<br/>Build<br/>Great Things
+                  </p>
+               </div>
+               
+               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-white/20 select-none">
+                  <p>IDEAS</p>
+                  <p>PEOPLE</p>
+                  <p>TECHNOLOGY</p>
+                  <p>GROWTH</p>
+               </div>
+            </div>
+          </div>
         </section>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-32">
-            <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          </div>
-        ) : (
-          <div className="space-y-40">
-            {categories.map((cat) => {
-              const members = team
-                .filter(m => m.category === cat.id)
-                .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+        {/* PHASE 2: OUR FOUNDERS - REDUCED SPACING */}
+        <section className="py-12 px-6">
+          <div className="max-w-7xl mx-auto space-y-12">
+             <div className="text-center space-y-2">
+                <div className="flex items-center justify-center gap-4">
+                   <div className="h-[2px] w-8 bg-primary/20" />
+                   <h2 className="text-3xl font-black tracking-tight uppercase">Our Founders</h2>
+                   <div className="h-[2px] w-8 bg-primary/20" />
+                </div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">The visionaries behind APN WebWorks</p>
+             </div>
 
-              if (members.length === 0) return null;
-
-              return (
-                <section key={cat.id} className="space-y-20">
-                  <div className="flex items-center gap-10">
-                    <h2 className="text-3xl font-black tracking-tight uppercase tracking-[0.3em] opacity-40">{cat.label}</h2>
-                    <div className="h-[1px] flex-1 bg-border/40" />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16">
-                    {members.map((member) => (
-                      <div key={member.id} className="group relative space-y-8 animate-fade-in-up">
-                        <div className="relative aspect-square rounded-[3.5rem] overflow-hidden border border-border/40 bg-secondary/20 transition-all duration-700 group-hover:shadow-2xl group-hover:shadow-primary/30 group-hover:-translate-y-2">
-                          <Avatar className="w-full h-full rounded-none">
-                            <AvatarImage 
-                              src={member.photoURL} 
-                              className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" 
-                            />
-                            <AvatarFallback className="text-4xl font-black bg-primary/5 text-primary">
-                              {member.name?.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
-                          
-                          <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-10">
-                            <div className="flex gap-4">
-                              {renderSocialMesh(member.socialMesh)}
-                            </div>
-                          </div>
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {founders.map((founder, i) => (
+                  <GlassCard key={i} className="p-0 border-border/40 hover:border-primary/30 transition-all duration-500 overflow-hidden flex flex-col group rounded-[2rem] bg-card/60 shadow-xl">
+                     <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary/20">
+                        <Image src={founder.image} alt={founder.name} fill className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" unoptimized />
+                        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
+                     </div>
+                     <div className="p-8 space-y-4 -mt-16 relative z-10 bg-background/90 backdrop-blur-xl mx-4 mb-4 rounded-3xl border border-white/10 shadow-2xl">
+                        <div className="space-y-1">
+                           <h3 className="text-xl font-black tracking-tight uppercase leading-none">{founder.name}</h3>
+                           <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.role}</p>
                         </div>
-
-                        <div className="space-y-4 px-2">
-                          <div className="space-y-1.5">
-                            <h3 className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{member.name}</h3>
-                            <p className="text-xs font-black uppercase tracking-[0.3em] text-primary/80">{member.designation}</p>
-                          </div>
-                          <p className="text-base text-muted-foreground font-medium leading-relaxed line-clamp-4">
-                            {member.bio || "This identity node is currently synchronizing professional narrative with the global mesh."}
-                          </p>
-                          <Link 
-                            href={`mailto:${member.email}`} 
-                            className="inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-all group/mail"
-                          >
-                            <Mail className="w-4 h-4" /> 
-                            Initialize Protocol
-                            <ArrowRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                          </Link>
+                        <p className="text-xs font-medium text-muted-foreground italic leading-relaxed">"{founder.quote}"</p>
+                        <div className="flex gap-2.5 pt-2">
+                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Linkedin className="w-4 h-4" /></button>
+                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Mail className="w-4 h-4" /></button>
+                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Globe className="w-4 h-4" /></button>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+                     </div>
+                  </GlassCard>
+                ))}
+             </div>
           </div>
-        )}
+        </section>
+
+        {/* PHASE 3: CORE TEAM - HIGH DENSITY */}
+        <section className="py-12 px-6 bg-secondary/5 border-y border-border/30">
+          <div className="max-w-7xl mx-auto space-y-10">
+             <div className="text-center space-y-2">
+                <div className="flex items-center justify-center gap-4">
+                   <div className="h-[2px] w-8 bg-primary/20" />
+                   <h2 className="text-2xl font-black tracking-tight uppercase">Our Core Team</h2>
+                   <div className="h-[2px] w-8 bg-primary/20" />
+                </div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
+             </div>
+
+             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
+                {coreTeam.map((member, i) => (
+                  <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
+                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner">
+                        <Image src={member.image} alt={member.name} fill className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" unoptimized />
+                     </div>
+                     <div className="space-y-1">
+                        <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
+                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.role}</p>
+                     </div>
+                     <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
+                        <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Linkedin className="w-3.5 h-3.5" /></button>
+                        <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                     </div>
+                  </div>
+                ))}
+             </div>
+          </div>
+        </section>
+
+        {/* PHASE 4: STATS BAR */}
+        <section className="py-10 px-6">
+           <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
+              {stats.map((stat, i) => (
+                <div key={i} className="flex items-center gap-4 group justify-center sm:justify-start">
+                   <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border group-hover:scale-110 transition-transform shadow-inner shrink-0", stat.bg, "border-white/10")}>
+                      <stat.icon className={cn("w-6 h-6", stat.color)} />
+                   </div>
+                   <div>
+                      <p className="text-2xl font-black tracking-tighter text-foreground leading-none">{stat.value}</p>
+                      <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 opacity-60 leading-none">{stat.label}</p>
+                   </div>
+                </div>
+              ))}
+           </div>
+        </section>
+
+        {/* PHASE 5: CULTURE SECTION */}
+        <section className="py-16 px-6">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+             <div className="relative group">
+                <div className="relative aspect-[16/10] rounded-[3rem] overflow-hidden shadow-3xl border border-border/40">
+                   <Image src={images['team-culture'].url} alt="" fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
+                   <div className="absolute inset-0 bg-black/40" />
+                   <div className="absolute inset-0 flex items-center justify-center p-8">
+                      <p className="text-3xl md:text-5xl font-black text-white italic tracking-tighter leading-tight uppercase font-headline -rotate-3 text-center">
+                         Good Ideas <br /> Great <br /> <span className="text-apn-lime">People</span>
+                      </p>
+                   </div>
+                </div>
+             </div>
+
+             <div className="space-y-10">
+                <div className="space-y-4">
+                   <div className="flex items-center gap-4">
+                      <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">Our Culture</h2>
+                      <div className="h-px w-12 bg-primary/30" />
+                   </div>
+                   <p className="text-sm font-medium text-muted-foreground">A positive, creative and growth-driven environment.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                   {cultureValues.map((val, i) => (
+                     <div key={i} className="flex gap-4 group">
+                        <div className={cn("w-11 h-11 rounded-2xl bg-secondary/30 flex items-center justify-center border border-border/40 shrink-0 transition-all group-hover:bg-background group-hover:shadow-xl", val.color)}>
+                           <val.icon className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-1">
+                           <h4 className="font-black text-xs uppercase tracking-tight">{val.title}</h4>
+                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{val.desc}</p>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </div>
+          </div>
+        </section>
+
+        {/* TERMINUS NODE */}
+        <div className="py-16 text-center opacity-30 select-none border-t border-border/20">
+           <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
+           <p className="text-[10px] font-black uppercase tracking-[0.6em]">
+             APN-TEAM-STABILIZED • GLOBAL BUSINESS OS MESH
+           </p>
+        </div>
       </main>
     </PublicLayoutShell>
   );
