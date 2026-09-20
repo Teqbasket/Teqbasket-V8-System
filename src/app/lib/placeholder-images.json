@@ -94,5 +94,15 @@
   "tech-stripe": { "url": "https://placehold.co/100x100/6772E5/FFFFFF?text=Stripe", "w": 100, "h": 100, "hint": "stripe logo" },
   "tech-mongodb": { "url": "https://placehold.co/100x100/47A248/FFFFFF?text=Mongo", "w": 100, "h": 100, "hint": "mongodb logo" },
   "tech-vercel": { "url": "https://placehold.co/100x100/000000/FFFFFF?text=Vercel", "w": 100, "h": 100, "hint": "vercel logo" },
-  "tech-docker": { "url": "https://placehold.co/100x100/2496ED/FFFFFF?text=Docker", "w": 100, "h": 100, "hint": "docker logo" }
+  "tech-docker": { "url": "https://placehold.co/100x100/2496ED/FFFFFF?text=Docker", "w": 100, "h": 100, "hint": "docker logo" },
+  "services-hero": { "url": "https://picsum.photos/seed/serhero/1920/600", "w": 1920, "h": 600, "hint": "office night lighting" },
+  "service-web-dev": { "url": "https://picsum.photos/seed/webdev/600/400", "w": 600, "h": 400, "hint": "laptop close up" },
+  "service-ecommerce": { "url": "https://picsum.photos/seed/ecom/600/400", "w": 600, "h": 400, "hint": "mobile shopping" },
+  "service-erp": { "url": "https://picsum.photos/seed/erp/600/400", "w": 600, "h": 400, "hint": "business graph dashboard" },
+  "service-crm": { "url": "https://picsum.photos/seed/crm/600/400", "w": 600, "h": 400, "hint": "crm software interface" },
+  "service-cms": { "url": "https://picsum.photos/seed/cms/600/400", "w": 600, "h": 400, "hint": "content management dashboard" },
+  "service-ai": { "url": "https://picsum.photos/seed/ai/600/400", "w": 600, "h": 400, "hint": "white robot mascot" },
+  "service-marketing": { "url": "https://picsum.photos/seed/sm/600/400", "w": 600, "h": 400, "hint": "social media logos background" },
+  "service-mobile": { "url": "https://picsum.photos/seed/mob/600/400", "w": 600, "h": 400, "hint": "phone application layout" },
+  "service-custom": { "url": "https://picsum.photos/seed/cust/600/400", "w": 600, "h": 400, "hint": "programming code editor" }
 }
