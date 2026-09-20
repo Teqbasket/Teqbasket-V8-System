@@ -14,6 +14,8 @@ import {
   Globe, 
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
+  ArrowUpRight,
   Loader2,
   ShieldCheck,
   Zap,
@@ -41,6 +43,7 @@ import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import type { Project } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
@@ -163,7 +166,7 @@ export default function PortfolioPage() {
                  <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95]">
                    Finished Projects.<br/><span className="text-apn-cyan">Real Impact.</span>
                  </h1>
-                 <p className="text-lg text-white/60 font-medium max-w-xl leading-relaxed">
+                 <p className="text-lg text-white/60 font-medium max-xl leading-relaxed">
                    A gallery of successful projects and digital solutions built for our partners across various industries.
                  </p>
               </div>
