@@ -89,7 +89,7 @@ export default function ActivityLog() {
     const set = new Set<string>();
     logs.forEach(l => { if (l.resource) set.add(l.resource); });
     return Array.from(set);
-  }, [uniqueResources]);
+  }, [logs]);
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32">
