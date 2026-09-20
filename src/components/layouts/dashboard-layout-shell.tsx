@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -35,7 +36,8 @@ import {
   Lock,
   Archive,
   CreditCard,
-  Banknote
+  Banknote,
+  Shield
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -106,6 +108,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: 'CAPITAL',
       items: [
         { icon: Banknote, label: 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: Shield, label: 'License Registry', href: '/dashboard/finances/licenses', permission: APN_PERMISSIONS.LICENSES_MANAGE },
+        { icon: RefreshCcw, label: 'Sync Monitor', href: '/dashboard/finances/sync', permission: APN_PERMISSIONS.LICENSES_MANAGE },
         { icon: FileText, label: 'Documents', href: '/dashboard/documents' },
       ]
     },

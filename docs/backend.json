@@ -144,6 +144,10 @@
     "/purchase_entitlements/{entitlementId}": {
       "schema": { "$ref": "#/backend/entities/PurchaseEntitlement" },
       "description": "Clinical ledger for license purchase entitlements awaiting synchronization."
+    },
+    "/product_mappings/{mappingId}": {
+      "schema": { "$ref": "#/backend/entities/ProductLicenseMapping" },
+      "description": "Registry linking local ecosystem products to the external License Platform."
     }
   }
 }

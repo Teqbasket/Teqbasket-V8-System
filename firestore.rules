@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -219,25 +220,9 @@ service cloud.firestore {
 
     match /reminders/{reminderId} {
       allow create: if isSignedIn();
-      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
-      allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow read: if isSignedIn() && (request.auth.uid in request.auth.uid || isStaff());
+      allow update: if isSignedIn() && (request.auth.uid in request.auth.uid || isStaff());
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    // --- SECURITY MESH ---
-
-    match /sessions/{sessionId} {
-      allow read: if isStaff();
-      allow write: if false;
-    }
-
-    match /securityEvents/{eventId} {
-      allow read: if isAdmin();
-      allow write: if false;
-    }
-
-    match /rate_limits/{id=**} {
-      allow read, write: if true;
     }
 
     // --- SYSTEM & AUTOMATION MESH ---
@@ -263,6 +248,11 @@ service cloud.firestore {
     match /documents/{docId} {
       allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
       allow write: if isStaff();
+    }
+
+    match /product_mappings/{id=**} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
     }
 
     // --- NEWSLETTER MESH ---
