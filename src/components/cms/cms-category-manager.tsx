@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { 
   FileText, 
   Plus, 
@@ -56,8 +57,6 @@ import {
   GraduationCap,
   Paintbrush
 } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -142,7 +141,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       ctaText: 'Initialize Discovery',
       blockType: 'HERO',
       assignedPages: [] as string[],
-      serviceType: ''
+      serviceType: '',
+      internalBudgetItems: [] as any[]
     } as any
   });
 
@@ -212,7 +212,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           robotsIndex: node.seo?.robotsIndex ?? true
         },
         body: node.body || { html: '', css: '' }, 
-        metadata: { ...node.metadata } as any
+        metadata: { 
+          ...node.metadata,
+          internalBudgetItems: node.metadata?.internalBudgetItems || []
+        } as any
       });
     } else {
       setSelectedNode(null);
@@ -234,11 +237,51 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           ctaText: 'Initialize Discovery',
           blockType: 'HERO',
           assignedPages: [],
-          serviceType: ''
+          serviceType: '',
+          internalBudgetItems: []
         } as any
       });
     }
     setIsDialogOpen(true);
+  };
+
+  const addStandardCostToBudget = (itemId: string) => {
+    const item = standardCosts.find((i: any) => i.id === itemId);
+    if (item) {
+      const budgetItems = [...(form.metadata.internalBudgetItems || [])];
+      const newItem = {
+        id: item.id,
+        title: item.title,
+        cost: parseFloat(item.metadata?.basePrice || '0'),
+        category: item.metadata?.financeCategory || 'Other'
+      };
+      
+      const updatedItems = [...budgetItems, newItem];
+      const total = updatedItems.reduce((acc, curr) => acc + curr.cost, 0);
+
+      setForm(prev => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          internalBudgetItems: updatedItems,
+          basePrice: total.toString()
+        }
+      }));
+      toast({ title: "Item Added", description: `${item.title} added to package price.` });
+    }
+  };
+
+  const removeBudgetItem = (idx: number) => {
+    const updatedItems = form.metadata.internalBudgetItems.filter((_: any, i: number) => i !== idx);
+    const total = updatedItems.reduce((acc: number, curr: any) => acc + curr.cost, 0);
+    setForm(prev => ({
+      ...prev,
+      metadata: {
+        ...prev.metadata,
+        internalBudgetItems: updatedItems,
+        basePrice: total.toString()
+      }
+    }));
   };
 
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -382,7 +425,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 </div>
             </div>
-          </div>
+        </div>
       ) : (
         <div className="animate-fade-in-up space-y-12">
           <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-secondary/10 p-6 rounded-[2.5rem] border border-border/50">
@@ -492,24 +535,60 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 )}
 
-                {form.category === 'BLOCK' && (
-                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-5 h-5" /> Block Architecture</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Block Type</Label>
-                        <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: {...form.metadata, blockType: v}})}>
-                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                           <SelectContent><SelectItem value="HERO">Hero Node</SelectItem><SelectItem value="TEXT">Text Narrative</SelectItem><SelectItem value="CTA">Action Node</SelectItem><SelectItem value="FEATURES">Features Mesh</SelectItem></SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Blueprint Template</Label>
-                        <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
-                          <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
-                          <SelectContent>{layoutBlueprints.map(bp => <SelectItem key={bp.id} value={bp.id}>{bp.title}</SelectItem>)}</SelectContent>
-                        </Select>
-                      </div>
+                {form.category === 'PACKAGES' && (
+                  <div className="space-y-8 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><PackageIcon className="w-5 h-5" /> Package Capital Parameters</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Base Price</Label>
+                           <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 rounded-xl bg-background font-black" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Currency</Label>
+                           <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}>
+                              <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                              <SelectContent><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="CAD">CAD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem></SelectContent>
+                           </Select>
+                        </div>
+                        <div className="flex flex-col justify-center space-y-3 pt-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Featured Package</Label>
+                           <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
+                        </div>
+                    </div>
+
+                    <div className="space-y-6 pt-4 border-t border-border/10">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
+                              <PlusCircle className="w-3.5 h-3.5" /> Estimator Mesh (Internal)
+                           </Label>
+                           <Select onValueChange={addStandardCostToBudget}>
+                              <SelectTrigger className="rounded-xl h-11 border-accent/20 bg-accent/5">
+                                 <SelectValue placeholder="Add cost blueprint..." />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                 {standardCosts.map((item: any) => (
+                                   <SelectItem key={item.id} value={item.id}>{item.title} (${item.metadata?.basePrice})</SelectItem>
+                                 ))}
+                              </SelectContent>
+                           </Select>
+                        </div>
+
+                        {form.metadata.internalBudgetItems?.length > 0 && (
+                          <div className="space-y-3 p-5 bg-secondary/5 rounded-[2rem] border border-border/30 max-h-48 overflow-y-auto custom-scrollbar">
+                            {form.metadata.internalBudgetItems.map((item: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between p-3 bg-background/80 rounded-xl border border-border/50 animate-fade-in-up">
+                                <div>
+                                  <p className="text-[9px] font-black uppercase leading-none">{item.title}</p>
+                                  <p className="text-[7px] font-black uppercase text-accent tracking-[0.2em] mt-1">{item.category}</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-xs font-black text-accent">${item.cost.toLocaleString()}</span>
+                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><X className="w-3" /></button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                     </div>
                   </div>
                 )}

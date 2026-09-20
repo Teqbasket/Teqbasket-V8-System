@@ -584,7 +584,7 @@ export default function ProjectDesk() {
                            <Input type="number" placeholder="0.00" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-12 rounded-xl bg-background border-border/50" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Operational Budget</Label>
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Budget</Label>
                            <Input type="number" placeholder="0.00" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} className="h-12 rounded-xl bg-background border-border/50 font-black" />
                         </div>
                      </div>
