@@ -1,140 +1,468 @@
+
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
 import { 
-  CheckCircle2, 
-  ArrowRight, 
-  Shield, 
+  Check, 
+  ChevronRight, 
   Zap, 
-  Target, 
+  ShieldCheck, 
   Loader2, 
-  Star 
+  CreditCard,
+  Target,
+  ShoppingCart,
+  Briefcase,
+  Monitor,
+  Smartphone,
+  Globe,
+  Settings,
+  Cpu,
+  Layers,
+  Search,
+  MessageSquare,
+  Star,
+  CheckCircle2,
+  Clock,
+  Layout,
+  FileCheck,
+  LayoutDashboard,
+  Box,
+  MonitorCheck,
+  MousePointer2,
+  Download,
+  Info,
+  Phone,
+  BarChart3,
+  Terminal,
+  Database,
+  SearchCode,
+  AlertCircle,
+  HelpCircle,
+  TrendingUp,
+  Mail,
+  Linkedin,
+  Play
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, orderBy } from 'firebase/firestore';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
-import { PriceDisplay } from '@/components/pricing/price-display';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import type { ManagedContentNode } from '@/types/domain';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
+import { useCurrency } from '@/components/currency-context';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Node - REGISTRY SYNCHRONIZED v12.1
- * Support for custom package imagery and clinical discovery propagation.
+ * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.0
+ * 
+ * Clinical viewport for strategic investment nodes.
+ * Matches user reference image with high-density "small length" layout.
  */
-export default function PricingPage() {
-  // --- REGISTRY HANDSHAKE MESH ---
-  const packageConstraints = useMemo(() => [
-    where('category', '==', 'PACKAGES'),
-    where('status', '==', 'published'),
-    orderBy('displayOrder', 'asc')
-  ], []);
 
-  const { data: packages, loading } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    packageConstraints
-  );
+const CATEGORIES = [
+  { id: 'all', label: 'All Solutions', icon: Target, isPopular: true },
+  { id: 'websites', label: 'Websites', icon: Monitor },
+  { id: 'ecommerce', label: 'E-Commerce', icon: ShoppingCart },
+  { id: 'erp', label: 'ERP Systems', icon: Database },
+  { id: 'mobile', label: 'Mobile Apps', icon: Smartphone },
+  { id: 'marketing', label: 'Digital Marketing', icon: BarChart3 },
+  { id: 'custom', label: 'Custom Solutions', icon: Settings },
+];
+
+const PLANS = [
+  {
+    id: 'starter',
+    name: 'Starter',
+    desc: 'Perfect for individuals and small businesses',
+    price: '49',
+    icon: Send,
+    features: ['5 Page Website', 'Mobile Responsive', 'Basic SEO Setup', 'Contact Form', 'Social Media Integration', 'Email Support'],
+    isPopular: false,
+    cta: 'Get Started'
+  },
+  {
+    id: 'business',
+    name: 'Business',
+    desc: 'Ideal for growing businesses',
+    price: '99',
+    icon: BarChart3,
+    features: ['Up to 15 Pages', 'Advanced Design', 'SEO Optimization', 'CMS (Easy Updates)', 'Analytics Integration', 'Priority Support'],
+    isPopular: true,
+    cta: 'Get Started'
+  },
+  {
+    id: 'professional',
+    name: 'Professional',
+    desc: 'For established businesses that need more',
+    price: '199',
+    icon: Star,
+    features: ['Up to 30 Pages', 'Custom Features', 'Advanced SEO', 'Blog / News Section', 'Third-party Integrations', 'Dedicated Support'],
+    isPopular: false,
+    cta: 'Get Started'
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    desc: 'Custom solutions for large organizations',
+    price: 'Custom',
+    icon: Building2,
+    features: ['Unlimited Pages', 'Web / App / ERP Integration', 'Advanced Security', 'Multi-language Support', 'Dedicated Account Manager', 'SLA & Priority Support'],
+    isPopular: false,
+    cta: 'Contact Sales'
+  }
+];
+
+const COMPARISON_FEATURES = [
+  { label: 'Pages Included', values: ['5', '15', '30', 'Unlimited'] },
+  { label: 'Mobile Responsive', values: [true, true, true, true] },
+  { label: 'SEO Optimization', values: ['Basic', true, true, true] },
+  { label: 'CMS Access', values: [false, true, true, true] },
+  { label: 'Blog / News Section', values: [false, false, true, true] },
+  { label: 'Advanced Integrations', values: [false, false, true, true] },
+  { label: 'Analytics & Reporting', values: [false, false, true, true] },
+  { label: 'Priority Support', values: [false, false, true, true] },
+  { label: 'Dedicated Account Manager', values: [false, false, false, true] },
+];
+
+const ADD_ONS = [
+  { label: 'Extra Pages', price: '$20 /page', icon: FileText },
+  { label: 'Content Writing', price: '$50 /page', icon: Edit3 },
+  { label: 'SEO Optimization', price: '$199 /project', icon: Target },
+  { label: 'Logo Design', price: '$299', icon: Palette },
+  { label: 'Maintenance Plan', price: '$49 /month', icon: History },
+  { label: 'Speed Optimization', price: '$149', icon: Zap },
+];
+
+export default function PricingPage() {
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [activeCategory, setActiveCategory] = useState('all');
 
   return (
     <PublicLayoutShell>
-      <main className="pt-48 pb-32 px-6 max-w-7xl mx-auto space-y-32">
-        <section className="text-center space-y-10 animate-fade-in-up">
-          <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
-            Capital Investment Mesh
+      <main className="flex flex-col bg-background">
+        
+        {/* PHASE 1: HIGH-FIDELITY HERO */}
+        <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
+          <div className="absolute inset-0">
+            <Image 
+              src={images['services-hero'].url} 
+              alt="" 
+              fill 
+              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
+              priority
+              unoptimized
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
           </div>
-          <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-gradient leading-[0.85] font-headline">
-            Strategic Scaling.<br/>Clinical Tiers.
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
-            Professional investment nodes designed for planetary operational stabilization and global enterprise propagation.
-          </p>
+          
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
+            <div className="lg:col-span-7 space-y-4 animate-fade-in-up">
+              <p className="text-apn-cyan text-[9px] font-black uppercase tracking-[0.4em]">PRICING PLANS</p>
+              <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground uppercase leading-[0.95] font-headline">
+                Flexible Plans for <br /><span className="text-gradient">Every Business</span>
+              </h1>
+              <p className="text-sm font-medium text-muted-foreground max-w-xl leading-relaxed opacity-90">
+                Professional digital solutions tailored to your goals, industry and budget. No hidden fees. Just real value.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-6 pt-6 border-t border-border/10">
+                 {[
+                   { label: 'Transparent Pricing', icon: ShieldCheck },
+                   { label: 'Customizable Solutions', icon: Settings },
+                   { label: 'Dedicated Support', icon: Headset }
+                 ].map((item, i) => (
+                   <div key={i} className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                         <item.icon className="w-4 h-4 text-primary" />
+                      </div>
+                      <span className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{item.label}</span>
+                   </div>
+                 ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center h-full">
+               {/* Handwritten Node */}
+               <div className="absolute -left-12 top-0 transform rotate-[-12deg] z-20">
+                  <p className="font-headline italic text-4xl text-foreground/20 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+                    Ideas Solutions Growth
+                  </p>
+               </div>
+
+               {/* Laptop Projection Node */}
+               <div className="relative w-full aspect-video bg-gray-900 rounded-xl border-4 border-gray-800 shadow-3xl overflow-hidden group">
+                  <Image src={images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center gap-2">
+                     <p className="text-xl font-headline italic text-white/90">Your Success</p>
+                     <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
+                  </div>
+                  <div className="absolute bottom-4 right-4">
+                     <Cpu className="w-6 h-6 text-apn-cyan" />
+                  </div>
+               </div>
+
+               {/* Vertical Service Ribbon */}
+               <div className="absolute -right-8 top-1/2 -translate-y-1/2 flex flex-col items-end gap-1.5 text-[8px] font-black uppercase tracking-[0.4em] text-foreground/20 select-none">
+                  <p>WEBSITES</p>
+                  <p>APPS</p>
+                  <p>ERP SYSTEMS</p>
+                  <p>DIGITAL MARKETING</p>
+                  <p>CUSTOM SOLUTIONS</p>
+               </div>
+            </div>
+          </div>
         </section>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-32">
-            <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          </div>
-        ) : packages.length === 0 ? (
-          <div className="py-32 text-center border-2 border-dashed border-border/30 rounded-[3rem] space-y-6 opacity-40">
-             <Target className="w-16 h-16 text-muted-foreground/20 mx-auto" />
-             <div className="space-y-2">
-                <p className="text-sm font-black uppercase tracking-widest">Pricing Mesh Quiescent</p>
-                <p className="text-xs font-medium max-w-xs mx-auto">Investment tiers are currently being recalibrated in the registry.</p>
-             </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 items-stretch">
-            {packages.map((pkg) => {
-              const meta = pkg.metadata || {};
-              const isPopular = meta.isPopular;
-              
-              return (
-                <GlassCard key={pkg.id} className={cn(
-                  "relative p-12 flex flex-col transition-all duration-700 border-primary/10 shadow-2xl",
-                  isPopular ? "border-primary shadow-primary/10 scale-[1.05] z-10" : "hover:-translate-y-2 hover:border-primary/30"
-                )}>
-                  {isPopular && (
-                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-8 py-3 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.3em] rounded-full shadow-2xl flex items-center gap-2">
-                      <Star className="w-3 h-3 fill-current" /> Executive Recommendation
-                    </div>
-                  )}
+        {/* PHASE 2: CATEGORY SELECTION MESH */}
+        <section className="py-10 bg-background border-b border-border/30">
+           <div className="max-w-7xl mx-auto px-6 space-y-10">
+              <div className="text-center md:text-left space-y-1">
+                 <h2 className="text-2xl font-black tracking-tight uppercase">Choose a Category</h2>
+                 <p className="text-sm font-medium text-muted-foreground">Select a service category to view pricing plans.</p>
+              </div>
 
-                  {/* Identity Node - Image Support */}
-                  <div className="mb-10 flex items-center justify-between">
-                     <div className="w-16 h-16 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center overflow-hidden relative shadow-inner">
-                        {pkg.image ? (
-                          <Image src={pkg.image} alt="" fill className="object-contain p-2" />
-                        ) : (
-                          <Zap className="w-8 h-8 text-primary" />
+              <div className="flex flex-wrap gap-4 justify-center md:justify-start">
+                 {CATEGORIES.map(cat => (
+                   <div key={cat.id} className="relative group">
+                      <button 
+                        onClick={() => setActiveCategory(cat.id)}
+                        className={cn(
+                          "px-6 h-12 rounded-xl flex items-center gap-3 transition-all duration-300 font-bold text-xs border-2",
+                          activeCategory === cat.id ? "bg-background border-primary text-primary shadow-lg" : "bg-secondary/10 border-transparent hover:border-primary/20 text-muted-foreground"
                         )}
-                     </div>
-                     <Badge variant="outline" className="font-mono text-[8px] opacity-40 uppercase tracking-widest">{pkg.displayId}</Badge>
-                  </div>
+                      >
+                         <cat.icon className="w-4 h-4" />
+                         {cat.label}
+                      </button>
+                      {cat.isPopular && (
+                        <div className="absolute -bottom-6 left-1/2 -translate-x-1/2">
+                           <Badge variant="default" className="text-[7px] font-black bg-primary px-2 h-4 uppercase tracking-tighter">Most Popular</Badge>
+                        </div>
+                      )}
+                   </div>
+                 ))}
+              </div>
 
-                  <div className="mb-12">
-                    <h3 className="text-4xl font-black tracking-tighter mb-4 font-headline uppercase leading-none">{pkg.title}</h3>
-                    <p className="text-muted-foreground text-sm font-medium leading-relaxed line-clamp-3">{pkg.description}</p>
-                  </div>
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10">
+                 <div className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 flex items-center gap-1.5">
+                    <button 
+                      onClick={() => setBillingCycle('monthly')}
+                      className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'monthly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}
+                    >
+                      Monthly
+                    </button>
+                    <button 
+                      onClick={() => setBillingCycle('yearly')}
+                      className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'yearly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}
+                    >
+                      Yearly
+                    </button>
+                    <Badge variant="success" className="ml-4 text-[7px] font-black py-1 px-3">Save up to 20%</Badge>
+                 </div>
 
-                  <div className="mb-12 flex items-baseline gap-2 pb-12 border-b border-border/20">
-                    <PriceDisplay 
-                      basePrice={parseFloat(meta.basePrice?.toString() || '0')}
-                      baseCurrency={meta.baseCurrency || 'USD'}
-                      pricingMode={meta.pricingMode || 'AUTO_CONVERSION'}
-                      countryPrices={meta.countryPrices}
-                      className="text-foreground"
-                    />
-                  </div>
+                 <div className="flex items-center gap-4 group cursor-pointer p-4 hover:bg-secondary/5 rounded-2xl transition-all border border-transparent hover:border-border/50">
+                    <div className="w-10 h-10 rounded-full bg-primary/5 flex items-center justify-center border border-primary/20">
+                       <HelpCircle className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="text-left">
+                       <p className="text-xs font-black uppercase leading-tight">Need a custom plan?</p>
+                       <p className="text-[10px] font-medium text-primary hover:underline uppercase tracking-tighter">Talk to our experts <ArrowRight className="inline w-3 h-3 ml-1" /></p>
+                    </div>
+                 </div>
+              </div>
+           </div>
+        </section>
 
-                  <div className="space-y-6 flex-1 mb-12">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Technical Deliverables</p>
-                    <ul className="space-y-4">
-                      {(meta.features || [])?.map((feat: string, i: number) => (
-                        <li key={i} className="flex items-start gap-4 text-xs font-bold leading-tight text-foreground/90">
-                          <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                          {feat}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+        {/* PHASE 3: PRICING CARD MESH */}
+        <section className="py-12 px-6">
+           <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+              {PLANS.map((plan, i) => (
+                <Card key={plan.id} className={cn(
+                  "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
+                  plan.isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
+                )}>
+                   <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
+                      <div className="flex justify-between items-start">
+                         <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", plan.isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
+                            <plan.icon className={cn("w-6 h-6", plan.isPopular ? "text-white" : "text-primary")} />
+                         </div>
+                         {plan.isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
+                      </div>
+                      <div className="space-y-1">
+                         <h3 className={cn("text-2xl font-black uppercase tracking-tight", plan.isPopular ? "text-white" : "text-foreground")}>{plan.name}</h3>
+                         <p className={cn("text-[10px] font-medium leading-relaxed", plan.isPopular ? "text-white/60" : "text-muted-foreground")}>{plan.desc}</p>
+                      </div>
+                   </CardHeader>
+                   <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
+                      <div className="mb-8">
+                         <div className="flex items-baseline gap-1">
+                            <span className={cn("text-3xl font-black", plan.isPopular ? "text-apn-lime" : "text-primary")}>$</span>
+                            <span className="text-5xl font-black tracking-tighter font-headline">{plan.price}</span>
+                            {plan.price !== 'Custom' && <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", plan.isPopular ? "text-white" : "text-muted-foreground")}>/month</span>}
+                         </div>
+                      </div>
 
-                  <Link href="/dashboard" className="w-full mt-auto">
-                    <GlassButton className={cn(
-                      "w-full py-6 text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl rounded-2xl group/cta",
-                      isPopular ? "bg-primary text-primary-foreground border-primary" : "bg-white/5 hover:bg-primary/10"
-                    )}>
-                      {meta.ctaText || 'Initialize Discovery'}
-                      <ArrowRight className="w-4 h-4 ml-3 group-hover/cta:translate-x-2 transition-transform" />
-                    </GlassButton>
-                  </Link>
-                </GlassCard>
-              );
-            })}
-          </div>
-        )}
+                      <div className="space-y-4 flex-1">
+                         {plan.features.map((feat, j) => (
+                           <div key={j} className="flex items-start gap-3">
+                              <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", plan.isPopular ? "text-apn-lime" : "text-primary")} />
+                              <span className={cn("text-[10px] font-bold uppercase tracking-widest", plan.isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
+                           </div>
+                         ))}
+                      </div>
+
+                      <div className="pt-10">
+                         <Button className={cn(
+                           "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
+                           plan.isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
+                         )}>
+                            {plan.cta} <ArrowRight className="w-3.5 h-3.5" />
+                         </Button>
+                      </div>
+                   </CardContent>
+                </Card>
+              ))}
+           </div>
+        </section>
+
+        {/* PHASE 4: TRUST NODES */}
+        <section className="py-6 px-6">
+           <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: 'Free Consultation', desc: "Let's discuss your needs", icon: UserCheck2 },
+                { label: 'On-Time Delivery', desc: "We value your time", icon: Clock },
+                { label: 'Ongoing Support', desc: "We're always here", icon: Headset },
+                { label: 'Scalable Solutions', desc: "Grow without limits", icon: Settings2 }
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-4 p-5 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
+                   <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform">
+                      <item.icon className="w-5 h-5 text-primary" />
+                   </div>
+                   <div className="min-w-0">
+                      <p className="text-[10px] font-black uppercase leading-tight truncate">{item.label}</p>
+                      <p className="text-[8px] font-bold text-muted-foreground uppercase mt-0.5 truncate">{item.desc}</p>
+                   </div>
+                </div>
+              ))}
+           </div>
+        </section>
+
+        {/* PHASE 5: COMPARISON & ADD-ONS MESH */}
+        <section className="py-12 px-6">
+           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
+              
+              {/* COMPARISON TABLE */}
+              <div className="lg:col-span-8">
+                 <Card className="border-none glass-card overflow-hidden h-full flex flex-col rounded-[2.5rem]">
+                    <div className="p-8 md:p-12 flex flex-col md:flex-row gap-10 items-center border-b border-border/10 bg-secondary/5">
+                       <div className="relative aspect-video w-full md:w-56 rounded-2xl overflow-hidden border border-border/50 shadow-2xl">
+                          <Image src={images['about-office'].url} alt="" fill className="object-cover" unoptimized />
+                          <div className="absolute inset-0 bg-primary/20" />
+                          <div className="absolute inset-0 flex items-center justify-center p-4">
+                             <p className="text-xl font-black text-white italic text-center leading-none">Built for <br />What's Next</p>
+                          </div>
+                       </div>
+                       <div className="space-y-1 text-center md:text-left">
+                          <h3 className="text-3xl font-black uppercase tracking-tight">Compare Plans</h3>
+                          <p className="text-sm font-medium text-muted-foreground">See what's included in each plan to choose the best for your growth.</p>
+                       </div>
+                    </div>
+                    <div className="flex-1 overflow-x-auto custom-scrollbar">
+                       <Table>
+                          <TableHeader>
+                             <TableRow className="hover:bg-transparent bg-background/40">
+                                <TableHead className="w-[240px] pl-10">Features</TableHead>
+                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Starter</TableHead>
+                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Business</TableHead>
+                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Professional</TableHead>
+                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Enterprise</TableHead>
+                             </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                             {COMPARISON_FEATURES.map((feat, i) => (
+                               <TableRow key={i} className="group transition-all">
+                                  <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80">{feat.label}</TableCell>
+                                  {feat.values.map((val, j) => (
+                                    <TableCell key={j} className="text-center">
+                                       {typeof val === 'boolean' ? (
+                                         val ? <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" /> : <span className="text-muted-foreground/30 font-black">—</span>
+                                       ) : (
+                                         <span className={cn("text-[10px] font-black uppercase", j === 0 ? "text-muted-foreground/60" : "text-primary")}>{val}</span>
+                                       )}
+                                    </TableCell>
+                                  ))}
+                               </TableRow>
+                             ))}
+                          </TableBody>
+                       </Table>
+                    </div>
+                 </Card>
+              </div>
+
+              {/* ADD-ONS REGISTRY */}
+              <div className="lg:col-span-4">
+                 <Card className="border-none glass-card p-10 h-full flex flex-col rounded-[2.5rem] relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5"><Zap className="w-16 h-16" /></div>
+                    <div className="space-y-2 mb-10">
+                       <h3 className="text-2xl font-black uppercase tracking-tight">Add-On Services</h3>
+                       <p className="text-xs font-medium text-muted-foreground">Enhance your plan with additional technical services.</p>
+                    </div>
+
+                    <div className="space-y-3 flex-1">
+                       {ADD_ONS.map((add, i) => (
+                         <div key={i} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
+                            <div className="flex items-center gap-4">
+                               <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20 shadow-sm">
+                                  <add.icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
+                               </div>
+                               <span className="text-[10px] font-black uppercase tracking-widest">{add.label}</span>
+                            </div>
+                            <span className="text-xs font-black text-primary/80">{add.price}</span>
+                         </div>
+                       ))}
+                    </div>
+
+                    <div className="pt-10">
+                       <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 border-border/50 group">
+                          View All Add-Ons <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                       </Button>
+                    </div>
+                 </Card>
+              </div>
+           </div>
+        </section>
+
+        {/* PHASE 6: PARTNER MESH */}
+        <div className="py-12 border-t border-border/20">
+           <div className="max-w-7xl mx-auto px-6 space-y-10">
+              <p className="text-[9px] font-black uppercase tracking-[0.4em] text-center text-muted-foreground opacity-60">Trusted by Businesses Across Industries</p>
+              <div className="flex flex-wrap justify-center gap-12 md:gap-20 opacity-40 grayscale group hover:grayscale-0 hover:opacity-100 transition-all duration-700 items-center">
+                 <div className="relative w-24 h-12"><Image src={images['partner-maddela'].url} alt="" fill className="object-contain" unoptimized /></div>
+                 <div className="relative w-24 h-12"><Image src={images['partner-sunsea'].url} alt="" fill className="object-contain" unoptimized /></div>
+                 <div className="relative w-24 h-12"><Image src={images['partner-princess'].url} alt="" fill className="object-contain" unoptimized /></div>
+                 <div className="relative w-24 h-12"><Image src={images['partner-ganesha'].url} alt="" fill className="object-contain" unoptimized /></div>
+                 <div className="relative w-24 h-12"><Image src={images['partner-jj'].url} alt="" fill className="object-contain" unoptimized /></div>
+              </div>
+           </div>
+        </div>
+
+        {/* TERMINUS NODE */}
+        <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
+           <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+           <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-CAPITAL-REGISTRY • GLOBAL INVESTMENT MESH</p>
+        </div>
       </main>
     </PublicLayoutShell>
   );
