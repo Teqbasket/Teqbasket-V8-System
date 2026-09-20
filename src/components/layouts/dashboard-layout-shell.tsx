@@ -37,7 +37,21 @@ import {
   CreditCard,
   Banknote,
   Shield,
-  RefreshCcw
+  RefreshCcw,
+  Box,
+  Tags,
+  LayoutTemplate,
+  Monitor,
+  LayoutDashboard as SiteIcon,
+  AtSign,
+  AlertCircle,
+  RotateCcw,
+  Target,
+  FileEdit,
+  Binary,
+  Layers,
+  Sparkles,
+  Paintbrush
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -114,11 +128,30 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       ]
     },
     {
-      label: 'SYSTEM DESIGN',
+      label: 'CONTENT HUB',
+      items: [
+        { 
+          icon: Layers, 
+          label: 'Registries', 
+          href: '#', 
+          permission: APN_PERMISSIONS.CMS_MANAGE,
+          subItems: [
+            { label: 'Services', href: '/dashboard/cms/services', icon: Zap },
+            { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
+            { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
+            { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
+            { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: BadgeCheck },
+            { label: 'Requirements', href: '/dashboard/cms/requirement', icon: ClipboardCheck },
+          ]
+        },
+      ]
+    },
+    {
+      label: 'SITE DESIGN',
       items: [
         { 
           icon: Code, 
-          label: 'Website Design', 
+          label: 'Architects', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
@@ -126,8 +159,9 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'About Page', href: '/dashboard/cms/about', icon: Info },
             { label: 'Team Page', href: '/dashboard/cms/team', icon: Users },
             { label: 'Portfolio Page', href: '/dashboard/cms/portfolio', icon: Layout },
-            { label: 'Systems', href: '/dashboard/cms/systems', icon: Cpu },
-            { label: 'Pricing', href: '/dashboard/cms/pricing', icon: CreditCard },
+            { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
+            { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: FileEdit },
+            { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },
           ]
         },
       ]
@@ -170,7 +204,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     if (!hasAccess) return null;
 
     const isActive = pathname === item.href || (item.subItems?.some(s => pathname === s.href));
-    const isExpanded = expandedGroups.includes(item.label);
+    const isExpanded = expandedGroups.includes(item.label) || (item.subItems?.some(s => pathname === s.href));
 
     if (item.subItems) {
       return (
@@ -243,7 +277,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <aside className="hidden md:flex w-72 flex-col h-screen sticky top-0 border-r border-border/50 bg-card/30 backdrop-blur-2xl z-50">
         <div className="p-8 border-b border-border/10">
           <Link href="/dashboard" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
               <Cpu className="text-white w-6 h-6" />
             </div>
             <div className="flex flex-col">
@@ -302,7 +336,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
       {/* MOBILE MENU OVERLAY */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-[200] md:hidden bg-background flex flex-col animate-in slide-in-from-right duration-500">
+        <div className="fixed inset-0 z-[200] md:hidden bg-background flex flex-col animate-in slide-in-from-right duration-500 ease-out overflow-y-auto custom-scrollbar">
            <div className="h-16 px-4 flex items-center justify-between border-b border-border/50">
               <span className="font-black text-lg tracking-tighter uppercase font-headline">Navigation Mesh</span>
               <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
