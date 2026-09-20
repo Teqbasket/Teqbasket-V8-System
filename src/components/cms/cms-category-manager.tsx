@@ -73,7 +73,7 @@ import {
   Quote
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -363,11 +363,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           if (pathParts[0] === 'meta') {
              const updatedMeta = { ...form.metadata };
              let current: any = updatedMeta;
-             for (let i = 1; i < pathParts.length - 1; i++) current = current[pathParts[i]];
+             for (let i = 1; i < pathParts.length - 1; i++) {
+                if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                current = current[pathParts[i]];
+             }
              current[pathParts[pathParts.length - 1]] = url;
              setForm(prev => ({ ...prev, metadata: updatedMeta }));
           } else {
-             setForm(prev => ({ ...prev, [path]: url }));
+             setForm(prev => ({ ...prev, [path as any]: url }));
           }
           toast({ title: 'Asset Stabilized' });
         }
@@ -638,7 +641,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           <DialogFooter className="pt-8 border-t border-border/30">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
-                {isProcessing === 'save_node' ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Registry Node
+                {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Registry Node
              </Button>
           </DialogFooter>
         </DialogContent>
