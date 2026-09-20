@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -38,6 +37,7 @@ import {
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 
@@ -163,7 +163,7 @@ export default function ServicesPage() {
                 Digital Solutions <br /> 
                 for a <span className="text-gradient">Smarter Tomorrow</span>
               </h1>
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-xl leading-relaxed tracking-tight opacity-90">
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-xl leading-relaxed tracking-tight opacity-90">
                 From idea to execution, we deliver innovative solutions that help your business grow, automate and succeed.
               </p>
 
