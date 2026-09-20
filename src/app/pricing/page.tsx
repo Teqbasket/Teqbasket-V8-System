@@ -99,6 +99,21 @@ const CATEGORIES = [
   { id: 'custom', label: 'Custom Solutions', icon: Settings },
 ];
 
+/**
+ * COMPARISON_FEATURES MESH
+ * Clinical row labels and values for the 4-tier plan comparison.
+ */
+const COMPARISON_FEATURES = [
+  { label: 'Technical Page Count', values: ['Up to 5', 'Up to 15', 'Unlimited', 'Unlimited'] },
+  { label: 'Responsive Engineering', values: [true, true, true, true] },
+  { label: 'Technical SEO Mesh', values: ['Basic', 'Standard', 'Advanced', 'Full Strategy'] },
+  { label: 'CRM / ERP Integration', values: [false, 'Basic', true, true] },
+  { label: 'E-Commerce Protocol', values: [false, false, true, true] },
+  { label: 'Security Certification', values: ['Standard SSL', 'Standard SSL', 'Premium EV', 'Enterprise Mesh'] },
+  { label: 'Registry Access', values: [true, true, true, true] },
+  { label: 'Support Handshake', values: ['Email', 'Priority Email', '24/7 Direct', 'SLA Managed'] },
+];
+
 export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activeCategory, setActiveCategory] = useState('all');
@@ -308,8 +323,8 @@ export default function PricingPage() {
                         <div className="space-y-4 flex-1">
                           {(pkg.metadata?.features || []).map((feat: string, j: number) => (
                             <div key={j} className="flex items-start gap-3">
-                                <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
-                                <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
+                               <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
+                               <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
                             </div>
                           ))}
                         </div>
