@@ -33,10 +33,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.0
+ * APN About Us - Dynamic Orchestration v3.1
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Maintains the premium high-fidelity layout while resolving dynamic narrative nodes.
+ * Recalibrated for Light Mode visibility and geometric block isolation.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -122,47 +122,49 @@ export default function AboutPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION */}
+        {/* PHASE 1: HERO SECTION - RECALIBRATED FOR LIGHT MODE */}
         <section className="relative h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
               src={hero.bgImage || images['about-hero-bg'].url} 
               alt="" 
               fill 
-              className="object-cover brightness-50"
+              className="object-cover brightness-[0.4]"
               priority
               data-ai-hint="night city"
               unoptimized
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/20 to-background" />
+            {/* STRENGTHENED OVERLAY: Ensures white text visibility in Light Mode */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-background/20" />
+            <div className="absolute inset-0 bg-black/20" />
           </div>
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-end pb-20">
             <div className="max-w-2xl space-y-6 text-left">
-              <Badge variant="outline" className="bg-primary/5 text-apn-lime border-apn-lime/30 text-[10px] uppercase font-black tracking-widest px-4 h-8">
+              <Badge variant="outline" className="bg-primary/10 text-apn-lime border-apn-lime/40 text-[10px] uppercase font-black tracking-widest px-4 h-8 backdrop-blur-md">
                 {hero.badge}
               </Badge>
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap">
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl">
                 {hero.title}
               </h1>
-              <p className="text-lg text-white/80 font-medium max-w-xl leading-relaxed">
+              <p className="text-lg text-white/90 font-medium max-w-xl leading-relaxed drop-shadow-md">
                 {hero.subtitle}
               </p>
               <div className="flex flex-wrap items-center gap-8 pt-4">
                 <button className="flex items-center gap-4 text-white hover:text-apn-cyan transition-colors group">
-                  <div className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center group-hover:border-apn-cyan group-hover:scale-110 transition-all">
+                  <div className="w-12 h-12 rounded-full border-2 border-white/60 flex items-center justify-center group-hover:border-apn-cyan group-hover:scale-110 transition-all bg-black/20 backdrop-blur-sm">
                     <Play className="w-5 h-5 fill-current" />
                   </div>
                   <span className="text-xs font-black uppercase tracking-widest">Watch Our Story</span>
                 </button>
-                <div className="flex gap-4 text-[10px] font-black uppercase tracking-widest text-white/40">
+                <div className="flex gap-4 text-[10px] font-black uppercase tracking-widest text-white/60">
                   <span>People</span> • <span>Process</span> • <span>Progress</span>
                 </div>
               </div>
             </div>
 
             <div className="hidden lg:block text-right pb-10">
-               <div className="space-y-2 text-white/20 font-black text-3xl leading-none uppercase select-none">
+               <div className="space-y-2 text-white/20 dark:text-white/10 font-black text-3xl leading-none uppercase select-none">
                   <p>IDEAS</p>
                   <p>TECHNOLOGY</p>
                   <p>PEOPLE</p>
@@ -245,9 +247,9 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* PHASE 4: OUR JOURNEY (TIMELINE) */}
-        <section className="bg-primary text-white py-24 px-6 overflow-hidden">
-          <div className="max-w-7xl mx-auto space-y-20">
+        {/* PHASE 4: OUR JOURNEY (TIMELINE) - ROUNDED 4 CORNER SHAPE */}
+        <section className="px-6 mb-24">
+          <div className="max-w-7xl mx-auto bg-primary text-white py-24 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative">
              <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10">
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">OUR JOURNEY</p>
