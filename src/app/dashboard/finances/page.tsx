@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -65,7 +66,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectSeparator, SelectGroup } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -470,7 +471,7 @@ function FinanceHubContent() {
             </div>
             {activeTab === 'invoices' && (
               <div className="flex gap-2 w-full sm:w-auto">
-                 <Select value={statusFilter} onValueChange={statusFilter}>
+                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="h-12 rounded-2xl min-w-[140px] bg-background/50 border-border/50"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent className="rounded-xl">
                        <SelectItem value="ALL">All Statuses</SelectItem>
@@ -730,8 +731,10 @@ function FinanceHubContent() {
                    <Select value={invoiceForm.projectId} onValueChange={v => handleProjectSelect(v, true)}>
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="NONE">STANDALONE INVOICE</SelectItem>
-                         {availableProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         <SelectGroup>
+                            <SelectItem value="NONE">STANDALONE INVOICE</SelectItem>
+                            {availableProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         </SelectGroup>
                       </SelectContent>
                    </Select>
                 </div>
@@ -938,8 +941,10 @@ function FinanceHubContent() {
                       <Select value={form.projectId} onValueChange={v => handleProjectSelect(v, false)}>
                           <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Project" /></SelectTrigger>
                           <SelectContent className="rounded-xl">
-                            <SelectItem value="NONE">NO MISSION LINK</SelectItem>
-                            {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                            <SelectGroup>
+                              <SelectItem value="NONE">NO MISSION LINK</SelectItem>
+                              {availableManualProjects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                            </SelectGroup>
                           </SelectContent>
                       </Select>
                     </div>
@@ -950,8 +955,10 @@ function FinanceHubContent() {
                         <Select value={form.invoiceId} onValueChange={v => setForm({...form, invoiceId: v})}>
                             <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Invoice" /></SelectTrigger>
                             <SelectContent className="rounded-xl">
-                              <SelectItem value="NONE">NO INVOICE LINK</SelectItem>
-                              {availableInvoices.map((i: any) => <SelectItem key={i.id} value={i.id}>{i.displayId}</SelectItem>)}
+                              <SelectGroup>
+                                <SelectItem value="NONE">NO INVOICE LINK</SelectItem>
+                                {availableInvoices.map((i: any) => <SelectItem key={i.id} value={i.id}>{i.displayId}</SelectItem>)}
+                              </SelectGroup>
                             </SelectContent>
                         </Select>
                       </div>
@@ -962,8 +969,10 @@ function FinanceHubContent() {
                       <Select value={form.bookingId} onValueChange={v => setForm({...form, bookingId: v})}>
                           <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Intake" /></SelectTrigger>
                           <SelectContent className="rounded-xl">
-                            <SelectItem value="NONE">NO INTAKE LINK</SelectItem>
-                            {availableBookings.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.displayId} - {b.company}</SelectItem>)}
+                            <SelectGroup>
+                              <SelectItem value="NONE">NO INTAKE LINK</SelectItem>
+                              {availableBookings.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.displayId} - {b.company}</SelectItem>)}
+                            </SelectGroup>
                           </SelectContent>
                       </Select>
                     </div>

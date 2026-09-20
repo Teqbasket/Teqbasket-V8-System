@@ -36,7 +36,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectSeparator } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectSeparator, SelectGroup } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -267,11 +267,15 @@ export default function LicenseRegistry() {
                       <Select value={form.businessOsProductId} onValueChange={v => setForm({...form, businessOsProductId: v})}>
                          <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Local Item" /></SelectTrigger>
                          <SelectContent className="rounded-xl">
-                            <SelectLabel>Packages</SelectLabel>
-                            {packages.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                            <SelectGroup>
+                               <SelectLabel>Packages</SelectLabel>
+                               {packages.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                            </SelectGroup>
                             <SelectSeparator />
-                            <SelectLabel>Services</SelectLabel>
-                            {services.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
+                            <SelectGroup>
+                               <SelectLabel>Services</SelectLabel>
+                               {services.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
+                            </SelectGroup>
                          </SelectContent>
                       </Select>
                    </div>
