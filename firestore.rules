@@ -237,6 +237,11 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    match /documents/{docId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow write: if isStaff();
+    }
+
     // --- NEWSLETTER & AUTOMATION MESH ---
 
     match /newsletter_contacts/{email} {
