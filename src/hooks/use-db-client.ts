@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -54,6 +55,7 @@ export function useQueryMesh<T>(
   }, [constraints]);
 
   useEffect(() => {
+    // 1. Logic Node: Database Availability Handshake
     if (!db || !enabled) {
       if (enabled) setLoading(false);
       return;
@@ -91,45 +93,56 @@ export function useQueryMesh<T>(
       return;
     }
 
-    const unsubscribe = onSnapshot(q, 
-      (snapshot) => {
-        if (!isMounted || !snapshot) return;
-        try {
-          const docs = snapshot.docs || [];
-          const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-          setData(items);
+    // 2. Real-time Subscription Node
+    // We wrap in a try/catch to catch immediate initialization anomalies
+    let unsubscribe: () => void = () => {};
+    try {
+      unsubscribe = onSnapshot(q, 
+        (snapshot) => {
+          if (!isMounted || !snapshot) return;
+          try {
+            const docs = snapshot.docs || [];
+            const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+            setData(items);
+            setLoading(false);
+            setError(null);
+          } catch (mapErr: any) {
+            console.warn('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
+            setError(mapErr);
+            setLoading(false);
+          }
+        },
+        (err) => {
+          if (!isMounted) return;
           setLoading(false);
-          setError(null);
-        } catch (mapErr: any) {
-          console.warn('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
-          setError(mapErr);
-          setLoading(false);
-        }
-      },
-      (err) => {
-        if (!isMounted) return;
-        setLoading(false);
-        setError(err as Error);
+          setError(err as Error);
 
-        if (err.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: collectionName,
-            operation: 'list',
-          }));
-        } else {
-          // If the error indicates a missing index, we log it for developer visibility as a warning.
-          // Note: In production, these should already be stabilized in firestore.indexes.json
-          console.warn(`[REGISTRY SYNC] Query Mesh Performance Warning (${collectionName}):`, err.message);
+          if (err.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: collectionName,
+              operation: 'list',
+            }));
+          } else {
+            // Log as warning to prevent red-screen interruptions during index building
+            console.warn(`[REGISTRY SYNC] Listener Anomaly (${collectionName}):`, err.message);
+          }
         }
+      );
+    } catch (subErr: any) {
+      console.error('[REGISTRY SYNC] Failed to establish listener mesh:', subErr.message);
+      if (isMounted) {
+        setError(subErr);
+        setLoading(false);
       }
-    );
+    }
 
     return () => {
       isMounted = false;
       try {
+        // Immediate termination of the technical subscription node
         unsubscribe();
       } catch (e) {
-        // ignore assertion failures on cleanup
+        // ignore assertion failures on cleanup during ca9 states
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -218,27 +231,32 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     let isMounted = true;
     setLoading(true);
     
-    const unsubscribe = onSnapshot(
-      doc(db, collectionName, docId),
-      (snapshot) => {
-        if (!isMounted || !snapshot) return;
-        if (snapshot.exists()) {
-          setData({ id: snapshot.id, ...snapshot.data() } as T);
-        } else {
-          setData(null);
+    let unsubscribe: () => void = () => {};
+    try {
+      unsubscribe = onSnapshot(
+        doc(db, collectionName, docId),
+        (snapshot) => {
+          if (!isMounted || !snapshot) return;
+          if (snapshot.exists()) {
+            setData({ id: snapshot.id, ...snapshot.data() } as T);
+          } else {
+            setData(null);
+          }
+          setLoading(false);
+          setError(null);
+        },
+        (err) => {
+          if (!isMounted) return;
+          if (err.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
+          }
+          setError(err as Error);
+          setLoading(false);
         }
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        if (!isMounted) return;
-        if (err.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
-        }
-        setError(err as Error);
-        setLoading(false);
-      }
-    );
+      );
+    } catch (e) {
+      if (isMounted) setLoading(false);
+    }
 
     return () => {
       isMounted = false;

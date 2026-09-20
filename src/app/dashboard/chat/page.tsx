@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -115,34 +116,45 @@ export default function ChatHub() {
       limit(100)
     );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      if (!isMounted) return;
-      try {
-        const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
-        
-        const lastMsg = msgs[msgs.length - 1];
-        if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {
-          triggerSound('RECEIVED');
-          updateDoc(doc(db, 'chatRooms', activeRoomId, 'messages', lastMsg.id), {
-            readBy: [...(lastMsg.readBy || []), user.uid]
-          });
+    // Establish a resilient listener node
+    let unsubscribe: () => void = () => {};
+    try {
+      unsubscribe = onSnapshot(q, (snapshot) => {
+        if (!isMounted || !snapshot) return;
+        try {
+          const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
+          
+          const lastMsg = msgs[msgs.length - 1];
+          if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {
+            triggerSound('RECEIVED');
+            // Optimistic update node
+            updateDoc(doc(db, 'chatRooms', activeRoomId, 'messages', lastMsg.id), {
+              readBy: [...(lastMsg.readBy || []), user.uid]
+            });
+          }
+          
+          setMessages(msgs);
+          setTimeout(() => {
+            if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+          }, 100);
+        } catch (e: any) {
+          console.warn('[CHAT MESH] Snapshot processing failure:', e.message);
         }
-        
-        setMessages(msgs);
-        setTimeout(() => {
-          if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-        }, 100);
-      } catch (e: any) {
-        console.warn('[CHAT MESH] Snapshot processing failure:', e.message);
-      }
-    }, (err) => {
-      if (!isMounted) return;
-      console.error('[CHAT MESH] Snapshot listener interrupted.', err.message);
-    });
+      }, (err) => {
+        if (!isMounted) return;
+        console.error('[CHAT MESH] Snapshot listener interrupted.', err.message);
+      });
+    } catch (e) {
+      console.error('[CHAT MESH] Failed to initialize message listener.');
+    }
 
     return () => {
       isMounted = false;
-      unsubscribe();
+      try {
+        unsubscribe();
+      } catch (e) {
+        // ignore assertion failures on cleanup during ca9 states
+      }
     };
   }, [activeRoomId, user?.uid, triggerSound]);
 
@@ -459,7 +471,7 @@ export default function ChatHub() {
 
                       <div className="flex items-center gap-2 px-1">
                         <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40">
-                          {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Syncing'}
+                          {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
                         </span>
                         {isMe && (
                           isAllRead ? (

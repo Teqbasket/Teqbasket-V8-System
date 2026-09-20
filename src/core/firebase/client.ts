@@ -1,3 +1,4 @@
+
 'use client';
 /**
  * APN Business OS - Firebase Client Node
@@ -30,31 +31,12 @@ const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' &&
 if (!g._apn_app && isConfigValid) {
   try {
     g._apn_app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    console.log('✅ APN Firebase Hub: Initialized');
   } catch (e) {
     console.warn('[FIREBASE CLIENT] App initialization deferred: Invalid Config');
   }
 }
 export const app: FirebaseApp | null = g._apn_app || null;
-
-// 2. Initialize Auth (Strict Singleton)
-if (!g._apn_auth && app) {
-  try {
-    g._apn_auth = getAuth(app);
-  } catch (e) {
-    console.warn('[FIREBASE CLIENT] Auth initialization failed');
-  }
-}
-export const auth: Auth | null = g._apn_auth || null;
-
-// 3. Initialize Storage (Strict Singleton)
-if (!g._apn_storage && app) {
-  try {
-    g._apn_storage = getStorage(app);
-  } catch (e) {
-    console.warn('[FIREBASE CLIENT] Storage initialization failed');
-  }
-}
-export const storage: FirebaseStorage | null = g._apn_storage || null;
 
 /**
  * Resolves the canonical Firestore instance.
@@ -62,6 +44,8 @@ export const storage: FirebaseStorage | null = g._apn_storage || null;
  * CRITICAL WORKSTATION FIX:
  * We use memoryLocalCache() and forceLongPolling to bypass the ca9 assertion failure 
  * triggered by WebSocket and IndexedDB desynchronization in proxied environments.
+ * 
+ * MANDATORY: initializeFirestore MUST be called before any other getFirestore call.
  */
 function resolveDb(): Firestore | null {
   if (!app) return null;
@@ -70,6 +54,7 @@ function resolveDb(): Firestore | null {
   let instance: Firestore;
   try {
     // Attempt absolute clean initialization with mandatory proxy fixes
+    // This is the primary guard against the ca9 assertion error.
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       // Force memory-only cache to prevent IndexedDB locking in containers
@@ -78,7 +63,7 @@ function resolveDb(): Firestore | null {
       forceLongPolling: true,
     });
     console.log('✅ APN Data Mesh: Initialized (Long-Polling & Memory-Cache)');
-  } catch (e) {
+  } catch (e: any) {
     // Fallback if already initialized (common during HMR)
     try {
       instance = getFirestore(app);
@@ -93,4 +78,25 @@ function resolveDb(): Firestore | null {
   return instance;
 }
 
+// 2. Initialize Firestore Mesh (Strict Singleton)
 export const db: Firestore | null = resolveDb();
+
+// 3. Initialize Auth (Strict Singleton)
+if (!g._apn_auth && app) {
+  try {
+    g._apn_auth = getAuth(app);
+  } catch (e) {
+    console.warn('[FIREBASE CLIENT] Auth initialization failed');
+  }
+}
+export const auth: Auth | null = g._apn_auth || null;
+
+// 4. Initialize Storage (Strict Singleton)
+if (!g._apn_storage && app) {
+  try {
+    g._apn_storage = getStorage(app);
+  } catch (e) {
+    console.warn('[FIREBASE CLIENT] Storage initialization failed');
+  }
+}
+export const storage: FirebaseStorage | null = g._apn_storage || null;
