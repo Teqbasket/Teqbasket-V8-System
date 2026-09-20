@@ -71,15 +71,23 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useCurrency } from '@/components/currency-context';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.2
+ * APN Pricing Hub - DYNAMIC v15.5
  * 
  * Clinical viewport for strategic investment nodes.
- * Matches user reference image with high-density "small length" layout.
- * STABILIZED: Fixed missing component and icon imports.
+ * Synchronized with 'pricing-configuration' and 'PACKAGES' registry.
+ * Recalibrated for absolute high-density "small length" layout.
  */
+
+const ICON_MAP: Record<string, any> = {
+  Send, BarChart3, Star, Building2, Globe, ShoppingCart, Database, 
+  Smartphone, Target, Settings, ShieldCheck, Headset, Clock, FileText, 
+  Edit3, Palette, History, Zap, Monitor
+};
 
 const CATEGORIES = [
   { id: 'all', label: 'All Solutions', icon: Target, isPopular: true },
@@ -91,73 +99,55 @@ const CATEGORIES = [
   { id: 'custom', label: 'Custom Solutions', icon: Settings },
 ];
 
-const PLANS = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    desc: 'Perfect for individuals and small businesses',
-    price: '49',
-    icon: Send,
-    features: ['5 Page Website', 'Mobile Responsive', 'Basic SEO Setup', 'Contact Form', 'Social Media Integration', 'Email Support'],
-    isPopular: false,
-    cta: 'Get Started'
-  },
-  {
-    id: 'business',
-    name: 'Business',
-    desc: 'Ideal for growing businesses',
-    price: '99',
-    icon: BarChart3,
-    features: ['Up to 15 Pages', 'Advanced Design', 'SEO Optimization', 'CMS (Easy Updates)', 'Analytics Integration', 'Priority Support'],
-    isPopular: true,
-    cta: 'Get Started'
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    desc: 'For established businesses that need more',
-    price: '199',
-    icon: Star,
-    features: ['Up to 30 Pages', 'Custom Features', 'Advanced SEO', 'Blog / News Section', 'Third-party Integrations', 'Dedicated Support'],
-    isPopular: false,
-    cta: 'Get Started'
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    desc: 'Custom solutions for large organizations',
-    price: 'Custom',
-    icon: Building2,
-    features: ['Unlimited Pages', 'Web / App / ERP Integration', 'Advanced Security', 'Multi-language Support', 'Dedicated Account Manager', 'SLA & Priority Support'],
-    isPopular: false,
-    cta: 'Contact Sales'
-  }
-];
-
-const COMPARISON_FEATURES = [
-  { label: 'Pages Included', values: ['5', '15', '30', 'Unlimited'] },
-  { label: 'Mobile Responsive', values: [true, true, true, true] },
-  { label: 'SEO Optimization', values: ['Basic', true, true, true] },
-  { label: 'CMS Access', values: [false, true, true, true] },
-  { label: 'Blog / News Section', values: [false, false, true, true] },
-  { label: 'Advanced Integrations', values: [false, false, true, true] },
-  { label: 'Analytics & Reporting', values: [false, false, true, true] },
-  { label: 'Priority Support', values: [false, false, true, true] },
-  { label: 'Dedicated Account Manager', values: [false, false, false, true] },
-];
-
-const ADD_ONS = [
-  { label: 'Extra Pages', price: '$20 /page', icon: FileText },
-  { label: 'Content Writing', price: '$50 /page', icon: Edit3 },
-  { label: 'SEO Optimization', price: '$199 /project', icon: Target },
-  { label: 'Logo Design', price: '$299', icon: Palette },
-  { label: 'Maintenance Plan', price: '$49 /month', icon: History },
-  { label: 'Speed Optimization', price: '$149', icon: Zap },
-];
-
 export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activeCategory, setActiveCategory] = useState('all');
+  const { selectedCurrency } = useCurrency();
+
+  const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
+
+  const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'PACKAGES'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  const hero = config?.pricingHero || {
+    badge: "PRICING PLANS",
+    title: "Flexible Plans for \nEvery Business",
+    subtitle: "Professional digital solutions tailored to your goals, industry and budget. No hidden fees. Just real value.",
+    handwritten: "Ideas Solutions Growth",
+    bgImage: images['services-hero'].url
+  };
+
+  const assurance = config?.pricingAssurance || [
+    { label: 'Transparent Pricing', icon: 'ShieldCheck' },
+    { label: 'Customizable Solutions', icon: 'Settings' },
+    { label: 'Dedicated Support', icon: 'Headset' }
+  ];
+
+  const addOns = config?.pricingAddOns || [
+    { label: 'Extra Pages', price: '$20 /page', icon: 'FileText' },
+    { label: 'Content Writing', price: '$50 /page', icon: 'Edit3' },
+    { label: 'SEO Optimization', price: '$199 /project', icon: 'Target' },
+    { label: 'Logo Design', price: '$299', icon: 'Palette' },
+    { label: 'Maintenance Plan', price: '$49 /month', icon: 'History' },
+    { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
+  ];
+
+  if (loadingConfig || loadingPackages) {
+    return (
+      <PublicLayoutShell>
+        <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
+           <Loader2 className="w-12 h-12 text-primary animate-spin" />
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Capital Mesh...</p>
+        </div>
+      </PublicLayoutShell>
+    );
+  }
 
   return (
     <PublicLayoutShell>
@@ -167,7 +157,7 @@ export default function PricingPage() {
         <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
-              src={images['services-hero'].url} 
+              src={hero.bgImage || images['services-hero'].url} 
               alt="" 
               fill 
               className="object-cover brightness-[0.4] dark:brightness-[0.25]"
@@ -179,39 +169,41 @@ export default function PricingPage() {
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
             <div className="lg:col-span-7 space-y-4 animate-fade-in-up text-center lg:text-left">
-              <p className="text-apn-cyan text-[9px] font-black uppercase tracking-[0.4em]">PRICING PLANS</p>
+              <p className="text-apn-cyan text-[9px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground uppercase leading-[0.95] font-headline">
-                Flexible Plans for <br /><span className="text-gradient">Every Business</span>
+                {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
+                   <React.Fragment key={i}>
+                      <span className={cn(i === arr.length - 1 ? "text-gradient" : "")}>{line}</span>
+                      {i < arr.length - 1 && <br />}
+                   </React.Fragment>
+                ))}
               </h1>
               <p className="text-sm font-medium text-muted-foreground max-w-xl leading-relaxed opacity-90">
-                Professional digital solutions tailored to your goals, industry and budget. No hidden fees. Just real value.
+                {hero.subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center gap-6 pt-6 border-t border-border/10">
-                 {[
-                   { label: 'Transparent Pricing', icon: ShieldCheck },
-                   { label: 'Customizable Solutions', icon: Settings },
-                   { label: 'Dedicated Support', icon: Headset }
-                 ].map((item, i) => (
-                   <div key={i} className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                         <item.icon className="w-4 h-4 text-primary" />
-                      </div>
-                      <span className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{item.label}</span>
-                   </div>
-                 ))}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-6 border-t border-border/10">
+                 {assurance.map((item: any, i: number) => {
+                   const Icon = ICON_MAP[item.icon] || ShieldCheck;
+                   return (
+                    <div key={i} className="flex items-center gap-2">
+                       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <Icon className="w-4 h-4 text-primary" />
+                       </div>
+                       <span className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{item.label}</span>
+                    </div>
+                   );
+                 })}
               </div>
             </div>
 
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center h-full">
-               {/* Handwritten Node */}
                <div className="absolute -left-12 top-0 transform rotate-[-12deg] z-20">
                   <p className="font-headline italic text-4xl text-foreground/20 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
-                    Ideas Solutions Growth
+                    {hero.handwritten}
                   </p>
                </div>
 
-               {/* Laptop Projection Node */}
                <div className="relative w-full aspect-video bg-gray-900 rounded-xl border-4 border-gray-800 shadow-3xl overflow-hidden group">
                   <Image src={images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
@@ -219,18 +211,11 @@ export default function PricingPage() {
                      <p className="text-xl font-headline italic text-white/90">Your Success</p>
                      <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
                   </div>
-                  <div className="absolute bottom-4 right-4">
-                     <Cpu className="w-6 h-6 text-apn-cyan" />
-                  </div>
+                  <div className="absolute bottom-4 right-4"><Cpu className="w-6 h-6 text-apn-cyan" /></div>
                </div>
 
-               {/* Vertical Service Ribbon */}
                <div className="absolute -right-8 top-1/2 -translate-y-1/2 flex flex-col items-end gap-1.5 text-[8px] font-black uppercase tracking-[0.4em] text-foreground/20 select-none">
-                  <p>WEBSITES</p>
-                  <p>APPS</p>
-                  <p>ERP SYSTEMS</p>
-                  <p>DIGITAL MARKETING</p>
-                  <p>CUSTOM SOLUTIONS</p>
+                  <p>WEBSITES</p><p>APPS</p><p>ERP SYSTEMS</p><p>DIGITAL MARKETING</p><p>CUSTOM SOLUTIONS</p>
                </div>
             </div>
           </div>
@@ -268,18 +253,8 @@ export default function PricingPage() {
 
               <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10">
                  <div className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 flex items-center gap-1.5">
-                    <button 
-                      onClick={() => setBillingCycle('monthly')}
-                      className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'monthly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}
-                    >
-                      Monthly
-                    </button>
-                    <button 
-                      onClick={() => setBillingCycle('yearly')}
-                      className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'yearly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}
-                    >
-                      Yearly
-                    </button>
+                    <button onClick={() => setBillingCycle('monthly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'monthly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}>Monthly</button>
+                    <button onClick={() => setBillingCycle('yearly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'yearly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}>Yearly</button>
                     <Badge variant="success" className="ml-4 text-[7px] font-black py-1 px-3">Save up to 20%</Badge>
                  </div>
 
@@ -296,55 +271,63 @@ export default function PricingPage() {
            </div>
         </section>
 
-        {/* PHASE 3: PRICING CARD MESH */}
+        {/* PHASE 3: DYNAMIC PRICING GRID */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-              {PLANS.map((plan, i) => (
-                <Card key={plan.id} className={cn(
-                  "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
-                  plan.isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
-                )}>
-                   <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
-                      <div className="flex justify-between items-start">
-                         <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", plan.isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
-                            <plan.icon className={cn("w-6 h-6", plan.isPopular ? "text-white" : "text-primary")} />
-                         </div>
-                         {plan.isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
-                      </div>
-                      <div className="space-y-1">
-                         <h3 className={cn("text-2xl font-black uppercase tracking-tight", plan.isPopular ? "text-white" : "text-foreground")}>{plan.name}</h3>
-                         <p className={cn("text-[10px] font-medium leading-relaxed", plan.isPopular ? "text-white/60" : "text-muted-foreground")}>{plan.desc}</p>
-                      </div>
-                   </CardHeader>
-                   <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
-                      <div className="mb-8">
-                         <div className="flex items-baseline gap-1">
-                            <span className={cn("text-3xl font-black", plan.isPopular ? "text-apn-lime" : "text-primary")}>$</span>
-                            <span className="text-5xl font-black tracking-tighter font-headline">{plan.price}</span>
-                            {plan.price !== 'Custom' && <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", plan.isPopular ? "text-white" : "text-muted-foreground")}>/month</span>}
-                         </div>
-                      </div>
+              {packages.map((pkg: any, i: number) => {
+                const isPopular = pkg.metadata?.isPopular;
+                const price = pkg.metadata?.basePrice || 'Custom';
+                const Icon = ICON_MAP[pkg.icon] || Briefcase;
 
-                      <div className="space-y-4 flex-1">
-                         {plan.features.map((feat, j) => (
-                           <div key={j} className="flex items-start gap-3">
-                              <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", plan.isPopular ? "text-apn-lime" : "text-primary")} />
-                              <span className={cn("text-[10px] font-bold uppercase tracking-widest", plan.isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
-                           </div>
-                         ))}
-                      </div>
+                return (
+                  <Card key={pkg.id} className={cn(
+                    "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
+                    isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
+                  )}>
+                    <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
+                        <div className="flex justify-between items-start">
+                          <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
+                              <Icon className={cn("w-6 h-6", isPopular ? "text-white" : "text-primary")} />
+                          </div>
+                          {isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className={cn("text-2xl font-black uppercase tracking-tight", isPopular ? "text-white" : "text-foreground")}>{pkg.title}</h3>
+                          <p className={cn("text-[10px] font-medium leading-relaxed", isPopular ? "text-white/60" : "text-muted-foreground")}>{pkg.description}</p>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
+                        <div className="mb-8">
+                          <div className="flex items-baseline gap-1">
+                              <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
+                              <span className="text-5xl font-black tracking-tighter font-headline">{price}</span>
+                              {price !== 'Custom' && <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>/month</span>}
+                          </div>
+                        </div>
 
-                      <div className="pt-10">
-                         <Button className={cn(
-                           "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
-                           plan.isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
-                         )}>
-                            {plan.cta} <ArrowRight className="w-3.5 h-3.5" />
-                         </Button>
-                      </div>
-                   </CardContent>
-                </Card>
-              ))}
+                        <div className="space-y-4 flex-1">
+                          {(pkg.metadata?.features || []).map((feat: string, j: number) => (
+                            <div key={j} className="flex items-start gap-3">
+                                <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
+                                <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="pt-10">
+                          <Link href="/bookings/new" className="w-full">
+                             <Button className={cn(
+                               "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
+                               isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
+                             )}>
+                                Get Started <ArrowRight className="w-3.5 h-3.5" />
+                             </Button>
+                          </Link>
+                        </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
            </div>
         </section>
 
@@ -373,8 +356,6 @@ export default function PricingPage() {
         {/* PHASE 5: COMPARISON & ADD-ONS MESH */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
-              
-              {/* COMPARISON TABLE */}
               <div className="lg:col-span-8">
                  <Card className="border-none glass-card overflow-hidden h-full flex flex-col rounded-[2.5rem]">
                     <div className="p-8 md:p-12 flex flex-col md:flex-row gap-10 items-center border-b border-border/10 bg-secondary/5">
@@ -387,7 +368,7 @@ export default function PricingPage() {
                        </div>
                        <div className="space-y-1 text-center md:text-left">
                           <h3 className="text-3xl font-black uppercase tracking-tight">Compare Plans</h3>
-                          <p className="text-sm font-medium text-muted-foreground">See what's included in each plan to choose the best for your growth.</p>
+                          <p className="text-sm font-medium text-muted-foreground">Select the best technical engineering tier for your operational goals.</p>
                        </div>
                     </div>
                     <div className="flex-1 overflow-x-auto custom-scrollbar">
@@ -395,22 +376,23 @@ export default function PricingPage() {
                           <TableHeader>
                              <TableRow className="hover:bg-transparent bg-background/40">
                                 <TableHead className="w-[240px] pl-10">Features</TableHead>
-                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Starter</TableHead>
-                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Business</TableHead>
-                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Professional</TableHead>
-                                <TableHead className="text-center uppercase font-black text-[9px] text-primary">Enterprise</TableHead>
+                                {packages.map((pkg: any) => (
+                                   <TableHead key={pkg.id} className="text-center uppercase font-black text-[9px] text-primary">{pkg.title}</TableHead>
+                                ))}
                              </TableRow>
                           </TableHeader>
                           <TableBody>
                              {COMPARISON_FEATURES.map((feat, i) => (
                                <TableRow key={i} className="group transition-all">
                                   <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80">{feat.label}</TableCell>
-                                  {feat.values.map((val, j) => (
-                                    <TableCell key={j} className="text-center">
-                                       {typeof val === 'boolean' ? (
-                                         val ? <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" /> : <span className="text-muted-foreground/30 font-black">—</span>
+                                  {packages.map((pkg: any, j: number) => (
+                                    <TableCell key={`${i}-${j}`} className="text-center">
+                                       {feat.values[j] === true ? (
+                                          <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
+                                       ) : feat.values[j] === false ? (
+                                          <span className="text-muted-foreground/30 font-black">—</span>
                                        ) : (
-                                         <span className={cn("text-[10px] font-black uppercase", j === 0 ? "text-muted-foreground/60" : "text-primary")}>{val}</span>
+                                          <span className="text-[10px] font-black uppercase text-primary">{feat.values[j]}</span>
                                        )}
                                     </TableCell>
                                   ))}
@@ -422,7 +404,6 @@ export default function PricingPage() {
                  </Card>
               </div>
 
-              {/* ADD-ONS REGISTRY */}
               <div className="lg:col-span-4">
                  <Card className="border-none glass-card p-10 h-full flex flex-col rounded-[2.5rem] relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-8 opacity-5"><Zap className="w-16 h-16" /></div>
@@ -432,23 +413,28 @@ export default function PricingPage() {
                     </div>
 
                     <div className="space-y-3 flex-1">
-                       {ADD_ONS.map((add, i) => (
-                         <div key={i} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
-                            <div className="flex items-center gap-4">
-                               <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20 shadow-sm">
-                                  <add.icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
-                               </div>
-                               <span className="text-[10px] font-black uppercase tracking-widest">{add.label}</span>
-                            </div>
-                            <span className="text-xs font-black text-primary/80">{add.price}</span>
-                         </div>
-                       ))}
+                       {addOns.map((add: any, i: number) => {
+                         const Icon = ICON_MAP[add.icon] || Zap;
+                         return (
+                          <div key={i} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
+                              <div className="flex items-center gap-4">
+                                <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20 shadow-sm">
+                                    <Icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
+                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-widest">{add.label}</span>
+                              </div>
+                              <span className="text-xs font-black text-primary/80">{add.price}</span>
+                          </div>
+                         );
+                       })}
                     </div>
 
                     <div className="pt-10">
-                       <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 border-border/50 group">
-                          View All Add-Ons <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                       </Button>
+                       <Link href="/bookings/new" className="w-full">
+                          <Button variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 border-border/50 group">
+                             Get a Custom Quote <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                          </Button>
+                       </Link>
                     </div>
                  </Card>
               </div>
@@ -460,16 +446,15 @@ export default function PricingPage() {
            <div className="max-w-7xl mx-auto px-6 space-y-10">
               <p className="text-[9px] font-black uppercase tracking-[0.4em] text-center text-muted-foreground opacity-60">Trusted by Businesses Across Industries</p>
               <div className="flex flex-wrap justify-center gap-12 md:gap-20 opacity-40 grayscale group hover:grayscale-0 hover:opacity-100 transition-all duration-700 items-center">
-                 <div className="relative w-24 h-12"><Image src={images['partner-maddela'].url} alt="" fill className="object-contain" unoptimized /></div>
-                 <div className="relative w-24 h-12"><Image src={images['partner-sunsea'].url} alt="" fill className="object-contain" unoptimized /></div>
-                 <div className="relative w-24 h-12"><Image src={images['partner-princess'].url} alt="" fill className="object-contain" unoptimized /></div>
-                 <div className="relative w-24 h-12"><Image src={images['partner-ganesha'].url} alt="" fill className="object-contain" unoptimized /></div>
-                 <div className="relative w-24 h-12"><Image src={images['partner-jj'].url} alt="" fill className="object-contain" unoptimized /></div>
+                 {['maddela', 'sunsea', 'princess', 'ganesha', 'jj'].map(p => (
+                   <div key={p} className="relative w-24 h-12">
+                      <Image src={images[`partner-${p}` as keyof typeof images].url} alt="" fill className="object-contain" unoptimized />
+                   </div>
+                 ))}
               </div>
            </div>
         </div>
 
-        {/* TERMINUS NODE */}
         <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
            <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
            <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-CAPITAL-REGISTRY • GLOBAL INVESTMENT MESH</p>

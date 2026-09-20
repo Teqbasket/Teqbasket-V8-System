@@ -71,7 +71,8 @@ import {
   Building2,
   RotateCcw,
   Paintbrush,
-  Info
+  Info,
+  Banknote
 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -171,8 +172,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Tech Stack', href: '/dashboard/cms/tech-stack', icon: Binary },
             { label: 'Services Page', href: '/dashboard/cms/services', icon: Zap },
             { label: 'Industries Page', href: '/dashboard/cms/industries', icon: Briefcase },
+            { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
             { label: 'Solutions', href: '/dashboard/cms/solutions', icon: Lightbulb },
-            { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
             { label: 'Course Category', href: '/dashboard/cms/course-category', icon: GraduationCap },
             { label: 'Blocks', href: '/dashboard/cms/blocks', icon: Layers },
             { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },

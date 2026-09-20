@@ -66,7 +66,10 @@ import {
   Scale,
   TrendingUp,
   Headset,
-  Megaphone
+  Megaphone,
+  Palette,
+  History,
+  Phone
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -231,6 +234,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         { label: 'Tailored Solutions', icon: 'Zap' },
         { label: 'Industry Expertise', icon: 'Target' },
         { label: 'Real Business Impact', icon: 'ShieldCheck' }
+      ],
+      pricingHero: { badge: 'PRICING PLANS', title: 'Flexible Plans for \nEvery Business', subtitle: 'Professional digital solutions tailored to your goals, industry and budget.', handwritten: 'Ideas Solutions Growth', bgImage: '' },
+      pricingAssurance: [
+        { label: 'Transparent Pricing', icon: 'ShieldCheck' },
+        { label: 'Customizable Solutions', icon: 'Settings' },
+        { label: 'Dedicated Support', icon: 'Headset' }
+      ],
+      pricingAddOns: [
+        { label: 'Extra Pages', price: '$20 /page', icon: 'FileText' },
+        { label: 'Content Writing', price: '$50 /page', icon: 'Edit3' },
+        { label: 'SEO Optimization', price: '$199 /project', icon: 'Target' },
+        { label: 'Logo Design', price: '$299', icon: 'Palette' },
+        { label: 'Maintenance Plan', price: '$49 /month', icon: 'History' },
+        { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
       ]
     } as any
   });
@@ -249,6 +266,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: servicesConfig } = useDocMesh<any>('managed_content', 'services-configuration');
   const { data: industriesConfig } = useDocMesh<any>('managed_content', 'industries-configuration');
+  const { data: pricingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
   const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded);
   const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
@@ -285,7 +303,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
-  // Initializing industries page form
+  // Initializing page forms
   useEffect(() => {
     if (activeTab === 'INDUSTRIES_PAGE' && industriesConfig) {
       setForm(prev => ({
@@ -296,8 +314,18 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           industriesSubBar: industriesConfig.industriesSubBar || prev.metadata.industriesSubBar
         }
       }));
+    } else if (activeTab === 'PRICING_PAGE' && pricingConfig) {
+      setForm(prev => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          pricingHero: pricingConfig.pricingHero || prev.metadata.pricingHero,
+          pricingAssurance: pricingConfig.pricingAssurance || prev.metadata.pricingAssurance,
+          pricingAddOns: pricingConfig.pricingAddOns || prev.metadata.pricingAddOns
+        }
+      }));
     }
-  }, [activeTab, industriesConfig]);
+  }, [activeTab, industriesConfig, pricingConfig]);
 
   useEffect(() => {
     if (!selectedNode && form.title && !form.slug) {
@@ -421,11 +449,25 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             { label: 'Happy Clients', value: '500+', icon: 'Users' },
             { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
           ],
-          industriesHero: { badge: 'INDUSTRIES', title: 'Industry-Focused \nDigital Solutions', subtitle: '', handwritten: 'Different Industries Stronger Together', bgImage: '' },
+          industriesHero: { badge: 'INDUSTRIES', title: 'Industry-Focused \nDigital Solutions', subtitle: 'Every industry has unique challenges. We deliver tailored web, app and ERP solutions.', handwritten: 'Different Industries Stronger Together', bgImage: '' },
           industriesSubBar: [
             { label: 'Tailored Solutions', icon: 'Zap' },
             { label: 'Industry Expertise', icon: 'Target' },
             { label: 'Real Business Impact', icon: 'ShieldCheck' }
+          ],
+          pricingHero: { badge: 'PRICING PLANS', title: 'Flexible Plans for \nEvery Business', subtitle: 'Professional digital solutions tailored to your goals, industry and budget.', handwritten: 'Ideas Solutions Growth', bgImage: '' },
+          pricingAssurance: [
+            { label: 'Transparent Pricing', icon: 'ShieldCheck' },
+            { label: 'Customizable Solutions', icon: 'Settings' },
+            { label: 'Dedicated Support', icon: 'Headset' }
+          ],
+          pricingAddOns: [
+            { label: 'Extra Pages', price: '$20 /page', icon: 'FileText' },
+            { label: 'Content Writing', price: '$50 /page', icon: 'Edit3' },
+            { label: 'SEO Optimization', price: '$199 /project', icon: 'Target' },
+            { label: 'Logo Design', price: '$299', icon: 'Palette' },
+            { label: 'Maintenance Plan', price: '$49 /month', icon: 'History' },
+            { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
           ]
         } as any
       });
@@ -588,6 +630,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         updatedAt: serverTimestamp()
       }, { merge: true });
       toast({ title: "Industries Registry Updated" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleSavePricingMeta = async () => {
+    if (!user) return;
+    setIsProcessing('pricing_meta');
+    try {
+      await setDoc(doc(db, 'managed_content', 'pricing-configuration'), {
+        ...form.metadata,
+        id: 'pricing-configuration',
+        category: 'PRICING_PAGE',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      toast({ title: "Pricing Registry Updated" });
     } finally {
       setIsProcessing(null);
     }
@@ -881,7 +939,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                  <div className="pt-8 border-t border-border/20 flex justify-end">
                     <Button onClick={handleSaveIndustriesMeta} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                       {isProcessing === 'industries_meta' ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
+                       {isProcessing === 'industries_meta' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                        Save Industries Meta
                     </Button>
                  </div>
@@ -904,6 +962,147 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                   return <Icon className="w-5 h-5 text-primary" />;
                                })()}
                             </div>
+                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
+                         </div>
+                       ))}
+                    </div>
+                 </div>
+              </div>
+           </div>
+        </div>
+      ) : activeTab === 'PRICING_PAGE' ? (
+        <div className="animate-fade-in-up space-y-12">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <div className="space-y-2">
+                    <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 uppercase font-headline">
+                       <Banknote className="w-6 h-6 text-primary" /> Pricing Page Meta
+                    </h3>
+                    <p className="text-sm font-medium text-muted-foreground">Orchestrate the global Pricing page narratives and add-ons.</p>
+                 </div>
+                 
+                 <div className="space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+                    <div className="space-y-8">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Hero Configuration</h4>
+                       <div className="space-y-4">
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Badge</Label>
+                             <Input value={form.metadata.pricingHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, pricingHero: {...form.metadata.pricingHero, badge: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main H1 Title</Label>
+                             <Input value={form.metadata.pricingHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, pricingHero: {...form.metadata.pricingHero, title: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Supporting Copy</Label>
+                             <Textarea value={form.metadata.pricingHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, pricingHero: {...form.metadata.pricingHero, subtitle: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Handwritten Script</Label>
+                             <Input value={form.metadata.pricingHero?.handwritten} onChange={e => setForm({...form, metadata: {...form.metadata, pricingHero: {...form.metadata.pricingHero, handwritten: e.target.value}}})} />
+                          </div>
+                       </div>
+                    </div>
+
+                    <div className="space-y-8 pt-8 border-t border-border/20">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Assurance Mesh (Trust Nodes)</h4>
+                       <div className="space-y-4">
+                          {form.metadata.pricingAssurance?.map((item: any, i: number) => (
+                             <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Label</Label>
+                                   <Input value={item.label} onChange={e => {
+                                      const s = [...form.metadata.pricingAssurance];
+                                      s[i].label = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, pricingAssurance: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Icon</Label>
+                                   <Select value={item.icon} onValueChange={v => {
+                                      const s = [...form.metadata.pricingAssurance];
+                                      s[i].icon = v;
+                                      setForm({...form, metadata: {...form.metadata, pricingAssurance: s}});
+                                   }}>
+                                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                         <SelectItem value="ShieldCheck">Shield</SelectItem>
+                                         <SelectItem value="Settings">Settings</SelectItem>
+                                         <SelectItem value="Headset">Headset</SelectItem>
+                                         <SelectItem value="Clock">Clock</SelectItem>
+                                         <SelectItem value="UserCheck2">Identity</SelectItem>
+                                      </SelectContent>
+                                   </Select>
+                                </div>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+
+                    <div className="space-y-8 pt-8 border-t border-border/20">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Add-On Services Registry</h4>
+                       <div className="space-y-4">
+                          {form.metadata.pricingAddOns?.map((item: any, i: number) => (
+                             <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Service</Label>
+                                   <Input value={item.label} onChange={e => {
+                                      const s = [...form.metadata.pricingAddOns];
+                                      s[i].label = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, pricingAddOns: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Price Node</Label>
+                                   <Input value={item.price} onChange={e => {
+                                      const s = [...form.metadata.pricingAddOns];
+                                      s[i].price = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, pricingAddOns: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Icon</Label>
+                                   <Select value={item.icon} onValueChange={v => {
+                                      const s = [...form.metadata.pricingAddOns];
+                                      s[i].icon = v;
+                                      setForm({...form, metadata: {...form.metadata, pricingAddOns: s}});
+                                   }}>
+                                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                         <SelectItem value="FileText">Document</SelectItem>
+                                         <SelectItem value="Edit3">Writing</SelectItem>
+                                         <SelectItem value="Target">SEO</SelectItem>
+                                         <SelectItem value="Palette">Design</SelectItem>
+                                         <SelectItem value="History">Maintenance</SelectItem>
+                                         <SelectItem value="Zap">Speed</SelectItem>
+                                      </SelectContent>
+                                   </Select>
+                                </div>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                 </div>
+
+                 <div className="pt-8 border-t border-border/20 flex justify-end">
+                    <Button onClick={handleSavePricingMeta} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+                       {isProcessing === 'pricing_meta' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
+                       Save Pricing Meta
+                    </Button>
+                 </div>
+              </Card>
+
+              <div className="space-y-8">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4"><Eye className="w-4 h-4" /> Design Projection</h4>
+                 <div className="p-10 bg-background rounded-[3rem] border border-border/50 shadow-2xl space-y-10 flex flex-col justify-center min-h-[500px]">
+                    <div className="space-y-4 text-center">
+                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{form.metadata.pricingHero?.badge}</Badge>
+                       <h4 className="text-3xl font-black uppercase tracking-tighter leading-none whitespace-pre-wrap">{form.metadata.pricingHero?.title}</h4>
+                       <p className="text-sm text-muted-foreground font-medium max-w-sm mx-auto">{form.metadata.pricingHero?.subtitle}</p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-6">
+                       {form.metadata.pricingAssurance?.map((s: any, i: number) => (
+                         <div key={i} className="text-center p-4 bg-secondary/5 rounded-2xl border border-border/30">
                             <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
                          </div>
                        ))}
@@ -1262,14 +1461,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            <Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 rounded-xl bg-background font-black" />
                         </div>
                         <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Currency</Label>
+                           <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Currency</Label>
                            <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}>
                               <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger>
                               <SelectContent><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="CAD">CAD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem></SelectContent>
                            </Select>
                         </div>
                         <div className="flex flex-col justify-center space-y-3 pt-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Featured Package</Label>
+                           <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Featured Package</Label>
                            <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
                         </div>
                     </div>
