@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -33,10 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.3
+ * APN About Us - Dynamic Orchestration v3.5
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Recalibrated for Light Mode visibility and fixed brand-aligned hero background.
+ * Features staggered scale-in animations for the Journey mesh.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -107,6 +108,39 @@ export default function AboutPage() {
     { name: 'Docker', img: images['tech-docker'] },
   ];
 
+  // Journey Animation Variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+        delayChildren: 0.3
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { scale: 0, opacity: 0 },
+    visible: {
+      scale: 1,
+      opacity: 1,
+      transition: {
+        type: "spring",
+        stiffness: 260,
+        damping: 20
+      }
+    }
+  };
+
+  const lineVariants = {
+    hidden: { width: 0 },
+    visible: { 
+      width: "100%",
+      transition: { duration: 1.5, ease: "easeInOut" }
+    }
+  };
+
   if (loading) {
     return (
       <PublicLayoutShell>
@@ -135,7 +169,7 @@ export default function AboutPage() {
               unoptimized
             />
             {/* STRENGTHENED OVERLAY: Ensures white text visibility in Light Mode */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-background/20" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-transparent" />
             <div className="absolute inset-0 bg-black/20" />
           </div>
           
@@ -247,38 +281,55 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* PHASE 4: OUR JOURNEY (TIMELINE) - ROUNDED 4 CORNER SHAPE */}
+        {/* PHASE 4: OUR JOURNEY (TIMELINE) - ROUNDED 4 CORNER SHAPE WITH ANIMATION */}
         <section className="px-6 mb-24">
-          <div className="max-w-7xl mx-auto bg-primary text-white py-24 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative">
+          <motion.div 
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={containerVariants}
+            className="max-w-7xl mx-auto bg-[#051426] text-white py-16 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative"
+          >
              <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10">
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">OUR JOURNEY</p>
                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">
                       From Ideas to <span className="text-apn-cyan">Impact</span>
                    </h2>
-                   <p className="text-white/60 font-medium text-lg">A journey of continuous learning, innovation and growth.</p>
+                   <p className="text-white/60 font-medium text-base">A journey of continuous learning, innovation and growth.</p>
                 </div>
-                <GlassButton className="bg-white/10 border-white/20 text-white rounded-full h-14 px-10 gap-4 group">
-                   Our Full Story
-                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                </GlassButton>
+                <Link href="/portfolio">
+                  <GlassButton className="bg-white/5 border-white/10 text-white rounded-full h-14 px-10 gap-4 group">
+                    Our Full Story
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                  </GlassButton>
+                </Link>
              </div>
 
-             <div className="relative pt-12">
-                <div className="absolute top-[52px] left-0 right-0 h-[2px] bg-white/10" />
+             <div className="relative pt-12 pb-4">
+                {/* Animated Timeline Line */}
+                <motion.div 
+                  variants={lineVariants}
+                  className="absolute top-[52px] left-0 h-[1px] bg-white/20 origin-left" 
+                />
+                
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-12 relative z-10">
                    {timeline.map((item: any, i: number) => (
-                     <div key={i} className="space-y-8 group">
+                     <motion.div 
+                        key={i} 
+                        variants={itemVariants}
+                        className="space-y-6 group"
+                     >
                         <div className="flex flex-col items-center md:items-start gap-4">
-                           <div className="w-6 h-6 rounded-full bg-apn-lime border-4 border-primary shadow-[0_0_20px_rgba(var(--apn-lime),0.5)] group-hover:scale-125 transition-transform" />
+                           <div className="w-4 h-4 rounded-full bg-apn-lime border-4 border-[#051426] shadow-[0_0_15px_rgba(165,190,18,0.5)] group-hover:scale-125 transition-transform" />
                            <span className="text-3xl font-black tracking-tighter">{item.year}</span>
                         </div>
-                        <p className="text-sm font-medium text-white/60 leading-relaxed pr-4">{item.title}</p>
-                     </div>
+                        <p className="text-[11px] font-medium text-white/50 leading-relaxed pr-4 line-clamp-3">{item.title}</p>
+                     </motion.div>
                    ))}
                 </div>
              </div>
-          </div>
+          </motion.div>
         </section>
 
         {/* PHASE 5: TECHNOLOGIES */}
