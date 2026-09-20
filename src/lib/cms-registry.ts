@@ -36,6 +36,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'SERVICES_PAGE', label: 'Services Page', icon: Zap, desc: 'High-fidelity Services page hero and stats orchestration.', group: 'CONTENT' },
   { id: 'INDUSTRIES_PAGE', label: 'Industries Page', icon: Briefcase, desc: 'High-fidelity Industries page hero and sub-bar orchestration.', group: 'CONTENT' },
   { id: 'PRICING_PAGE', label: 'Pricing Page', icon: Banknote, desc: 'High-fidelity Pricing page hero, trust nodes, and add-ons orchestration.', group: 'CONTENT' },
+  { id: 'PORTFOLIO_PAGE', label: 'Portfolio Page', icon: Layout, desc: 'High-fidelity Portfolio page hero, stats, and case study orchestration.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
   { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.', group: 'BUSINESS' },

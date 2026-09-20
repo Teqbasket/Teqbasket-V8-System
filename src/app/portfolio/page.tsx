@@ -36,7 +36,7 @@ import {
   Quote
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
@@ -49,103 +49,79 @@ import type { Project } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - HIGH DENSITY RECALIBRATION v13.5
+ * APN Portfolio Registry - DYNAMIC REGISTRY SYNC v14.0
  * 
  * Clinical viewport optimized for "small length" vertical footprint.
- * Tightened both project cards and featured case study modules.
+ * Synchronized with 'portfolio-configuration' and 'PUBLISHED' project nodes.
  */
 
-const STATS = [
-  { label: 'Projects Completed', value: '100+', icon: Briefcase, color: 'text-blue-600' },
-  { label: 'Happy Clients', value: '50+', icon: Users, color: 'text-primary' },
-  { label: 'Industries Served', value: '15+', icon: Star, color: 'text-green-500' },
-  { label: 'Client Satisfaction', value: '98%', icon: Globe, color: 'text-apn-cyan' },
-];
+const ICON_MAP: Record<string, any> = {
+  Briefcase, Users, Star, Globe, Zap, Target, ShieldCheck
+};
 
 const CATEGORIES = [
   'All Projects', 'Websites', 'E-Commerce', 'ERP Systems', 'CRM', 'Mobile Apps', 'AI & Automation', 'Custom Systems'
 ];
 
-const PROJECT_NODES = [
-  {
-    id: 'mg-jewels',
-    category: 'E-Commerce',
-    title: 'MG Jewels',
-    desc: 'Modern e-commerce store with secure payments and inventory management.',
-    image: images['service-ecommerce'].url,
-    tech: ['shopping-bag', 'box', 'credit-card', 'zap'],
-    isLive: true
-  },
-  {
-    id: 'veltax',
-    category: 'Business Website',
-    title: 'Veltax Tax Services',
-    desc: 'Professional website with lead generation and appointment booking.',
-    image: images['service-web-dev'].url,
-    tech: ['globe', 'calendar', 'mail', 'shield'],
-    isLive: true
-  },
-  {
-    id: 'apn-os',
-    category: 'ERP System',
-    title: 'APN Business OS',
-    desc: 'All-in-one business management system with CRM, projects, finance, HR and more.',
-    image: images['dashboard-preview'].url,
-    tech: ['layers', 'database', 'cpu', 'lock'],
-    isLive: true
-  },
-  {
-    id: 'property-listings',
-    category: 'Real Estate',
-    title: 'Property Platform',
-    desc: 'Custom real estate portal with advanced search and agent management.',
-    image: images['service-custom'].url,
-    tech: ['home', 'search', 'map-pin', 'users'],
-    isLive: true
-  },
-  {
-    id: 'clinic-mgmt',
-    category: 'Healthcare',
-    title: 'Clinic Management',
-    desc: 'Appointment booking, patient records and payment integration.',
-    image: images['service-erp'].url,
-    tech: ['stethoscope', 'heart-pulse', 'clipboard', 'wallet'],
-    isLive: true
-  },
-  {
-    id: 'lms-platform',
-    category: 'Education',
-    title: 'SkillHub LMS',
-    desc: 'Interactive online learning platform with courses and certifications.',
-    image: images['service-ai'].url,
-    tech: ['graduation-cap', 'book-open', 'award', 'video'],
-    isLive: true
-  },
-  {
-    id: 'hotel-booking',
-    category: 'Hospitality',
-    title: 'Hotel Booking Hub',
-    desc: 'Online booking system with room management and secure payment gateway.',
-    image: images['service-mobile'].url,
-    tech: ['bed', 'utensils', 'wifi', 'credit-card'],
-    isLive: true
-  },
-  {
-    id: 'ai-chatbot',
-    category: 'AI Solution',
-    title: 'AI Bot Integration',
-    desc: 'Custom AI chatbot integrated into business websites and support systems.',
-    image: images['service-ai'].url,
-    tech: ['bot', 'message-square', 'zap', 'brain'],
-    isLive: true
-  }
-];
-
 export default function PortfolioPage() {
-  const { data: dbProjects, loading } = useQueryMesh<Project>(
+  const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
+
+  const { data: dbProjects, loading: loadingProjects } = useQueryMesh<Project>(
     'projects',
     [where('status', '==', 'PUBLISHED'), orderBy('updatedAt', 'desc')]
   );
+
+  const [searchQuery, setSearchQuery] = React.useState('');
+
+  const hero = config?.portfolioHero || {
+    badge: "OUR PORTFOLIO",
+    title: "Finished Projects.<br/><span className=\"text-apn-cyan\">Real Impact.</span>",
+    subtitle: "A gallery of successful projects and digital solutions built for our partners across various industries.",
+    handwritten: "From Concept to Reality",
+    bgImage: images['dashboard-preview'].url
+  };
+
+  const stats = config?.portfolioStats || [
+    { label: 'Projects Completed', value: '100+', icon: 'Briefcase', color: 'text-blue-600' },
+    { label: 'Happy Clients', value: '50+', icon: 'Users', color: 'text-primary' },
+    { label: 'Industries Served', value: '15+', icon: 'Star', color: 'text-green-500' },
+    { label: 'Client Satisfaction', value: '98%', icon: 'Globe', color: 'text-apn-cyan' },
+  ];
+
+  const caseStudy = config?.featuredCaseStudy || {
+    title: 'From Local Store to Global Brand',
+    subtitle: 'See how we transformed MG Jewels with a modern e-commerce platform, increasing sales and customer engagement worldwide.',
+    image: images['partner-ganesha'].url,
+    stats: [
+      { label: 'Increased Sales', value: '+280%' },
+      { label: 'More Traffic', value: '3.5x' },
+      { label: 'Retention', value: '60%' }
+    ],
+    testimonial: {
+      quote: "Professional, creative and always supportive! The technical mesh established by APN WebWorks changed our business trajectory.",
+      name: 'Neeraj G.',
+      role: 'Founder, MG Jewels',
+      photo: 'https://picsum.photos/seed/person/200/200'
+    }
+  };
+
+  const filteredProjects = useMemo(() => {
+    return dbProjects.filter(p => 
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.description.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [dbProjects, searchQuery]);
+
+  if (loadingConfig || loadingProjects) {
+    return (
+      <PublicLayoutShell>
+        <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
+           <Loader2 className="w-12 h-12 text-primary animate-spin" />
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Portfolio Mesh...</p>
+        </div>
+      </PublicLayoutShell>
+    );
+  }
 
   return (
     <PublicLayoutShell>
@@ -160,14 +136,12 @@ export default function PortfolioPage() {
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-8 animate-fade-in-up">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/5 rounded-full border border-white/10 text-[9px] font-black text-apn-lime uppercase tracking-[0.4em]">
-                 OUR PORTFOLIO
+                 {hero.badge}
               </div>
               <div className="space-y-4">
-                 <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95]">
-                   Finished Projects.<br/><span className="text-apn-cyan">Real Impact.</span>
-                 </h1>
+                 <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95]" dangerouslySetInnerHTML={{ __html: hero.title }} />
                  <p className="text-lg text-white/60 font-medium max-xl leading-relaxed">
-                   A gallery of successful projects and digital solutions built for our partners across various industries.
+                   {hero.subtitle}
                  </p>
               </div>
               <div className="flex flex-wrap gap-4">
@@ -187,19 +161,16 @@ export default function PortfolioPage() {
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-end">
                <div className="absolute -left-20 top-1/2 -translate-y-1/2 transform -rotate-12 z-20">
                   <p className="font-headline italic text-4xl text-white/30 whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
-                    From Concept to Reality
+                    {hero.handwritten}
                   </p>
                </div>
                <div className="relative w-full aspect-[4/3] bg-gray-900 rounded-[2rem] border-4 border-gray-800 shadow-3xl overflow-hidden group">
-                  <Image src={images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
+                  <Image src={hero.bgImage || images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center gap-2">
                      <p className="text-xl font-headline italic text-white/90">Your Success</p>
                      <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
                   </div>
-               </div>
-               <div className="absolute -right-8 top-1/2 -translate-y-1/2 flex flex-col items-end gap-1.5 text-[8px] font-black uppercase tracking-[0.4em] text-white/10 select-none">
-                  <p>WEBSITES</p><p>APPS</p><p>ERP-SYSTEMS</p><p>CRM SOLUTIONS</p><p>AI AUTOMATION</p><p>& MORE</p>
                </div>
             </div>
           </div>
@@ -208,17 +179,20 @@ export default function PortfolioPage() {
         {/* PHASE 2: TACTICAL STATS BAR */}
         <section className="bg-background py-8 border-b border-border/40 relative z-20">
            <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
-              {STATS.map((stat, i) => (
-                <div key={i} className="flex items-center gap-4 group justify-center lg:justify-start">
-                   <div className="w-12 h-12 rounded-2xl bg-secondary/5 border border-border/50 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform">
-                      <stat.icon className={cn("w-6 h-6", stat.color)} />
-                   </div>
-                   <div className="space-y-0.5">
-                      <p className="text-2xl font-black tracking-tighter leading-none">{stat.value}</p>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">{stat.label}</p>
-                   </div>
-                </div>
-              ))}
+              {stats.map((stat: any, i: number) => {
+                const Icon = ICON_MAP[stat.icon] || Briefcase;
+                return (
+                  <div key={i} className="flex items-center gap-4 group justify-center lg:justify-start">
+                    <div className={cn("w-12 h-12 rounded-2xl bg-secondary/5 border border-border/50 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform")}>
+                        <Icon className={cn("w-6 h-6", stat.color)} />
+                    </div>
+                    <div className="space-y-0.5">
+                        <p className="text-2xl font-black tracking-tighter leading-none">{stat.value}</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">{stat.label}</p>
+                    </div>
+                  </div>
+                );
+              })}
            </div>
         </section>
 
@@ -241,20 +215,21 @@ export default function PortfolioPage() {
               <div className="flex items-center gap-4 w-full lg:w-auto">
                  <div className="relative flex-1 lg:w-64">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/60" />
-                    <Input placeholder="Search projects..." className="pl-10 h-11 rounded-xl bg-background border-border/50 text-[11px] font-bold" />
-                 </div>
-                 <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
-                    <button className="p-2 rounded-lg bg-primary text-white shadow-lg"><LayoutGrid className="w-4 h-4" /></button>
-                    <button className="p-2 rounded-lg text-muted-foreground hover:bg-secondary/50"><List className="w-4 h-4" /></button>
+                    <Input placeholder="Search projects..." className="pl-10 h-11 rounded-xl bg-background border-border/50 text-[11px] font-bold" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
                  </div>
               </div>
            </div>
         </section>
 
-        {/* PHASE 4: HIGH-DENSITY COMPACT PROJECT GRID */}
+        {/* PHASE 4: DYNAMIC PROJECT GRID */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-              {PROJECT_NODES.map((node, idx) => (
+              {filteredProjects.length === 0 ? (
+                <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                   <Briefcase className="w-12 h-12 mx-auto mb-4" />
+                   <p className="text-sm font-black uppercase tracking-widest">No published projects found</p>
+                </div>
+              ) : filteredProjects.map((node, idx) => (
                 <motion.div
                   key={node.id}
                   initial={{ opacity: 0, y: 15 }}
@@ -263,43 +238,43 @@ export default function PortfolioPage() {
                   transition={{ delay: idx * 0.05, duration: 0.6 }}
                 >
                   <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[170px]">
-                     {/* 🖼️ Visual Mesh (Compact 35% Width) */}
                      <div className="relative w-full sm:w-[35%] h-36 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
-                        <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
+                        {node.image ? <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12" /></div>}
                         <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
                      </div>
 
-                     {/* 📝 Content Mesh - High Density Spacing */}
                      <div className="p-5 flex-1 flex flex-col justify-between">
                         <div className="space-y-1.5">
                            <div className="flex justify-between items-start">
-                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.category}</Badge>
-                              {node.isLive && (
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
-                                   <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                                   <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
-                                </div>
-                              )}
+                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.showcaseMetadata?.tagline || 'Technical Protocol'}</Badge>
+                              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
+                                 <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                                 <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
+                              </div>
                            </div>
-                           <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight">{node.title}</h3>
-                           <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{node.desc}</p>
+                           <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{node.title}</h3>
+                           <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{node.description}</p>
                         </div>
 
                         <div className="pt-3 mt-3 border-t border-border/10 flex items-center justify-between">
                            <div className="flex items-center gap-1.5">
-                              {node.tech.slice(0, 4).map((icon, i) => (
-                                <div key={i} className="w-6 h-6 rounded-lg bg-secondary/30 flex items-center justify-center border border-border/50 group-hover:border-primary/20 transition-all">
-                                   <Zap className="w-3 h-3 text-primary opacity-60" />
-                                </div>
+                              {(node.showcaseMetadata?.technologies || []).slice(0, 4).map((tech, i) => (
+                                <Badge key={i} variant="outline" className="text-[6px] font-bold h-4 px-1.5 uppercase opacity-60">{tech}</Badge>
                               ))}
                            </div>
                            <div className="flex gap-1.5">
-                              <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                                 Live <ArrowUpRight className="w-3 h-3" />
-                              </Button>
-                              <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
-                                 Details <ChevronRight className="w-3 h-3" />
-                              </Button>
+                              {node.productionUrl && (
+                                <a href={node.productionUrl} target="_blank" rel="noopener noreferrer">
+                                  <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
+                                     Live <ArrowUpRight className="w-3 h-3" />
+                                  </Button>
+                                </a>
+                              )}
+                              <Link href={`/dashboard/projects/${node.id}`}>
+                                <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
+                                   Details <ChevronRight className="w-3 h-3" />
+                                </Button>
+                              </Link>
                            </div>
                         </div>
                      </div>
@@ -309,7 +284,7 @@ export default function PortfolioPage() {
            </div>
         </section>
 
-        {/* PHASE 5: STRATEGIC CASE STUDY - HIGH DENSITY OPTIMIZED */}
+        {/* PHASE 5: DYNAMIC CASE STUDY */}
         <section className="py-8 px-6">
            <div className="max-w-7xl mx-auto">
               <Card className="bg-[#051426] border-none rounded-[2.5rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(0,0,0,0.4)] relative">
@@ -320,85 +295,55 @@ export default function PortfolioPage() {
                        <div className="space-y-3">
                           <p className="text-[9px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
                           <h2 className="text-3xl md:text-4xl font-black text-white tracking-tighter uppercase leading-none">
-                            From Local Store to <br/><span className="text-gradient">Global Brand</span>
+                            {caseStudy.title}
                           </h2>
                           <p className="text-white/60 font-medium text-base leading-relaxed max-w-lg">
-                            See how we transformed MG Jewels with a modern e-commerce platform, increasing sales and customer engagement worldwide.
+                            {caseStudy.subtitle}
                           </p>
                        </div>
 
                        <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
-                          <div>
-                             <p className="text-2xl font-black text-apn-lime tracking-tighter">+280%</p>
-                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">Increased Sales</p>
-                          </div>
-                          <div>
-                             <p className="text-2xl font-black text-apn-cyan tracking-tighter">3.5x</p>
-                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">More Traffic</p>
-                          </div>
-                          <div>
-                             <p className="text-2xl font-black text-white tracking-tighter">60%</p>
-                             <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">Retention</p>
-                          </div>
+                          {caseStudy.stats.map((s: any, i: number) => (
+                            <div key={i}>
+                               <p className="text-2xl font-black text-apn-lime tracking-tighter">{s.value}</p>
+                               <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">{s.label}</p>
+                            </div>
+                          ))}
                        </div>
 
                        <div className="flex flex-col sm:flex-row items-center gap-4">
-                          <button className="w-full sm:w-auto px-8 h-12 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-3 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
-                             View Case Study <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
+                          <Link href="/bookings/new">
+                             <button className="w-full sm:w-auto px-8 h-12 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-3 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
+                                View Full Narrative <ArrowRight className="w-3.5 h-3.5" />
+                             </button>
+                          </Link>
                           
-                          <div className="flex items-center gap-3 group cursor-pointer">
+                          <div className="flex items-center gap-3 group">
                              <Avatar className="h-10 w-10 border-2 border-white/20">
-                                <AvatarImage src="https://picsum.photos/seed/person/200/200" className="object-cover" />
-                                <AvatarFallback className="bg-white/10 text-white font-black text-xs">N</AvatarFallback>
+                                <AvatarImage src={caseStudy.testimonial.photo} className="object-cover" />
+                                <AvatarFallback className="bg-white/10 text-white font-black text-xs">CS</AvatarFallback>
                              </Avatar>
                              <div className="text-left">
-                                <p className="text-[9px] font-black text-white uppercase tracking-widest">Neeraj G.</p>
-                                <p className="text-[7px] font-bold text-white/40 uppercase">Founder, MG Jewels</p>
+                                <p className="text-[9px] font-black text-white uppercase tracking-widest">{caseStudy.testimonial.name}</p>
+                                <p className="text-[7px] font-bold text-white/40 uppercase">{caseStudy.testimonial.role}</p>
                              </div>
                           </div>
                        </div>
                     </div>
 
                     <div className="relative h-full min-h-[320px] overflow-hidden hidden lg:block">
-                       <Image src={images['partner-ganesha'].url} alt="" fill className="object-cover opacity-80" unoptimized />
+                       {caseStudy.image && <Image src={caseStudy.image} alt="" fill className="object-cover opacity-80" unoptimized />}
                        <div className="absolute inset-0 bg-gradient-to-r from-[#051426] via-transparent to-transparent" />
                        
                        <div className="absolute bottom-8 right-8 p-6 glass-card border-white/20 rounded-[2rem] max-w-xs backdrop-blur-3xl">
                           <Quote className="w-8 h-8 text-apn-lime mb-3 opacity-50" />
                           <p className="text-white font-bold italic leading-relaxed text-xs">
-                            "Professional, creative and always supportive! The technical mesh established by APN WebWorks changed our business trajectory."
+                            "{caseStudy.testimonial.quote}"
                           </p>
-                          <div className="flex gap-0.5 mt-4">
-                             {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-2.5 h-2.5 text-yellow-400 fill-yellow-400" />)}
-                          </div>
                        </div>
                     </div>
                  </div>
               </Card>
-           </div>
-        </section>
-
-        {/* PHASE 6: PARTNER REPUTATION MESH */}
-        <section className="py-16 bg-background">
-           <div className="max-w-7xl mx-auto px-6 space-y-12">
-              <div className="text-center space-y-2">
-                 <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground opacity-60">Trusted by Innovative Businesses</p>
-                 <div className="h-[1px] w-24 bg-primary/20 mx-auto mt-4" />
-              </div>
-
-              <div className="flex flex-wrap justify-center items-center gap-12 md:gap-24 opacity-40 grayscale group hover:grayscale-0 hover:opacity-100 transition-all duration-1000">
-                 {['mg-jewels', 'veltax', 'dear-revel', 'prb', 'kiro', 'nutri-trade'].map(p => (
-                   <div key={p} className="relative w-32 h-12">
-                      <Image src={images['partner-maddela'].url} alt="" fill className="object-contain" unoptimized />
-                   </div>
-                 ))}
-              </div>
-
-              <div className="flex justify-center gap-2 pt-10">
-                 <button className="w-8 h-8 rounded-full border border-border/50 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><ChevronLeft className="w-4 h-4" /></button>
-                 <button className="w-8 h-8 rounded-full border border-border/50 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><ChevronRight className="w-4 h-4" /></button>
-              </div>
            </div>
         </section>
 
