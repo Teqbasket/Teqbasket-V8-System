@@ -51,7 +51,8 @@ import {
   Edit3,
   Palette,
   History,
-  FileText
+  FileText,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -71,10 +72,11 @@ import { useCurrency } from '@/components/currency-context';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.1
+ * APN Pricing Node - HIGH FIDELITY RECONSTRUCTION v15.2
  * 
  * Clinical viewport for strategic investment nodes.
  * Matches user reference image with high-density "small length" layout.
+ * STABILIZED: Fixed missing icon imports.
  */
 
 const CATEGORIES = [
