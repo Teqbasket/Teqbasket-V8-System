@@ -24,7 +24,8 @@ import {
   TrendingUp,
   Scale,
   Loader2,
-  Briefcase
+  Briefcase,
+  SendHorizontal
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
@@ -36,9 +37,10 @@ import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Team Registry - DYNAMIC v10.0
+ * APN Team Registry - DYNAMIC v10.5
  * 
- * Clinical reconstruction synchronized with the TEAM CMS registry and staff_members collection.
+ * Clinical reconstruction synchronized with the TEAM CMS registry.
+ * Recalibrated for Light Mode visibility and official Brand Mix Color propagation.
  */
 export default function TeamPage() {
   // --- REGISTRY SYNC MESH ---
@@ -111,44 +113,57 @@ export default function TeamPage() {
               src={hero.bgImage || images['team-hero'].url} 
               alt="" 
               fill 
-              className="object-cover brightness-[0.25]"
+              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
               priority
               unoptimized
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent" />
+            {/* V8 OVERLAY: Optimized for Light/Dark mode contrast */}
+            <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/60 to-transparent" />
           </div>
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
-            <div className="lg:col-span-7 space-y-6 animate-fade-in-up">
+            <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.9] whitespace-pre-wrap">
-                {hero.title}
+              <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
+                 {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
+                   <React.Fragment key={i}>
+                     <span className={cn(
+                       i === arr.length - 1 ? "text-gradient drop-shadow-[0_0_20px_rgba(var(--apn-cyan),0.2)]" : "text-foreground"
+                     )}>
+                       {line}
+                     </span>
+                     {i < arr.length - 1 && <br className="hidden md:block" />}
+                   </React.Fragment>
+                 ))}
               </h1>
-              <p className="text-xs md:text-sm text-white/60 font-medium max-w-lg leading-relaxed">
+              
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
-              <div className="flex flex-wrap gap-4 pt-2">
-                <Link href="/bookings/new">
-                   <button className="px-10 h-11 bg-gradient-to-r from-blue-600 to-green-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-3 shadow-2xl hover:scale-105 transition-all">
-                      Join Our Team <ArrowRight className="w-4 h-4" />
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4">
+                <Link href="/bookings/new" className="w-full sm:w-auto">
+                   <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden">
+                      <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
+                      <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" />
+                      <span className="relative z-10">Join Our Team</span>
                    </button>
                 </Link>
-                <button className="flex items-center gap-3 px-6 h-11 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all">
-                   <div className="w-8 h-8 rounded-full border border-white/40 flex items-center justify-center">
+                <button className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest">
+                   <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center">
                       <Play className="w-3 h-3 fill-current ml-0.5" />
                    </div>
-                   <span className="text-[10px] font-black uppercase tracking-widest">Our Team Story</span>
+                   <span>Our Team Story</span>
                 </button>
               </div>
             </div>
 
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
                <div className="relative transform rotate-[-12deg] mb-12">
-                  <p className="font-headline italic text-4xl text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+                  <p className="font-headline italic text-4xl text-foreground/80 dark:text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                     {hero.handwritten}
                   </p>
                </div>
-               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-white/20 select-none">
+               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
                   <p>IDEAS</p><p>PEOPLE</p><p>TECHNOLOGY</p><p>GROWTH</p>
                </div>
             </div>
