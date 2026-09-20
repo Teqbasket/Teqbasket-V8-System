@@ -95,7 +95,6 @@ export function useQueryMesh<T>(
       (snapshot) => {
         if (!isMounted || !snapshot) return;
         try {
-          // CLINICAL GUARD: Ensure snapshot.docs exists before mapping to prevent Array.forEach trace
           const docs = snapshot.docs || [];
           const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
           setData(items);
@@ -118,7 +117,9 @@ export function useQueryMesh<T>(
             operation: 'list',
           }));
         } else {
-          console.error(`[REGISTRY SYNC] Listener Error (${collectionName}):`, err.message);
+          // If the error indicates a missing index, we log it for developer visibility.
+          // Note: In production, these should already be stabilized in firestore.indexes.json
+          console.warn(`[REGISTRY SYNC] Query Mesh Performance Warning (${collectionName}):`, err.message);
         }
       }
     );
@@ -173,6 +174,9 @@ export function useFetchMesh<T>(
         if (!hasIsDeleted) queryConstraints.unshift(where('isDeleted', '==', false));
         const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
         if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
+        
+        // Ensure index alignment
+        queryConstraints.push(orderBy('__name__', 'desc'));
         queryConstraints.push(firestoreLimit(dataLimit));
 
         const q = query(collection(db, collectionName), ...queryConstraints);
@@ -283,6 +287,7 @@ export function usePaginatedFetchMesh<T>(
         where('isDeleted', '==', false),
         ...constraints,
         orderBy('createdAt', 'desc'),
+        orderBy('__name__', 'desc'),
         firestoreLimit(pageSize)
       );
 

@@ -12,49 +12,50 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getUserData() {
-      // Robust resolution: Fail safe if the user document is not yet stabilized.
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
-        : { "roles": ["EMPLOYEE"] };
-    }
-
     function isStaff() {
       // MASTER ADMIN OVERRIDE: Immediate recognition for the root identity node
       if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
         return true;
       }
-      // CEL checks are case-sensitive. We include both common casings to ensure mesh stability.
-      return isSignedIn() && getUserData().roles.hasAny([
-        'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
-        'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE',
-        'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo',
-        'core_team', 'finance', 'marketing', 'support', 'employee'
-      ]);
+      // Check Custom Claims (High performance)
+      if (isSignedIn() && request.auth.token.role != null && request.auth.token.role != 'CLIENT') {
+        return true;
+      }
+      // Fallback for sessions where claims aren't yet propagated
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
+               'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
+               'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
+             ]);
     }
 
     function isAdmin() {
-      // MASTER ADMIN OVERRIDE: Immediate recognition for the root identity node
+      // MASTER ADMIN OVERRIDE
       if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
         return true;
       }
-      return isSignedIn() && getUserData().roles.hasAny([
-        'OWNER', 'SUPER_ADMIN', 'ADMIN',
-        'owner', 'super_admin', 'admin'
-      ]);
+      if (isSignedIn() && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) {
+        return true;
+      }
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
+               'OWNER', 'SUPER_ADMIN', 'ADMIN'
+             ]);
     }
 
     function isExecutive() {
       return isStaff() && (
         isAdmin() || 
-        getUserData().roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo'])
+        (request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO'])
       );
     }
 
     function canManageCMS() {
       return isStaff() && (
         isAdmin() ||
-        getUserData().roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING', 'ceo', 'cto', 'coo', 'cfo', 'marketing'])
+        (request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
       );
     }
 
@@ -63,7 +64,7 @@ service cloud.firestore {
       return isExecutive() || 
              resourceData.ownerId == request.auth.uid || 
              request.auth.uid in resourceData.sharedWithUids ||
-             (isStaff() && getUserData().roles.hasAny(resourceData.sharedWithRoles));
+             (isStaff() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(resourceData.sharedWithRoles));
     }
 
     // --- GLOBAL DENY BY DEFAULT ---
@@ -74,6 +75,7 @@ service cloud.firestore {
     // --- IDENTITY MESH ---
 
     match /users/{userId} {
+      // isOwner(userId) provides the base read path for permissions
       allow read: if isOwner(userId) || isStaff();
       allow write: if isAdmin() || isOwner(userId);
     }
@@ -233,7 +235,7 @@ service cloud.firestore {
     }
 
     match /purchase_entitlements/{id} {
-      allow read: if isStaff() || isOwner(resource.data.customerId);
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow write: if isStaff();
     }
     

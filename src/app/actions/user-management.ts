@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -66,6 +65,7 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       uid = authUser.uid;
     }
 
+    // Set Custom Claims for high-performance rules resolution
     await adminAuth.setCustomUserClaims(uid, { admin: true, superadmin: true, role: 'SUPER_ADMIN' });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -192,6 +192,11 @@ export async function finalizeOnboarding(token: string, password: string) {
     });
     
     const uid = authUser.uid;
+
+    // Set Custom Claims
+    const primaryRole = inviteData.roles?.[0] || 'EMPLOYEE';
+    await adminAuth.setCustomUserClaims(uid, { role: primaryRole });
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
@@ -256,11 +261,17 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
 
 export async function updateUserRoles(adminUid: string, targetUid: string, roles: string[]) {
   try {
-    if (!adminDb) throw new Error('Database offline.');
+    if (!adminDb || !adminAuth) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized access attempt: Role modification refused.');
+    
     await adminDb.collection('users').doc(targetUid).update({ roles });
     await adminDb.collection('staff_members').doc(targetUid).update({ roles });
+    
+    // Synchronize Custom Claims
+    const primaryRole = roles?.[0] || 'EMPLOYEE';
+    await adminAuth.setCustomUserClaims(targetUid, { role: primaryRole });
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
