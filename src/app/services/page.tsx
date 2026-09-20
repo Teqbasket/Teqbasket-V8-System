@@ -44,11 +44,10 @@ import { cn } from '@/lib/utils';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Services Hub - REGISTRY SYNCHRONIZED v2.6
+ * APN Services Hub - COMPACT RECALIBRATION v2.7
  * 
  * High-fidelity clinical viewport synchronized with the CMS services-configuration.
- * Recalibrated for absolute real-time orchestration.
- * FIX: Increased hero height to prevent stats clipping.
+ * Recalibrated for "small length" hero content to optimize vertical density.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -100,8 +99,8 @@ export default function ServicesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HIGH-FIDELITY HERO - RECALIBRATED HEIGHT */}
-        <section className="relative min-h-[600px] lg:h-[750px] flex items-center overflow-hidden">
+        {/* PHASE 1: COMPACT HIGH-FIDELITY HERO */}
+        <section className="relative min-h-[450px] lg:h-[620px] flex items-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
               src={hero.bgImage || images['services-hero'].url} 
@@ -114,10 +113,10 @@ export default function ServicesPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
           </div>
           
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-32 pb-20">
-            <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
+            <div className="lg:col-span-7 space-y-5 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
-              <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground whitespace-pre-wrap">
+              <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground whitespace-pre-wrap">
                 {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                   <React.Fragment key={i}>
                     <span className={cn(i === arr.length - 1 ? "text-gradient" : "")}>{line}</span>
@@ -125,21 +124,21 @@ export default function ServicesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-xl leading-relaxed tracking-tight opacity-90">
+              <p className="text-sm font-medium text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90">
                 {hero.subtitle}
               </p>
 
               {/* HERO STATS GRID */}
-              <div className="grid grid-cols-3 gap-8 pt-6 border-t border-border/10 max-w-2xl">
+              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-border/10 max-w-2xl">
                  {stats.map((stat: any, i: number) => {
                    const Icon = ICON_MAP[stat.icon] || Box;
                    return (
                     <div key={i} className="flex items-center gap-3 group">
-                       <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5 text-primary" />
+                       <div className="w-9 h-9 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
+                          <Icon className="w-4.5 h-4.5 text-primary" />
                        </div>
                        <div>
-                          <p className="text-lg font-black leading-none">{stat.value}</p>
+                          <p className="text-base font-black leading-none">{stat.value}</p>
                           <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mt-1">{stat.label}</p>
                        </div>
                     </div>
@@ -149,12 +148,12 @@ export default function ServicesPage() {
             </div>
 
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
-               <div className="relative transform rotate-[-12deg] mb-20 ml-20">
-                  <p className="font-headline italic text-4xl text-white/40 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+               <div className="relative transform rotate-[-12deg] mb-12 ml-20">
+                  <p className="font-headline italic text-3xl text-white/40 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                     {hero.handwritten}
                   </p>
                </div>
-               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-foreground/20 select-none">
+               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-foreground/20 select-none">
                   <p>IDEAS</p><p>TECHNOLOGY</p><p>PEOPLE</p><p>IMPACT</p>
                </div>
             </div>
