@@ -93,9 +93,11 @@ export function useQueryMesh<T>(
 
     const unsubscribe = onSnapshot(q, 
       (snapshot) => {
-        if (!isMounted) return;
+        if (!isMounted || !snapshot) return;
         try {
-          const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+          // CLINICAL GUARD: Ensure snapshot.docs exists before mapping
+          const docs = snapshot.docs || [];
+          const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
           setData(items);
           setLoading(false);
           setError(null);
@@ -175,8 +177,9 @@ export function useFetchMesh<T>(
 
         const q = query(collection(db, collectionName), ...queryConstraints);
         const snapshot = await getDocs(q);
-        if (!isMounted) return;
-        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+        if (!isMounted || !snapshot) return;
+        const docs = snapshot.docs || [];
+        const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
         if (items) setData(items);
         setError(null);
       } catch (err: any) {
@@ -214,7 +217,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     const unsubscribe = onSnapshot(
       doc(db, collectionName, docId),
       (snapshot) => {
-        if (!isMounted) return;
+        if (!isMounted || !snapshot) return;
         if (snapshot.exists()) {
           setData({ id: snapshot.id, ...snapshot.data() } as T);
         } else {
@@ -286,11 +289,12 @@ export function usePaginatedFetchMesh<T>(
       if (!isInitial && lastDoc) q = query(q, startAfter(lastDoc));
 
       const snapshot = await getDocs(q);
-      const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+      const docs = snapshot.docs || [];
+      const newItems = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
       
       setData(prev => isInitial ? newItems : [...prev, ...newItems]);
-      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
-      setHasMore(snapshot.docs.length === pageSize);
+      setLastDoc(docs[docs.length - 1] || null);
+      setHasMore(docs.length === pageSize);
       setError(null);
     } catch (err: any) {
       if (err.code === 'permission-denied') {
