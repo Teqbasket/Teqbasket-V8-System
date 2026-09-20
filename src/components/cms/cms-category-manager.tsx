@@ -1,7 +1,6 @@
-/* ... previous imports OMITTED for brevity but fully included in actual code ... */
 'use client';
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { 
@@ -73,9 +72,10 @@ import {
   Phone,
   Quote
 } from 'lucide-react';
-/* ... remaining imports OMITTED ... */
 import Editor from 'react-simple-code-editor';
-import Prism from 'prismjs';
+import { highlight, languages } from 'prismjs';
+import 'prismjs/components/prism-markup';
+import 'prismjs/components/prism-css';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -92,7 +92,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectGroup } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -287,7 +287,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: portfolioConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
-  /* ... config loading logic ... */
+  const { data: aboutConfig } = useDocMesh<any>('managed_content', 'about-configuration');
+  const { data: teamConfig } = useDocMesh<any>('managed_content', 'team-configuration');
+  const { data: pricingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
 
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -321,205 +323,326 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
-  // Initializing page forms
   useEffect(() => {
-    if (activeTab === 'PORTFOLIO_PAGE' && portfolioConfig) {
+    const activeConfig = activeTab === 'PORTFOLIO_PAGE' ? portfolioConfig : 
+                        activeTab === 'ABOUT' ? aboutConfig : 
+                        activeTab === 'TEAM' ? teamConfig : 
+                        activeTab === 'PRICING_PAGE' ? pricingConfig : null;
+    
+    if (activeConfig) {
       setForm(prev => ({
         ...prev,
         metadata: {
           ...prev.metadata,
-          portfolioHero: portfolioConfig.portfolioHero || prev.metadata.portfolioHero,
-          portfolioStats: portfolioConfig.portfolioStats || prev.metadata.portfolioStats,
-          featuredCaseStudy: portfolioConfig.featuredCaseStudy || prev.metadata.featuredCaseStudy
+          ...activeConfig
         }
       }));
     }
-  }, [activeTab, portfolioConfig]);
+  }, [activeTab, portfolioConfig, aboutConfig, teamConfig, pricingConfig]);
 
-  /* ... handlers OMITTED but fully preserved ... */
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, path: string) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
 
-  const handleSavePortfolioMeta = async () => {
-    if (!user) return;
-    setIsProcessing('portfolio_meta');
+    setUploadProgress(1);
     try {
-      await setDoc(doc(db, 'managed_content', 'portfolio-configuration'), {
-        ...form.metadata,
-        id: 'portfolio-configuration',
-        category: 'PORTFOLIO_PAGE',
+      const optimizedBlob = await optimizeImageToWebP(file);
+      const storagePath = `cms/${activeTab}/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}.webp`;
+      const storageRef = ref(storage, storagePath);
+      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+
+      uploadTask.on('state_changed', 
+        (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+        (err) => { toast({ variant: 'destructive', title: 'Upload Failed' }); setUploadProgress(0); },
+        async () => {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setUploadProgress(0);
+          
+          // Deep path update logic
+          const pathParts = path.split('.');
+          if (pathParts[0] === 'meta') {
+             const updatedMeta = { ...form.metadata };
+             let current: any = updatedMeta;
+             for (let i = 1; i < pathParts.length - 1; i++) current = current[pathParts[i]];
+             current[pathParts[pathParts.length - 1]] = url;
+             setForm(prev => ({ ...prev, metadata: updatedMeta }));
+          } else {
+             setForm(prev => ({ ...prev, [path]: url }));
+          }
+          toast({ title: 'Asset Stabilized' });
+        }
+      );
+    } catch (e) { setUploadProgress(0); }
+  };
+
+  const handleSaveConfig = async (docId: string, payload: any) => {
+    if (!user) return;
+    setIsProcessing(docId);
+    try {
+      await setDoc(doc(db, 'managed_content', docId), {
+        ...payload,
+        id: docId,
+        category: activeTab,
         updatedAt: serverTimestamp()
       }, { merge: true });
-      toast({ title: "Portfolio Registry Updated" });
+      toast({ title: "Registry Updated" });
     } finally {
       setIsProcessing(null);
     }
   };
 
-  /* ... remaining handlers ... */
+  const handleSaveNode = async () => {
+    if (!user) return;
+    setIsProcessing('save_node');
+    try {
+      const res = await stabilizeManagedNode({ ...form, id: selectedNode?.id });
+      if (res.success) {
+        toast({ title: "Node Synchronized" });
+        setIsDialogOpen(false);
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePurge = async (id: string) => {
+    if (!confirm('Executive purge?')) return;
+    const res = await purgeManagedNode(id);
+    if (res.success) toast({ title: "Node Purged" });
+  };
+
+  const openNodeDialog = (node: any = null) => {
+    if (node) {
+      setSelectedNode(node);
+      setForm({
+        ...form,
+        title: node.title, slug: node.slug, description: node.description,
+        status: node.status, displayOrder: node.displayOrder, icon: node.icon || 'Cpu',
+        image: node.image || '', metadata: node.metadata || {}
+      });
+    } else {
+      setSelectedNode(null);
+      setForm({ ...form, title: 'New Node', slug: 'new-node-' + Date.now(), status: 'draft', metadata: {} });
+    }
+    setIsDialogOpen(true);
+  };
+
+  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-12 pb-32">
+      {/* 1. HEADER SECTION */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+            {activeTab === 'HERO' ? 'Hero Architect' : activeTab.replace('_', ' ')}
+          </h1>
+          <p className="text-muted-foreground text-lg font-medium">Orchestrate the digital discovery mesh for {activeTab}.</p>
+        </div>
+        {activeTab !== 'HERO' && !activeTab.includes('_PAGE') && activeTab !== 'ABOUT' && activeTab !== 'TEAM' && (
+          <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl">
+            <Plus className="w-5 h-5 mr-2" /> Initialize Node
+          </Button>
+        )}
+      </div>
+
+      {/* 2. DYNAMIC CONTENT BRANCHING */}
       {activeTab === 'HERO' ? (
-        /* ... HERO UI ... */
-        null
-      ) : activeTab === 'PORTFOLIO_PAGE' ? (
-        <div className="animate-fade-in-up space-y-12">
-           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-              <Card className="border-none glass-card p-10 space-y-10">
-                 <div className="space-y-2">
-                    <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 uppercase font-headline">
-                       <Layout className="w-6 h-6 text-primary" /> Portfolio Page Meta
-                    </h3>
-                    <p className="text-sm font-medium text-muted-foreground">Orchestrate the global Portfolio page attributes.</p>
-                 </div>
-                 
-                 <div className="space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-                    <div className="space-y-8">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Hero Configuration</h4>
-                       <div className="space-y-4">
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Badge</Label>
-                             <Input value={form.metadata.portfolioHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, badge: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main H1 Title</Label>
-                             <Input value={form.metadata.portfolioHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, title: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Supporting Copy</Label>
-                             <Textarea value={form.metadata.portfolioHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, subtitle: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Handwritten Script</Label>
-                             <Input value={form.metadata.portfolioHero?.handwritten} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, handwritten: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-4">
-                              <Label className="text-[10px] font-black uppercase text-primary">Hero Background</Label>
-                              <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                                 <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center border border-border/50 overflow-hidden shadow-inner">
-                                    {form.metadata.portfolioHero?.bgImage ? <Image src={form.metadata.portfolioHero.bgImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                                 </div>
-                                 <div className="space-y-2 flex-1">
-                                    <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="w-full rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest"><Upload className="w-3.5 h-3.5" /> Upload Visual</Button>
-                                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'meta.portfolioHero.bgImage')} />
-                                 </div>
-                              </div>
-                          </div>
-                       </div>
-                    </div>
-
-                    <div className="space-y-8 pt-8 border-t border-border/20">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Tactical Stats Bar</h4>
-                       <div className="space-y-4">
-                          {form.metadata.portfolioStats?.map((stat: any, i: number) => (
-                             <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50">
-                                <Input placeholder="Label" value={stat.label} onChange={e => {
-                                   const s = [...form.metadata.portfolioStats];
-                                   s[i].label = e.target.value;
-                                   setForm({...form, metadata: {...form.metadata, portfolioStats: s}});
-                                }} />
-                                <Input placeholder="Value" value={stat.value} onChange={e => {
-                                   const s = [...form.metadata.portfolioStats];
-                                   s[i].value = e.target.value;
-                                   setForm({...form, metadata: {...form.metadata, portfolioStats: s}});
-                                }} />
-                             </div>
-                          ))}
-                       </div>
-                    </div>
-
-                    <div className="space-y-8 pt-8 border-t border-border/20">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Featured Case Study</h4>
-                       <div className="space-y-6">
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case Study Title</Label>
-                             <Input value={form.metadata.featuredCaseStudy?.title} onChange={e => setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, title: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Subtitle</Label>
-                             <Textarea value={form.metadata.featuredCaseStudy?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, subtitle: e.target.value}}})} />
-                          </div>
-                          <div className="space-y-4">
-                              <Label className="text-[10px] font-black uppercase text-primary">Featured Image</Label>
-                              <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                                 <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center border border-border/50 overflow-hidden shadow-inner">
-                                    {form.metadata.featuredCaseStudy?.image ? <Image src={form.metadata.featuredCaseStudy.image} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                                 </div>
-                                 <Button onClick={() => document.getElementById('case-study-upload')?.click()} variant="outline" size="sm" className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload</Button>
-                                 <input type="file" id="case-study-upload" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'meta.featuredCaseStudy.image')} />
-                              </div>
-                          </div>
-                          <div className="space-y-4">
-                             <Label className="text-[10px] font-black uppercase opacity-60">Success Metrics</Label>
-                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                {form.metadata.featuredCaseStudy?.stats?.map((s: any, i: number) => (
-                                   <div key={i} className="p-4 bg-background/50 rounded-xl border border-border/30">
-                                      <Input value={s.label} onChange={e => {
-                                         const stats = [...form.metadata.featuredCaseStudy.stats];
-                                         stats[i].label = e.target.value;
-                                         setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, stats}}});
-                                      }} className="h-8 text-[8px] mb-2" />
-                                      <Input value={s.value} onChange={e => {
-                                         const stats = [...form.metadata.featuredCaseStudy.stats];
-                                         stats[i].value = e.target.value;
-                                         setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, stats}}});
-                                      }} className="h-10 text-xs font-black" />
-                                   </div>
-                                ))}
-                             </div>
-                          </div>
-                          <div className="space-y-4 pt-4 border-t border-border/20">
-                             <h5 className="text-[9px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Quote className="w-3 h-3" /> Testimonial Mesh</h5>
-                             <Textarea placeholder="Client quote..." value={form.metadata.featuredCaseStudy?.testimonial?.quote} onChange={e => setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, testimonial: {...form.metadata.featuredCaseStudy.testimonial, quote: e.target.value}}}})} />
-                             <div className="grid grid-cols-2 gap-4">
-                                <Input placeholder="Name" value={form.metadata.featuredCaseStudy?.testimonial?.name} onChange={e => setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, testimonial: {...form.metadata.featuredCaseStudy.testimonial, name: e.target.value}}}})} />
-                                <Input placeholder="Role" value={form.metadata.featuredCaseStudy?.testimonial?.role} onChange={e => setForm({...form, metadata: {...form.metadata, featuredCaseStudy: {...form.metadata.featuredCaseStudy, testimonial: {...form.metadata.featuredCaseStudy.testimonial, role: e.target.value}}}})} />
-                             </div>
-                             <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
-                                <Avatar className="h-10 w-10 border border-border/30 rounded-lg">
-                                   <AvatarImage src={form.metadata.featuredCaseStudy?.testimonial?.photo} className="object-cover" />
-                                   <AvatarFallback className="text-[10px] font-black">T</AvatarFallback>
-                                </Avatar>
-                                <Button onClick={() => document.getElementById('testi-photo-upload')?.click()} variant="ghost" size="sm" className="text-[8px] font-black uppercase"><Upload className="w-3 h-3 mr-2" /> Signatory Photo</Button>
-                                <input type="file" id="testi-photo-upload" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'meta.featuredCaseStudy.testimonial.photo')} />
-                             </div>
-                          </div>
-                       </div>
-                    </div>
-                 </div>
-
-                 <div className="pt-8 border-t border-border/20 flex justify-end">
-                    <Button onClick={handleSavePortfolioMeta} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                       {isProcessing === 'portfolio_meta' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                       Save Portfolio Meta
-                    </Button>
-                 </div>
-              </Card>
-
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 animate-fade-in-up">
+           <Card className="border-none glass-card p-10 space-y-10">
               <div className="space-y-8">
-                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4"><Eye className="w-4 h-4" /> Live Projection</h4>
-                 <div className="p-10 bg-background rounded-[3rem] border border-border/50 shadow-2xl space-y-10 flex flex-col justify-center min-h-[500px]">
-                    <div className="space-y-4 text-center">
-                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{form.metadata.portfolioHero?.badge}</Badge>
-                       <h4 className="text-3xl font-black uppercase tracking-tighter leading-none whitespace-pre-wrap">{form.metadata.portfolioHero?.title}</h4>
-                       <p className="text-sm text-muted-foreground font-medium max-w-sm mx-auto">{form.metadata.portfolioHero?.subtitle}</p>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Hero Title</Label>
+                    <Textarea value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="text-3xl font-black min-h-[120px]" />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Subtitle narrative</Label>
+                    <Textarea value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} />
+                 </div>
+                 <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary CTA</Label>
+                       <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} />
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                       {form.metadata.portfolioStats?.map((s: any, i: number) => (
-                         <div key={i} className="text-center p-4 bg-secondary/5 rounded-2xl border border-border/30">
-                            <p className="text-xl font-black">{s.value}</p>
-                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">{s.label}</p>
-                         </div>
-                       ))}
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Secondary CTA</Label>
+                       <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} />
                     </div>
+                 </div>
+              </div>
+
+              <div className="space-y-8 pt-8 border-t border-border/20">
+                 <h4 className="text-[11px] font-black uppercase text-primary">Animation Mesh</h4>
+                 <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Visual Preset</Label>
+                       <Select value={heroForm.animationPreset} onValueChange={(v: any) => setHeroForm({...heroForm, animationPreset: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {HERO_ANIMATIONS.map(anim => <SelectItem key={anim.id} value={anim.id}>{anim.name}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Speed Multiplier</Label>
+                       <Input type="number" step="0.1" value={heroForm.animationSpeed} onChange={e => setHeroForm({...heroForm, animationSpeed: parseFloat(e.target.value) || 1.0})} />
+                    </div>
+                 </div>
+              </div>
+
+              <div className="pt-8 border-t border-border/20 flex justify-end">
+                 <Button onClick={() => handleSaveConfig('hero-configuration', heroForm)} disabled={isProcessing === 'hero-configuration'} className="h-14 px-12 rounded-[2rem] shadow-2xl">
+                    {isProcessing === 'hero-configuration' ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Hero
+                 </Button>
+              </div>
+           </Card>
+
+           <div className="space-y-8">
+              <h4 className="text-[11px] font-black uppercase text-primary ml-4">Live Projection</h4>
+              <div className="aspect-video w-full bg-slate-900 rounded-[3rem] border-4 border-gray-800 shadow-3xl overflow-hidden relative group">
+                 <HeroAnimation preset={heroForm.animationPreset} speed={heroForm.animationSpeed} intensity={heroForm.animationScale} />
+                 <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent p-12 flex flex-col justify-center">
+                    <Badge variant="outline" className="text-white border-white/20 w-fit mb-4">{heroForm.badge}</Badge>
+                    <h2 className="text-4xl font-black text-white uppercase whitespace-pre-wrap">{heroForm.title}</h2>
                  </div>
               </div>
            </div>
         </div>
+      ) : ['PORTFOLIO_PAGE', 'ABOUT', 'TEAM', 'PRICING_PAGE'].includes(activeTab) ? (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 animate-fade-in-up">
+           <Card className="border-none glass-card p-10 space-y-10">
+              <h3 className="text-2xl font-black uppercase font-headline">Page Global Meta</h3>
+              <div className="space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
+                 {/* Shared Hero Fields */}
+                 <div className="space-y-6">
+                    <Label className="text-[11px] font-black uppercase text-primary">Hero Configuration</Label>
+                    <div className="space-y-4">
+                       <Input placeholder="Badge" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.badge} onChange={e => {
+                          const meta = { ...form.metadata };
+                          const key = `${activeTab.toLowerCase()}Hero`;
+                          if (!meta[key]) meta[key] = {};
+                          meta[key].badge = e.target.value;
+                          setForm({...form, metadata: meta});
+                       }} />
+                       <Input placeholder="Main H1" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.title} onChange={e => {
+                          const meta = { ...form.metadata };
+                          const key = `${activeTab.toLowerCase()}Hero`;
+                          if (!meta[key]) meta[key] = {};
+                          meta[key].title = e.target.value;
+                          setForm({...form, metadata: meta});
+                       }} />
+                       <Textarea placeholder="Supporting Copy" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.subtitle} onChange={e => {
+                          const meta = { ...form.metadata };
+                          const key = `${activeTab.toLowerCase()}Hero`;
+                          if (!meta[key]) meta[key] = {};
+                          meta[key].subtitle = e.target.value;
+                          setForm({...form, metadata: meta});
+                       }} />
+                    </div>
+                 </div>
+              </div>
+              <div className="pt-8 border-t border-border/20 flex justify-end">
+                 <Button onClick={() => handleSaveConfig(`${activeTab.toLowerCase()}-configuration`, form.metadata)} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] shadow-2xl">
+                    <Save className="mr-2" /> Stabilize Page Meta
+                 </Button>
+              </div>
+           </Card>
+
+           <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 flex flex-col justify-center text-center space-y-6 opacity-40">
+              <Eye className="w-12 h-12 mx-auto" />
+              <p className="text-xl font-black uppercase tracking-widest">Projection Active</p>
+           </div>
+        </div>
       ) : (
-        /* ... existing CMS code for other tabs ... */
-        null
+        <Card className="border-none glass-card overflow-hidden">
+           <Table>
+              <TableHeader>
+                 <TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead>Order</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                 {loadingNodes ? (
+                   <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
+                 ) : catNodes.length === 0 ? (
+                   <TableRow><TableCell colSpan={4} className="p-24 text-center opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
+                 ) : catNodes.map((n) => (
+                   <TableRow key={n.id} className="group hover:bg-primary/[0.02]">
+                      <TableCell>
+                         <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all">
+                               <FileText className="w-5 h-5 text-primary" />
+                            </div>
+                            <div>
+                               <p className="font-bold text-sm">{n.title}</p>
+                               <p className="text-[10px] font-mono opacity-40 uppercase">{n.slug}</p>
+                            </div>
+                         </div>
+                      </TableCell>
+                      <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
+                      <TableCell><Badge variant="outline" className="font-mono">{n.displayOrder}</Badge></TableCell>
+                      <TableCell className="text-right">
+                         <div className="flex justify-end gap-2">
+                            <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="h-9 w-9 rounded-xl"><Edit3 className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="h-9 w-9 rounded-xl text-destructive"><Trash2 className="w-4 h-4" /></Button>
+                         </div>
+                      </TableCell>
+                   </TableRow>
+                 ))}
+              </TableBody>
+           </Table>
+        </Card>
       )}
-      {/* ... Dialogs ... */}
+
+      {/* 3. NODE EDITOR DIALOG */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black">Node Attributes</DialogTitle>
+             <DialogDescription>Modify parameters for the {activeTab} mesh.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2"><Label>Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} /></div>
+                <div className="space-y-2"><Label>Slug (Registry URL)</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
+             </div>
+             <div className="space-y-2"><Label>Narrative Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} /></div>
+             
+             <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <Label>Display Status</Label>
+                   <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                      <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="draft">DRAFT</SelectItem>
+                         <SelectItem value="published">PUBLISHED</SelectItem>
+                         <SelectItem value="archived">ARCHIVED</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2"><Label>Sort Priority</Label><Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
+             </div>
+
+             <div className="space-y-6 pt-6 border-t border-border/20">
+                <Label className="text-[11px] font-black uppercase text-primary">Visual Nodes</Label>
+                <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                   <div className="relative w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden">
+                      {form.image ? <Image src={form.image} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 opacity-20" />}
+                      {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="animate-spin" /></div>}
+                   </div>
+                   <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="h-10 rounded-xl uppercase font-black text-[9px]"><Upload className="w-3 h-3 mr-2" /> Select Managed Asset</Button>
+                   <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="pt-8 border-t border-border/30">
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary">
+                {isProcessing === 'save_node' ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Registry Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
