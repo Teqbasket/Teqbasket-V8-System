@@ -95,7 +95,7 @@ export function useQueryMesh<T>(
       (snapshot) => {
         if (!isMounted || !snapshot) return;
         try {
-          // CLINICAL GUARD: Ensure snapshot.docs exists before mapping
+          // CLINICAL GUARD: Ensure snapshot.docs exists before mapping to prevent Array.forEach trace
           const docs = snapshot.docs || [];
           const items = docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
           setData(items);

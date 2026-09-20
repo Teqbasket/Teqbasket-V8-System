@@ -49,7 +49,11 @@ export function usePermissions() {
 
     return () => {
       isMounted = false;
-      unsubscribe();
+      try {
+        unsubscribe();
+      } catch (e) {
+        // ignore assertion failures on cleanup
+      }
     };
   }, [user]);
 
