@@ -225,6 +225,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         { label: 'Categories', value: '10+', icon: 'Box' },
         { label: 'Happy Clients', value: '500+', icon: 'Users' },
         { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
+      ],
+      industriesHero: { badge: 'INDUSTRIES', title: 'Industry-Focused \nDigital Solutions', subtitle: 'Every industry has unique challenges. We deliver tailored web, app and ERP solutions.', handwritten: 'Different Industries Stronger Together', bgImage: '' },
+      industriesSubBar: [
+        { label: 'Tailored Solutions', icon: 'Zap' },
+        { label: 'Industry Expertise', icon: 'Target' },
+        { label: 'Real Business Impact', icon: 'ShieldCheck' }
       ]
     } as any
   });
@@ -242,6 +248,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: servicesConfig } = useDocMesh<any>('managed_content', 'services-configuration');
+  const { data: industriesConfig } = useDocMesh<any>('managed_content', 'industries-configuration');
   const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded);
   const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
@@ -277,6 +284,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       });
     }
   }, [heroDoc]);
+
+  // Initializing industries page form
+  useEffect(() => {
+    if (activeTab === 'INDUSTRIES_PAGE' && industriesConfig) {
+      setForm(prev => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          industriesHero: industriesConfig.industriesHero || prev.metadata.industriesHero,
+          industriesSubBar: industriesConfig.industriesSubBar || prev.metadata.industriesSubBar
+        }
+      }));
+    }
+  }, [activeTab, industriesConfig]);
 
   useEffect(() => {
     if (!selectedNode && form.title && !form.slug) {
@@ -399,6 +420,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             { label: 'Categories', value: '10+', icon: 'Box' },
             { label: 'Happy Clients', value: '500+', icon: 'Users' },
             { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
+          ],
+          industriesHero: { badge: 'INDUSTRIES', title: 'Industry-Focused \nDigital Solutions', subtitle: '', handwritten: 'Different Industries Stronger Together', bgImage: '' },
+          industriesSubBar: [
+            { label: 'Tailored Solutions', icon: 'Zap' },
+            { label: 'Industry Expertise', icon: 'Target' },
+            { label: 'Real Business Impact', icon: 'ShieldCheck' }
           ]
         } as any
       });
@@ -545,6 +572,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         updatedAt: serverTimestamp()
       }, { merge: true });
       toast({ title: "Hero Mesh Stabilized" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleSaveIndustriesMeta = async () => {
+    if (!user) return;
+    setIsProcessing('industries_meta');
+    try {
+      await setDoc(doc(db, 'managed_content', 'industries-configuration'), {
+        ...form.metadata,
+        id: 'industries-configuration',
+        category: 'INDUSTRIES_PAGE',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      toast({ title: "Industries Registry Updated" });
     } finally {
       setIsProcessing(null);
     }
@@ -748,6 +791,120 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          <div key={i} className="text-center p-4 bg-secondary/5 rounded-2xl border border-border/30">
                             <p className="text-xl font-black">{s.value}</p>
                             <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">{s.label}</p>
+                         </div>
+                       ))}
+                    </div>
+                 </div>
+              </div>
+           </div>
+        </div>
+      ) : activeTab === 'INDUSTRIES_PAGE' ? (
+        <div className="animate-fade-in-up space-y-12">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <div className="space-y-2">
+                    <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 uppercase font-headline">
+                       <Briefcase className="w-6 h-6 text-primary" /> Industries Page Meta
+                    </h3>
+                    <p className="text-sm font-medium text-muted-foreground">Manage the global Industries page configuration mesh.</p>
+                 </div>
+                 
+                 <div className="space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+                    <div className="space-y-8">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Hero Architecture</h4>
+                       <div className="space-y-4">
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Badge</Label>
+                             <Input value={form.metadata.industriesHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, industriesHero: {...form.metadata.industriesHero, badge: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main H1 Title</Label>
+                             <Input value={form.metadata.industriesHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, industriesHero: {...form.metadata.industriesHero, title: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Supporting Copy</Label>
+                             <Textarea value={form.metadata.industriesHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, industriesHero: {...form.metadata.industriesHero, subtitle: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Handwritten Mesh</Label>
+                             <Input value={form.metadata.industriesHero?.handwritten} onChange={e => setForm({...form, metadata: {...form.metadata, industriesHero: {...form.metadata.industriesHero, handwritten: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-4">
+                              <Label className="text-[10px] font-black uppercase text-primary">Atmospheric Background</Label>
+                              <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                                 <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center border border-border/50 overflow-hidden shadow-inner">
+                                    {form.metadata.industriesHero?.bgImage ? <Image src={form.metadata.industriesHero.bgImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                                 </div>
+                                 <div className="space-y-2 flex-1">
+                                    <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="w-full rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest"><Upload className="w-3.5 h-3.5" /> Upload Asset</Button>
+                                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'meta.industriesHero.bgImage')} />
+                                 </div>
+                              </div>
+                          </div>
+                       </div>
+                    </div>
+
+                    <div className="space-y-8 pt-8 border-t border-border/20">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Technical Sub-Bar</h4>
+                       <div className="space-y-4">
+                          {form.metadata.industriesSubBar?.map((item: any, i: number) => (
+                             <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Label</Label>
+                                   <Input value={item.label} onChange={e => {
+                                      const s = [...form.metadata.industriesSubBar];
+                                      s[i].label = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, industriesSubBar: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Icon</Label>
+                                   <Select value={item.icon} onValueChange={v => {
+                                      const s = [...form.metadata.industriesSubBar];
+                                      s[i].icon = v;
+                                      setForm({...form, metadata: {...form.metadata, industriesSubBar: s}});
+                                   }}>
+                                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                         <SelectItem value="Zap">Zap</SelectItem>
+                                         <SelectItem value="Target">Target</SelectItem>
+                                         <SelectItem value="ShieldCheck">Shield</SelectItem>
+                                         <SelectItem value="Globe">Globe</SelectItem>
+                                      </SelectContent>
+                                   </Select>
+                                </div>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                 </div>
+
+                 <div className="pt-8 border-t border-border/20 flex justify-end">
+                    <Button onClick={handleSaveIndustriesMeta} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+                       {isProcessing === 'industries_meta' ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5" />}
+                       Save Industries Meta
+                    </Button>
+                 </div>
+              </Card>
+
+              <div className="space-y-8">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4"><Eye className="w-4 h-4" /> Visual Projection</h4>
+                 <div className="p-10 bg-background rounded-[3rem] border border-border/50 shadow-2xl space-y-10 flex flex-col justify-center min-h-[500px]">
+                    <div className="space-y-4 text-center">
+                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{form.metadata.industriesHero?.badge}</Badge>
+                       <h4 className="text-3xl font-black uppercase tracking-tighter leading-none whitespace-pre-wrap">{form.metadata.industriesHero?.title}</h4>
+                       <p className="text-sm text-muted-foreground font-medium max-w-sm mx-auto">{form.metadata.industriesHero?.subtitle}</p>
+                    </div>
+                    <div className="flex justify-center gap-12">
+                       {form.metadata.industriesSubBar?.map((s: any, i: number) => (
+                         <div key={i} className="text-center space-y-2">
+                            <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center mx-auto">
+                               {(() => {
+                                  const Icon = ICON_MAP[s.icon] || Zap;
+                                  return <Icon className="w-5 h-5 text-primary" />;
+                               })()}
+                            </div>
+                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
                          </div>
                        ))}
                     </div>
