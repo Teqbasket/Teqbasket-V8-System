@@ -1,7 +1,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Play, 
@@ -34,10 +34,11 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.8
+ * APN About Us - Dynamic Orchestration v4.2
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Features recalibrated "From Ideas to Impact" with brand gradient mixing.
+ * Features recalibrated "From Ideas to Impact" with brand gradient mixing 
+ * and a looping staggered timeline animation.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -108,39 +109,6 @@ export default function AboutPage() {
     { name: 'Docker', img: images['tech-docker'] },
   ];
 
-  // Journey Animation Variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.3
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { scale: 0, opacity: 0 },
-    visible: {
-      scale: 1,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 260,
-        damping: 20
-      }
-    }
-  };
-
-  const lineVariants = {
-    hidden: { width: 0 },
-    visible: { 
-      width: "100%",
-      transition: { duration: 1.5, ease: "easeInOut" }
-    }
-  };
-
   if (loading) {
     return (
       <PublicLayoutShell>
@@ -156,7 +124,7 @@ export default function AboutPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION - FIXED BRAND BACKGROUND */}
+        {/* PHASE 1: HERO SECTION - STABILIZED LIGHT MODE CONTRAST */}
         <section className="relative h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <Image 
@@ -169,7 +137,7 @@ export default function AboutPage() {
               unoptimized
             />
             {/* STRENGTHENED OVERLAY: Ensures white text visibility in Light Mode */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-transparent" />
             <div className="absolute inset-0 bg-black/20" />
           </div>
           
@@ -198,7 +166,7 @@ export default function AboutPage() {
             </div>
 
             <div className="hidden lg:block text-right pb-10">
-               <div className="space-y-2 text-white/20 dark:text-white/10 font-black text-3xl leading-none uppercase select-none">
+               <div className="space-y-2 text-white/20 font-black text-3xl leading-none uppercase select-none">
                   <p>IDEAS</p>
                   <p>TECHNOLOGY</p>
                   <p>PEOPLE</p>
@@ -281,25 +249,19 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* PHASE 4: OUR JOURNEY (TIMELINE) - ROUNDED 4 CORNER SHAPE WITH ANIMATION */}
-        <section className="px-6 mb-24">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={containerVariants}
-            className="max-w-7xl mx-auto bg-[#051426] text-white py-16 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative"
-          >
+        {/* PHASE 4: OUR JOURNEY (TIMELINE) - COMPACT LOOPING ANIMATION */}
+        <section className="px-6 mb-16">
+          <div className="max-w-7xl mx-auto bg-[#051426] text-white py-12 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative">
              <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10">
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">OUR JOURNEY</p>
                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">
                       From Ideas to <span className="text-gradient">Impact</span>
                    </h2>
-                   <p className="text-white/60 font-medium text-base">A journey of continuous learning, innovation and growth.</p>
+                   <p className="text-white/60 font-medium text-sm">A continuous cycle of innovation and technical growth.</p>
                 </div>
                 <Link href="/portfolio">
-                  <GlassButton className="bg-white/5 border-white/10 text-white rounded-full h-14 px-10 gap-4 group">
+                  <GlassButton className="bg-white/5 border-white/10 text-white rounded-full h-12 px-8 gap-4 group">
                     Our Full Story
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                   </GlassButton>
@@ -307,21 +269,29 @@ export default function AboutPage() {
              </div>
 
              <div className="relative pt-12 pb-4">
-                {/* Animated Timeline Line */}
-                <motion.div 
-                  variants={lineVariants}
-                  className="absolute top-[52px] left-0 h-[1px] bg-white/20 origin-left" 
-                />
+                {/* Static Timeline Line Base */}
+                <div className="absolute top-[52px] left-0 h-[1px] w-full bg-white/10" />
                 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-12 relative z-10">
                    {timeline.map((item: any, i: number) => (
                      <motion.div 
                         key={i} 
-                        variants={itemVariants}
+                        initial={{ scale: 1, opacity: 0.4 }}
+                        animate={{ 
+                          scale: [1, 1.25, 1],
+                          opacity: [0.4, 1, 0.4]
+                        }}
+                        transition={{
+                          duration: 2,
+                          repeat: Infinity,
+                          delay: i * 0.4,
+                          repeatDelay: (timeline.length - 1) * 0.4,
+                          ease: "easeInOut"
+                        }}
                         className="space-y-6 group"
                      >
                         <div className="flex flex-col items-center md:items-start gap-4">
-                           <div className="w-4 h-4 rounded-full bg-apn-lime border-4 border-[#051426] shadow-[0_0_15px_rgba(165,190,18,0.5)] group-hover:scale-125 transition-transform" />
+                           <div className="w-4 h-4 rounded-full bg-apn-lime border-4 border-[#051426] shadow-[0_0_15px_rgba(165,190,18,0.5)]" />
                            <span className="text-3xl font-black tracking-tighter">{item.year}</span>
                         </div>
                         <p className="text-[11px] font-medium text-white/50 leading-relaxed pr-4 line-clamp-3">{item.title}</p>
@@ -329,7 +299,7 @@ export default function AboutPage() {
                    ))}
                 </div>
              </div>
-          </motion.div>
+          </div>
         </section>
 
         {/* PHASE 5: TECHNOLOGIES */}
