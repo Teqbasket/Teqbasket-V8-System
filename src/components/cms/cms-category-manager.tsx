@@ -55,7 +55,8 @@ import {
   RotateCcw,
   Tags,
   GraduationCap,
-  Paintbrush
+  Paintbrush,
+  ArrowLeft
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -100,6 +101,10 @@ const SERVICE_ICONS = [
   'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
   'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
   'MessageSquare', 'FileText', 'Zap', 'Target', 'Lightbulb'
+];
+
+const BLOCK_TYPES = [
+  'HERO', 'TEXT', 'CTA', 'FEATURES', 'STATS', 'FAQ', 'LOGO_STRIP', 'TESTIMONIALS', 'CUSTOM_HTML'
 ];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -224,7 +229,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         body: node.body || { html: '', css: '' }, 
         metadata: { 
           ...node.metadata,
-          internalBudgetItems: node.metadata?.internalBudgetItems || []
+          internalBudgetItems: node.metadata?.internalBudgetItems || [],
+          features: node.metadata?.features || []
         } as any
       });
     } else {
@@ -292,6 +298,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         basePrice: total.toString()
       }
     }));
+  };
+
+  const addFeatureNode = () => {
+    const current = form.metadata.features || [];
+    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  };
+
+  const removeFeatureNode = (idx: number) => {
+    const current = form.metadata.features || [];
+    setForm({ ...form, metadata: { ...form.metadata, features: current.filter((_: any, i: number) => i !== idx) } });
+  };
+
+  const updateFeatureNode = (idx: number, val: string) => {
+    const current = [...(form.metadata.features || [])];
+    current[idx] = val;
+    setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -573,8 +595,29 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                         </div>
                     </div>
 
+                    <div className="space-y-4">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Call-to-Action Narrative</Label>
+                       <Input placeholder="e.g. Initialize Discovery" value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: {...form.metadata, ctaText: e.target.value}})} className="h-11 rounded-xl" />
+                    </div>
+
                     <div className="space-y-6 pt-4 border-t border-border/10">
-                        <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
+                              <PlusCircle className="w-3.5 h-3.5" /> Technical Feature Mesh
+                           </Label>
+                           <Button variant="ghost" size="sm" onClick={addFeatureNode} className="text-[8px] font-black uppercase h-8"><Plus className="w-3 h-3 mr-1" /> Add Node</Button>
+                        </div>
+                        
+                        <div className="space-y-3">
+                           {form.metadata.features?.map((feat: string, i: number) => (
+                             <div key={i} className="flex gap-2 animate-fade-in-up">
+                               <Input value={feat} onChange={e => updateFeatureNode(i, e.target.value)} placeholder="Enter technical deliverable..." className="h-10 rounded-xl bg-background" />
+                               <Button variant="ghost" size="icon" onClick={() => removeFeatureNode(i)} className="h-10 w-10 text-destructive"><X className="w-4 h-4" /></Button>
+                             </div>
+                           ))}
+                        </div>
+
+                        <div className="space-y-2 pt-6 border-t border-border/10">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
                               <PlusCircle className="w-3.5 h-3.5" /> Estimator Mesh (Internal)
                            </Label>
@@ -606,6 +649,28 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             ))}
                           </div>
                         )}
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'BLOCK' && (
+                  <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-5 h-5" /> Block Architecture</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Block Classification</Label>
+                          <Select value={form.metadata.blockType} onValueChange={v => setForm({...form, metadata: {...form.metadata, blockType: v}})}>
+                             <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue /></SelectTrigger>
+                             <SelectContent>{BLOCK_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                          </Select>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Structural Blueprint</Label>
+                          <Select value={form.metadata.templateId} onValueChange={v => setForm({...form, metadata: {...form.metadata, templateId: v}})}>
+                             <SelectTrigger className="rounded-xl h-11 bg-background"><SelectValue placeholder="Select Layout" /></SelectTrigger>
+                             <SelectContent>{layoutBlueprints.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}</SelectContent>
+                          </Select>
+                       </div>
                     </div>
                   </div>
                 )}
@@ -670,7 +735,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+             <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>
