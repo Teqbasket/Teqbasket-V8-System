@@ -255,7 +255,7 @@ export default function AboutPage() {
              <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10">
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">OUR JOURNEY</p>
-                   <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">
+                   <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none text-white">
                       From Ideas to <span className="text-gradient">Impact</span>
                    </h2>
                    <p className="text-white/60 font-medium text-sm">A continuous cycle of innovation and technical growth.</p>
