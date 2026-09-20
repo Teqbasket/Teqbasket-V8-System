@@ -616,7 +616,7 @@ export default function ProjectDesk() {
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span className="text-xs font-black text-accent">${item.cost.toLocaleString()}</span>
-                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><X className="w-3 h-3" /></button>
+                                  <button onClick={() => removeBudgetItem(idx)} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><X className="w-3" /></button>
                                 </div>
                               </div>
                             ))}
@@ -684,7 +684,7 @@ export default function ProjectDesk() {
 
                   <div className="space-y-8">
                      <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><DollarSign className="w-3.5 h-3.5" /> Financial Stabilization</h3>
-                     <div className="grid grid-cols-2 gap-6 p-8 bg-primary/5 rounded-[2rem] border border-primary/10">
+                     <div className="grid grid-cols-2 gap-6 p-8 bg-primary/5 rounded-[2rem] border border-border/10">
                         <div className="space-y-2">
                            <Label className="text-[9px] font-black uppercase tracking-widest text-primary ml-1">Registry Cost</Label>
                            <Input type="number" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} className="h-11 rounded-xl bg-background" />
