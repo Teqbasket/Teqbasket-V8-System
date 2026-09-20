@@ -60,10 +60,8 @@ import {
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
-import 'prismjs/components/prism-markup';
-import 'prismjs/components/prism-css';
-import 'prismjs/components/prism-clike';
-import 'prismjs/components/prism-javascript';
+// Base Prism includes Markup, CSS, C-like and JavaScript by default.
+// Removed sub-imports that were causing ReferenceErrors in the client environment.
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -84,22 +82,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
-import { useToast } from '@/hooks/use-toast';
-import { StatusIndicator } from '@/components/shared/status-indicator';
-import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
+import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
+import { useToast } from '@/hooks/use-toast';
+import { StatusIndicator } from '@/components/shared/status-indicator';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
-import { cn } from '@/lib/utils';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { CMS_REGISTRY } from '@/lib/cms-registry';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'

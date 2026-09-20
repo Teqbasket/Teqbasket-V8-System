@@ -34,10 +34,6 @@ import {
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
-import 'prismjs/components/prism-markup';
-import 'prismjs/components/prism-css';
-import 'prismjs/components/prism-clike';
-import 'prismjs/components/prism-javascript';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -67,10 +63,6 @@ import { orderBy, limit, where } from 'firebase/firestore';
  * APN Node Architect - SAFETY INTEGRATED v5.0
  * 
  * High-fidelity architectural workspace featuring HTML/CSS/JS editors.
- * Features:
- * - Desktop/Tablet/Mobile preview nodes.
- * - Code Integrity Sentinel (Blocks save on rendering errors).
- * - Advanced JS editing for authorized officers.
  */
 export default function NodeArchitectEditor() {
   const { id } = useParams();

@@ -19,7 +19,6 @@
         { "fieldPath": "category", "order": "ASCENDING" },
         { "fieldPath": "slug", "order": "ASCENDING" },
         { "fieldPath": "isDeleted", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "__name__", "order": "DESCENDING" }
       ]
     },
