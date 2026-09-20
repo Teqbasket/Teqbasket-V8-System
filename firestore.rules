@@ -20,23 +20,35 @@ service cloud.firestore {
     }
 
     function isStaff() {
+      // CEL checks are case-sensitive. We include both common casings to ensure mesh stability.
       return isSignedIn() && getUserData().roles.hasAny([
         'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
-        'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
+        'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE',
+        'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo',
+        'core_team', 'finance', 'marketing', 'support', 'employee'
       ]);
     }
 
     function isAdmin() {
-      return isSignedIn() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN']);
+      return isSignedIn() && getUserData().roles.hasAny([
+        'OWNER', 'SUPER_ADMIN', 'ADMIN',
+        'owner', 'super_admin', 'admin'
+      ]);
     }
 
     function isExecutive() {
-      return isStaff() && getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO']);
+      return isStaff() && getUserData().roles.hasAny([
+        'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO',
+        'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo'
+      ]);
     }
 
     function canManageCMS() {
       return isStaff() && (
-        getUserData().roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+        getUserData().roles.hasAny([
+          'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING',
+          'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo', 'marketing'
+        ])
       );
     }
 
@@ -148,6 +160,11 @@ service cloud.firestore {
         allow read: if isStaff();
         allow write: if canManageCMS();
       }
+    }
+
+    match /exchange_rates/{id=**} {
+      allow read: if true;
+      allow write: if isStaff();
     }
 
     match /media/{id=**} {

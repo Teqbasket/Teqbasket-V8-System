@@ -22,9 +22,10 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     if (overrides.includes(permission)) return true;
 
     // 2. Check role-based permissions with normalization
+    // We normalize to UPPERCASE to ensure reliable matching against ROLE_PERMISSIONS keys
     const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
     
-    // Master Authority Check - Hardened to include ADMIN for ecosystem-wide management
+    // Master Authority Check - Hardened to include ADMIN and OWNER for ecosystem-wide management
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) return true;
 
     const hasRolePermission = roles.some(role => {
@@ -56,7 +57,7 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
     const userRoles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
     const normalizedRequired = requiredRoles.map(r => r.toUpperCase());
 
-    // Master Authority Check - Hardened to include ADMIN
+    // Master Authority Check
     if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('OWNER') || userRoles.includes('ADMIN')) return true;
 
     return normalizedRequired.some(role => userRoles.includes(role));

@@ -191,6 +191,16 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
+  // Auto-slug Generation Protocol
+  useEffect(() => {
+    if (!selectedNode && form.title && !form.slug) {
+      setForm(prev => ({ 
+        ...prev, 
+        slug: prev.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') 
+      }));
+    }
+  }, [form.title, form.slug, selectedNode]);
+
   const handleOpenDialog = (node: ManagedContentNode | null = null) => {
     setUploadProgress(0);
     setUploadError(null);
@@ -257,7 +267,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       };
       
       const updatedItems = [...budgetItems, newItem];
-      const total = updatedItems.reduce((acc, curr) => acc + curr.cost, 0);
+      const total = updatedItems.reduce((acc: number, curr: any) => acc + curr.cost, 0);
 
       setForm(prev => ({
         ...prev,
@@ -307,7 +317,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           toast({ title: "Asset Synchronized" });
         }
       );
-    } catch (err: any) { setUploadError(err.message); }
+    } finally {
+      // Local preview cleanup
+    }
   };
 
   const handleSaveNode = async () => {
@@ -325,6 +337,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       if (result.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);

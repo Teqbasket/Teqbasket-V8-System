@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -12,7 +11,7 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel
+ * APN CMS Orchestration Kernel - STABILIZED v15.5
  * Handles privileged publication and lifecycle management for public assets.
  */
 
@@ -47,7 +46,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     const metadata = data.metadata || {};
     
     // Clinical processing for numeric capital nodes
-    if (metadata.basePrice && metadata.basePrice !== '') {
+    if (metadata.basePrice !== undefined && metadata.basePrice !== '') {
       const price = parseFloat(metadata.basePrice.toString());
       if (isNaN(price)) throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
       metadata.basePrice = price;
@@ -70,11 +69,12 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     };
 
     // --- STRATEGIC APPROVAL HANDSHAKE ---
-    if (data.status === 'approved') {
+    if (data.status === 'published' || data.status === 'approved') {
       const adminUser = await adminDb.collection('users').doc(adminUid).get();
       payload.approvedBy = adminUid;
       payload.approvedByEmail = adminUser.data()?.email || 'system-admin';
       payload.approvedAt = timestamp;
+      if (data.status === 'published') payload.lastPublishedAt = timestamp;
     }
 
     if (isNew) {
