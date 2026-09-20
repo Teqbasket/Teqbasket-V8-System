@@ -20,6 +20,10 @@ service cloud.firestore {
     }
 
     function isStaff() {
+      // MASTER ADMIN OVERRIDE: Immediate recognition for the root identity node
+      if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
+        return true;
+      }
       // CEL checks are case-sensitive. We include both common casings to ensure mesh stability.
       return isSignedIn() && getUserData().roles.hasAny([
         'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
@@ -30,6 +34,10 @@ service cloud.firestore {
     }
 
     function isAdmin() {
+      // MASTER ADMIN OVERRIDE: Immediate recognition for the root identity node
+      if (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com') {
+        return true;
+      }
       return isSignedIn() && getUserData().roles.hasAny([
         'OWNER', 'SUPER_ADMIN', 'ADMIN',
         'owner', 'super_admin', 'admin'
@@ -37,18 +45,16 @@ service cloud.firestore {
     }
 
     function isExecutive() {
-      return isStaff() && getUserData().roles.hasAny([
-        'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO',
-        'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo'
-      ]);
+      return isStaff() && (
+        isAdmin() || 
+        getUserData().roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo'])
+      );
     }
 
     function canManageCMS() {
       return isStaff() && (
-        getUserData().roles.hasAny([
-          'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'MARKETING',
-          'owner', 'super_admin', 'admin', 'ceo', 'cto', 'coo', 'cfo', 'marketing'
-        ])
+        isAdmin() ||
+        getUserData().roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING', 'ceo', 'cto', 'coo', 'cfo', 'marketing'])
       );
     }
 
@@ -85,7 +91,7 @@ service cloud.firestore {
     // --- HR & PERSONNEL MESH ---
 
     match /hr_employees/{userId} {
-      allow read: if isOwner(userId) || isStaff();
+      allow read: if isStaff() || isOwner(userId);
       allow write: if isAdmin() || isOwner(userId);
     }
 
@@ -215,6 +221,8 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
+    // --- SYSTEM & AUTOMATION MESH ---
+
     match /automationRules/{id=**} {
       allow read, write: if isStaff();
     }
@@ -242,7 +250,7 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    // --- NEWSLETTER & AUTOMATION MESH ---
+    // --- NEWSLETTER MESH ---
 
     match /newsletter_contacts/{email} {
       allow read, write: if isStaff();
