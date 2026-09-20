@@ -49,11 +49,10 @@ import type { Project } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - HIGH FIDELITY RECONSTRUCTION v12.1
+ * APN Portfolio Registry - HIGH DENSITY RECALIBRATION v13.0
  * 
- * Clinical viewport synchronized with the provided design reference.
- * Features: High-density layout, specific project nodes, metrics case study, 
- * and partner reputation mesh.
+ * Clinical viewport optimized for "small length" card geometry.
+ * Reduces vertical footprint while maintaining technical discovery fidelity.
  */
 
 const STATS = [
@@ -98,7 +97,7 @@ const PROJECT_NODES = [
   {
     id: 'property-listings',
     category: 'Real Estate',
-    title: 'Property Listings Platform',
+    title: 'Property Platform',
     desc: 'Custom real estate portal with advanced search and agent management.',
     image: images['service-custom'].url,
     tech: ['home', 'search', 'map-pin', 'users'],
@@ -107,7 +106,7 @@ const PROJECT_NODES = [
   {
     id: 'clinic-mgmt',
     category: 'Healthcare',
-    title: 'Clinic Management System',
+    title: 'Clinic Management',
     desc: 'Appointment booking, patient records and payment integration.',
     image: images['service-erp'].url,
     tech: ['stethoscope', 'heart-pulse', 'clipboard', 'wallet'],
@@ -116,7 +115,7 @@ const PROJECT_NODES = [
   {
     id: 'lms-platform',
     category: 'Education',
-    title: 'Learning Management System',
+    title: 'SkillHub LMS',
     desc: 'Interactive online learning platform with courses and certifications.',
     image: images['service-ai'].url,
     tech: ['graduation-cap', 'book-open', 'award', 'video'],
@@ -125,7 +124,7 @@ const PROJECT_NODES = [
   {
     id: 'hotel-booking',
     category: 'Hospitality',
-    title: 'Hotel Booking Platform',
+    title: 'Hotel Booking Hub',
     desc: 'Online booking system with room management and secure payment gateway.',
     image: images['service-mobile'].url,
     tech: ['bed', 'utensils', 'wifi', 'credit-card'],
@@ -134,7 +133,7 @@ const PROJECT_NODES = [
   {
     id: 'ai-chatbot',
     category: 'AI Solution',
-    title: 'AI Chatbot Integration',
+    title: 'AI Bot Integration',
     desc: 'Custom AI chatbot integrated into business websites and support systems.',
     image: images['service-ai'].url,
     tech: ['bot', 'message-square', 'zap', 'brain'],
@@ -186,13 +185,11 @@ export default function PortfolioPage() {
             </div>
 
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-end">
-               {/* Handwritten Script Node */}
                <div className="absolute -left-20 top-1/2 -translate-y-1/2 transform -rotate-12 z-20">
                   <p className="font-headline italic text-4xl text-white/30 whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                     From Concept to Reality
                   </p>
                </div>
-               {/* Multi-Device Mockup */}
                <div className="relative w-full aspect-[4/3] bg-gray-900 rounded-[2rem] border-4 border-gray-800 shadow-3xl overflow-hidden group">
                   <Image src={images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
@@ -201,7 +198,6 @@ export default function PortfolioPage() {
                      <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
                   </div>
                </div>
-               {/* Vertical Ribbon */}
                <div className="absolute -right-8 top-1/2 -translate-y-1/2 flex flex-col items-end gap-1.5 text-[8px] font-black uppercase tracking-[0.4em] text-white/10 select-none">
                   <p>WEBSITES</p><p>APPS</p><p>ERP-SYSTEMS</p><p>CRM SOLUTIONS</p><p>AI AUTOMATION</p><p>& MORE</p>
                </div>
@@ -255,54 +251,54 @@ export default function PortfolioPage() {
            </div>
         </section>
 
-        {/* PHASE 4: HIGH-DENSITY PROJECT GRID */}
+        {/* PHASE 4: HIGH-DENSITY COMPACT PROJECT GRID */}
         <section className="py-12 px-6">
-           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
               {PROJECT_NODES.map((node, idx) => (
                 <motion.div
                   key={node.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 15 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: idx * 0.05, duration: 0.6 }}
                 >
-                  <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1.5 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
-                     {/* 🖼️ Visual Mesh (1/3 Width) */}
-                     <div className="relative w-full sm:w-[40%] h-48 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
+                  <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[170px]">
+                     {/* 🖼️ Visual Mesh (Compact 35% Width) */}
+                     <div className="relative w-full sm:w-[35%] h-36 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
                         <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
                         <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
                      </div>
 
-                     {/* 📝 Content Mesh (2/3 Width) */}
-                     <div className="p-8 flex-1 flex flex-col justify-between">
-                        <div className="space-y-3">
+                     {/* 📝 Content Mesh - High Density Spacing */}
+                     <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1.5">
                            <div className="flex justify-between items-start">
-                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[8px] font-black uppercase px-3 h-6">{node.category}</Badge>
+                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.category}</Badge>
                               {node.isLive && (
-                                <div className="flex items-center gap-2 px-2.5 py-1 bg-green-500/10 rounded-full border border-green-500/20">
-                                   <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                   <span className="text-[8px] font-black text-green-600 uppercase tracking-widest">Live</span>
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
+                                   <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                                   <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
                                 </div>
                               )}
                            </div>
-                           <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none">{node.title}</h3>
-                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.desc}</p>
+                           <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight">{node.title}</h3>
+                           <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{node.desc}</p>
                         </div>
 
-                        <div className="pt-6 mt-6 border-t border-border/10 flex items-center justify-between">
-                           <div className="flex items-center gap-2">
-                              {node.tech.map((icon, i) => (
-                                <div key={i} className="w-7 h-7 rounded-lg bg-secondary/30 flex items-center justify-center border border-border/50 group-hover:border-primary/20 shadow-sm transition-all">
-                                   <Zap className="w-3.5 h-3.5 text-primary opacity-60" />
+                        <div className="pt-3 mt-3 border-t border-border/10 flex items-center justify-between">
+                           <div className="flex items-center gap-1.5">
+                              {node.tech.slice(0, 4).map((icon, i) => (
+                                <div key={i} className="w-6 h-6 rounded-lg bg-secondary/30 flex items-center justify-center border border-border/50 group-hover:border-primary/20 transition-all">
+                                   <Zap className="w-3 h-3 text-primary opacity-60" />
                                 </div>
                               ))}
                            </div>
-                           <div className="flex gap-2">
-                              <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                                 Live View <ArrowUpRight className="w-3.5 h-3.5" />
+                           <div className="flex gap-1.5">
+                              <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
+                                 Live <ArrowUpRight className="w-3 h-3" />
                               </Button>
-                              <Button variant="outline" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-border/50 group-hover:border-primary/30">
-                                 Details <ChevronRight className="w-3.5 h-3.5" />
+                              <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
+                                 Details <ChevronRight className="w-3 h-3" />
                               </Button>
                            </div>
                         </div>
@@ -317,11 +313,10 @@ export default function PortfolioPage() {
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto">
               <Card className="bg-[#051426] border-none rounded-[3rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)] relative">
-                 {/* Atmospheric Glow */}
                  <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-apn-cyan/20 to-transparent pointer-events-none" />
                  
                  <div className="grid grid-cols-1 lg:grid-cols-2 items-center relative z-10">
-                    <div className="p-10 md:p-16 lg:p-20 space-y-10">
+                    <div className="p-10 md:p-16 space-y-10">
                        <div className="space-y-4">
                           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
                           <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase leading-none">
@@ -369,7 +364,6 @@ export default function PortfolioPage() {
                        <Image src={images['partner-ganesha'].url} alt="" fill className="object-cover opacity-80" unoptimized />
                        <div className="absolute inset-0 bg-gradient-to-r from-[#051426] via-transparent to-transparent" />
                        
-                       {/* High-Fidelity Testimonial Overlay */}
                        <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl">
                           <Quote className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
                           <p className="text-white font-bold italic leading-relaxed text-sm">
