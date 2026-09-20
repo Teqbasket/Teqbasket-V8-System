@@ -164,10 +164,42 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       internalBudgetItems: [],
       financeCategory: '',
       aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
-      aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
-      whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
-      journey: [{ year: '', title: '' }],
-      globalPresence: { title: '', description: '', bgImage: '', locations: [] },
+      aboutStats: [
+        { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
+        { label: 'Happy Clients', value: '50+', icon: 'Users' },
+        { label: 'Years Experience', value: '5+', icon: 'Trophy' },
+        { label: 'Client Satisfaction', value: '99.9%', icon: 'ShieldCheck' }
+      ],
+      whoWeAre: { 
+        badge: 'WHO WE ARE', 
+        title: 'Building Digital Solutions for a Better Tomorrow', 
+        description: '', 
+        imageMain: '', 
+        imageSecondary: '', 
+        pillars: [
+          { title: 'Our Mission', desc: '', icon: 'Target' },
+          { title: 'Our Vision', desc: '', icon: 'Eye' },
+          { title: 'Our Values', desc: '', icon: 'Heart' }
+        ]
+      },
+      journey: [
+        { year: '2020', title: '' },
+        { year: '2021', title: '' },
+        { year: '2022', title: '' },
+        { year: '2024', title: '' },
+        { year: '2026', title: '' }
+      ],
+      globalPresence: { 
+        title: 'Working with Clients Worldwide', 
+        description: '', 
+        bgImage: '',
+        locations: [
+          { country: 'Canada', count: '40+', flag: '🇨🇦' },
+          { country: 'USA', count: '25+', flag: '🇺🇸' },
+          { country: 'UK', count: '15+', flag: '🇬🇧' },
+          { country: 'Other Regions', count: '20+', flag: '🌐' }
+        ]
+      },
       teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
       teamStats: [
         { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -175,7 +207,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         { label: 'Passionate', value: '100%', icon: 'Heart', color: 'text-red-500', bg: 'bg-red-500/10' },
         { label: 'A Smarter Tomorrow', value: '1 Goal', icon: 'TrendingUp', color: 'text-apn-cyan', bg: 'bg-apn-cyan/10' }
       ],
-      teamCulture: { title: 'Our Culture', subtitle: '', image: '', values: [] }
+      teamCulture: { 
+        title: 'Our Culture', 
+        subtitle: 'A positive, creative and growth-driven environment.', 
+        image: '', 
+        values: [
+          { title: 'Collaborative', desc: 'We support and grow together.', icon: 'Users', color: 'text-blue-500' },
+          { title: 'Innovative', desc: 'We embrace new ideas.', icon: 'Lightbulb', color: 'text-green-500' },
+          { title: 'Balanced', desc: 'We value work and life.', icon: 'Scale', color: 'text-primary' },
+          { title: 'Impact Driven', desc: 'We create real value.', icon: 'Target', color: 'text-accent' }
+        ] 
+      }
     } as any
   });
 

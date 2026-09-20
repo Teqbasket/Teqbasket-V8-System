@@ -23,7 +23,8 @@ import {
   ChevronRight,
   TrendingUp,
   Scale,
-  Loader2
+  Loader2,
+  Briefcase
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
