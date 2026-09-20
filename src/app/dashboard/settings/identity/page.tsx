@@ -18,7 +18,6 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
-import { reviewVerificationRequest } from '@/app/actions/identity-verification';
 import { Badge } from '@/components/ui/badge';
 
 export default function IdentityVerificationPage() {
@@ -35,22 +34,28 @@ export default function IdentityVerificationPage() {
       return;
     }
     
+    let isMounted = true;
     const unsub = onSnapshot(doc(db, 'identityVerifications', user.uid), (snap) => {
+      if (!isMounted) return;
       setVerification(snap.exists() ? snap.data() : null);
       setLoadingStatus(false);
     }, (error) => {
+      if (!isMounted) return;
       console.warn('[IDENTITY MESH] Registry sync failure:', error.message);
       setLoadingStatus(false);
     });
     
-    return () => unsub();
+    return () => {
+      isMounted = false;
+      unsub();
+    };
   }, [user]);
 
   const handleSubmit = async () => {
     if (!user || !consent) return;
     setIsLoading(true);
     try {
-      // Logic would be in separate action
+      // Submission logic node
       toast({ title: 'Request Sent', description: 'Your identity is now being reviewed.' });
     } finally {
       setIsLoading(false);

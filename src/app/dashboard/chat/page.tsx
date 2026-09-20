@@ -28,7 +28,8 @@ import {
   BellRing,
   Menu,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  SendHorizontal
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -93,7 +94,6 @@ export default function ChatHub() {
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
   // Identity-bound Room Synchronization Mesh
-  // Mandatory participants filter to satisfy Security Rules and resolve infinite loading
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return [where('participants', 'array-contains', user.uid)];
@@ -102,10 +102,11 @@ export default function ChatHub() {
   const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints);
   const { data: staff } = useQueryMesh<any>('staff_members');
 
-  // Real-time Message Propagation
+  // Real-time Message Propagation with isMounted Guard
   useEffect(() => {
-    if (!activeRoomId || !user) return;
+    if (!activeRoomId || !user || !db) return;
 
+    let isMounted = true;
     markRoomAsRead(activeRoomId);
 
     const q = query(
@@ -115,6 +116,7 @@ export default function ChatHub() {
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
+      if (!isMounted) return;
       const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
       
       const lastMsg = msgs[msgs.length - 1];
@@ -126,11 +128,18 @@ export default function ChatHub() {
       }
       
       setMessages(msgs);
-      setTimeout(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }), 100);
+      setTimeout(() => {
+        if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+      }, 100);
+    }, (err) => {
+      console.warn('[CHAT MESH] Snapshot listener interrupted.', err.message);
     });
 
-    return () => unsubscribe();
-  }, [activeRoomId, user?.uid]);
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [activeRoomId, user?.uid, triggerSound]);
 
   // Typing Handshake Mesh
   const isTypingRef = useRef<boolean>(false);
@@ -504,7 +513,7 @@ export default function ChatHub() {
                       disabled={isSending || !newMessage.trim()}
                       className="h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl shadow-2xl"
                     >
-                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 md:w-5 md:h-5" />}
+                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4 md:w-5 md:h-5" />}
                     </Button>
                   </div>
                 </div>

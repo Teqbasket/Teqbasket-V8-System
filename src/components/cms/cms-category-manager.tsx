@@ -57,6 +57,7 @@ import {
   Paintbrush
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,7 +75,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Slider } from '@/components/ui/slider';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -398,7 +398,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           </div>
 
           {loadingNodes ? (
-            <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
+            <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
           ) : filteredNodes.length === 0 ? (
             <EmptyState icon={activeCategoryData?.icon || Layout} title="Registry Quiescent" description="No nodes resolved." />
           ) : (
@@ -524,7 +524,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                       <div className="relative group shrink-0 mx-auto md:mx-0">
                           <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
-                            {form.image ? <Image src={form.image} alt="" fill className="object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                            {form.image ? <Image src={form.image} alt="" fill className="object-contain" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
                             {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center z-20"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                           </div>
                           <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl"><Upload className="w-4 h-4" /></button>
