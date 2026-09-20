@@ -64,7 +64,9 @@ import {
   Play,
   Users,
   Scale,
-  TrendingUp
+  TrendingUp,
+  Headset,
+  Megaphone
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -217,14 +219,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           { title: 'Balanced', desc: 'We value work and life.', icon: 'Scale', color: 'text-primary' },
           { title: 'Impact Driven', desc: 'We create real value.', icon: 'Target', color: 'text-accent' }
         ] 
-      }
+      },
+      servicesHero: { badge: 'OUR SERVICES', title: 'Digital Solutions \nfor a Smarter Tomorrow', subtitle: '', handwritten: 'Your Growth Partner', bgImage: '' },
+      servicesStats: [
+        { label: 'Categories', value: '10+', icon: 'Box' },
+        { label: 'Happy Clients', value: '500+', icon: 'Users' },
+        { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
+      ]
     } as any
   });
 
   const constraints = useMemo(() => {
     if (activeTab === 'HERO') return [where('isDeleted', '==', true)]; 
     return [
-      where('category', '==', activeTab),
+      where('category', '==', activeTab === 'SERVICES_PAGE' ? 'SERVICES_PAGE' : activeTab),
       orderBy('isDeleted', 'asc'),
       orderBy('status', 'asc'),
       orderBy('displayOrder', 'asc')
@@ -233,6 +241,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
+  const { data: servicesConfig } = useDocMesh<any>('managed_content', 'services-configuration');
   const { data: layoutBlueprints } = useQueryMesh<any>('managed_content', [where('category', '==', 'LAYOUT_TEMPLATE')], 100);
   const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded);
   const { data: financeCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
@@ -303,7 +312,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           ...node.metadata,
           internalBudgetItems: node.metadata?.internalBudgetItems || [],
           features: node.metadata?.features || [],
-          teamStats: node.metadata?.teamStats || form.metadata.teamStats
+          teamStats: node.metadata?.teamStats || form.metadata.teamStats,
+          servicesStats: node.metadata?.servicesStats || form.metadata.servicesStats
         } as any
       });
     } else {
@@ -383,7 +393,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               { title: 'Balanced', desc: 'We value work and life.', icon: 'Scale', color: 'text-primary' },
               { title: 'Impact Driven', desc: 'We create real value.', icon: 'Target', color: 'text-accent' }
             ] 
-          }
+          },
+          servicesHero: { badge: 'OUR SERVICES', title: 'Digital Solutions \nfor a Smarter Tomorrow', subtitle: '', handwritten: 'Your Growth Partner', bgImage: '' },
+          servicesStats: [
+            { label: 'Categories', value: '10+', icon: 'Box' },
+            { label: 'Happy Clients', value: '500+', icon: 'Users' },
+            { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
+          ]
         } as any
       });
     }
@@ -611,6 +627,133 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 </div>
             </div>
+        </div>
+      ) : activeTab === 'SERVICES_PAGE' ? (
+        <div className="animate-fade-in-up space-y-12">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <div className="space-y-2">
+                    <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 uppercase font-headline">
+                       <Zap className="w-6 h-6 text-primary" /> Services Page Meta
+                    </h3>
+                    <p className="text-sm font-medium text-muted-foreground">Orchestrate the global Services page attributes.</p>
+                 </div>
+                 
+                 <div className="space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+                    <div className="space-y-8">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Hero Configuration</h4>
+                       <div className="space-y-4">
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Badge</Label>
+                             <Input value={form.metadata.servicesHero?.badge} onChange={e => setForm({...form, metadata: {...form.metadata, servicesHero: {...form.metadata.servicesHero, badge: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main Title (Supports \n)</Label>
+                             <Input value={form.metadata.servicesHero?.title} onChange={e => setForm({...form, metadata: {...form.metadata, servicesHero: {...form.metadata.servicesHero, title: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Supporting Copy</Label>
+                             <Textarea value={form.metadata.servicesHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, servicesHero: {...form.metadata.servicesHero, subtitle: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Handwritten Overlay</Label>
+                             <Input value={form.metadata.servicesHero?.handwritten} onChange={e => setForm({...form, metadata: {...form.metadata, servicesHero: {...form.metadata.servicesHero, handwritten: e.target.value}}})} />
+                          </div>
+                          <div className="space-y-4">
+                              <Label className="text-[10px] font-black uppercase text-primary">Background Asset</Label>
+                              <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                                 <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center border border-border/50 overflow-hidden shadow-inner">
+                                    {form.metadata.servicesHero?.bgImage ? <Image src={form.metadata.servicesHero.bgImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                                 </div>
+                                 <div className="space-y-2 flex-1">
+                                    <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="w-full rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest"><Upload className="w-3.5 h-3.5" /> Upload Visual</Button>
+                                    <input type="file" id="services-bg-upload" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'meta.servicesHero.bgImage')} />
+                                 </div>
+                              </div>
+                          </div>
+                       </div>
+                    </div>
+
+                    <div className="space-y-8 pt-8 border-t border-border/20">
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Tactical Telemetry (Stats)</h4>
+                       <div className="space-y-4">
+                          {form.metadata.servicesStats?.map((stat: any, i: number) => (
+                             <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Label</Label>
+                                   <Input value={stat.label} onChange={e => {
+                                      const s = [...form.metadata.servicesStats];
+                                      s[i].label = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, servicesStats: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Value</Label>
+                                   <Input value={stat.value} onChange={e => {
+                                      const s = [...form.metadata.servicesStats];
+                                      s[i].value = e.target.value;
+                                      setForm({...form, metadata: {...form.metadata, servicesStats: s}});
+                                   }} />
+                                </div>
+                                <div className="space-y-1">
+                                   <Label className="text-[8px] font-black uppercase opacity-40">Icon</Label>
+                                   <Select value={stat.icon} onValueChange={v => {
+                                      const s = [...form.metadata.servicesStats];
+                                      s[i].icon = v;
+                                      setForm({...form, metadata: {...form.metadata, servicesStats: s}});
+                                   }}>
+                                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                         <SelectItem value="Box">Box</SelectItem>
+                                         <SelectItem value="Users">Users</SelectItem>
+                                         <SelectItem value="ShieldCheck">Shield</SelectItem>
+                                         <SelectItem value="Zap">Zap</SelectItem>
+                                      </SelectContent>
+                                   </Select>
+                                </div>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                 </div>
+
+                 <div className="pt-8 border-t border-border/20 flex justify-end">
+                    <Button onClick={async () => {
+                      setIsProcessing('services_meta');
+                      await setDoc(doc(db, 'managed_content', 'services-configuration'), {
+                        ...form.metadata,
+                        id: 'services-configuration',
+                        category: 'SERVICES_PAGE',
+                        updatedAt: serverTimestamp()
+                      }, { merge: true });
+                      setIsProcessing(null);
+                      toast({ title: "Services Registry Updated" });
+                    }} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+                       {isProcessing === 'services_meta' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                       Save Services Meta
+                    </Button>
+                 </div>
+              </Card>
+
+              <div className="space-y-8">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 ml-4"><Eye className="w-4 h-4" /> Meta Projection</h4>
+                 <div className="p-10 bg-background rounded-[3rem] border border-border/50 shadow-2xl space-y-10 flex flex-col justify-center min-h-[500px]">
+                    <div className="space-y-4 text-center">
+                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{form.metadata.servicesHero?.badge}</Badge>
+                       <h4 className="text-3xl font-black uppercase tracking-tighter leading-none whitespace-pre-wrap">{form.metadata.servicesHero?.title}</h4>
+                       <p className="text-sm text-muted-foreground font-medium max-w-sm mx-auto">{form.metadata.servicesHero?.subtitle}</p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-6">
+                       {form.metadata.servicesStats?.map((s: any, i: number) => (
+                         <div key={i} className="text-center p-4 bg-secondary/5 rounded-2xl border border-border/30">
+                            <p className="text-xl font-black">{s.value}</p>
+                            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">{s.label}</p>
+                         </div>
+                       ))}
+                    </div>
+                 </div>
+              </div>
+           </div>
         </div>
       ) : (
         <div className="animate-fade-in-up space-y-12">
