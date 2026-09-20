@@ -34,10 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v3.5
+ * APN About Us - Dynamic Orchestration v3.8
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Features staggered scale-in animations for the Journey mesh.
+ * Features recalibrated "From Ideas to Impact" with brand gradient mixing.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -294,7 +294,7 @@ export default function AboutPage() {
                 <div className="space-y-4">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">OUR JOURNEY</p>
                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">
-                      From Ideas to <span className="text-apn-cyan">Impact</span>
+                      From Ideas to <span className="text-gradient">Impact</span>
                    </h2>
                    <p className="text-white/60 font-medium text-base">A journey of continuous learning, innovation and growth.</p>
                 </div>
