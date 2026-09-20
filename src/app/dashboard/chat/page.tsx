@@ -117,22 +117,27 @@ export default function ChatHub() {
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       if (!isMounted) return;
-      const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
-      
-      const lastMsg = msgs[msgs.length - 1];
-      if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {
-        triggerSound('RECEIVED');
-        updateDoc(doc(db, 'chatRooms', activeRoomId, 'messages', lastMsg.id), {
-          readBy: [...(lastMsg.readBy || []), user.uid]
-        });
+      try {
+        const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
+        
+        const lastMsg = msgs[msgs.length - 1];
+        if (lastMsg && lastMsg.senderId !== user.uid && !lastMsg.readBy?.includes(user.uid)) {
+          triggerSound('RECEIVED');
+          updateDoc(doc(db, 'chatRooms', activeRoomId, 'messages', lastMsg.id), {
+            readBy: [...(lastMsg.readBy || []), user.uid]
+          });
+        }
+        
+        setMessages(msgs);
+        setTimeout(() => {
+          if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+        }, 100);
+      } catch (e: any) {
+        console.warn('[CHAT MESH] Snapshot processing failure:', e.message);
       }
-      
-      setMessages(msgs);
-      setTimeout(() => {
-        if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-      }, 100);
     }, (err) => {
-      console.warn('[CHAT MESH] Snapshot listener interrupted.', err.message);
+      if (!isMounted) return;
+      console.error('[CHAT MESH] Snapshot listener interrupted.', err.message);
     });
 
     return () => {

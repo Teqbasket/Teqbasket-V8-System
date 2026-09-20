@@ -9,6 +9,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 /**
  * APN Business OS - Real-time Permission Auditing Hook
  * Synchronizes browser-side visibility with the Firestore Identity Registry.
+ * Hardened with defensive error handling to prevent ca9 assertion failures.
  */
 export function usePermissions() {
   const { user } = useUser();
@@ -25,10 +26,12 @@ export function usePermissions() {
     }
 
     setLoading(true);
+    let isMounted = true;
     
     // 1. Logic Node: Identity Registry Handshake
     const unsubscribe = onSnapshot(doc(db, 'users', user.uid), 
       (snap) => {
+        if (!isMounted) return;
         if (snap.exists()) {
           setProfile(snap.data());
           setLoading(false);
@@ -38,12 +41,16 @@ export function usePermissions() {
         }
       },
       (err) => {
+        if (!isMounted) return;
         console.error('[PERMISSIONS] Identity Mesh Sync Failure:', err.message);
         setLoading(false);
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, [user]);
 
   const userPermissions = useMemo(() => {

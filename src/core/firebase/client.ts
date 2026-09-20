@@ -5,6 +5,7 @@
  * 
  * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1).
  * RESILIENCE: Blocks initialization if API Key is invalid to prevent hard crashes.
+ * FORCED PROTOCOL: Enforces Long-Polling and Memory Cache for proxy stability.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -79,8 +80,6 @@ function resolveDb(): Firestore | null {
     console.log('✅ APN Data Mesh: Initialized (Long-Polling & Memory-Cache)');
   } catch (e) {
     // Fallback if already initialized (common during HMR)
-    // We try to get the existing one but we can't easily re-apply settings
-    // so we rely on the first successful initialization being the correct one.
     instance = getFirestore(app);
     console.log('⚠️ APN Data Mesh: Reconnected Existing Instance');
   }

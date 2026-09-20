@@ -20,6 +20,11 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Badge } from '@/components/ui/badge';
 
+/**
+ * APN Identity Verification Page
+ * Secure portal for managing identity assurance nodes.
+ * Hardened with defensive error handling to prevent ca9 assertion failures.
+ */
 export default function IdentityVerificationPage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -35,15 +40,18 @@ export default function IdentityVerificationPage() {
     }
     
     let isMounted = true;
-    const unsub = onSnapshot(doc(db, 'identityVerifications', user.uid), (snap) => {
-      if (!isMounted) return;
-      setVerification(snap.exists() ? snap.data() : null);
-      setLoadingStatus(false);
-    }, (error) => {
-      if (!isMounted) return;
-      console.warn('[IDENTITY MESH] Registry sync failure:', error.message);
-      setLoadingStatus(false);
-    });
+    const unsub = onSnapshot(doc(db, 'identityVerifications', user.uid), 
+      (snap) => {
+        if (!isMounted) return;
+        setVerification(snap.exists() ? snap.data() : null);
+        setLoadingStatus(false);
+      }, 
+      (error) => {
+        if (!isMounted) return;
+        console.warn('[IDENTITY MESH] Registry sync failure:', error.message);
+        setLoadingStatus(false);
+      }
+    );
     
     return () => {
       isMounted = false;

@@ -49,6 +49,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 /**
  * APN Alerts Hub
  * Manage notifications and system-wide rules.
+ * Hardened with defensive error handling to prevent ca9 assertion failures.
  */
 export default function NotificationSettingsPage() {
   const { user } = useUser();
@@ -75,17 +76,20 @@ export default function NotificationSettingsPage() {
     if (!user || !db) return;
     
     let isMounted = true;
-    const unsub = onSnapshot(doc(db, 'users', user.uid), (snap) => {
-      if (!isMounted) return;
-      if (snap.exists() && snap.data().notificationPreferences) {
-        setPrefs(snap.data().notificationPreferences);
+    const unsub = onSnapshot(doc(db, 'users', user.uid), 
+      (snap) => {
+        if (!isMounted) return;
+        if (snap.exists() && snap.data().notificationPreferences) {
+          setPrefs(snap.data().notificationPreferences);
+        }
+        setIsLoading(false);
+      }, 
+      (error) => {
+        if (!isMounted) return;
+        console.warn('[NOTIFICATIONS] Preference mesh failure.', error.message);
+        setIsLoading(false);
       }
-      setIsLoading(false);
-    }, (error) => {
-      if (!isMounted) return;
-      console.warn('[NOTIFICATIONS] Preference mesh failure.', error.message);
-      setIsLoading(false);
-    });
+    );
     
     return () => {
       isMounted = false;
@@ -137,7 +141,7 @@ export default function NotificationSettingsPage() {
       ...prev,
       deadlineThresholds: prev.deadlineThresholds.includes(val)
         ? prev.deadlineThresholds.filter(v => v !== val)
-        : [...prev.deadlineThresholds, val]
+        : [...prev.deadlineThresholds, v]
     }));
   };
 
