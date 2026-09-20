@@ -36,6 +36,7 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ManagedContentNode } from '@/types/domain';
 
@@ -104,7 +105,7 @@ export default function IndustriesPage() {
               src="https://picsum.photos/seed/cityscape/1920/1080" 
               alt="" 
               fill 
-              className="object-cover brightness-[0.4]"
+              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
               priority
               unoptimized
             />
@@ -113,18 +114,18 @@ export default function IndustriesPage() {
           </div>
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-center gap-12">
-            <div className="space-y-6 max-w-2xl animate-fade-in-up">
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-cyan">INDUSTRIES</p>
+            <div className="space-y-6 max-w-2xl animate-fade-in-up text-center lg:text-left">
+              <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">INDUSTRIES</p>
               <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95]">
                 Industry-Focused <br />
                 <span className="text-apn-cyan">Digital Solutions</span>
               </h1>
-              <p className="text-sm md:text-base text-white/70 font-medium leading-relaxed max-w-xl">
+              <p className="text-sm md:text-base text-white/70 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
                 Every industry has unique challenges. We deliver tailored web, app and ERP solutions to help you grow, operate efficiently and stay ahead.
               </p>
 
               {/* Technical Sub-bar */}
-              <div className="flex flex-wrap items-center gap-8 pt-6 border-t border-white/10">
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-8 pt-6 border-t border-white/10">
                  <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                        <Zap className="w-4 h-4 text-apn-cyan" />
