@@ -163,13 +163,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       serviceType: '',
       internalBudgetItems: [],
       financeCategory: '',
-      // About Page Extensions
       aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
       aboutStats: [{ label: '', value: '', icon: 'Briefcase' }],
       whoWeAre: { badge: 'WHO WE ARE', title: '', description: '', imageMain: '', imageSecondary: '', pillars: [] },
       journey: [{ year: '', title: '' }],
       globalPresence: { title: '', description: '', bgImage: '', locations: [] },
-      // Team Page Extensions
       teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
       teamStats: [
         { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -229,7 +227,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
-  // Auto-slug Generation Protocol
   useEffect(() => {
     if (!selectedNode && form.title && !form.slug) {
       setForm(prev => ({ 
@@ -290,7 +287,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           serviceType: '',
           internalBudgetItems: [],
           financeCategory: '',
-          // About Defaults
           aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
           aboutStats: [
             { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
@@ -328,7 +324,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               { country: 'Other Regions', count: '20+', flag: '🌐' }
             ]
           },
-          // Team Defaults
           teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
           teamStats: [
             { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -363,10 +358,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         cost: parseFloat(item.metadata?.basePrice || '0'),
         category: item.metadata?.financeCategory || 'Other'
       };
-      
       const updatedItems = [...budgetItems, newItem];
       const total = updatedItems.reduce((acc: number, curr: any) => acc + curr.cost, 0);
-
       setForm(prev => ({
         ...prev,
         metadata: {
@@ -414,8 +407,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setUploadError(null);
     setUploadProgress(1);
     const localUrl = URL.createObjectURL(file);
-    
-    // UI Local Sync
     if (field.includes('.')) {
       const parts = field.split('.');
       if (parts.length === 2) {
@@ -428,7 +419,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     } else {
       setForm(prev => ({ ...prev, [field]: localUrl }));
     }
-
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
@@ -441,7 +431,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         (error) => { setUploadError(error.message); setUploadProgress(0); },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          
           if (field.includes('.')) {
              const parts = field.split('.');
              if (parts.length === 2) {
@@ -454,7 +443,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           } else {
              setForm(prev => ({ ...prev, [field]: url }));
           }
-          
           setUploadProgress(0);
           toast({ title: "Asset Synchronized" });
         }
@@ -541,7 +529,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           <Switch id="hero-visibility" disabled={!canManage} checked={heroForm.isVisible} onCheckedChange={(c) => setHeroForm({...heroForm, isVisible: c})} />
                       </div>
                   </div>
-
                   <div className="space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar pr-4">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Pulsing Badge Node</Label>
@@ -596,7 +583,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                </Button>
              )}
           </div>
-
           {loadingNodes ? (
             <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
           ) : filteredNodes.length === 0 ? (
@@ -640,7 +626,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           )}
         </div>
       )}
-
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -672,7 +657,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       </div>
                    </div>
                 </div>
-
                 {form.category === 'ABOUT' && (
                   <Tabs defaultValue="hero" className="space-y-8 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <TabsList className="bg-background/50 p-1.5 rounded-xl flex overflow-x-auto">
@@ -682,7 +666,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <TabsTrigger value="journey" className="text-[9px] uppercase font-black">Journey</TabsTrigger>
                       <TabsTrigger value="global" className="text-[9px] uppercase font-black">Global</TabsTrigger>
                     </TabsList>
-                    
                     <TabsContent value="hero" className="space-y-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] uppercase font-black opacity-60">Hero Badge</Label>
@@ -697,7 +680,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           <Textarea value={form.metadata.aboutHero?.subtitle} onChange={e => setForm({...form, metadata: {...form.metadata, aboutHero: {...form.metadata.aboutHero, subtitle: e.target.value}}})} />
                        </div>
                     </TabsContent>
-
                     <TabsContent value="stats" className="space-y-4">
                        {form.metadata.aboutStats?.map((stat: any, i: number) => (
                          <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
@@ -727,7 +709,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          </div>
                        ))}
                     </TabsContent>
-
                     <TabsContent value="who" className="space-y-6">
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                           <div className="space-y-4">
@@ -772,7 +753,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           ))}
                        </div>
                     </TabsContent>
-
                     <TabsContent value="journey" className="space-y-4">
                         {form.metadata.journey?.map((j: any, i: number) => (
                           <div key={i} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
@@ -789,10 +769,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           </div>
                         ))}
                     </TabsContent>
-
                     <TabsContent value="global" className="space-y-6">
                         <div className="space-y-4">
-                           <Label className="text-[10px] font-black uppercase opacity-60">Section Background Image (Clients in 10+ Countries)</Label>
+                           <Label className="text-[10px] font-black uppercase opacity-60">Section Background Image</Label>
                            <div className="flex gap-4 items-center p-4 bg-background/50 rounded-2xl border border-border/50">
                               <div className="w-20 h-12 bg-secondary/20 rounded-xl flex items-center justify-center overflow-hidden border">
                                  {form.metadata.globalPresence?.bgImage ? <Image src={form.metadata.globalPresence.bgImage} alt="" width={80} height={48} className="object-cover" unoptimized /> : <ImageIcon className="w-5 h-5 opacity-20" />}
@@ -830,7 +809,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </TabsContent>
                   </Tabs>
                 )}
-
                 {form.category === 'TEAM' && (
                   <Tabs defaultValue="hero" className="space-y-8 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <TabsList className="bg-background/50 p-1.5 rounded-xl flex">
@@ -838,7 +816,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <TabsTrigger value="stats" className="text-[9px] uppercase font-black flex-1">Stats</TabsTrigger>
                       <TabsTrigger value="culture" className="text-[9px] uppercase font-black flex-1">Culture</TabsTrigger>
                     </TabsList>
-                    
                     <TabsContent value="hero" className="space-y-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] uppercase font-black opacity-60">Badge Text</Label>
@@ -863,7 +840,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            </div>
                        </div>
                     </TabsContent>
-
                     <TabsContent value="stats" className="space-y-4">
                        {form.metadata.teamStats?.map((stat: any, i: number) => (
                          <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-background/50 rounded-xl border border-border/50">
@@ -880,7 +856,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          </div>
                        ))}
                     </TabsContent>
-
                     <TabsContent value="culture" className="space-y-6">
                        <div className="space-y-4">
                           <Label className="text-[10px] font-black uppercase opacity-60">Culture Image</Label>
@@ -897,7 +872,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           <Input value={form.metadata.teamCulture?.title} onChange={e => setForm({...form, metadata: {...form.metadata, teamCulture: {...form.metadata.teamCulture, title: e.target.value}}})} />
                        </div>
                        <div className="space-y-4">
-                          <Label className="text-[10px] uppercase font-black">Culture Grid Items</dt>
+                          <Label className="text-[10px] uppercase font-black">Culture Grid Items</Label>
                           {form.metadata.teamCulture?.values?.map((v: any, i: number) => (
                              <div key={i} className="p-4 bg-background/50 rounded-xl space-y-2 border border-border/50">
                                 <Input value={v.title} onChange={e => {
@@ -916,7 +891,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </TabsContent>
                   </Tabs>
                 )}
-
                 {(form.category === 'SYSTEM' || form.category === 'SERVICE' || form.category === 'SOLUTION' || form.category === 'INDUSTRY' || form.category === 'COURSE_CATEGORY') && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -937,7 +911,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'PACKAGES' && (
                   <div className="space-y-8 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><PackageIcon className="w-5 h-5" /> Package Capital Parameters</h3>
@@ -958,12 +931,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
                         </div>
                     </div>
-
                     <div className="space-y-4">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Call-to-Action Narrative</Label>
                        <Input placeholder="e.g. Initialize Discovery" value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: {...form.metadata, ctaText: e.target.value}})} className="h-11 rounded-xl" />
                     </div>
-
                     <div className="space-y-6 pt-4 border-t border-border/10">
                         <div className="flex justify-between items-center">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
@@ -971,7 +942,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            </Label>
                            <Button variant="ghost" size="sm" onClick={addFeatureNode} className="text-[8px] font-black uppercase h-8"><Plus className="w-3 h-3 mr-1" /> Add Node</Button>
                         </div>
-                        
                         <div className="space-y-3">
                            {form.metadata.features?.map((feat: string, i: number) => (
                              <div key={i} className="flex gap-2 animate-fade-in-up">
@@ -980,7 +950,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                              </div>
                            ))}
                         </div>
-
                         <div className="space-y-2 pt-6 border-t border-border/10">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-accent ml-1 flex items-center gap-2">
                               <PlusCircle className="w-3.5 h-3.5" /> Estimator Mesh (Internal)
@@ -996,7 +965,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               </SelectContent>
                            </Select>
                         </div>
-
                         {form.metadata.internalBudgetItems?.length > 0 && (
                           <div className="space-y-3 p-5 bg-secondary/5 rounded-[2rem] border border-border/30 max-h-48 overflow-y-auto custom-scrollbar">
                             {form.metadata.internalBudgetItems.map((item: any, idx: number) => (
@@ -1016,7 +984,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'BLOCK' && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-5 h-5" /> Block Architecture</h3>
@@ -1038,7 +1005,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'TECHNOLOGY' && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Binary className="w-5 h-5" /> Technology Specs</h3>
@@ -1057,7 +1023,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'PORTFOLIO' && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><BadgeCheck className="w-5 h-5" /> Partner Registry</h3>
@@ -1067,7 +1032,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'EXPENSE_ITEM' && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Tags className="w-5 h-5" /> Standard Cost Attributes</h3>
@@ -1086,7 +1050,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 {form.category === 'CUSTOM' && (
                   <div className="space-y-6 p-8 bg-secondary/10 rounded-[2rem] border border-border/50 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layout className="w-5 h-5" /> Custom Logic Node</h3>
@@ -1099,12 +1062,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </div>
                 )}
-
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Narrative (Description)</Label>
                    <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
                 </div>
-
                 <div className="space-y-6 pt-10 border-t border-border/20">
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Identity Visual</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
@@ -1124,7 +1085,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       </div>
                   </div>
                 </div>
-
                 <div className="space-y-8 pt-10 border-t border-border/20">
                   <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2"><SearchCode className="w-5 h-5" /> Search Intelligence (SEO)</h3>
                   <div className="grid grid-cols-1 gap-6">
