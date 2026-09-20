@@ -68,6 +68,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useCurrency } from '@/components/currency-context';
 import images from '@/app/lib/placeholder-images.json';
 
@@ -76,7 +77,7 @@ import images from '@/app/lib/placeholder-images.json';
  * 
  * Clinical viewport for strategic investment nodes.
  * Matches user reference image with high-density "small length" layout.
- * STABILIZED: Fixed missing icon imports.
+ * STABILIZED: Fixed missing component and icon imports.
  */
 
 const CATEGORIES = [
