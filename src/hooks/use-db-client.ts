@@ -94,10 +94,16 @@ export function useQueryMesh<T>(
     const unsubscribe = onSnapshot(q, 
       (snapshot) => {
         if (!isMounted) return;
-        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-        setData(items);
-        setLoading(false);
-        setError(null);
+        try {
+          const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+          setData(items);
+          setLoading(false);
+          setError(null);
+        } catch (mapErr: any) {
+          console.error('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
+          setError(mapErr);
+          setLoading(false);
+        }
       },
       (err) => {
         if (!isMounted) return;
@@ -120,7 +126,7 @@ export function useQueryMesh<T>(
       try {
         unsubscribe();
       } catch (e) {
-        // ignore ca9 assertion on cleanup
+        // ignore assertion failures on cleanup
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -232,7 +238,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
       try {
         unsubscribe();
       } catch (e) {
-        // ignore ca9 assertion on cleanup
+        // ignore assertion failures on cleanup
       }
     };
   }, [collectionName, docId]);

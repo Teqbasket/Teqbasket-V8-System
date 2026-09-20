@@ -1,4 +1,3 @@
-
 'use client';
 /**
  * APN Business OS - Firebase Client Node
@@ -80,6 +79,8 @@ function resolveDb(): Firestore | null {
     console.log('✅ APN Data Mesh: Initialized (Long-Polling & Memory-Cache)');
   } catch (e) {
     // Fallback if already initialized (common during HMR)
+    // We try to get the existing one but we can't easily re-apply settings
+    // so we rely on the first successful initialization being the correct one.
     instance = getFirestore(app);
     console.log('⚠️ APN Data Mesh: Reconnected Existing Instance');
   }
