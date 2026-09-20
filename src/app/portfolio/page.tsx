@@ -43,12 +43,13 @@ import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
 import type { Project } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - HIGH FIDELITY RECONSTRUCTION v12.0
+ * APN Portfolio Registry - HIGH FIDELITY RECONSTRUCTION v12.1
  * 
  * Clinical viewport synchronized with the provided design reference.
  * Features: High-density layout, specific project nodes, metrics case study, 
@@ -172,7 +173,7 @@ export default function PortfolioPage() {
               </div>
               <div className="flex flex-wrap gap-4">
                  <Link href="/bookings/new">
-                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-full flex items-center gap-3 shadow-2xl hover:-translate-y-1 transition-all">
+                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center gap-3 shadow-2xl hover:-translate-y-1 transition-all">
                       Start Your Project <ArrowRight className="w-4 h-4" />
                    </button>
                  </Link>
@@ -196,8 +197,8 @@ export default function PortfolioPage() {
                   <Image src={images['dashboard-preview'].url} alt="" fill className="object-cover opacity-60 group-hover:scale-105 transition-transform duration-1000" unoptimized />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center gap-2">
-                     <p className="text-xl font-headline italic text-white/90">Precision Execution</p>
-                     <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Portfolio Registry</p>
+                     <p className="text-xl font-headline italic text-white/90">Your Success</p>
+                     <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
                   </div>
                </div>
                {/* Vertical Ribbon */}
@@ -298,10 +299,10 @@ export default function PortfolioPage() {
                            </div>
                            <div className="flex gap-2">
                               <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                                 Live View <ArrowUpRight className="w-3 h-3" />
+                                 Live View <ArrowUpRight className="w-3.5 h-3.5" />
                               </Button>
                               <Button variant="outline" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-border/50 group-hover:border-primary/30">
-                                 Details <ChevronRight className="w-3 h-3" />
+                                 Details <ChevronRight className="w-3.5 h-3.5" />
                               </Button>
                            </div>
                         </div>
@@ -353,6 +354,7 @@ export default function PortfolioPage() {
                           
                           <div className="flex items-center gap-4 group cursor-pointer">
                              <Avatar className="h-12 w-12 border-2 border-white/20">
+                                <AvatarImage src="https://picsum.photos/seed/person/200/200" className="object-cover" />
                                 <AvatarFallback className="bg-white/10 text-white font-black text-sm">N</AvatarFallback>
                              </Avatar>
                              <div className="text-left">
