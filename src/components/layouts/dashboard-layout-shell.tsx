@@ -51,7 +51,9 @@ import {
   Layers,
   Sparkles,
   Paintbrush,
-  BadgeCheck
+  BadgeCheck,
+  Trophy,
+  HeartPulse
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -108,7 +110,15 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: ClipboardCheck, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Calendar, label: 'Calendar', href: '/dashboard/calendar' },
+      ]
+    },
+    {
+      label: 'PERSONNEL MESH',
+      items: [
+        { icon: Users, label: 'Team Registry', href: '/dashboard/settings/team', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
         { icon: History, label: 'Timesheets', href: '/dashboard/timesheets', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: HeartPulse, label: 'Leave & Absence', href: '/dashboard/hr/leave' },
       ]
     },
     {
