@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -53,7 +54,7 @@ import {
   AtSign,
   AlertCircle,
   RotateCcw,
-  Tags,
+  Tags as TagsIcon,
   GraduationCap,
   Paintbrush,
   ArrowLeft,
@@ -74,7 +75,21 @@ import {
   ListTodo,
   ExternalLink,
   Info,
-  CreditCard
+  CreditCard,
+  Type,
+  Bold,
+  Italic,
+  Underline,
+  List as ListIcon,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Heading1,
+  Heading2,
+  Heading3,
+  Undo2,
+  Redo2,
+  Table as TableIcon
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -162,7 +177,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [activeFormTab, setActiveFormTab] = useState('general');
+  const [activeEditorMode, setActiveEditorMode] = useState<'visual' | 'code'>('visual');
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const featuredImageRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
@@ -176,6 +193,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     seo: { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true }, 
     body: { html: '', css: '' }, 
     metadata: {
+      authorUid: '',
+      authorName: '',
+      publishDate: format(new Date(), 'yyyy-MM-dd'),
+      tags: [] as string[],
+      blogCategory: '',
       templateId: '',
       templateFields: {} as Record<string, string>,
       basePrice: '',
@@ -362,6 +384,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const openNodeDialog = (node: any = null) => {
     setActiveFormTab('general');
+    setActiveEditorMode('visual');
     if (node) {
       setSelectedNode(node);
       setForm({
@@ -389,6 +412,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           css: node.body?.css || ''
         },
         metadata: node.metadata || { 
+          authorUid: user?.uid || '',
+          authorName: user?.displayName || '',
+          publishDate: format(new Date(), 'yyyy-MM-dd'),
+          tags: [],
+          blogCategory: '',
           serviceCategoryId: '', 
           packageCategoryIds: [],
           basePrice: '', 
@@ -421,6 +449,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         seo: { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true },
         body: { html: '', css: '' },
         metadata: { 
+          authorUid: user?.uid || '',
+          authorName: user?.displayName || '',
+          publishDate: format(new Date(), 'yyyy-MM-dd'),
+          tags: [],
+          blogCategory: '',
           serviceCategoryId: '', 
           packageCategoryIds: [], 
           basePrice: '', 
@@ -439,6 +472,30 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
     setIsDialogOpen(true);
   };
+
+  const insertBlogSnippet = (html: string) => {
+    setForm(prev => ({
+      ...prev,
+      body: {
+        ...prev.body,
+        html: prev.body.html + "\n" + html
+      }
+    }));
+  };
+
+  const BLOG_TOOLBAR = [
+    { label: 'H1', icon: Heading1, html: '<h1>Heading 1</h1>' },
+    { label: 'H2', icon: Heading2, html: '<h2>Heading 2</h2>' },
+    { label: 'H3', icon: Heading3, html: '<h3>Heading 3</h3>' },
+    { label: 'Bold', icon: Bold, html: '<b>Bold Text</b>' },
+    { label: 'Italic', icon: Italic, html: '<i>Italic Text</i>' },
+    { label: 'Quote', icon: Quote, html: '<blockquote>"Professional Insight Mesh"</blockquote>' },
+    { label: 'List', icon: ListIcon, html: '<ul>\n  <li>Node 1</li>\n  <li>Node 2</li>\n</ul>' },
+    { label: 'Link', icon: LinkIcon, html: '<a href="#" class="accent">Internal Link</a>' },
+    { label: 'Button', icon: MousePointer2, html: '<div class="btn-container"><a href="/dashboard" class="btn">Registry Access</a></div>' },
+    { label: 'Image', icon: ImageIcon, html: '<figure>\n  <img src="https://picsum.photos/seed/apn/800/400" alt="Technical Discovery">\n  <figcaption>Technical Visualization Node 01</figcaption>\n</figure>' },
+    { label: 'Table', icon: TableIcon, html: '<table>\n  <thead>\n    <tr><th>Parameter</th><th>Value</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Latency</td><td>24ms</td></tr>\n  </tbody>\n</table>' }
+  ];
 
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
@@ -533,7 +590,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                "w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all",
                                n.status === 'published' ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/10 border-border/50"
                             )}>
-                               <FileText className="w-6 h-6" />
+                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
                             </div>
                             <div>
                                <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
@@ -563,7 +620,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOG' ? <FileText className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                 </div>
@@ -592,7 +649,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                      </>
                    ) : (
                      <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        <Terminal className="w-4 h-4" /> Technical Content
+                        {activeTab === 'BLOG' ? <Edit3 className="w-4 h-4" /> : <Terminal className="w-4 h-4" />} {activeTab === 'BLOG' ? 'Rich Editor' : 'Technical Content'}
                      </TabsTrigger>
                    )}
                    <TabsTrigger value="media" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
@@ -629,6 +686,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                />
                             </div>
                          </div>
+
+                         {activeTab === 'BLOG' && (
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in-up">
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Publish Terminus (Date)</Label>
+                                 <Input type="date" value={form.metadata.publishDate} onChange={e => setForm({...form, metadata: { ...form.metadata, publishDate: e.target.value }})} className="h-11 rounded-xl" />
+                              </div>
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Author Identity</Label>
+                                 <Input value={form.metadata.authorName} onChange={e => setForm({...form, metadata: { ...form.metadata, authorName: e.target.value }})} className="h-11 rounded-xl bg-secondary/5" placeholder="System Author" />
+                              </div>
+                           </div>
+                         )}
 
                          {activeTab === 'SERVICE' && (
                            <div className="space-y-2">
@@ -904,14 +974,38 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </TabsContent>
 
                 <TabsContent value="content" className="mt-0 h-full animate-fade-in-up">
-                   <div className="flex flex-col h-[50vh] border-2 border-border/40 rounded-[2.5rem] overflow-hidden bg-gray-950">
+                   <div className="flex flex-col h-full border-2 border-border/40 rounded-[2.5rem] overflow-hidden bg-gray-950">
                       <header className="p-4 px-8 border-b border-white/5 bg-white/5 flex items-center justify-between">
                          <div className="flex items-center gap-3">
                             <Terminal className="w-4 h-4 text-primary" />
-                            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Technical Payload Architect (HTML)</span>
+                            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">
+                              {activeTab === 'BLOG' ? 'Narrative Architect' : 'Technical Payload Architect (HTML)'}
+                            </span>
                          </div>
-                         <Badge variant="outline" className="text-[7px] font-mono text-white/40 border-white/10 uppercase">MIME: text/html</Badge>
+                         <div className="flex items-center gap-4">
+                            {activeTab === 'BLOG' && (
+                              <div className="flex bg-gray-900 rounded-lg p-1 border border-white/10 mr-4">
+                                <button onClick={() => setActiveEditorMode('visual')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'visual' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>Visual</button>
+                                <button onClick={() => setActiveEditorMode('code')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'code' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>HTML</button>
+                              </div>
+                            )}
+                            <Badge variant="outline" className="text-[7px] font-mono text-white/40 border-white/10 uppercase">MIME: text/html</Badge>
+                         </div>
                       </header>
+
+                      {activeTab === 'BLOG' && activeEditorMode === 'visual' && (
+                        <div className="bg-gray-900 border-b border-white/5 p-2 flex flex-wrap gap-1 px-8">
+                           {BLOG_TOOLBAR.map(tool => (
+                             <button key={tool.label} onClick={() => insertBlogSnippet(tool.html)} className="p-2 hover:bg-white/10 rounded-lg text-white/60 transition-all flex items-center gap-2">
+                                <tool.icon className="w-4 h-4" />
+                             </button>
+                           ))}
+                           <div className="w-[1px] h-6 bg-white/10 mx-2 self-center" />
+                           <button className="p-2 hover:bg-white/10 rounded-lg text-white/60"><Undo2 className="w-4 h-4" /></button>
+                           <button className="p-2 hover:bg-white/10 rounded-lg text-white/60"><Redo2 className="w-4 h-4" /></button>
+                        </div>
+                      )}
+
                       <div className="flex-1 overflow-y-auto custom-scrollbar p-8">
                          <Editor
                            value={form.body.html}
@@ -929,7 +1023,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <TabsContent value="media" className="mt-0 space-y-12 animate-fade-in-up">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-4">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Discovery Image</Label>
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab === 'BLOG' ? 'Featured Image' : 'Primary Discovery Image'}</Label>
                          <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 items-center text-center">
                             <div className="relative w-48 aspect-video bg-background rounded-2xl overflow-hidden border-2 border-border/50 shadow-inner flex items-center justify-center">
                                {form.image ? (
@@ -944,10 +1038,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                  </div>
                                )}
                             </div>
-                            <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
+                            <Button onClick={() => featuredImageRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
                                <Upload className="w-4 h-4 mr-2" /> Upload Asset
                             </Button>
-                            <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
+                            <input type="file" ref={featuredImageRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                          </div>
                       </div>
                       <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 flex flex-col justify-center gap-4">
