@@ -126,7 +126,7 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
+import { stabilizeManagedNode, purgeManagedNode, saveContentVersion, rollbackNode } from '@/app/actions/cms-management';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
@@ -178,6 +178,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [uploadProgress, setUploadProgress] = useState(0);
   const [activeFormTab, setActiveFormTab] = useState('general');
   const [activeEditorMode, setActiveEditorMode] = useState<'visual' | 'code'>('visual');
+  const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const featuredImageRef = useRef<HTMLInputElement>(null);
   const ogImageInputRef = useRef<HTMLInputElement>(null);
@@ -266,6 +267,27 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       });
     }
   }, [heroDoc]);
+
+  // --- AUTOSAVE PROTOCOL (BLOG & CONTENT) ---
+  useEffect(() => {
+    if ((activeTab !== 'BLOG' && activeTab !== 'SERVICE' && activeTab !== 'INDUSTRY') || !isDialogOpen || !selectedNode?.id) return;
+    
+    // Only autosave if content has changed significantly relative to the established node
+    const timer = setTimeout(async () => {
+      if (form.body.html !== selectedNode.body?.html && form.body.html.length > 0) {
+        try {
+          const result = await saveContentVersion(selectedNode.id, form.body, 'Automated Registry Snapshot');
+          if (result.success) {
+            setLastAutoSave(new Date());
+          }
+        } catch (e) {
+          console.warn('[AUTOSAVE] Registry handshake deferred.');
+        }
+      }
+    }, 30000); // 30-second clinical cycle
+    
+    return () => clearTimeout(timer);
+  }, [form.body.html, isDialogOpen, activeTab, selectedNode?.id, selectedNode?.body?.html]);
 
   const handleTitleChange = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -389,6 +411,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const openNodeDialog = (node: any = null) => {
     setActiveFormTab('general');
     setActiveEditorMode('visual');
+    setLastAutoSave(null);
     if (node) {
       setSelectedNode(node);
       setForm({
@@ -627,6 +650,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOG' ? <FileText className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
+                   {lastAutoSave && (
+                     <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20 animate-fade-in-up">
+                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                        <span className="text-[7px] font-black uppercase text-green-600">Saved {format(lastAutoSave, 'HH:mm:ss')}</span>
+                     </div>
+                   )}
                 </div>
                 <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">
                   {form.title || `Initialize ${activeTab} Node`}
