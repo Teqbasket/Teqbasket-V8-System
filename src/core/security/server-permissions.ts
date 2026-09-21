@@ -1,4 +1,3 @@
-
 import { cache } from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
@@ -18,19 +17,24 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     const profile = userDoc.data();
     if (!profile) return false;
 
+    // --- MASTER AUTHORITY OVERRIDE ---
+    // Zero-Trust Exception: The master administrative node always possesses total rights.
+    if (profile.email === 'teqbasketcanada@gmail.com') return true;
+
     // 1. Check direct overrides
     const overrides = (profile.permissions || []) as string[];
     if (overrides.includes(permission)) return true;
 
     // 2. Check role-based permissions with normalization
     // We normalize to UPPERCASE and replace spaces with UNDERSCORES to ensure reliable matching 
-    // against ROLE_PERMISSIONS keys (e.g. "Core Team" -> "CORE_TEAM")
+    // against ROLE_PERMISSIONS keys (e.g. "Super Admin" -> "SUPER_ADMIN")
     const roles = ((profile.roles || []) as string[]).map(r => 
       r.toUpperCase().trim().replace(/\s+/g, '_')
     );
     
-    // Master Authority Check - Hardened to include ADMIN, SUPER_ADMIN and OWNER
-    if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) return true;
+    // Master Authority Check - Hardened to include ADMIN, SUPER_ADMIN and OWNER variants
+    const adminRoles = ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO'];
+    if (roles.some(r => adminRoles.includes(r))) return true;
 
     const hasRolePermission = roles.some(role => {
       const perms = ROLE_PERMISSIONS[role] || [];
@@ -58,6 +62,9 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
     const profile = userDoc.data();
     if (!profile) return false;
 
+    // Master Authority Check
+    if (profile.email === 'teqbasketcanada@gmail.com') return true;
+
     const userRoles = ((profile.roles || []) as string[]).map(r => 
       r.toUpperCase().trim().replace(/\s+/g, '_')
     );
@@ -65,8 +72,8 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
       r.toUpperCase().trim().replace(/\s+/g, '_')
     );
 
-    // Master Authority Check
-    if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('OWNER') || userRoles.includes('ADMIN')) return true;
+    const adminRoles = ['SUPER_ADMIN', 'OWNER', 'ADMIN'];
+    if (userRoles.some(r => adminRoles.includes(r))) return true;
 
     return normalizedRequired.some(role => userRoles.includes(role));
   } catch (error) {
