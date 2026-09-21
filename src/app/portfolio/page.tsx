@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { where, orderBy } from 'firebase/firestore';
@@ -7,7 +6,7 @@ import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.0
+ * APN Portfolio Registry - SERVER COMPONENTS v16.1
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
  * Hybrid mesh: Server-side data fetching for SEO + Client-side interaction.
@@ -21,6 +20,7 @@ async function getPortfolioData() {
     adminDb.collection('managed_content')
       .where('category', '==', 'PORTFOLIO')
       .where('status', '==', 'published')
+      .where('isDeleted', '==', false)
       .orderBy('displayOrder', 'asc')
       .get(),
     adminDb.collection('projects').where('isDeleted', '==', false).get()
