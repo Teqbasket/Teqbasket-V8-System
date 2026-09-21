@@ -151,6 +151,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Service Categories', href: '/dashboard/cms/service-categories', icon: ListTodo },
             { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
             { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
+            { label: 'Package Categories', href: '/dashboard/cms/package-categories', icon: ListTodo },
             { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
             { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: BadgeCheck },
             { label: 'Requirements', href: '/dashboard/cms/requirement', icon: ClipboardCheck },
@@ -417,4 +418,3 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     </div>
   );
 }
-

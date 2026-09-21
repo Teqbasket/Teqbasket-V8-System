@@ -40,6 +40,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'PORTFOLIO_PAGE', label: 'Portfolio Page', icon: Layout, desc: 'High-fidelity Portfolio page hero, stats, and case study orchestration.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
+  { id: 'PACKAGE_CATEGORY', label: 'Package Categories', icon: ListTodo, desc: 'Manual categorization mesh for investment tiers.', group: 'BUSINESS' },
   { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.', group: 'BUSINESS' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'Client readiness and technical discovery parameters.', group: 'BUSINESS' },
   
@@ -51,3 +52,4 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'FINANCE_CATEGORY', label: 'Budget Labels', icon: ListTree, desc: 'Categories for budget tracking and expense classification.', group: 'FINANCE' },
   { id: 'EXPENSE_ITEM', label: 'Standard Cost', icon: Tags, desc: 'Pre-defined project expenditure templates.', group: 'FINANCE' },
 ];
+

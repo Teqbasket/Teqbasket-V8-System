@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -103,7 +102,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectGroup } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectSeparator, SelectGroup } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -177,6 +176,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       isPopular: false,
       ctaText: 'Initialize Discovery',
       serviceCategoryId: '',
+      packageCategoryIds: [] as string[],
       additionalMedia: [] as string[]
     } as any
   });
@@ -193,6 +193,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
+  const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('status', '==', 'published')], 100);
   
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
@@ -308,6 +309,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     if (res.success) toast({ title: "Node Purged" });
   };
 
+  const togglePackageCategory = (catId: string) => {
+    const current = form.metadata.packageCategoryIds || [];
+    const updated = current.includes(catId) ? current.filter((id: string) => id !== catId) : [...current, catId];
+    setForm({ ...form, metadata: { ...form.metadata, packageCategoryIds: updated } });
+  };
+
   const openNodeDialog = (node: any = null) => {
     setActiveFormTab('general');
     if (node) {
@@ -338,6 +345,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         },
         metadata: node.metadata || { 
           serviceCategoryId: '', 
+          packageCategoryIds: [],
           basePrice: '', 
           features: [], 
           additionalMedia: [] 
@@ -359,7 +367,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         isPublic: true,
         seo: { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true },
         body: { html: '', css: '' },
-        metadata: { serviceCategoryId: '', basePrice: '', features: [], additionalMedia: [] } 
+        metadata: { serviceCategoryId: '', packageCategoryIds: [], basePrice: '', features: [], additionalMedia: [] } 
       });
     }
     setIsDialogOpen(true);
@@ -454,8 +462,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <TableRow key={n.id} className="group hover:bg-primary/[0.02] transition-all">
                       <TableCell>
                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all">
-                               <FileText className="w-6 h-6 text-primary/60" />
+                            <div className={cn(
+                               "w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all",
+                               n.status === 'published' ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/10 border-border/50"
+                            )}>
+                               <FileText className="w-6 h-6" />
                             </div>
                             <div>
                                <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
@@ -540,6 +551,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                />
                             </div>
                          </div>
+
                          {activeTab === 'SERVICE' && (
                            <div className="space-y-2">
                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Category</Label>
@@ -550,7 +562,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                  <SelectTrigger className="h-12 rounded-2xl bg-background border-border/50">
                                     <SelectValue placeholder="Link to Discovery Group" />
                                  </SelectTrigger>
-                                 <SelectContent className="rounded-2xl">
+                                 <SelectContent className="rounded-xl">
                                     <SelectGroup>
                                        <SelectLabel>Operational Categories</SelectLabel>
                                        {serviceCategories.map((sc: any) => (
@@ -559,6 +571,26 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                     </SelectGroup>
                                  </SelectContent>
                               </Select>
+                           </div>
+                         )}
+
+                         {activeTab === 'PACKAGES' && (
+                           <div className="space-y-4 pt-4">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                                <PlusCircle className="w-3 h-3" /> Strategic Segments
+                              </Label>
+                              <div className="flex flex-wrap gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/40">
+                                {packageCategories.map(cat => (
+                                  <Badge 
+                                    key={cat.id}
+                                    onClick={() => togglePackageCategory(cat.id)}
+                                    variant={form.metadata.packageCategoryIds?.includes(cat.id) ? 'default' : 'outline'}
+                                    className="cursor-pointer font-black text-[8px] uppercase px-3 py-1.5 rounded-xl transition-all"
+                                  >
+                                    {cat.title}
+                                  </Badge>
+                                ))}
+                              </div>
                            </div>
                          )}
                       </div>
@@ -740,3 +772,4 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
+
