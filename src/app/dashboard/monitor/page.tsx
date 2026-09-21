@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   Globe, 
   Plus, 
@@ -47,6 +47,7 @@ import { Label } from '@/components/ui/label';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
 import { initializeRenewalInvoice } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -64,9 +65,9 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v1.5
+ * APN Website Monitor Hub - STABILIZED v1.6
  * Orchestrates clinical monitoring and asset stabilization.
- * Hardened with role-aware discovery to satisfy database security rules.
+ * Hardened with role-aware discovery to satisfy database security mesh.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
