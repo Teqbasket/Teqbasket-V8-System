@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -111,8 +112,8 @@ export default function WebsiteMonitorHub() {
       (d.monitoringTelemetry?.sslValid === false)
     ).length;
     const warning = domains.filter(d => {
-      const days = d.expiryDate ? differenceInDays(d.expiryDate.toDate(), new Date()) : 100;
-      const sslDays = d.sslMetadata?.expiry ? differenceInDays(d.sslMetadata.expiry.toDate(), new Date()) : 100;
+      const days = d.expiryDate ? differenceInDays(d.expiryDate.toDate ? d.expiryDate.toDate() : new Date(d.expiryDate), new Date()) : 100;
+      const sslDays = d.sslMetadata?.expiry ? differenceInDays(d.sslMetadata.expiry.toDate ? d.sslMetadata.expiry.toDate() : new Date(d.sslMetadata.expiry), new Date()) : 100;
       return (days > 0 && days < 30) || (sslDays > 0 && sslDays < 15);
     }).length;
     const healthy = total - down - critical - warning;
@@ -312,10 +313,10 @@ export default function WebsiteMonitorHub() {
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : queryError ? (
            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
-              <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+              <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <div>
                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Handshake Error</p>
-                <p className="text-xs font-medium text-muted-foreground mt-2">The system is currently initializing the database index. This usually takes 1-2 minutes.</p>
+                <p className="text-xs font-medium text-muted-foreground mt-2">Database communication interrupted. Verifying registry boundaries...</p>
               </div>
               <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
                 <RefreshCcw className="w-4 h-4" /> Refresh Hub
@@ -519,7 +520,7 @@ export default function WebsiteMonitorHub() {
                 <div className="space-y-6">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Asset Domain</Label>
-                      <Input placeholder="example.com" value={form.domain} onChange={e => setForm({...form, domain: e.target.value})} className="h-12 text-lg font-bold" />
+                      <Input placeholder="example.com" value={form.domain} onChange={e => setForm({...form, domain: e.target.value})} className="h-12 text-lg font-bold rounded-xl" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Official Registrar</Label>
@@ -560,7 +561,7 @@ export default function WebsiteMonitorHub() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link</Label>
                       <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectValue>
                          <SelectContent>
                             {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                          </SelectContent>
