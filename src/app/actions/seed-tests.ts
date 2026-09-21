@@ -20,9 +20,9 @@ const TEST_CONFIG = {
     { title: 'TEST — AI Orchestration', icon: 'Cpu', displayOrder: 102, status: 'published' },
   ],
   SERVICE: [
-    { title: 'TEST — V8 Migration Mesh', description: 'Technical discovery for planetary scale migrations.', icon: 'Zap', status: 'draft' },
-    { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', status: 'draft' },
-    { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', status: 'draft' },
+    { title: 'TEST — V8 Migration Mesh', description: 'Technical discovery for planetary scale migrations.', icon: 'Zap', status: 'published' },
+    { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', status: 'published' },
+    { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', status: 'published' },
   ],
   INDUSTRY: [
     { title: 'TEST — Technical Discovery', description: 'Operational verticals for research.', icon: 'Search', status: 'published' },
@@ -35,14 +35,14 @@ const TEST_CONFIG = {
     { title: 'TEST — Precision Support', icon: 'Headset', displayOrder: 102, status: 'published' },
   ],
   PACKAGES: [
-    { title: 'TEST — Starter Discovery', description: 'Baseline technical initiation.', basePrice: 1500, status: 'draft' },
-    { title: 'TEST — Professional V8', description: 'Complete operational ecosystem.', basePrice: 4500, status: 'draft' },
-    { title: 'TEST — Planetary Enterprise', description: 'Global scale infrastructure.', basePrice: 12000, status: 'draft' },
+    { title: 'TEST — Starter Discovery', description: 'Baseline technical initiation.', basePrice: 1500, status: 'published' },
+    { title: 'TEST — Professional V8', description: 'Complete operational ecosystem.', basePrice: 4500, status: 'published' },
+    { title: 'TEST — Planetary Enterprise', description: 'Global scale infrastructure.', basePrice: 12000, status: 'published' },
   ],
   BLOG: [
-    { title: 'TEST — Future of Registry Mesh', description: 'A clinical look at database synchronization.', status: 'draft' },
-    { title: 'TEST — Forensic Auditing V12', description: 'Hardening technical logs for security.', status: 'draft' },
-    { title: 'TEST — Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.', status: 'draft' },
+    { title: 'TEST — Future of Registry Mesh', description: 'A clinical look at database synchronization.', status: 'published' },
+    { title: 'TEST — Forensic Auditing V12', description: 'Hardening technical logs for security.', status: 'published' },
+    { title: 'TEST — Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.', status: 'published' },
   ],
   PORTFOLIO: [
     { title: 'TEST — Solis Energy', description: 'A planetary energy management node.', status: 'published' },
