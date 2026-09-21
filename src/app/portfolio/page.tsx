@@ -10,7 +10,7 @@ import * as admin from 'firebase-admin';
  * APN Portfolio Registry - SERVER COMPONENTS v16.3
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Optimized with explicit serialization mesh to prevent hydration responses errors.
+ * Optimized with explicit serialization mesh to prevent hydration errors.
  */
 
 async function getPortfolioData() {
@@ -30,30 +30,33 @@ async function getPortfolioData() {
   // CLINICAL SERIALIZATION MESH:
   // We must ensure only plain objects are passed to the client.
   // Firestore Timestamps must be converted to strings.
-  const serialize = (doc: any) => {
+  const serialize = (doc: admin.firestore.DocumentSnapshot) => {
     const data = doc.data();
+    if (!data) return null;
+
     const clean: any = { id: doc.id, ...data };
     
     // Deeply traverse and convert Timestamps
-    Object.keys(clean).forEach(key => {
-      if (clean[key] instanceof admin.firestore.Timestamp) {
-        clean[key] = clean[key].toDate().toISOString();
-      } else if (clean[key] && typeof clean[key] === 'object' && clean[key] !== null) {
-        Object.keys(clean[key]).forEach(subKey => {
-          if (clean[key][subKey] instanceof admin.firestore.Timestamp) {
-            clean[key][subKey] = clean[key][subKey].toDate().toISOString();
-          }
-        });
-      }
-    });
-    
+    const walk = (obj: any) => {
+      if (!obj || typeof obj !== 'object') return;
+      
+      Object.keys(obj).forEach(key => {
+        if (obj[key] instanceof admin.firestore.Timestamp) {
+          obj[key] = obj[key].toDate().toISOString();
+        } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+          walk(obj[key]);
+        }
+      });
+    };
+
+    walk(clean);
     return JSON.parse(JSON.stringify(clean));
   };
 
   return {
     config: configDoc.exists ? JSON.parse(JSON.stringify(configDoc.data())) : null,
-    nodes: nodesSnap.docs.map(serialize),
-    projects: projectsSnap.docs.map(serialize)
+    nodes: nodesSnap.docs.map(serialize).filter(Boolean),
+    projects: projectsSnap.docs.map(serialize).filter(Boolean)
   };
 }
 

@@ -63,6 +63,9 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 
+/**
+ * APN Website Monitor Hub - RECALIBRATED v15.5
+ */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false);
