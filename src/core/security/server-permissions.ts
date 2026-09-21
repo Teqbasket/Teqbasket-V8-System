@@ -1,3 +1,4 @@
+
 import { cache } from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
@@ -22,8 +23,11 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     if (overrides.includes(permission)) return true;
 
     // 2. Check role-based permissions with normalization
-    // We normalize to UPPERCASE to ensure reliable matching against ROLE_PERMISSIONS keys
-    const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
+    // We normalize to UPPERCASE and replace spaces with UNDERSCORES to ensure reliable matching 
+    // against ROLE_PERMISSIONS keys (e.g. "Core Team" -> "CORE_TEAM")
+    const roles = ((profile.roles || []) as string[]).map(r => 
+      r.toUpperCase().trim().replace(/\s+/g, '_')
+    );
     
     // Master Authority Check - Hardened to include ADMIN, SUPER_ADMIN and OWNER
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) return true;
@@ -54,8 +58,12 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
     const profile = userDoc.data();
     if (!profile) return false;
 
-    const userRoles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
-    const normalizedRequired = requiredRoles.map(r => r.toUpperCase());
+    const userRoles = ((profile.roles || []) as string[]).map(r => 
+      r.toUpperCase().trim().replace(/\s+/g, '_')
+    );
+    const normalizedRequired = requiredRoles.map(r => 
+      r.toUpperCase().trim().replace(/\s+/g, '_')
+    );
 
     // Master Authority Check
     if (userRoles.includes('SUPER_ADMIN') || userRoles.includes('OWNER') || userRoles.includes('ADMIN')) return true;

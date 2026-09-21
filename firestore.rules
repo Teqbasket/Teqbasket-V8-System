@@ -23,24 +23,32 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Administrative Authority Mesh
+      // Administrative Authority Mesh: Token check + Document Fallback
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN'])
+        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin', 'Super Admin', 'Owner', 'Admin']))
       );
     }
 
     function isExecutive() {
+      // Executive Authority Mesh: Consulting CEO, CTO, COO, CFO nodes
       return isStaff() && (
         isAdmin() || 
-        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO'])
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo', 'Chief Executive', 'Chief Technology']))
       );
     }
 
     function canManageCMS() {
+      // CMS Authorization Mesh
       return isStaff() && (
-        isAdmin() ||
-        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
+        isExecutive() ||
+        (request.auth.token.role != null && request.auth.token.role in ['MARKETING', 'marketing']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['MARKETING', 'marketing', 'Marketing']))
       );
     }
 

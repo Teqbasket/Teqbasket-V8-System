@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -13,7 +14,7 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - PRIVACY HARDENED v12.2
+ * User Management Actions - PRIVACY HARDENED v12.3
  * Handles team invitations, approval, and account settings.
  */
 
@@ -123,11 +124,14 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     const expiry = new Date();
     expiry.setHours(expiry.getHours() + 48);
 
+    // Normalize roles for consistent propagation
+    const normalizedRoles = data.roles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
+
     await adminDb.collection('invitations').doc(token).set({
       email: cleanEmail,
       name: data.name,
       designation: data.designation,
-      roles: data.roles,
+      roles: normalizedRoles,
       token,
       expiresAt: admin.firestore.Timestamp.fromDate(expiry),
       status: 'pending',
@@ -194,7 +198,7 @@ export async function finalizeOnboarding(token: string, password: string) {
     const uid = authUser.uid;
 
     // Set Custom Claims
-    const primaryRole = inviteData.roles?.[0] || 'EMPLOYEE';
+    const primaryRole = (inviteData.roles?.[0] || 'EMPLOYEE').toUpperCase();
     await adminAuth.setCustomUserClaims(uid, { role: primaryRole });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -265,11 +269,14 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized access attempt: Role modification refused.');
     
-    await adminDb.collection('users').doc(targetUid).update({ roles });
-    await adminDb.collection('staff_members').doc(targetUid).update({ roles });
+    // Normalize roles for consistent propagation
+    const normalizedRoles = roles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
+
+    await adminDb.collection('users').doc(targetUid).update({ roles: normalizedRoles });
+    await adminDb.collection('staff_members').doc(targetUid).update({ roles: normalizedRoles });
     
     // Synchronize Custom Claims
-    const primaryRole = roles?.[0] || 'EMPLOYEE';
+    const primaryRole = normalizedRoles?.[0] || 'EMPLOYEE';
     await adminAuth.setCustomUserClaims(targetUid, { role: primaryRole });
 
     return { success: true };
