@@ -40,7 +40,8 @@ export async function stabilizeDomainNode(data: any) {
       expiryDate,
       hostingExpiry,
       sslMetadata: {
-        ...(data.sslMetadata || {}),
+        provider: data.sslMetadata?.provider || '',
+        type: data.sslMetadata?.type || 'DV',
         expiry: sslExpiry
       },
       renewalPrice: parseFloat(data.renewalPrice) || 0,
