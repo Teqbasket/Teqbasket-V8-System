@@ -145,7 +145,7 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { HeroAnimation } from '@/components/sections/hero-animations';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory, BillingAvailability, LicenseType, PricingMode } from '@/types/domain';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
@@ -160,7 +160,7 @@ const REQUIREMENT_ICONS = [
   { id: 'Mail', icon: Mail, label: 'Contact' },
   { id: 'Globe', icon: Globe, label: 'Domain' },
   { id: 'ShoppingCart', icon: ShoppingCart, label: 'Commerce' },
-  { id: 'Copy', icon: Layers, label: 'References' },
+  { id: 'Layers', icon: Layers, label: 'References' },
   { id: 'Lock', icon: Lock, label: 'Access' },
   { id: 'BadgeCheck', icon: BadgeCheck, label: 'Verify' },
 ];
@@ -186,6 +186,21 @@ const ONBOARDING_KEYS = [
   { id: 'requirements', label: 'Project Check' },
   { id: 'technical_specs', label: 'Technical Specs' },
   { id: 'legal_docs', label: 'Legal Handshake' },
+];
+
+const BILLING_MODELS: { id: BillingAvailability; label: string }[] = [
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'yearly', label: 'Yearly' },
+  { id: 'both', label: 'Monthly & Yearly' },
+  { id: 'one_time', label: 'One Time' },
+  { id: 'lifetime', label: 'Lifetime' },
+];
+
+const LICENSE_TYPES: { id: LicenseType; label: string }[] = [
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'yearly', label: 'Yearly' },
+  { id: 'one_time', label: 'One Time' },
+  { id: 'lifetime', label: 'Lifetime' }
 ];
 
 const SERVICE_ICONS = [
@@ -251,7 +266,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       templateFields: {} as Record<string, string>,
       basePrice: '',
       baseCurrency: 'USD',
-      billingAvailability: 'both',
+      billingAvailability: 'both' as BillingAvailability,
+      pricingMode: 'AUTO_CONVERSION' as PricingMode,
       monthlyPrice: '',
       yearlyPrice: '',
       monthlyDiscount: '',
@@ -501,6 +517,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           features: [], 
           additionalMedia: [],
           billingAvailability: 'both',
+          pricingMode: 'AUTO_CONVERSION',
           monthlyPrice: '',
           yearlyPrice: '',
           monthlyDiscount: '',
@@ -545,6 +562,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           features: [], 
           additionalMedia: [],
           billingAvailability: 'both',
+          pricingMode: 'AUTO_CONVERSION',
           monthlyPrice: '',
           yearlyPrice: '',
           monthlyDiscount: '',
@@ -948,6 +966,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                   <p className="text-[8px] font-bold text-muted-foreground uppercase">Required for mission activation.</p>
                                </div>
                                <Switch checked={form.metadata.isMandatory} onCheckedChange={c => updateMetadataField('isMandatory', c)} />
+                            </div>
+
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Expected Data Type</Label>
+                               <Select value={form.metadata.dataType} onValueChange={v => updateMetadataField('dataType', v)}>
+                                  <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                                  <SelectContent className="rounded-xl">
+                                     <SelectItem value="TEXT">Text Narrative</SelectItem>
+                                     <SelectItem value="FILE">File Upload</SelectItem>
+                                     <SelectItem value="LINK">External Link</SelectItem>
+                                     <SelectItem value="CREDENTIAL">Encrypted Credential</SelectItem>
+                                     <SelectItem value="CHECKBOX">Confirmation Box</SelectItem>
+                                  </SelectContent>
+                               </Select>
                             </div>
                          </div>
                       </div>
