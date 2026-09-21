@@ -63,7 +63,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * APN Website Monitor Hub - RECALIBRATED v15.7
+ * APN Website Monitor Hub - STABILIZED v1.2
  * Orchestrates clinical monitoring and asset stabilization.
  */
 export default function WebsiteMonitorHub() {

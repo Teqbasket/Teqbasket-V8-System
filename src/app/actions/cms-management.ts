@@ -11,7 +11,7 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v15.6
+ * APN CMS Orchestration Kernel - STABILIZED v1.1
  * Handles privileged publication and lifecycle management for public assets.
  */
 

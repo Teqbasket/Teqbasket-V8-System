@@ -6,10 +6,10 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.5
+ * APN Portfolio Registry - SERVER COMPONENTS v16.6
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Optimized with explicit serialization mesh to prevent RSC payload errors.
+ * Hardened serialization mesh definitively converts Firestore Timestamps to strings.
  */
 
 async function getPortfolioData() {

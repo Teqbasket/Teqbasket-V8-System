@@ -10,7 +10,7 @@ import { addYears } from 'date-fns';
 import { getVerifiedUid } from '@/core/security/server-auth';
 
 /**
- * APN DevOps Domain Management Kernel
+ * APN DevOps Domain Management Kernel - STABILIZED v1.1
  * Orchestrates clinical stabilization of digital assets.
  */
 
@@ -62,7 +62,7 @@ export async function stabilizeDomainNode(data: any) {
       payload.createdAt = timestamp;
       await domainRef.set(payload);
     } else {
-      // Corrected pattern: Always provide full objects to update to ensure nesting integrity
+      // Enforced object nesting for high-fidelity updates
       await domainRef.update(payload);
     }
 
