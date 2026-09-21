@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   Search,
   LayoutGrid,
-  List,
   ShieldCheck,
   Cpu,
   Box
@@ -51,7 +50,6 @@ interface PortfolioHubClientProps {
 export function PortfolioHubClient({ initialConfig, initialNodes, initialProjects }: PortfolioHubClientProps) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const config = initialConfig || {};
   const portfolioNodes = initialNodes || [];
