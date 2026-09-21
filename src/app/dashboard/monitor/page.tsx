@@ -6,7 +6,6 @@ import {
   Globe, 
   Plus, 
   Search, 
-  Filter, 
   ShieldCheck, 
   Clock, 
   Loader2, 
@@ -19,7 +18,6 @@ import {
   Activity,
   Briefcase,
   Zap,
-  Lock,
   RefreshCcw,
   ShieldAlert,
   AlertCircle,
@@ -29,7 +27,7 @@ import {
   CreditCard,
   FilePlus2,
   MoreVertical,
-  Send
+  Users
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,7 +44,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
@@ -75,8 +73,8 @@ export default function WebsiteMonitorHub() {
   const { toast } = useToast();
 
   const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains');
-  const { data: projects } = useQueryMesh<any>('projects');
-  const { data: clients } = useQueryMesh<any>('clients');
+  const { data: projects } = useFetchMesh<any>('projects');
+  const { data: clients } = useFetchMesh<any>('clients');
 
   const [form, setForm] = useState({
     domain: '',
@@ -497,7 +495,7 @@ export default function WebsiteMonitorHub() {
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsRenewalDialogOpen(false)} disabled={isProcessing === 'renewal'}>Abort</Button>
              <Button onClick={handleCreateRenewalInvoice} disabled={isProcessing === 'renewal' || !renewalForm.amount} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
-                {isProcessing === 'renewal' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                {isProcessing === 'renewal' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <SendHorizontal className="w-4 h-4 mr-2" />}
                 Dispatch Payment Request
              </Button>
           </DialogFooter>
@@ -561,7 +559,7 @@ export default function WebsiteMonitorHub() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link</Label>
                       <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectValue>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                          <SelectContent>
                             {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                          </SelectContent>
