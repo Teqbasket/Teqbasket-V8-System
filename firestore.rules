@@ -16,7 +16,7 @@ service cloud.firestore {
     function isStaff() {
       // High-performance token check followed by document fallback
       return isSignedIn() && (
-        request.auth.token.role != null && request.auth.token.role != 'CLIENT' ||
+        (request.auth.token.role != null && request.auth.token.role != 'CLIENT') ||
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
         exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
@@ -43,7 +43,7 @@ service cloud.firestore {
     }
 
     function canManageCMS() {
-      // CMS Authorization Mesh
+      // CMS Authorization Mesh: isExecutive + MARKETING
       return isStaff() && (
         isExecutive() ||
         (request.auth.token.role != null && request.auth.token.role in ['MARKETING', 'marketing']) ||
@@ -52,10 +52,22 @@ service cloud.firestore {
       );
     }
 
+    function hasMailboxAccess(mailboxId) {
+      // Secure Handshake for Communication Nodes
+      let mailbox = get(/databases/$(database)/documents/mail_accounts/$(mailboxId)).data;
+      return isStaff() && (
+        mailbox.ownerUid == request.auth.uid ||
+        request.auth.uid in mailbox.authorizedUids ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(mailbox.authorizedRoles)) ||
+        isAdmin()
+      );
+    }
+
     // --- ACCESS CONTROL MESH (MEDIA) ---
     function hasAccessToMedia(resourceData) {
       return resourceData.isPublic == true || 
-             isExecutive() || 
+             canManageCMS() || 
              resourceData.ownerId == request.auth.uid || 
              request.auth.uid in resourceData.sharedWithUids ||
              (isStaff() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
@@ -177,7 +189,7 @@ service cloud.firestore {
     match /media/{id=**} {
       allow read: if hasAccessToMedia(resource.data);
       allow create: if isStaff();
-      allow update, delete: if isExecutive() || resource.data.ownerId == request.auth.uid;
+      allow update, delete: if canManageCMS() || resource.data.ownerId == request.auth.uid;
     }
 
     // --- DEVOPS & INFRASTRUCTURE MESH ---
@@ -201,13 +213,18 @@ service cloud.firestore {
       }
     }
 
+    match /emails/{emailId} {
+      allow read, write: if hasMailboxAccess(resource.data.mailboxId);
+    }
+
     match /notifications/{id=**} {
       allow read: if isOwner(resource.data.recipientUid);
       allow write: if isStaff() || isOwner(resource.data.recipientUid);
     }
 
     match /notificationTemplates/{id=**} {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow write: if canManageCMS();
     }
 
     match /auditLogs/{id=**} {
@@ -217,8 +234,8 @@ service cloud.firestore {
 
     match /reminders/{reminderId} {
       allow create: if isSignedIn();
-      allow read: if isSignedIn() && (request.auth.uid in request.auth.uid || isStaff());
-      allow update: if isSignedIn() && (request.auth.uid in request.auth.uid || isStaff());
+      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
@@ -239,7 +256,8 @@ service cloud.firestore {
     }
     
     match /mail_accounts/{id=**} {
-      allow read, write: if isStaff();
+      allow read: if hasMailboxAccess(id);
+      allow write: if hasMailboxAccess(id);
     }
 
     match /documents/{docId} {
@@ -252,18 +270,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /reviews/{reviewId} {
+      allow read: if resource.data.isApproved == true || canManageCMS();
+      allow create: if true;
+      allow update: if canManageCMS();
+    }
+
     // --- NEWSLETTER MESH ---
 
     match /newsletter_contacts/{email} {
-      allow read, write: if isStaff();
+      allow read, write: if canManageCMS();
     }
 
     match /newsletter_suppressions/{email} {
-      allow read, write: if isStaff();
+      allow read, write: if canManageCMS();
     }
 
     match /newsletterTemplates/{id} {
-      allow read, write: if isStaff();
+      allow read, write: if canManageCMS();
     }
 
     match /newsletter_campaigns/{id} {
@@ -271,12 +295,13 @@ service cloud.firestore {
       allow write: if canManageCMS();
 
       match /dispatches/{dispatchId} {
-        allow read, write: if isStaff();
+        allow read, write: if canManageCMS();
       }
     }
 
     match /newsletter_automation_ledger/{id} {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow write: if false;
     }
   }
 }
