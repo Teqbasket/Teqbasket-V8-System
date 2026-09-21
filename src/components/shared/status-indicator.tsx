@@ -5,13 +5,14 @@ import { Badge } from "@/components/ui/badge"
 /**
  * APN Standardized Status Indicator
  * Maps semantic technical states to theme-aware badge variants.
+ * Hardened with clinical fallbacks for malformed status nodes.
  */
 
 export type StatusType = 'success' | 'warning' | 'error' | 'info' | 'pending' | 'processing';
 
 interface StatusIndicatorProps {
   status: string | StatusType;
-  label: string;
+  label?: string;
   className?: string;
   showDot?: boolean;
 }
@@ -20,9 +21,9 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   // SUCCESS NODES
   ACTIVE: { variant: "success", dotColor: "bg-green-500" },
   COMPLETED: { variant: "success", dotColor: "bg-green-500" },
+  APPROVED: { variant: "success", dotColor: "bg-green-500" },
   PAID: { variant: "success", dotColor: "bg-green-500" },
   STABILIZED: { variant: "success", dotColor: "bg-green-500" },
-  APPROVED: { variant: "success", dotColor: "bg-green-500" },
   SUCCESS: { variant: "success", dotColor: "bg-green-500" },
 
   // WARNING NODES
@@ -31,6 +32,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   ON_HOLD: { variant: "warning", dotColor: "bg-orange-500" },
   PENDING_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
   REFUNDED: { variant: "warning", dotColor: "bg-orange-500" },
+  CHANGES_REQUESTED: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -40,6 +42,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   OVERDUE: { variant: "destructive", dotColor: "bg-red-500" },
   ERROR: { variant: "destructive", dotColor: "bg-red-500" },
   REJECTED: { variant: "destructive", dotColor: "bg-red-500" },
+  DECLINED: { variant: "destructive", dotColor: "bg-red-500" },
 
   // INFO / PROCESSING NODES
   PROCESSING: { variant: "info", dotColor: "bg-apn-cyan" },
@@ -48,6 +51,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   SENT: { variant: "info", dotColor: "bg-apn-cyan" },
   INFO: { variant: "info", dotColor: "bg-apn-cyan" },
   PUBLISHED: { variant: "info", dotColor: "bg-apn-cyan" },
+  READY: { variant: "info", dotColor: "bg-apn-cyan" },
 
   // PENDING / DRAFT NODES
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
@@ -57,8 +61,9 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
 };
 
 export function StatusIndicator({ status, label, className, showDot = true }: StatusIndicatorProps) {
-  const normalizedStatus = status.toUpperCase();
-  const config = statusMapping[normalizedStatus] || { variant: "secondary", dotColor: "bg-muted-foreground" };
+  const safeStatus = (status || 'PENDING').toString().toUpperCase();
+  const safeLabel = label || safeStatus;
+  const config = statusMapping[safeStatus] || { variant: "secondary", dotColor: "bg-muted-foreground" };
   
   return (
     <Badge 
@@ -70,12 +75,12 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || normalizedStatus === 'PROCESSING' || normalizedStatus === 'PENDING_REVIEW') ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW') ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />
       )}
-      <span className="uppercase tracking-tighter">{label}</span>
+      <span className="uppercase tracking-tighter">{safeLabel}</span>
     </Badge>
   );
 }

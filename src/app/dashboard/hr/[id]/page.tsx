@@ -54,7 +54,10 @@ import {
   Sparkles,
   Info,
   Medal,
-  Crown
+  Crown,
+  Plane,
+  Gavel,
+  Scale
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -124,7 +127,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
-import type { HREmployeeProfile, Task } from '@/types/domain';
+import type { HREmployeeProfile, Task, LeaveStatus } from '@/types/domain';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -151,11 +154,12 @@ export default function EmployeeHRDetail() {
   const { data: allTimeEntries } = useQueryMesh<any>('timeEntries');
 
   // Identity-specific subsets for detailed views
-  const { data: userLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
+  const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
   const { data: userActivity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
+  const canAdjudicate = hasPermission(APN_PERMISSIONS.USERS_UPDATE);
 
   // --- PERFORMANCE & RANKING INTELLIGENCE KERNEL ---
   const interval = useMemo(() => {
@@ -227,12 +231,35 @@ export default function EmployeeHRDetail() {
     });
   }, [userTimeEntries, userLeaves]);
 
+  const handleDecision = async (decision: 'APPROVE' | 'REJECT') => {
+    if (!selectedLeave || !user) return;
+    setIsProcessing(true);
+    try {
+      const res = await adjudicateLeaveRequest(selectedLeave.id, decision, reviewNote);
+      if (res.success) {
+        toast({ title: `Leave Request ${decision === 'APPROVE' ? 'Approved' : 'Rejected'}` });
+        setIsAdjudicateOpen(false);
+        setReviewNote('');
+      } else {
+        toast({ variant: 'destructive', title: 'Adjudication Failed', description: res.error });
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   if (profileLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing HR Registry Node...</p>
       </div>
+    );
+  }
+
+  if (!hrProfile) {
+    return (
+      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist." />
     );
   }
 
@@ -281,7 +308,7 @@ export default function EmployeeHRDetail() {
             { id: 'card', label: 'ID Card', icon: Contact },
             { id: 'performance', label: 'Performance', icon: Award },
             { id: 'attendance', label: 'Attendance', icon: HeartPulse },
-            { id: 'leave', label: 'Leave', icon: Calendar },
+            { id: 'leave', label: 'Leave Ledger', icon: Calendar },
             { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
             { id: 'activity', label: 'Activity Notes', icon: Activity },
           ].filter(t => !t.restricted).map(tab => (
@@ -370,6 +397,82 @@ export default function EmployeeHRDetail() {
               <Button variant="outline" onClick={() => window.print()} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
                  <Printer className="w-4 h-4" /> Print Artifact
               </Button>
+           </div>
+        </TabsContent>
+
+        <TabsContent value="leave" className="animate-fade-in-up space-y-8 print:hidden">
+           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                 <h3 className="text-xl font-black flex items-center gap-3 ml-4">
+                    <Calendar className="w-5 h-5 text-primary" /> Request History
+                 </h3>
+                 <div className="space-y-4">
+                    {loadingLeaves ? (
+                      <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
+                    ) : userLeaves.length === 0 ? (
+                      <EmptyState icon={Plane} title="No Requests Found" description="This identity node has no leave requests in the current registry." />
+                    ) : (
+                      userLeaves.map((req: any) => (
+                        <Card key={req.id} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
+                           <div className="flex justify-between items-start">
+                              <div className="flex items-center gap-6">
+                                 <div className={cn(
+                                   "w-12 h-12 rounded-2xl flex items-center justify-center border",
+                                   req.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-primary/10 border-primary/20 text-primary"
+                                 )}>
+                                    <Plane className="w-6 h-6" />
+                                 </div>
+                                 <div className="space-y-1">
+                                    <div className="flex items-center gap-3">
+                                       <p className="font-bold text-lg leading-tight uppercase">{req.type} Leave</p>
+                                       <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{req.displayId}</Badge>
+                                    </div>
+                                    <p className="text-xs font-medium text-muted-foreground">
+                                       {format(req.startDate.toDate(), 'MMM dd')} - {format(req.endDate.toDate(), 'MMM dd, yyyy')} ({req.totalDays} Days)
+                                    </p>
+                                 </div>
+                              </div>
+                              <div className="flex items-center gap-4">
+                                 <StatusIndicator status={req.status} label={req.status} />
+                                 {canAdjudicate && req.status === 'PENDING' && (
+                                   <Button 
+                                    size="sm" 
+                                    onClick={() => { setSelectedLeave(req); setIsAdjudicateOpen(true); }}
+                                    className="rounded-xl h-9 px-4 gap-2 font-black uppercase text-[9px] tracking-widest bg-primary text-white shadow-xl"
+                                   >
+                                      <Gavel className="w-3.5 h-3.5" /> Adjudicate
+                                   </Button>
+                                 )}
+                              </div>
+                           </div>
+                           <div className="mt-6 pt-6 border-t border-border/10">
+                              <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1 opacity-60">Submission Narrative</p>
+                              <p className="text-sm font-medium text-muted-foreground leading-relaxed italic">"{req.reason}"</p>
+                           </div>
+                        </Card>
+                      ))
+                    )}
+                 </div>
+              </div>
+
+              <div className="space-y-8">
+                 <GlassCard className="p-8 space-y-6">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Balance Mesh</h4>
+                    <div className="space-y-4">
+                       {Object.entries(hrProfile.leaveBalances || {}).map(([type, bal]) => (
+                         <div key={type} className="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-border/50">
+                            <div>
+                               <p className="text-[8px] font-black uppercase text-muted-foreground">{type}</p>
+                               <p className="text-lg font-black">{bal as number} Days</p>
+                            </div>
+                            <div className={cn("p-2 rounded-lg bg-primary/5", type === 'ANNUAL' ? "text-primary" : "text-accent")}>
+                               {type === 'ANNUAL' ? <Plane className="w-4 h-4" /> : <HeartPulse className="w-4 h-4" />}
+                            </div>
+                         </div>
+                       ))}
+                    </div>
+                 </GlassCard>
+              </div>
            </div>
         </TabsContent>
 
@@ -498,12 +601,80 @@ export default function EmployeeHRDetail() {
         </TabsContent>
 
         {/* Other Tabs Fallback */}
-        {['attendance', 'leave', 'compensation'].map(tid => (
+        {['attendance', 'compensation'].map(tid => (
           <TabsContent key={tid} value={tid} className="animate-fade-in-up print:hidden">
             <EmptyState icon={Activity} title={`${tid.toUpperCase()} Records`} description={`The ${tid} registry for this identity is currently being synchronized.`} />
           </TabsContent>
         ))}
       </Tabs>
+
+      {/* Adjudication Dialog */}
+      <Dialog open={isAdjudicateOpen} onOpenChange={setIsAdjudicateOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <Gavel className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Leave Adjudication</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Review and finalize the temporal request for {hrProfile.name}.</DialogDescription>
+           </DialogHeader>
+
+           {selectedLeave && (
+             <div className="py-8 space-y-8">
+                <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 grid grid-cols-2 gap-6">
+                   <div className="space-y-1">
+                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Request Period</p>
+                      <p className="text-sm font-bold">
+                        {format(selectedLeave.startDate.toDate(), 'MMM dd')} - {format(selectedLeave.endDate.toDate(), 'MMM dd')}
+                      </p>
+                   </div>
+                   <div className="space-y-1 text-right">
+                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Duration</p>
+                      <p className="text-sm font-black text-primary">{selectedLeave.totalDays} Days</p>
+                   </div>
+                </div>
+
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Adjudication Note</Label>
+                   <Textarea 
+                    placeholder="Provide mandatory feedback for the decision..." 
+                    value={reviewNote}
+                    onChange={e => setReviewNote(e.target.value)}
+                    className="min-h-[120px] rounded-3xl"
+                   />
+                </div>
+
+                <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4">
+                   <Info className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
+                   <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                      Approval automatically deducts the requested days from the personnel's annual or sick balance mesh. This action is permanently logged.
+                   </p>
+                </div>
+             </div>
+           )}
+
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsAdjudicateOpen(false)} disabled={isProcessing}>Abort</Button>
+              <div className="flex-1 flex gap-3">
+                 <Button 
+                  variant="destructive" 
+                  onClick={() => handleDecision('REJECT')} 
+                  disabled={isProcessing || !reviewNote}
+                  className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest"
+                 >
+                    <XCircle className="w-3.5 h-3.5 mr-2" /> Reject
+                 </Button>
+                 <Button 
+                  onClick={() => handleDecision('APPROVE')} 
+                  disabled={isProcessing || !reviewNote}
+                  className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest bg-green-500 text-white shadow-xl"
+                 >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Approve
+                 </Button>
+              </div>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
