@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import Image from 'next/image';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   FileText, Plus, Search, Edit3, Layout, Zap, Loader2, Globe, Briefcase, FileCode, Code, Cpu, Lightbulb, Binary, 
@@ -59,10 +58,6 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, BillingAvailability } from '@/types/domain';
 import { where, orderBy } from 'firebase/firestore';
-
-const TOOL_CATEGORIES: ToolCategory[] = [
-  'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
-];
 
 const SERVICE_ICONS = [
   { id: 'Globe', icon: Globe },
@@ -225,10 +220,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setIsDialogOpen(true);
   };
 
-  const isLoading = !permissionsLoaded || loadingNodes;
-
-  if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-primary" /></div>;
-
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -304,12 +295,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 </div>
 
-                {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
+                {(form.category === 'SERVICE' || form.category === 'PACKAGES') && (
                   <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {activeTab === 'SERVICE' && (
+                      {form.category === 'SERVICE' && (
                         <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
                           <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
@@ -321,7 +312,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                         </div>
                       )}
 
-                      {activeTab === 'PACKAGES' && (
+                      {form.category === 'PACKAGES' && (
                         <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
                           <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
@@ -372,7 +363,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Visual (Icon)</Label>
                   <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                    {(activeTab === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(icon => (
+                    {(form.category === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(icon => (
                       <button
                         key={icon.id}
                         type="button"

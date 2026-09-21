@@ -79,7 +79,7 @@ export function useQueryMesh<T>(
      * Using a small delay before initializing the snapshot listener helps prevent 
      * race conditions (ca9) during rapid Next.js HMR cycles.
      */
-    let unsubscribe: () => void = () => {};
+    let unsubscribe: (() => void) | null = null;
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
@@ -117,7 +117,7 @@ export function useQueryMesh<T>(
       isMounted = false;
       clearTimeout(timer);
       try {
-        if (typeof unsubscribe === 'function') {
+        if (unsubscribe && typeof unsubscribe === 'function') {
           unsubscribe();
         }
       } catch (e) {
@@ -205,38 +205,40 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     let isMounted = true;
     setLoading(true);
     
-    let unsubscribe: () => void = () => {};
+    let unsubscribe: (() => void) | null = null;
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
-      unsubscribe = onSnapshot(
-        doc(db, collectionName, docId),
-        (snapshot) => {
-          if (!isMounted) return;
-          if (snapshot.exists()) {
-            setData({ id: snapshot.id, ...snapshot.data() } as T);
-          } else {
-            setData(null);
+      try {
+        unsubscribe = onSnapshot(
+          doc(db, collectionName, docId),
+          (snapshot) => {
+            if (!isMounted) return;
+            if (snapshot.exists()) {
+              setData({ id: snapshot.id, ...snapshot.data() } as T);
+            } else {
+              setData(null);
+            }
+            setLoading(false);
+            setError(null);
+          },
+          (err) => {
+            if (!isMounted) return;
+            if (err.code === 'permission-denied') {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
+            }
+            setError(err as Error);
+            setLoading(false);
           }
-          setLoading(false);
-          setError(null);
-        },
-        (err) => {
-          if (!isMounted) return;
-          if (err.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
-          }
-          setError(err as Error);
-          setLoading(false);
-        }
-      );
+        );
+      } catch (e) {}
     }, 50);
 
     return () => {
       isMounted = false;
       clearTimeout(timer);
       try {
-        if (typeof unsubscribe === 'function') {
+        if (unsubscribe && typeof unsubscribe === 'function') {
           unsubscribe();
         }
       } catch (e) {}
