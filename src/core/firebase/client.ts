@@ -29,9 +29,7 @@ const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' &&
 
 function getFirebaseApp(): FirebaseApp | null {
   if (!isConfigValid) return null;
-  
   if (getApps().length > 0) return getApp();
-  
   try {
     return initializeApp(firebaseConfig);
   } catch (e) {
