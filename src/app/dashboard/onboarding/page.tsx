@@ -30,7 +30,12 @@ import {
   Lock,
   Globe,
   Activity,
-  History
+  History,
+  Smartphone,
+  Palette,
+  ShoppingCart,
+  Copy,
+  ListTodo
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -56,14 +61,9 @@ import { updateProjectOnboardingChecklist } from '@/app/actions/project-manageme
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 
-const SETUP_STEPS = [
-  { id: 'business_info', label: 'Business Profile', icon: Building2 },
-  { id: 'branding_assets', label: 'Brand Assets', icon: Layers },
-  { id: 'infrastructure', label: 'Site Status', icon: Globe },
-  { id: 'required_access', label: 'Login Access', icon: Lock },
-  { id: 'content', label: 'Site Content', icon: FileText },
-  { id: 'requirements', label: 'Project Check', icon: BadgeCheck },
-];
+const ICON_MAP: Record<string, any> = {
+  Building2, FileText, ImageIcon: FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList
+};
 
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
   const constraints = useMemo(() => [
@@ -110,6 +110,12 @@ export default function OnboardingHub() {
 
   const isClient = profile?.roles?.includes('CLIENT');
 
+  // --- REGISTRY SYNC MESH ---
+  const { data: requirementNodes, loading: loadingRequirements } = useQueryMesh<any>(
+    'managed_content',
+    [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+  );
+
   const onboardingConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     
@@ -127,7 +133,6 @@ export default function OnboardingHub() {
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
-  const { data: bookings } = useQueryMesh<any>('bookings', [], 100, permissionsLoaded && !isClient);
 
   const stats = useMemo(() => {
     return {
@@ -148,12 +153,9 @@ export default function OnboardingHub() {
 
   const handleOpenDetail = (project: any) => {
     const clientNode = clients.find(c => c.id === project.clientId);
-    const bookingNode = bookings.find(b => b.displayId === project.displayId || b.id === project.bookingId);
-    
     setSelectedProject({
       ...project,
-      client: clientNode,
-      booking: bookingNode
+      client: clientNode
     });
     setIsDetailOpen(true);
   };
@@ -179,14 +181,16 @@ export default function OnboardingHub() {
     }
   };
 
-  if (!permissionsLoaded || loadingProjects || (loadingClients && !isClient)) {
+  const isLoading = !permissionsLoaded || loadingProjects || (loadingClients && !isClient) || loadingRequirements;
+
+  if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
         <div className="relative">
           <Loader2 className="w-16 h-16 text-primary animate-spin" />
           <ClipboardList className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
         </div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Readiness Mesh...</p>
       </div>
     );
   }
@@ -199,7 +203,7 @@ export default function OnboardingHub() {
             Getting Started
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Complete these steps to start your project.
+            Complete these clinical steps to initialize your project mission.
           </p>
         </div>
       </div>
@@ -250,15 +254,17 @@ export default function OnboardingHub() {
           filteredNodes.map((project) => {
             const clientNode = clients.find(c => c.id === project.clientId);
             const checklist = project.onboardingChecklist || {};
-            const completedCount = Object.values(checklist).filter(v => v === 'COMPLETED').length;
-            const progressValue = Math.round((completedCount / SETUP_STEPS.length) * 100);
+            const mandatoryRequirementKeys = requirementNodes.filter((r: any) => r.metadata?.isMandatory).map((r: any) => r.metadata?.onboardingKey);
             
-            const pendingNodes = SETUP_STEPS
-              .filter(node => checklist[node.id] !== 'COMPLETED')
-              .map(node => node.label.split(' ')[0]);
+            const completedCount = mandatoryRequirementKeys.filter((key: string) => checklist[key] === 'COMPLETED').length;
+            const progressValue = mandatoryRequirementKeys.length > 0 ? Math.round((completedCount / mandatoryRequirementKeys.length) * 100) : 100;
+            
+            const pendingNodes = requirementNodes
+              .filter((r: any) => r.metadata?.isMandatory && checklist[r.metadata?.onboardingKey] !== 'COMPLETED')
+              .map((r: any) => r.title.split(' ')[0]);
             const statusSummary = pendingNodes.length === 0 
               ? 'Ready to Start' 
-              : `Awaiting: ${pendingNodes.join(', ')}`;
+              : `Awaiting: ${pendingNodes.slice(0, 2).join(', ')}${pendingNodes.length > 2 ? '...' : ''}`;
             
             return (
               <Card key={project.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden">
@@ -305,7 +311,7 @@ export default function OnboardingHub() {
                        </Button>
                        <Link href={`/dashboard/projects/${project.id}`}>
                           <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                             Go to Project <ArrowRight className="w-4 h-4" />
+                             Open Project <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </div>
@@ -345,42 +351,46 @@ export default function OnboardingHub() {
                                    <Activity className="w-4 h-4" /> Readiness Level
                                </h3>
                                <span className="text-2xl font-black tracking-tighter text-primary">
-                                   {Math.round((Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / SETUP_STEPS.length) * 100)}%
+                                   {Math.round((requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100)}%
                                </span>
                            </div>
-                           <Progress value={(Object.values(selectedProject.onboardingChecklist || {}).filter(v => v === 'COMPLETED').length / SETUP_STEPS.length) * 100} className="h-2" />
+                           <Progress value={(requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100} className="h-2" />
                        </div>
                     </div>
 
                     <div className="space-y-8">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                          <ClipboardList className="w-4 h-4" /> Setup Tasks
+                          <ClipboardList className="w-4 h-4" /> Discovery Readiness Checklist
                        </h3>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {SETUP_STEPS.map((node) => {
-                            const currentStatus = selectedProject.onboardingChecklist?.[node.id] || 'PENDING';
+                          {requirementNodes.map((req: any) => {
+                            const key = req.metadata?.onboardingKey;
+                            const currentStatus = selectedProject.onboardingChecklist?.[key] || 'PENDING';
                             const isComplete = currentStatus === 'COMPLETED';
+                            const Icon = ICON_MAP[req.icon] || ClipboardList;
+
                             return (
                               <button 
-                                key={node.id} 
-                                onClick={() => handleToggleNode(selectedProject.id, node.id, currentStatus)}
-                                disabled={isProcessingNode === node.id}
+                                key={req.id} 
+                                onClick={() => handleToggleNode(selectedProject.id, key, currentStatus)}
+                                disabled={isProcessingNode === key}
                                 className={cn(
                                   "flex items-center gap-4 p-5 rounded-2xl border-2 transition-all duration-300 text-left relative overflow-hidden group",
                                   isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-transparent hover:border-primary/20",
-                                  isProcessingNode === node.id && "animate-pulse cursor-wait"
+                                  isProcessingNode === key && "animate-pulse cursor-wait"
                                 )}
                               >
                                  <div className={cn(
                                    "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110 shadow-lg",
                                    isComplete ? "bg-green-500 text-white border-green-400" : "bg-background text-muted-foreground border-border/50"
                                  )}>
-                                    {isProcessingNode === node.id ? <Loader2 className="w-4 h-4 animate-spin" /> : isComplete ? <CheckCircle2 className="w-5 h-5" /> : <node.icon className="w-5 h-5" />}
+                                    {isProcessingNode === key ? <Loader2 className="w-4 h-4 animate-spin" /> : isComplete ? <CheckCircle2 className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                                  </div>
-                                 <div className="space-y-0.5 min-w-0">
-                                   <span className="text-[10px] font-black uppercase tracking-widest leading-none block">{node.label}</span>
+                                 <div className="space-y-0.5 min-w-0 flex-1">
+                                   <span className="text-[10px] font-black uppercase tracking-widest leading-none block truncate">{req.title}</span>
                                    <p className={cn("text-[8px] font-black uppercase tracking-[0.2em]", isComplete ? "text-green-600" : "text-muted-foreground opacity-40")}>{currentStatus}</p>
                                  </div>
+                                 {req.metadata?.isMandatory && !isComplete && <Badge variant="outline" className="text-[6px] border-destructive/20 text-destructive uppercase px-1">MANDATORY</Badge>}
                               </button>
                             );
                           })}
@@ -400,7 +410,7 @@ export default function OnboardingHub() {
                  <div className="w-full md:w-80 bg-secondary/5 flex flex-col shrink-0">
                     <header className="p-6 border-b border-border/30 flex items-center gap-3">
                        <History className="w-4 h-4 text-primary" />
-                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Updates</h3>
+                       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Audit Log</h3>
                     </header>
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                        <OnboardingActivityMesh 
@@ -409,9 +419,9 @@ export default function OnboardingHub() {
                        />
                     </div>
                     <footer className="p-6 border-t border-border/30">
-                       <Link href={`/dashboard/projects/${selectedProject.id}`}>
+                       <Link href={`/dashboard/projects/${selectedProject.id}`} className="w-full">
                           <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                             Open Project <ArrowRight className="w-4 h-4" />
+                             Open Project Hub <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </footer>
@@ -419,7 +429,7 @@ export default function OnboardingHub() {
               </div>
 
               <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close</Button>
+                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close Viewport</Button>
               </DialogFooter>
             </>
           )}
@@ -433,7 +443,7 @@ export default function OnboardingHub() {
             <div className="h-[1px] w-24 bg-border" />
          </div>
          <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN BUSINESS OS • SETUP HUB
+            APN BUSINESS OS • REGISTRY-DRIVEN ONBOARDING MESH
          </p>
       </div>
     </div>

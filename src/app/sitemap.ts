@@ -3,7 +3,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 /**
- * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v12.0
+ * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v15.5
  * Forensicially resolves all public discovery nodes from the registry.
  * Strictly filters for published and non-deleted assets.
  */
@@ -21,6 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/pricing',
     '/portfolio',
     '/blog',
+    '/solutions',
+    '/systems',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
@@ -34,11 +36,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const contentRef = adminDb.collection('managed_content');
     
     // Technical Handshake: Fetch all published, non-deleted nodes for sitemap relevant categories
-    // This includes Services, Industries, and Blog posts as requested.
     const snap = await contentRef
       .where('status', '==', 'published')
       .where('isDeleted', '==', false)
-      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY'])
+      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY', 'SYSTEM', 'TECHNOLOGY', 'SOLUTION', 'CUSTOM'])
       .get();
 
     const dynamicNodes: MetadataRoute.Sitemap = snap.docs.map(doc => {
@@ -49,7 +50,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const routePrefixMap: Record<string, string> = {
         'BLOG': 'blog',
         'SERVICE': 'services',
-        'INDUSTRY': 'industries'
+        'INDUSTRY': 'industries',
+        'SYSTEM': 'systems',
+        'TECHNOLOGY': 'tech-stack',
+        'SOLUTION': 'solutions',
+        'CUSTOM': 'custom'
       };
       
       const prefix = routePrefixMap[category] || 'custom';
@@ -57,8 +62,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return {
         url: `${baseUrl}/${prefix}/${data.slug}`,
         lastModified: data.updatedAt?.toDate() || new Date(),
-        // Services prioritize conversion and value in the technical delivery mesh
-        priority: category === 'SERVICE' ? 0.7 : 0.6,
+        // Priority mesh based on technical value
+        priority: ['SERVICE', 'SOLUTION'].includes(category) ? 0.7 : 0.6,
       };
     });
 
