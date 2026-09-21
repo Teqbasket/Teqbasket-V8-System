@@ -206,7 +206,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setActiveFormTab('general');
     if (node) {
       setSelectedNode(node);
-      setForm({ ...node, body: node.body || { html: '', css: '' }, metadata: node.metadata || {}, seo: node.seo || { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true } });
+      setForm({ ...node, body: node.body || { html: '', css: '' }, metadata: node.metadata || {}, seo: node.seo || { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true } });
     } else {
       setSelectedNode(null);
       setForm({

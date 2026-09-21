@@ -6,10 +6,10 @@ import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.1
+ * APN Portfolio Registry - SERVER COMPONENTS v16.2
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Hybrid mesh: Server-side data fetching for SEO + Client-side interaction.
+ * Optimized query to match the composite index mesh.
  */
 
 async function getPortfolioData() {
