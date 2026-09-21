@@ -4,119 +4,19 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { 
-  FileText, 
-  Plus, 
-  Search, 
-  Edit3, 
-  Layout, 
-  Zap, 
-  Loader2, 
-  Globe, 
-  Briefcase, 
-  FileCode, 
-  Code, 
-  Cpu, 
-  Lightbulb, 
-  Binary, 
-  Link as LinkIcon, 
-  Eye, 
-  ImageIcon, 
-  Sparkles, 
-  Save, 
-  Rocket, 
-  BadgeCheck, 
-  X, 
-  RefreshCcw, 
-  Upload,
-  Layers,
-  Move,
-  Package as PackageIcon,
-  ChevronRight,
-  SearchCode,
-  ShieldAlert,
-  ArrowRight,
-  Terminal,
-  Database,
-  Smartphone,
-  Trash2,
-  ListOrdered,
-  CheckCircle2,
-  PlusCircle,
-  Star,
-  DollarSign,
-  Share2,
-  Banknote,
-  Box,
-  LayoutTemplate,
-  Monitor,
-  LayoutDashboard,
-  AtSign,
-  AlertCircle,
-  RotateCcw,
-  Tags as TagsIcon,
-  GraduationCap,
-  Paintbrush,
-  ArrowLeft,
-  Heart,
-  Target,
-  Trophy,
-  ShieldCheck,
-  Play,
-  Users,
-  Scale,
-  TrendingUp,
-  Headset,
-  Megaphone,
-  Palette,
-  History,
-  Phone,
-  Quote,
-  ListTodo,
-  ExternalLink,
-  Info,
-  CreditCard,
-  Type,
-  Bold,
-  Italic,
-  Underline,
-  List as ListIcon,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Heading1,
-  Heading2,
-  Heading3,
-  Undo2,
-  Redo2,
-  Table as TableIcon,
-  MousePointer2,
-  ListPlus,
-  HelpCircle,
-  Check,
-  BarChart3,
-  Building2,
-  Lock,
-  BadgeAlert,
-  ClipboardList,
-  Mail,
-  ShoppingCart,
-  TriangleAlert,
-  Cloud,
-  LayoutGrid,
-  Stethoscope,
-  Home,
-  Factory,
-  Bed,
-  Utensils,
-  Truck,
-  Landmark,
-  Flower2,
-  HeartPulse,
-  MessageSquare
+  FileText, Plus, Search, Edit3, Layout, Zap, Loader2, Globe, Briefcase, FileCode, Code, Cpu, Lightbulb, Binary, 
+  Link as LinkIcon, Eye, ImageIcon, Sparkles, Save, Rocket, BadgeCheck, X, RefreshCcw, Upload, Layers, Move, 
+  Package as PackageIcon, ChevronRight, SearchCode, ShieldAlert, ArrowRight, Terminal, Database, Smartphone, Trash2, 
+  ListOrdered, CheckCircle2, PlusCircle, Star, DollarSign, Share2, Banknote, Box, LayoutTemplate, Monitor, 
+  LayoutDashboard, AtSign, AlertCircle, RotateCcw, Tags as TagsIcon, GraduationCap, Paintbrush, ArrowLeft, Heart, 
+  Target, Trophy, ShieldCheck, Play, Users, Scale, TrendingUp, Headset, Megaphone, Palette, History, 
+  Phone, Quote, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List as ListIcon, AlignLeft, 
+  AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
+  HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
+  LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
-import { format } from 'date-fns';
 
 // --- PRISM GLOBAL STABILIZATION ---
 if (typeof window !== 'undefined') {
@@ -162,16 +62,6 @@ import { where, orderBy } from 'firebase/firestore';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
-];
-
-const BLOCK_TYPES = [
-  { id: 'HERO', label: 'Hero Section', icon: Rocket, desc: 'Primary landing node with title and CTA.' },
-  { id: 'TEXT', label: 'Rich Text Node', icon: FileText, desc: 'Editorial content and narratives.' },
-  { id: 'CTA', label: 'Action Bar (CTA)', icon: MousePointer2, desc: 'Secondary conversion points.' },
-  { id: 'FEATURES', label: 'Feature Grid', icon: Layers, desc: 'Capability and technical specs mesh.' },
-  { id: 'STATS', label: 'Telemetry (Stats)', icon: BarChart3, desc: 'Operational metrics and data points.' },
-  { id: 'LOGOS', label: 'Logo Marquee', icon: Globe, desc: 'Partner and technology strip.' },
-  { id: 'CUSTOM', label: 'Custom Payload', icon: Code, desc: 'Bespoke HTML/CSS orchestration.' },
 ];
 
 const SERVICE_ICONS = [
@@ -222,23 +112,6 @@ const ICON_MAP: Record<string, any> = {
   Cpu, Layers, Database, Briefcase, MessageSquare, Layout, FileText, Zap, ShieldCheck, Target, Lightbulb, Rocket, MousePointer2
 };
 
-const ONBOARDING_KEYS = [
-  { id: 'business_info', label: 'Business Profile' },
-  { id: 'branding_assets', label: 'Brand Assets' },
-  { id: 'infrastructure', label: 'Site Status (Domain/Host)' },
-  { id: 'required_access', label: 'Login Access' },
-  { id: 'content', label: 'Site Content' },
-  { id: 'requirements', label: 'Project Check' },
-];
-
-const BILLING_MODELS: { id: BillingAvailability; label: string }[] = [
-  { id: 'monthly', label: 'Monthly' },
-  { id: 'yearly', label: 'Yearly' },
-  { id: 'both', label: 'Monthly & Yearly' },
-  { id: 'one_time', label: 'One Time' },
-  { id: 'lifetime', label: 'Lifetime' },
-];
-
 interface CMSCategoryManagerProps {
   category: ManagedCategory | 'HERO';
 }
@@ -246,7 +119,7 @@ interface CMSCategoryManagerProps {
 export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerProps) {
   const { toast } = useToast();
   const { user } = useUser();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const router = useRouter();
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -262,8 +135,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   
   const [form, setForm] = useState<any>({
     title: '', slug: '', description: '', category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
-    toolCategory: 'Frontend' as ToolCategory,
-    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
+    status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Zap', image: '', websiteUrl: '', isPublic: true,
     seo: { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true }, 
     body: { html: '', css: '' }, 
     metadata: {
@@ -422,7 +294,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                     </div>
 
-                    {/* RELATIONSHIPS MESH MOVED TO GENERAL TAB */}
                     {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
                       <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
                         <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
@@ -520,6 +391,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                              padding={0}
                              className="font-mono text-sm text-gray-300 h-full"
                              textareaClassName="focus:outline-none"
+                             style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }}
                           />
                        </div>
                     </div>
@@ -538,7 +410,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
            <DialogFooter className="p-8 border-t bg-secondary/5 shrink-0">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
-              <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary">
+              <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
                  {isProcessing === 'save_node' ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node
               </Button>
            </DialogFooter>

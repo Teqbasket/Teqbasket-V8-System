@@ -45,7 +45,7 @@ export const app: FirebaseApp | null = getFirebaseApp();
 function resolveDb(): Firestore | null {
   if (!app) return null;
   
-  // Return the existing global instance if it exists
+  // Return the existing global instance if it exists to prevent ca9
   if (g._apn_db) return g._apn_db;
   
   try {
@@ -62,7 +62,7 @@ function resolveDb(): Firestore | null {
     g._apn_db = instance;
     return instance;
   } catch (e: any) {
-    // If initialization fails because it's already initialized (e.g. during HMR), fallback to getFirestore
+    // Fallback to existing instance if already initialized (HMR race)
     const instance = getFirestore(app);
     g._apn_db = instance;
     return instance;
