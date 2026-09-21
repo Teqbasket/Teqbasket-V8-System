@@ -101,7 +101,7 @@ import {
   Mail,
   ShoppingCart,
   TriangleAlert,
-  // Added missing imports
+  Cloud,
   LayoutGrid,
   Stethoscope,
   Home,
