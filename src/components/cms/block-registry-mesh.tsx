@@ -5,6 +5,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { BlockRenderer } from './block-renderer';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * APN Block Ingestion Mesh

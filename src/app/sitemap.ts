@@ -3,7 +3,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 /**
- * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v15.5
+ * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v16.0
  * Forensicially resolves all public discovery nodes from the registry.
  * Strictly filters for published and non-deleted assets.
  */
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const snap = await contentRef
       .where('status', '==', 'published')
       .where('isDeleted', '==', false)
-      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY', 'SYSTEM', 'TECHNOLOGY', 'SOLUTION', 'CUSTOM'])
+      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY', 'SYSTEM', 'TECHNOLOGY', 'SOLUTION', 'CUSTOM', 'PORTFOLIO'])
       .get();
 
     const dynamicNodes: MetadataRoute.Sitemap = snap.docs.map(doc => {
@@ -59,11 +59,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       
       const prefix = routePrefixMap[category] || 'custom';
       
+      // Special Handling for Portfolio Showcase Nodes
+      // Since portfolio detail sub-pages aren't standard, we point to the slug node if it exists
       return {
         url: `${baseUrl}/${prefix}/${data.slug}`,
         lastModified: data.updatedAt?.toDate() || new Date(),
         // Priority mesh based on technical value
-        priority: ['SERVICE', 'SOLUTION'].includes(category) ? 0.7 : 0.6,
+        priority: ['SERVICE', 'SOLUTION', 'SYSTEM'].includes(category) ? 0.7 : 0.6,
       };
     });
 

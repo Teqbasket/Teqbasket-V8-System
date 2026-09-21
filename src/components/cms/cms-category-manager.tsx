@@ -99,7 +99,8 @@ import {
   BadgeAlert,
   ClipboardList,
   Mail,
-  ShoppingCart
+  ShoppingCart,
+  TriangleAlert
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -142,7 +143,7 @@ import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { db, storage } from '@/core/firebase/client';
-import { collection, addDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, where, orderBy, setDoc, doc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
@@ -1305,3 +1306,4 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
+
