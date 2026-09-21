@@ -236,7 +236,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [activeFormTab, setActiveFormTab] = useState('general');
   const [activeEditorMode, setActiveEditorMode] = useState<'visual' | 'code'>('visual');
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
@@ -247,6 +246,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+
+  // --- MEDIA RELIABILITY MESH ---
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const [uploadProgressMesh, setUploadProgressMesh] = useState<Record<string, number>>({});
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
   
@@ -370,23 +374,45 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm(prev => ({ ...prev, title, slug: prev.slug.startsWith('new-node-') || !prev.slug ? slug : prev.slug }));
   };
 
+  // --- ENHANCED MEDIA PROPAGATION HUB ---
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, path: string) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !user || !storage) return;
 
-    setUploadProgress(1);
+    if (file.size > MAX_FILE_SIZE) {
+      toast({ variant: 'destructive', title: 'File Too Large', description: 'Technical limit is 10MB.' });
+      return;
+    }
+
+    // 1. Immediate Visual Handshake (Preview)
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreviews(prev => ({ ...prev, [path]: previewUrl }));
+    setUploadProgressMesh(prev => ({ ...prev, [path]: 1 }));
+    setUploadErrors(prev => ({ ...prev, [path]: '' }));
+
     try {
+      // 2. High-Fidelity Optimization
       const optimizedBlob = await optimizeImageToWebP(file);
-      const storagePath = `cms/${activeTab}/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}.webp`;
+      const timestamp = Date.now();
+      const safeName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const storagePath = `cms/${activeTab}/${timestamp}_${safeName}.webp`;
       const storageRef = ref(storage, storagePath);
+      
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
 
       uploadTask.on('state_changed', 
-        (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-        (err) => { toast({ variant: 'destructive', title: 'Upload Failed' }); setUploadProgress(0); },
+        (snap) => {
+          const progress = (snap.bytesTransferred / snap.totalBytes) * 100;
+          setUploadProgressMesh(prev => ({ ...prev, [path]: Math.max(progress, 1) }));
+        },
+        (err) => { 
+          setUploadErrors(prev => ({ ...prev, [path]: err.message }));
+          setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
+          toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+        },
         async () => {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setUploadProgress(0);
+          setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
           
           if (path.startsWith('metadata.')) {
              const field = path.replace('metadata.', '');
@@ -405,10 +431,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           } else {
              setForm(prev => ({ ...prev, [path as any]: url }));
           }
-          toast({ title: 'Asset Stabilized' });
+
+          setLocalPreviews(prev => {
+            const next = { ...prev };
+            delete next[path];
+            return next;
+          });
+          toast({ title: 'Media Node Stabilized' });
+          URL.revokeObjectURL(previewUrl);
         }
       );
-    } catch (e) { setUploadProgress(0); }
+    } catch (err: any) { 
+      setUploadErrors(prev => ({ ...prev, [path]: err.message }));
+      setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
+    }
   };
 
   const handleSaveNode = async () => {
@@ -479,6 +515,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setActiveFormTab('general');
     setActiveEditorMode('visual');
     setLastAutoSave(null);
+    setLocalPreviews({});
+    setUploadProgressMesh({});
+    setUploadErrors({});
     if (node) {
       setSelectedNode(node);
       setForm({
@@ -632,6 +671,74 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       </html>
     `;
   }, [form.body]);
+
+  const MediaUploadNode = ({ path, label, description, icon: Icon = ImageIcon }: { path: string, label: string, description: string, icon?: any }) => {
+    const progress = uploadProgressMesh[path] || 0;
+    const error = uploadErrors[path];
+    const preview = localPreviews[path];
+    
+    // Resolve value from form (handle deep paths like metadata.clientLogo)
+    const getValue = () => {
+      if (path.startsWith('metadata.')) return form.metadata[path.replace('metadata.', '')];
+      if (path.startsWith('seo.')) return form.seo[path.replace('seo.', '') as keyof typeof form.seo];
+      return (form as any)[path];
+    };
+    
+    const value = getValue();
+
+    return (
+      <div className="space-y-4">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{label}</Label>
+        <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/30 transition-all">
+           <div className="relative group/asset shrink-0">
+              <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+                 {(preview || value) ? (
+                   <Image src={preview || value} alt="" fill className="object-contain p-2" unoptimized />
+                 ) : (
+                   <Icon className="w-8 h-8 text-muted-foreground/20" />
+                 )}
+                 
+                 {progress > 0 && (
+                   <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <span className="text-[8px] font-black">{Math.round(progress)}%</span>
+                   </div>
+                 )}
+                 
+                 {error && (
+                   <div className="absolute inset-0 bg-destructive/10 flex items-center justify-center z-20">
+                      <ShieldAlert className="w-6 h-6 text-destructive" />
+                   </div>
+                 )}
+              </div>
+              <button 
+                type="button"
+                onClick={() => {
+                  if (path === 'image') featuredImageRef.current?.click();
+                  else if (path === 'metadata.clientLogo') logoInputRef.current?.click();
+                  else if (path === 'seo.ogImage') ogImageInputRef.current?.click();
+                }}
+                className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+              >
+                <Upload className="w-4 h-4" />
+              </button>
+           </div>
+           <div className="flex-1 space-y-2 text-center sm:text-left">
+              <p className="text-sm font-black uppercase tracking-tight">{label}</p>
+              <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-widest">{description}</p>
+              {error && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest mt-2">{error}</p>}
+           </div>
+        </div>
+        <input 
+          type="file" 
+          ref={path === 'image' ? featuredImageRef : path === 'metadata.clientLogo' ? logoInputRef : ogImageInputRef} 
+          className="hidden" 
+          accept="image/*" 
+          onChange={e => handleAssetUpload(e, path)} 
+        />
+      </div>
+    );
+  };
 
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
@@ -1130,34 +1237,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                 <TabsContent value="media" className="mt-0 space-y-12 animate-fade-in-up">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                      <div className="space-y-4">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Visual Node</Label>
-                         <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 items-center text-center">
-                            <div className="relative w-48 aspect-video bg-background rounded-2xl overflow-hidden border-2 border-border/50 shadow-inner flex items-center justify-center">
-                               {form.image ? (
-                                 <Image src={form.image} alt="" fill className="object-cover" unoptimized />
-                               ) : (
-                                 <ImageIcon className="w-12 h-12 text-muted-foreground/20" />
-                               )}
-                               {uploadProgress > 0 && (
-                                 <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                                    <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
-                                 </div>
-                               )}
-                            </div>
-                            <Button onClick={() => blockImageRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
-                               <Upload className="w-4 h-4 mr-2" /> Upload Asset
-                            </Button>
-                            <input type="file" ref={blockImageRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
-                         </div>
-                      </div>
+                      <MediaUploadNode 
+                        path="image" 
+                        label="Primary Featured Asset" 
+                        description="Main image node projected in the discovery hub. Optimized to WebP mesh." 
+                      />
                       <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 flex flex-col justify-center gap-4">
                          <div className="flex items-center gap-3">
                             <Info className="w-6 h-6 text-primary" />
                             <p className="text-sm font-black uppercase tracking-tight">Binary Assets</p>
                          </div>
-                         <p className="text-xs font-medium text-muted-foreground leading-relaxed">Technical visuals supporting this block node. Optimized to WebP mesh automatically.</p>
+                         <p className="text-xs font-medium text-muted-foreground leading-relaxed">Technical visuals supporting this block node. All assets are clinically validated and optimized upon propagation.</p>
                       </div>
                    </div>
                 </TabsContent>
@@ -1166,21 +1256,27 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-8">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Description</Label>
-                            <Textarea 
-                              placeholder="Notes for site architects..." 
-                              value={form.description} 
-                              onChange={e => setForm({...form, description: e.target.value})} 
-                              className="min-h-[100px] rounded-2xl text-xs font-medium"
-                            />
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Meta Title</Label>
+                            <Input value={form.seo.title} onChange={e => setForm({...form, seo: { ...form.seo, title: e.target.value }})} />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Meta Description</Label>
+                            <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: { ...form.seo, description: e.target.value }})} />
                          </div>
                          <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                             <div className="space-y-1">
                                <p className="text-sm font-black uppercase tracking-widest">Visibility Registry</p>
                                <p className="text-[9px] font-medium text-muted-foreground uppercase">Enable node in global discovery mesh.</p>
                             </div>
-                            <Switch checked={form.isPublic} onCheckedChange={c => setForm({...form, isPublic: c})} />
+                            <Switch checked={form.seo.robotsIndex} onCheckedChange={c => setForm({...form, seo: { ...form.seo, robotsIndex: c }})} />
                          </div>
+                      </div>
+                      <div className="space-y-8">
+                         <MediaUploadNode 
+                          path="seo.ogImage" 
+                          label="OpenGraph Social Visual" 
+                          description="Specific asset node for social media propagation (og:image)." 
+                         />
                       </div>
                    </div>
                 </TabsContent>

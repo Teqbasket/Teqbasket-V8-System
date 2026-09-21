@@ -80,6 +80,9 @@ export default function ProjectDesk() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
+  
+  // --- MEDIA RELIABILITY MESH ---
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lastFile, setLastFile] = useState<File | null>(null);
@@ -131,17 +134,21 @@ export default function ProjectDesk() {
   const [editTeam, setEditTeam] = useState<string[]>([]);
 
   const performUpload = async (file: File) => {
+    if (!storage) return;
     setUploadError(null);
     setUploadProgress(1);
     
-    const localUrl = URL.createObjectURL(file);
-    setForm(prev => ({ ...prev, image: localUrl }));
+    // 1. Immediate local preview handshake
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreview(previewUrl);
 
     try {
+      // 2. High-Fidelity Optimization Mesh
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `projects/visuals/${timestamp}_${baseName}.webp`;
+      const extension = 'webp';
+      const storagePath = `projects/visuals/${timestamp}_${baseName}.${extension}`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -161,14 +168,15 @@ export default function ProjectDesk() {
           setForm(prev => ({ ...prev, image: url }));
           setUploadProgress(0);
           setUploadError(null);
-          toast({ title: "Image Uploaded", description: "Project image updated." });
-          URL.revokeObjectURL(localUrl);
+          setLocalPreview(null);
+          toast({ title: "Image Uploaded", description: "Project image stabilized in registry." });
+          URL.revokeObjectURL(previewUrl);
         }
       );
     } catch (err: any) {
       setUploadError(err.message);
       setUploadProgress(0);
-      toast({ variant: "destructive", title: "Failed to optimize image", description: err.message });
+      toast({ variant: "destructive", title: "Processing Error", description: err.message });
     }
   };
 
@@ -177,7 +185,7 @@ export default function ProjectDesk() {
     if (!file || !user) return;
 
     if (file.size > MAX_IMAGE_SIZE) {
-      toast({ variant: "destructive", title: "File too large", description: "Image exceeds 2MB limit." });
+      toast({ variant: "destructive", title: "File too large", description: "Visual node must be under 2MB." });
       return;
     }
 
@@ -251,6 +259,7 @@ export default function ProjectDesk() {
           budgetWarningThreshold: '0.8', categoryBudgets: {},
           startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: [], internalBudgetItems: []
         });
+        setLocalPreview(null);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -263,6 +272,7 @@ export default function ProjectDesk() {
     setSelectedProject(project);
     setUploadError(null);
     setLastFile(null);
+    setLocalPreview(null);
     setForm({
       title: project.title || '',
       description: project.description || '',
@@ -530,8 +540,8 @@ export default function ProjectDesk() {
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Visual</Label>
                        <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
                           <div className="relative w-20 h-20 bg-background rounded-2xl flex items-center justify-center overflow-hidden border border-border/50 group/img shadow-inner">
-                             {form.image ? (
-                               <Image src={form.image} alt="" fill className="object-cover" unoptimized />
+                             {(localPreview || form.image) ? (
+                               <Image src={localPreview || form.image} alt="" fill className="object-cover" unoptimized />
                              ) : (
                                <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                              )}

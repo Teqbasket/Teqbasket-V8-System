@@ -79,6 +79,9 @@ export default function CRMPage() {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailError, setemailError] = useState<string | null>(null);
+  
+  // --- MEDIA RELIABILITY MESH ---
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lastFile, setLastFile] = useState<File | null>(null);
@@ -131,6 +134,7 @@ export default function CRMPage() {
     setUploadProgress(0);
     setUploadError(null);
     setLastFile(null);
+    setLocalPreview(null);
     if (client) {
       setSelectedClient(client);
       setClientForm({
@@ -160,19 +164,20 @@ export default function CRMPage() {
   };
 
   const performUpload = async (file: File) => {
+    if (!storage) return;
     setUploadError(null);
     setUploadProgress(1); // Start immediately
     
     // 1. Immediate local preview handshake
-    const localUrl = URL.createObjectURL(file);
-    setClientForm(prev => ({ ...prev, logo: localUrl }));
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreview(previewUrl);
 
     try {
-      // Optimization Mesh
+      // 2. High-Fidelity Optimization Mesh
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const extension = optimizedBlob.type === 'image/webp' ? 'webp' : file.name.split('.').pop();
+      const extension = 'webp';
       const storagePath = `clients/logos/${timestamp}_${baseName}.${extension}`;
       const storageRef = ref(storage, storagePath);
       
@@ -193,10 +198,9 @@ export default function CRMPage() {
           setClientForm(prev => ({ ...prev, logo: url }));
           setUploadProgress(0);
           setUploadError(null);
+          setLocalPreview(null);
           toast({ title: "Logo Synchronized" });
-          
-          // Cleanup local blob
-          URL.revokeObjectURL(localUrl);
+          URL.revokeObjectURL(previewUrl);
         }
       );
     } catch (err: any) {
@@ -338,7 +342,7 @@ export default function CRMPage() {
                     )}>
                       {client.logo ? (
                         <div className="relative w-8 h-8">
-                          <Image src={client.logo} alt="" fill className="object-contain" />
+                          <Image src={client.logo} alt="" fill className="object-contain" unoptimized />
                         </div>
                       ) : (
                         client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />
@@ -512,8 +516,8 @@ export default function CRMPage() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group shrink-0 mx-auto md:mx-0">
                       <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
-                         {clientForm.logo ? (
-                           <Image src={clientForm.logo} alt="" width={64} height={64} className="object-contain" />
+                         {(localPreview || clientForm.logo) ? (
+                           <Image src={localPreview || clientForm.logo} alt="" width={64} height={64} className="object-contain" unoptimized />
                          ) : (
                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
                          )}
